@@ -4,13 +4,12 @@ Jalali (Shamsi) calendar utilities for the Rah Parvaz app.
 Convention:
 - All dates are stored in the database as Gregorian (Frappe's native behavior).
 - These utilities convert Gregorian <-> Jalali for display, input, and for
-  Jalali-aligned reporting (e.g. monthly reports bucketed by Jalali month,
-  not Gregorian month).
+  Jalali-aligned reporting (e.g. monthly reports bucketed by Jalali month, not Gregorian month).
 """
+
 
 import jdatetime
 from frappe.utils import getdate
-
 
 def to_jalali(gregorian_date):
 	"""Convert a Gregorian date (date/datetime/str) to a jdatetime.date."""
