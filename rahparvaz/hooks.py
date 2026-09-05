@@ -29,7 +29,8 @@ app_license = "mit"
 app_include_js = ["/assets/rahparvaz/js/rahparvaz.js",
                   "/assets/rahparvaz/js/vendor/jalaali.js",
                   "/assets/rahparvaz/js/jalali_override.js",
-                  "/assets/rahparvaz/js/account_tree_label.js",]
+                  "/assets/rahparvaz/js/account_tree_label.js",
+                  "/assets/rahparvaz/js/persian_numbers.js",]
 
 # include js, css files in header of web template
 # web_include_css = "/assets/rahparvaz/css/rahparvaz.css"
