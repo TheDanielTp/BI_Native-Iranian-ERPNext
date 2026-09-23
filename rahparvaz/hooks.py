@@ -26,12 +26,14 @@ app_license = "mit"
 
 # include js, css files in header of desk.html
 # app_include_css = "/assets/rahparvaz/css/rahparvaz.css"
-app_include_js = ["/assets/rahparvaz/js/rahparvaz.js",
-                  "/assets/rahparvaz/js/vendor/jalaali.js",
-                  "/assets/rahparvaz/js/jalali_override.js",
-                  "/assets/rahparvaz/js/account_tree_label.js",
-                  "/assets/rahparvaz/js/persian_numbers.js",
-                  "/assets/rahparvaz/js/persian_numbers_input.js",]
+app_include_js = [
+	"/assets/rahparvaz/js/rahparvaz.js",
+	"/assets/rahparvaz/js/vendor/jalaali.js",
+	"/assets/rahparvaz/js/jalali_override.js",
+	"/assets/rahparvaz/js/account_tree_label.js",
+	"/assets/rahparvaz/js/persian_numbers.js",
+	"/assets/rahparvaz/js/persian_numbers_input.js",
+]
 
 # include js, css files in header of web template
 # web_include_css = "/assets/rahparvaz/css/rahparvaz.css"
@@ -48,7 +50,10 @@ app_include_js = ["/assets/rahparvaz/js/rahparvaz.js",
 # page_js = {"page" : "public/js/file.js"}
 
 # include js in doctype views
-# doctype_js = {"doctype" : "public/js/doctype.js"}
+doctype_js = {
+	"Account": "public/js/tafsili_account.js",
+	"Journal Entry": "public/js/tafsili_journal_entry.js",
+}
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
@@ -143,13 +148,16 @@ app_include_js = ["/assets/rahparvaz/js/rahparvaz.js",
 # ---------------
 # Hook on document methods and events
 
-# doc_events = {
-# 	"*": {
-# 		"on_update": "method",
-# 		"on_cancel": "method",
-# 		"on_trash": "method"
-# 	}
-# }
+doc_events = {
+	"Account": {
+		"validate": "rahparvaz.tafsili.validation.validate_account",
+	},
+	"Journal Entry": {
+		"validate": "rahparvaz.tafsili.validation.validate_journal_entry",
+	},
+}
+
+after_migrate = "rahparvaz.tafsili.setup.after_migrate"
 
 # Scheduled Tasks
 # ---------------
@@ -260,4 +268,3 @@ app_include_js = ["/assets/rahparvaz/js/rahparvaz.js",
 # ------------
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
-

@@ -1,0 +1,27 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["company", "account", "display_title", "fingerprint", "details"],
+ "fields": [
+  {"fieldname": "company", "fieldtype": "Link", "in_list_view": 1, "in_standard_filter": 1, "label": "Company", "options": "Company", "read_only": 1, "reqd": 1},
+  {"fieldname": "account", "fieldtype": "Link", "in_list_view": 1, "in_standard_filter": 1, "label": "Account", "options": "Account", "read_only": 1, "reqd": 1},
+  {"fieldname": "display_title", "fieldtype": "Data", "in_list_view": 1, "label": "Tafsili Summary", "read_only": 1, "reqd": 1},
+  {"fieldname": "fingerprint", "fieldtype": "Data", "hidden": 1, "label": "Fingerprint", "read_only": 1, "unique": 1},
+  {"fieldname": "details", "fieldtype": "Table", "label": "Tafsili Layers", "options": "Tafsili Allocation Detail", "read_only": 1, "reqd": 1}
+ ],
+ "module": "Rah Parvaz",
+ "name": "Tafsili Allocation",
+ "naming_rule": "Random",
+ "permissions": [
+  {"read": 1, "report": 1, "role": "Accounts Manager"},
+  {"read": 1, "report": 1, "role": "Accounts User"},
+  {"read": 1, "report": 1, "role": "System Manager"}
+ ],
+ "search_fields": "display_title,account",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "title_field": "display_title",
+ "track_changes": 1
+}

@@ -1,0 +1,72 @@
+frappe.ui.form.on("Journal Entry Account", {
+	account(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		if (row.tafsili_allocation) {
+			frappe.model.set_value(cdt, cdn, "tafsili_allocation", null);
+			frappe.model.set_value(cdt, cdn, "tafsili_summary", null);
+		}
+	},
+
+	select_tafsili(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		if (!row.account) {
+			frappe.msgprint(__("Select an Account first."));
+			return;
+		}
+
+		frappe.call({
+			method: "rahparvaz.tafsili.api.get_editor_data",
+			args: { account: row.account, allocation: row.tafsili_allocation },
+			callback(r) {
+				const data = r.message;
+				if (!data.rules.length) {
+					frappe.msgprint(__("This account has no Tafsili layer rules."));
+					return;
+				}
+
+				const fields = data.rules.map((rule) => ({
+					fieldname: `layer_${rule.layer_number}`,
+					fieldtype: "Link",
+					options: "Tafsili Leaf",
+					label: `${__("Layer")} ${rule.layer_number} — ${rule.group_code} ${rule.group_title}`,
+					reqd: Boolean(rule.mandatory),
+					default: rule.selected_leaf,
+					get_query: () => ({
+						filters: {
+							company: data.company,
+							tafsili_group: rule.tafsili_group,
+							disabled: 0,
+						},
+					}),
+				}));
+
+				const dialog = new frappe.ui.Dialog({
+					title: `${__("Tafsili")} — ${row.account}`,
+					fields,
+					primary_action_label: __("Apply"),
+					primary_action(values) {
+						const selections = {};
+						data.rules.forEach((rule) => {
+							selections[rule.layer_number] = values[`layer_${rule.layer_number}`] || null;
+						});
+						frappe.call({
+							method: "rahparvaz.tafsili.api.get_or_create_allocation",
+							args: {
+								company: frm.doc.company,
+								account: row.account,
+								selections: JSON.stringify(selections),
+							},
+							callback(result) {
+								frappe.model.set_value(cdt, cdn, "tafsili_allocation", result.message.name);
+								frappe.model.set_value(cdt, cdn, "tafsili_summary", result.message.display_title);
+								dialog.hide();
+								frm.refresh_field("accounts");
+							},
+						});
+					},
+				});
+				dialog.show();
+			},
+		});
+	},
+});

@@ -1,0 +1,30 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "autoname": "hash",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["company", "tafsili_group", "group_code", "leaf_code", "full_code", "leaf_title", "disabled"],
+ "fields": [
+  {"fieldname": "company", "fieldtype": "Link", "in_list_view": 1, "in_standard_filter": 1, "label": "Company", "options": "Company", "reqd": 1},
+  {"fieldname": "tafsili_group", "fieldtype": "Link", "in_list_view": 1, "in_standard_filter": 1, "label": "Tafsili Group", "options": "Tafsili Group", "reqd": 1},
+  {"fieldname": "group_code", "fieldtype": "Data", "label": "Group Code", "read_only": 1},
+  {"fieldname": "leaf_code", "fieldtype": "Data", "in_list_view": 1, "label": "Leaf Code", "reqd": 1, "search_index": 1},
+  {"fieldname": "full_code", "fieldtype": "Data", "in_list_view": 1, "label": "Full Code", "read_only": 1, "search_index": 1},
+  {"fieldname": "leaf_title", "fieldtype": "Data", "in_list_view": 1, "label": "Leaf Title", "reqd": 1, "search_index": 1},
+  {"default": "0", "fieldname": "disabled", "fieldtype": "Check", "in_list_view": 1, "label": "Disabled"}
+ ],
+ "module": "Rah Parvaz",
+ "name": "Tafsili Leaf",
+ "naming_rule": "Random",
+ "permissions": [
+  {"create": 1, "delete": 1, "email": 1, "export": 1, "print": 1, "read": 1, "report": 1, "role": "Accounts Manager", "share": 1, "write": 1},
+  {"read": 1, "report": 1, "role": "Accounts User"},
+  {"create": 1, "delete": 1, "email": 1, "export": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1}
+ ],
+ "search_fields": "full_code,leaf_code,leaf_title",
+ "sort_field": "full_code",
+ "sort_order": "ASC",
+ "title_field": "leaf_title",
+ "track_changes": 1
+}
