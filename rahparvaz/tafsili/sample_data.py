@@ -876,6 +876,149 @@ def verify_inter_company_journal_entries():
 		frappe.db.rollback(save_point="inter_company_journal_entry_verification")
 
 
+def verify_journal_entry_lifecycle():
+	"""Verify Tafsili through duplicate, reverse, cancel, and amend operations."""
+	if not frappe.db.exists("Company", COMPANY):
+		frappe.throw("Create the Tafsili sample dataset before running its verification.")
+
+	from erpnext.accounts.doctype.journal_entry.journal_entry import make_reverse_journal_entry
+
+	frappe.db.savepoint("journal_entry_lifecycle_verification")
+	try:
+		accounts = _account_case_names()
+		leaves = _leaf_names()
+		allocations = {
+			"debit": get_or_create_allocation(
+				COMPANY,
+				accounts["multiple_mixed"],
+				{"1": leaves["person_a"], "2": None, "3": leaves["branch_a"]},
+			)["name"],
+			"credit": get_or_create_allocation(
+				COMPANY,
+				accounts["single_mandatory"],
+				{"1": leaves["person_b"]},
+			)["name"],
+		}
+
+		source = frappe.get_doc(
+			{
+				"doctype": "Journal Entry",
+				"voucher_type": "Journal Entry",
+				"company": COMPANY,
+				"posting_date": nowdate(),
+				"accounts": [
+					{
+						"account": accounts["multiple_mixed"],
+						"debit_in_account_currency": 1_000,
+						"tafsili_allocation": allocations["debit"],
+					},
+					{
+						"account": accounts["single_mandatory"],
+						"credit_in_account_currency": 1_000,
+						"tafsili_allocation": allocations["credit"],
+					},
+				],
+			}
+		).insert(
+			ignore_permissions=True,
+			set_name=f"TAFSILI-TEST-LIFE-SOURCE-{frappe.generate_hash(length=10)}",
+		)
+		source.submit()
+
+		duplicate = frappe.copy_doc(source)
+		assert duplicate.accounts[0].tafsili_allocation == allocations["debit"]
+		assert duplicate.accounts[1].tafsili_allocation == allocations["credit"]
+		duplicate.insert(
+			ignore_permissions=True,
+			set_name=f"TAFSILI-TEST-LIFE-COPY-{frappe.generate_hash(length=10)}",
+		)
+		duplicate.submit()
+		_assert_gl_allocations(duplicate.name, set(allocations.values()))
+
+		reverse = make_reverse_journal_entry(source.name)
+		reverse.posting_date = nowdate()
+		assert reverse.reversal_of == source.name
+		assert reverse.accounts[0].tafsili_allocation == allocations["debit"]
+		assert reverse.accounts[0].credit_in_account_currency == 1_000
+		assert not reverse.accounts[0].debit_in_account_currency
+		assert reverse.accounts[1].tafsili_allocation == allocations["credit"]
+		assert reverse.accounts[1].debit_in_account_currency == 1_000
+		assert not reverse.accounts[1].credit_in_account_currency
+		reverse.insert(
+			ignore_permissions=True,
+			set_name=f"TAFSILI-TEST-LIFE-REVERSE-{frappe.generate_hash(length=10)}",
+		)
+		reverse.submit()
+
+		reverse_gl = frappe.get_all(
+			"GL Entry",
+			filters={"voucher_type": "Journal Entry", "voucher_no": reverse.name, "is_cancelled": 0},
+			fields=["account", "debit", "credit", "tafsili_allocation"],
+		)
+		reversed_debit = next(row for row in reverse_gl if row.account == accounts["single_mandatory"])
+		reversed_credit = next(row for row in reverse_gl if row.account == accounts["multiple_mixed"])
+		assert reversed_debit.debit == 1_000 and not reversed_debit.credit
+		assert reversed_debit.tafsili_allocation == allocations["credit"]
+		assert reversed_credit.credit == 1_000 and not reversed_credit.debit
+		assert reversed_credit.tafsili_allocation == allocations["debit"]
+
+		second_reverse_rejected = False
+		try:
+			make_reverse_journal_entry(source.name)
+		except frappe.ValidationError as error:
+			second_reverse_rejected = "Reverse Journal Entry" in str(error)
+		assert second_reverse_rejected
+
+		reverse.cancel()
+		cancelled_reverse_gl = frappe.get_all(
+			"GL Entry",
+			filters={"voucher_type": "Journal Entry", "voucher_no": reverse.name},
+			fields=["tafsili_allocation", "is_cancelled"],
+		)
+		assert cancelled_reverse_gl
+		assert all(row.is_cancelled for row in cancelled_reverse_gl)
+		assert {row.tafsili_allocation for row in cancelled_reverse_gl} == set(allocations.values())
+
+		duplicate.cancel()
+		source.cancel()
+		source.reload()
+		amended = frappe.copy_doc(source)
+		amended.amended_from = source.name
+		amended.posting_date = nowdate()
+		amended.accounts[0].debit_in_account_currency = 1_250
+		amended.accounts[1].credit_in_account_currency = 1_250
+		assert amended.accounts[0].tafsili_allocation == allocations["debit"]
+		assert amended.accounts[1].tafsili_allocation == allocations["credit"]
+		amended.insert(ignore_permissions=True)
+		amended.submit()
+		assert amended.amended_from == source.name
+		assert amended.name != source.name
+
+		amended_gl = frappe.get_all(
+			"GL Entry",
+			filters={"voucher_type": "Journal Entry", "voucher_no": amended.name, "is_cancelled": 0},
+			fields=["account", "debit", "credit", "tafsili_allocation"],
+		)
+		amended_debit = next(row for row in amended_gl if row.account == accounts["multiple_mixed"])
+		amended_credit = next(row for row in amended_gl if row.account == accounts["single_mandatory"])
+		assert amended_debit.debit == 1_250
+		assert amended_debit.tafsili_allocation == allocations["debit"]
+		assert amended_credit.credit == 1_250
+		assert amended_credit.tafsili_allocation == allocations["credit"]
+		amended.cancel()
+
+		return {
+			"duplicate_preserved_tafsili": True,
+			"reverse_swapped_amounts_and_preserved_tafsili": True,
+			"second_submitted_reverse_rejected": True,
+			"reverse_cancellation_preserved_tafsili": True,
+			"amendment_preserved_tafsili": True,
+			"amended_gl_verified": True,
+		}
+	finally:
+		frappe.db.rollback(save_point="journal_entry_lifecycle_verification")
+
+
 def _submit_reference_journal_entry(accounts):
 	journal_entry = frappe.get_doc(
 		{
