@@ -67,6 +67,18 @@ ACCOUNT_CASES = {
 	},
 }
 
+ORDINARY_MANUAL_ENTRY_TYPES = (
+	"Journal Entry",
+	"Bank Entry",
+	"Cash Entry",
+	"Credit Card Entry",
+	"Contra Entry",
+	"Excise Entry",
+	"Opening Entry",
+	"Debit Note",
+	"Credit Note",
+)
+
 
 def create():
 	"""Create or repair the approved persistent test dataset."""
@@ -242,6 +254,96 @@ def verify():
 		"tafsili_report_verified": True,
 		"cancellation_verified": True,
 	}
+
+
+def verify_ordinary_manual_entry_types():
+	"""Verify Tafsili propagation for every ordinary manual Journal Entry type."""
+	if not frappe.db.exists("Company", COMPANY):
+		frappe.throw("Create the Tafsili sample dataset before running its verification.")
+
+	frappe.db.savepoint("ordinary_manual_entry_types_verification")
+	accounts = _account_case_names()
+	leaves = _leaf_names()
+	debit_allocation = get_or_create_allocation(
+		COMPANY,
+		accounts["multiple_mixed"],
+		{"1": leaves["person_a"], "2": None, "3": leaves["branch_a"]},
+	)["name"]
+	credit_allocation = get_or_create_allocation(
+		COMPANY,
+		accounts["single_mandatory"],
+		{"1": leaves["person_b"]},
+	)["name"]
+
+	results = {}
+	try:
+		for index, voucher_type in enumerate(ORDINARY_MANUAL_ENTRY_TYPES, 1):
+			journal_entry = frappe.get_doc(
+				{
+					"doctype": "Journal Entry",
+					"voucher_type": voucher_type,
+					"company": COMPANY,
+					"posting_date": nowdate(),
+					"cheque_no": f"TAFSILI-{index:02d}" if voucher_type == "Bank Entry" else None,
+					"cheque_date": nowdate() if voucher_type == "Bank Entry" else None,
+					"accounts": [
+						{
+							"account": accounts["multiple_mixed"],
+							"debit_in_account_currency": 1000 + index,
+							"tafsili_allocation": debit_allocation,
+						},
+						{
+							"account": accounts["single_mandatory"],
+							"credit_in_account_currency": 1000 + index,
+							"tafsili_allocation": credit_allocation,
+						},
+					],
+				}
+			).insert(ignore_permissions=True)
+			journal_entry.submit()
+
+			gl_rows = frappe.get_all(
+				"GL Entry",
+				filters={"voucher_type": "Journal Entry", "voucher_no": journal_entry.name},
+				fields=["account", "tafsili_allocation", "is_cancelled"],
+			)
+			assert len(gl_rows) == 2
+			assert any(
+				row.account == accounts["multiple_mixed"]
+				and row.tafsili_allocation == debit_allocation
+				and not row.is_cancelled
+				for row in gl_rows
+			)
+			assert any(
+				row.account == accounts["single_mandatory"]
+				and row.tafsili_allocation == credit_allocation
+				and not row.is_cancelled
+				for row in gl_rows
+			)
+
+			journal_entry.cancel()
+			cancelled_rows = frappe.get_all(
+				"GL Entry",
+				filters={"voucher_type": "Journal Entry", "voucher_no": journal_entry.name},
+				fields=["tafsili_allocation", "is_cancelled"],
+			)
+			assert cancelled_rows
+			assert all(row.is_cancelled for row in cancelled_rows)
+			assert {row.tafsili_allocation for row in cancelled_rows} == {
+				debit_allocation,
+				credit_allocation,
+			}
+
+			results[voucher_type] = {
+				"submitted": True,
+				"debit_tafsili_propagated": True,
+				"credit_tafsili_propagated": True,
+				"cancellation_preserved": True,
+			}
+
+		return results
+	finally:
+		frappe.db.rollback(save_point="ordinary_manual_entry_types_verification")
 
 
 def _ensure_company():
