@@ -79,6 +79,11 @@ ORDINARY_MANUAL_ENTRY_TYPES = (
 	"Credit Note",
 )
 
+TRANSACTION_ACCOUNT_RULES = {
+	"receivable": [("people", 1)],
+	"payable": [("people", 1)],
+}
+
 
 def create():
 	"""Create or repair the approved persistent test dataset."""
@@ -92,6 +97,7 @@ def create():
 	group_names = _ensure_tafsili_groups()
 	leaf_names = _ensure_tafsili_leaves(group_names)
 	_configure_account_cases(account_names, group_names)
+	_configure_transaction_account_rules(account_names, group_names)
 	allocation_names = _ensure_allocations(account_names, leaf_names)
 	masters = _ensure_transaction_masters(company, account_names)
 
@@ -346,6 +352,343 @@ def verify_ordinary_manual_entry_types():
 		frappe.db.rollback(save_point="ordinary_manual_entry_types_verification")
 
 
+def verify_party_references_and_advances():
+	"""Verify that Party and reference fields never replace row-level Tafsili."""
+	if not frappe.db.exists("Company", COMPANY):
+		frappe.throw("Create the Tafsili sample dataset before running its verification.")
+
+	frappe.db.savepoint("party_references_and_advances_verification")
+	try:
+		accounts = {
+			"cash": _account_by_number("110202"),
+			"receivable": _account_by_number("110203"),
+			"payable": _account_by_number("210101"),
+			"income": _account_by_number("410101"),
+			"expense": _account_by_number("510101"),
+		}
+		leaves = _leaf_names()
+		allocations = {
+			"receivable_a": get_or_create_allocation(
+				COMPANY, accounts["receivable"], {"1": leaves["person_a"]}
+			)["name"],
+			"receivable_b": get_or_create_allocation(
+				COMPANY, accounts["receivable"], {"1": leaves["person_b"]}
+			)["name"],
+			"payable_a": get_or_create_allocation(
+				COMPANY, accounts["payable"], {"1": leaves["person_a"]}
+			)["name"],
+			"payable_b": get_or_create_allocation(
+				COMPANY, accounts["payable"], {"1": leaves["person_b"]}
+			)["name"],
+		}
+		masters = _transaction_master_names()
+
+		party_change = frappe.get_doc(
+			{
+				"doctype": "Journal Entry",
+				"company": COMPANY,
+				"posting_date": nowdate(),
+				"accounts": [
+					{
+						"account": accounts["receivable"],
+						"party_type": "Customer",
+						"party": masters["customer"],
+						"debit_in_account_currency": 1,
+						"tafsili_allocation": allocations["receivable_a"],
+					},
+					{"account": accounts["cash"], "credit_in_account_currency": 1},
+				],
+			}
+		)
+		validate_journal_entry(party_change)
+		party_change.accounts[0].party = masters["customer_b"]
+		validate_journal_entry(party_change)
+		assert party_change.accounts[0].tafsili_allocation == allocations["receivable_a"]
+
+		sales_invoices = [
+			_create_sample_sales_invoice(
+				masters["customer"], accounts, masters, rate=1000
+			),
+			_create_sample_sales_invoice(
+				masters["customer_b"], accounts, masters, rate=1200
+			),
+		]
+		purchase_invoice = _create_sample_purchase_invoice(
+			masters["supplier"], accounts, masters
+		)
+
+		sales_payment = _submit_reference_journal_entry(
+			[
+				{
+					"account": accounts["cash"],
+					"debit_in_account_currency": 200,
+				},
+				{
+					"account": accounts["receivable"],
+					"party_type": "Customer",
+					"party": masters["customer"],
+					"credit_in_account_currency": 100,
+					"reference_type": "Sales Invoice",
+					"reference_name": sales_invoices[0].name,
+					"tafsili_allocation": allocations["receivable_a"],
+				},
+				{
+					"account": accounts["receivable"],
+					"party_type": "Customer",
+					"party": masters["customer_b"],
+					"credit_in_account_currency": 100,
+					"reference_type": "Sales Invoice",
+					"reference_name": sales_invoices[1].name,
+					"tafsili_allocation": allocations["receivable_b"],
+				},
+			]
+		)
+		_assert_gl_allocations(
+			sales_payment.name,
+			{allocations["receivable_a"], allocations["receivable_b"]},
+		)
+
+		purchase_payment = _submit_reference_journal_entry(
+			[
+				{
+					"account": accounts["payable"],
+					"party_type": "Supplier",
+					"party": masters["supplier"],
+					"debit_in_account_currency": 100,
+					"reference_type": "Purchase Invoice",
+					"reference_name": purchase_invoice.name,
+					"tafsili_allocation": allocations["payable_a"],
+				},
+				{"account": accounts["cash"], "credit_in_account_currency": 100},
+			]
+		)
+		_assert_gl_allocations(purchase_payment.name, {allocations["payable_a"]})
+
+		sales_order = _create_sample_sales_order(masters["customer"], masters)
+		purchase_order = _create_sample_purchase_order(masters["supplier"], masters)
+		sales_advance = _submit_reference_journal_entry(
+			[
+				{"account": accounts["cash"], "debit_in_account_currency": 100},
+				{
+					"account": accounts["receivable"],
+					"party_type": "Customer",
+					"party": masters["customer"],
+					"credit_in_account_currency": 100,
+					"reference_type": "Sales Order",
+					"reference_name": sales_order.name,
+					"is_advance": "Yes",
+					"tafsili_allocation": allocations["receivable_a"],
+				},
+			]
+		)
+		purchase_advance = _submit_reference_journal_entry(
+			[
+				{
+					"account": accounts["payable"],
+					"party_type": "Supplier",
+					"party": masters["supplier"],
+					"debit_in_account_currency": 100,
+					"reference_type": "Purchase Order",
+					"reference_name": purchase_order.name,
+					"is_advance": "Yes",
+					"tafsili_allocation": allocations["payable_b"],
+				},
+				{"account": accounts["cash"], "credit_in_account_currency": 100},
+			]
+		)
+		_assert_gl_allocations(sales_advance.name, {allocations["receivable_a"]})
+		_assert_gl_allocations(purchase_advance.name, {allocations["payable_b"]})
+
+		source_journal = _submit_reference_journal_entry(
+			[
+				{
+					"account": accounts["receivable"],
+					"party_type": "Customer",
+					"party": masters["customer"],
+					"debit_in_account_currency": 300,
+					"tafsili_allocation": allocations["receivable_a"],
+				},
+				{"account": accounts["income"], "credit_in_account_currency": 300},
+			]
+		)
+		journal_reference = _submit_reference_journal_entry(
+			[
+				{"account": accounts["cash"], "debit_in_account_currency": 100},
+				{
+					"account": accounts["receivable"],
+					"party_type": "Customer",
+					"party": masters["customer"],
+					"credit_in_account_currency": 100,
+					"reference_type": "Journal Entry",
+					"reference_name": source_journal.name,
+					"tafsili_allocation": allocations["receivable_b"],
+				},
+			]
+		)
+		_assert_gl_allocations(journal_reference.name, {allocations["receivable_b"]})
+
+		return {
+			"party_change_preserved_tafsili": True,
+			"sales_invoice_reference": True,
+			"purchase_invoice_reference": True,
+			"sales_order_advance": True,
+			"purchase_order_advance": True,
+			"journal_entry_reference": True,
+			"same_account_different_references_and_tafsili": True,
+		}
+	finally:
+		frappe.db.rollback(save_point="party_references_and_advances_verification")
+
+
+def _submit_reference_journal_entry(accounts):
+	journal_entry = frappe.get_doc(
+		{
+			"doctype": "Journal Entry",
+			"voucher_type": "Journal Entry",
+			"company": COMPANY,
+			"posting_date": nowdate(),
+			"accounts": accounts,
+		}
+	).insert(ignore_permissions=True, set_name=f"TAFSILI-TEST-JE-{frappe.generate_hash(length=10)}")
+	journal_entry.submit()
+	return journal_entry
+
+
+def _assert_gl_allocations(voucher_no, expected_allocations):
+	actual = set(
+		frappe.get_all(
+			"GL Entry",
+			filters={"voucher_type": "Journal Entry", "voucher_no": voucher_no, "is_cancelled": 0},
+			pluck="tafsili_allocation",
+		)
+	)
+	actual.discard(None)
+	assert actual == expected_allocations
+
+
+
+def _create_sample_sales_invoice(customer, accounts, masters, rate):
+	invoice = frappe.get_doc(
+		{
+			"doctype": "Sales Invoice",
+			"company": COMPANY,
+			"customer": customer,
+			"debit_to": accounts["receivable"],
+			"currency": "IRR",
+			"conversion_rate": 1,
+			"posting_date": nowdate(),
+			"due_date": nowdate(),
+			"items": [
+				{
+					"item_code": masters["service_item"],
+					"qty": 1,
+					"rate": rate,
+					"warehouse": masters["warehouse"],
+					"income_account": accounts["income"],
+					"expense_account": accounts["expense"],
+					"cost_center": masters["cost_center"],
+				},
+			],
+		}
+	)
+	invoice.insert(
+		ignore_permissions=True,
+		set_name=f"TAFSILI-TEST-SINV-{frappe.generate_hash(length=10)}",
+	)
+	invoice.submit()
+	return invoice
+
+
+
+def _create_sample_purchase_invoice(supplier, accounts, masters):
+	invoice = frappe.get_doc(
+		{
+			"doctype": "Purchase Invoice",
+			"company": COMPANY,
+			"supplier": supplier,
+			"credit_to": accounts["payable"],
+			"currency": "IRR",
+			"conversion_rate": 1,
+			"posting_date": nowdate(),
+			"due_date": nowdate(),
+			"items": [
+				{
+					"item_code": masters["service_item"],
+					"qty": 1,
+					"rate": 1000,
+					"warehouse": masters["warehouse"],
+					"expense_account": accounts["expense"],
+					"cost_center": masters["cost_center"],
+				},
+			],
+		}
+	)
+	invoice.insert(
+		ignore_permissions=True,
+		set_name=f"TAFSILI-TEST-PINV-{frappe.generate_hash(length=10)}",
+	)
+	invoice.submit()
+	return invoice
+
+
+
+def _create_sample_sales_order(customer, masters):
+	order = frappe.get_doc(
+		{
+			"doctype": "Sales Order",
+			"company": COMPANY,
+			"customer": customer,
+			"currency": "IRR",
+			"transaction_date": nowdate(),
+			"delivery_date": nowdate(),
+			"items": [
+				{
+					"item_code": masters["service_item"],
+					"qty": 1,
+					"rate": 1000,
+					"warehouse": masters["warehouse"],
+					"delivery_date": nowdate(),
+				},
+			],
+		}
+	)
+	order.insert(
+		ignore_permissions=True,
+		set_name=f"TAFSILI-TEST-SO-{frappe.generate_hash(length=10)}",
+	)
+	order.submit()
+	return order
+
+
+
+def _create_sample_purchase_order(supplier, masters):
+	order = frappe.get_doc(
+		{
+			"doctype": "Purchase Order",
+			"company": COMPANY,
+			"supplier": supplier,
+			"currency": "IRR",
+			"transaction_date": nowdate(),
+			"schedule_date": nowdate(),
+			"items": [
+				{
+					"item_code": masters["service_item"],
+					"qty": 1,
+					"rate": 1000,
+					"warehouse": masters["warehouse"],
+					"schedule_date": nowdate(),
+				},
+			],
+		}
+	)
+	order.insert(
+		ignore_permissions=True,
+		set_name=f"TAFSILI-TEST-PO-{frappe.generate_hash(length=10)}",
+	)
+	order.submit()
+	return order
+
+
 def _ensure_company():
 	if frappe.db.exists("Company", COMPANY):
 		return frappe.get_doc("Company", COMPANY)
@@ -416,6 +759,7 @@ def _set_company_defaults(company, accounts):
 		"default_payable_account": accounts["payable"],
 		"default_income_account": accounts["income"],
 		"default_expense_account": accounts["expense"],
+		"stock_received_but_not_billed": accounts["stock_received_not_billed"],
 	}
 	for fieldname, value in values.items():
 		frappe.db.set_value("Company", company, fieldname, value, update_modified=False)
@@ -487,6 +831,12 @@ def _ensure_accounts(company):
 		"210101",
 		current_liability_group,
 		account_type="Payable",
+	)
+	accounts["stock_received_not_billed"] = _ensure_account(
+		company.name,
+		"کالای دریافت‌شده صورتحساب‌نشده آزمایشی",
+		"210102",
+		current_liability_group,
 	)
 
 	income_group = _ensure_account(
@@ -602,6 +952,22 @@ def _configure_account_cases(accounts, groups):
 		account.save(ignore_permissions=True)
 
 
+def _configure_transaction_account_rules(accounts, groups):
+	for account_key, rules in TRANSACTION_ACCOUNT_RULES.items():
+		account = frappe.get_doc("Account", accounts[account_key])
+		account.set("tafsili_layer_rules", [])
+		for layer_number, (group_key, mandatory) in enumerate(rules, 1):
+			account.append(
+				"tafsili_layer_rules",
+				{
+					"layer_number": layer_number,
+					"tafsili_group": groups[group_key],
+					"mandatory": mandatory,
+				},
+			)
+		account.save(ignore_permissions=True)
+
+
 def _ensure_allocations(accounts, leaves):
 	selections = {
 		"single_mandatory": {"1": leaves["person_a"]},
@@ -617,6 +983,10 @@ def _ensure_allocations(accounts, leaves):
 			"2": leaves["contract_b"],
 			"3": leaves["branch_b"],
 		},
+		"receivable_person_a": {"1": leaves["person_a"]},
+		"receivable_person_b": {"1": leaves["person_b"]},
+		"payable_person_a": {"1": leaves["person_a"]},
+		"payable_person_b": {"1": leaves["person_b"]},
 	}
 	account_keys = {
 		"single_mandatory": "single_mandatory",
@@ -624,6 +994,10 @@ def _ensure_allocations(accounts, leaves):
 		"multiple_mandatory": "multiple_mandatory",
 		"multiple_mixed_required_only": "multiple_mixed",
 		"multiple_mixed_all": "multiple_mixed",
+		"receivable_person_a": "receivable",
+		"receivable_person_b": "receivable",
+		"payable_person_a": "payable",
+		"payable_person_b": "payable",
 	}
 	return {
 		key: get_or_create_allocation(COMPANY, accounts[account_keys[key]], selection)["name"]
@@ -647,11 +1021,30 @@ def _ensure_transaction_masters(company, accounts):
 			"territory": territory,
 		},
 	)
+	customer_b = _ensure_party(
+		"Customer",
+		"مشتری آزمایشی دوم صندوق",
+		{
+			"customer_name": "مشتری آزمایشی دوم صندوق",
+			"customer_type": "Company",
+			"customer_group": customer_group,
+			"territory": territory,
+		},
+	)
 	supplier = _ensure_party(
 		"Supplier",
 		"تأمین‌کننده آزمایشی صندوق",
 		{
 			"supplier_name": "تأمین‌کننده آزمایشی صندوق",
+			"supplier_type": "Company",
+			"supplier_group": supplier_group,
+		},
+	)
+	supplier_b = _ensure_party(
+		"Supplier",
+		"تأمین‌کننده آزمایشی دوم صندوق",
+		{
+			"supplier_name": "تأمین‌کننده آزمایشی دوم صندوق",
 			"supplier_type": "Company",
 			"supplier_group": supplier_group,
 		},
@@ -708,7 +1101,9 @@ def _ensure_transaction_masters(company, accounts):
 	)
 	return {
 		"customer": customer,
+		"customer_b": customer_b,
 		"supplier": supplier,
+		"supplier_b": supplier_b,
 		"stock_item": stock_item,
 		"service_item": service_item,
 		"project": project,
@@ -755,6 +1150,39 @@ def _account_case_names():
 			"Account", {"company": COMPANY, "account_number": values["number"]}, "name"
 		)
 		for key, values in ACCOUNT_CASES.items()
+	}
+
+
+def _account_by_number(account_number):
+	account = frappe.db.get_value(
+		"Account", {"company": COMPANY, "account_number": account_number}, "name"
+	)
+	if not account:
+		frappe.throw(f"Sample account {account_number} does not exist for {COMPANY}.")
+	return account
+
+
+def _transaction_master_names():
+	company = frappe.get_doc("Company", COMPANY)
+	warehouse = frappe.db.get_value(
+		"Warehouse", {"company": COMPANY, "is_group": 0, "disabled": 0}, "name"
+	)
+	return {
+		"customer": frappe.db.get_value(
+			"Customer", {"customer_name": "مشتری آزمایشی صندوق"}, "name"
+		),
+		"customer_b": frappe.db.get_value(
+			"Customer", {"customer_name": "مشتری آزمایشی دوم صندوق"}, "name"
+		),
+		"supplier": frappe.db.get_value(
+			"Supplier", {"supplier_name": "تأمین‌کننده آزمایشی صندوق"}, "name"
+		),
+		"supplier_b": frappe.db.get_value(
+			"Supplier", {"supplier_name": "تأمین‌کننده آزمایشی دوم صندوق"}, "name"
+		),
+		"service_item": "TEST-SERVICE-ITEM",
+		"cost_center": company.cost_center,
+		"warehouse": warehouse,
 	}
 
 
