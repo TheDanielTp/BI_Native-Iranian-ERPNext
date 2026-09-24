@@ -11,6 +11,8 @@ from rahparvaz.tafsili.validation import validate_journal_entry
 
 COMPANY = "شرکت آزمایشی صندوق"
 COMPANY_ABBR = "آز"
+INTER_COMPANY = "شرکت آزمایشی بین‌شرکتی صندوق"
+INTER_COMPANY_ABBR = "ب‌آز"
 
 GROUPS = {
 	"people": {"code": "10", "title": "اشخاص آزمایشی"},
@@ -102,6 +104,7 @@ def create():
 	_configure_transaction_account_rules(account_names, group_names)
 	allocation_names = _ensure_allocations(account_names, leaf_names)
 	masters = _ensure_transaction_masters(company, account_names)
+	inter_company = _ensure_inter_company_sample_data()
 
 	frappe.db.commit()
 	return {
@@ -112,6 +115,7 @@ def create():
 		"tafsili_leaves": leaf_names,
 		"allocations": allocation_names,
 		"transaction_masters": masters,
+		"inter_company": inter_company,
 	}
 
 
@@ -720,6 +724,158 @@ def verify_multi_currency_journal_entries():
 		frappe.db.rollback(save_point="multi_currency_journal_entry_verification")
 
 
+def verify_inter_company_journal_entries():
+	"""Verify strict company ownership for linked inter-company Journal Entries."""
+	if not frappe.db.exists("Company", COMPANY) or not frappe.db.exists("Company", INTER_COMPANY):
+		frappe.throw("Create the Tafsili sample dataset before running its verification.")
+
+	from erpnext.accounts.doctype.journal_entry.journal_entry import (
+		make_inter_company_journal_entry,
+	)
+
+	frappe.db.savepoint("inter_company_journal_entry_verification")
+	try:
+		source_accounts = _account_case_names()
+		source_leaves = _leaf_names()
+		source_allocations = {
+			"debit": get_or_create_allocation(
+				COMPANY,
+				source_accounts["multiple_mandatory"],
+				{
+					"1": source_leaves["person_a"],
+					"2": source_leaves["contract_a"],
+					"3": source_leaves["branch_a"],
+				},
+			)["name"],
+			"credit": get_or_create_allocation(
+				COMPANY,
+				source_accounts["single_mandatory"],
+				{"1": source_leaves["person_b"]},
+			)["name"],
+		}
+		target = _inter_company_sample_names()
+
+		source = frappe.get_doc(
+			{
+				"doctype": "Journal Entry",
+				"voucher_type": "Inter Company Journal Entry",
+				"company": COMPANY,
+				"posting_date": nowdate(),
+				"accounts": [
+					{
+						"account": source_accounts["multiple_mandatory"],
+						"debit_in_account_currency": 1_000,
+						"tafsili_allocation": source_allocations["debit"],
+					},
+					{
+						"account": source_accounts["single_mandatory"],
+						"credit_in_account_currency": 1_000,
+						"tafsili_allocation": source_allocations["credit"],
+					},
+				],
+			}
+		).insert(
+			ignore_permissions=True,
+			set_name=f"TAFSILI-TEST-IC-SOURCE-{frappe.generate_hash(length=10)}",
+		)
+		source.submit()
+
+		counterpart = frappe.get_doc(
+			make_inter_company_journal_entry(
+				source.name,
+				"Inter Company Journal Entry",
+				INTER_COMPANY,
+			)
+		)
+		assert counterpart.company == INTER_COMPANY
+		assert counterpart.inter_company_journal_entry_reference == source.name
+		assert not counterpart.accounts
+
+		counterpart.append(
+			"accounts",
+			{
+				"account": target["debit_account"],
+				"debit_in_account_currency": 1_000,
+				"tafsili_allocation": source_allocations["debit"],
+			},
+		)
+		counterpart.append(
+			"accounts",
+			{
+				"account": target["credit_account"],
+				"credit_in_account_currency": 1_000,
+				"tafsili_allocation": target["credit_allocation"],
+			},
+		)
+		cross_company_allocation_rejected = False
+		try:
+			validate_journal_entry(counterpart)
+		except frappe.ValidationError as error:
+			cross_company_allocation_rejected = "does not match the company and account" in str(error)
+		assert cross_company_allocation_rejected
+
+		counterpart.accounts[0].tafsili_allocation = target["debit_allocation"]
+		validate_journal_entry(counterpart)
+		counterpart.insert(
+			ignore_permissions=True,
+			set_name=f"TAFSILI-TEST-IC-TARGET-{frappe.generate_hash(length=10)}",
+		)
+		counterpart.submit()
+		source.reload()
+		counterpart.reload()
+		assert source.inter_company_journal_entry_reference == counterpart.name
+		assert counterpart.inter_company_journal_entry_reference == source.name
+
+		source_gl = frappe.get_all(
+			"GL Entry",
+			filters={"voucher_type": "Journal Entry", "voucher_no": source.name, "is_cancelled": 0},
+			fields=["company", "tafsili_allocation"],
+		)
+		counterpart_gl = frappe.get_all(
+			"GL Entry",
+			filters={
+				"voucher_type": "Journal Entry",
+				"voucher_no": counterpart.name,
+				"is_cancelled": 0,
+			},
+			fields=["company", "tafsili_allocation"],
+		)
+		assert source_gl and all(row.company == COMPANY for row in source_gl)
+		assert {row.tafsili_allocation for row in source_gl} == set(source_allocations.values())
+		assert counterpart_gl and all(row.company == INTER_COMPANY for row in counterpart_gl)
+		assert {row.tafsili_allocation for row in counterpart_gl} == {
+			target["debit_allocation"],
+			target["credit_allocation"],
+		}
+
+		source.cancel()
+		source.reload()
+		counterpart.reload()
+		assert not source.inter_company_journal_entry_reference
+		assert not counterpart.inter_company_journal_entry_reference
+		cancelled_source_gl = frappe.get_all(
+			"GL Entry",
+			filters={"voucher_type": "Journal Entry", "voucher_no": source.name},
+			fields=["tafsili_allocation", "is_cancelled"],
+		)
+		assert cancelled_source_gl
+		assert all(row.is_cancelled for row in cancelled_source_gl)
+		assert {row.tafsili_allocation for row in cancelled_source_gl} == set(source_allocations.values())
+		counterpart.cancel()
+
+		return {
+			"generated_counterpart_started_without_source_rows": True,
+			"cross_company_tafsili_rejected": True,
+			"source_company_gl_isolated": True,
+			"counterpart_company_gl_isolated": True,
+			"linked_references_verified": True,
+			"cancellation_unlinked_entries": True,
+			"cancellation_preserved_tafsili": True,
+		}
+	finally:
+		frappe.db.rollback(save_point="inter_company_journal_entry_verification")
+
+
 def _submit_reference_journal_entry(accounts):
 	journal_entry = frappe.get_doc(
 		{
@@ -866,14 +1022,18 @@ def _create_sample_purchase_order(supplier, masters):
 
 
 def _ensure_company():
-	if frappe.db.exists("Company", COMPANY):
-		return frappe.get_doc("Company", COMPANY)
+	return _ensure_company_record(COMPANY, COMPANY_ABBR)
+
+
+def _ensure_company_record(company_name, abbreviation):
+	if frappe.db.exists("Company", company_name):
+		return frappe.get_doc("Company", company_name)
 
 	company = frappe.get_doc(
 		{
 			"doctype": "Company",
-			"company_name": COMPANY,
-			"abbr": COMPANY_ABBR,
+			"company_name": company_name,
+			"abbr": abbreviation,
 			"country": "Iran",
 			"default_currency": "IRR",
 			"create_chart_of_accounts_based_on": "Standard Template",
@@ -1041,6 +1201,153 @@ def _ensure_accounts(company):
 	accounts["expense"] = _ensure_account(company.name, "هزینه خرید خدمات آزمایشی", "510101", expense_group)
 
 	return accounts
+
+
+def _ensure_inter_company_sample_data():
+	company = _ensure_company_record(INTER_COMPANY, INTER_COMPANY_ABBR)
+	_ensure_root_accounts(company.name)
+	_ensure_fiscal_year(company.name)
+
+	asset_root = _root_account(company.name, "Asset")
+	asset_group = _ensure_account(
+		company.name,
+		"دارایی‌های آزمایشی بین‌شرکتی",
+		"120000",
+		asset_root,
+		is_group=1,
+	)
+	current_asset_group = _ensure_account(
+		company.name,
+		"دارایی‌های جاری آزمایشی بین‌شرکتی",
+		"120100",
+		asset_group,
+		is_group=1,
+	)
+	debit_account = _ensure_account(
+		company.name,
+		"معین بدهکار آزمایشی بین‌شرکتی",
+		"120101",
+		current_asset_group,
+	)
+	credit_account = _ensure_account(
+		company.name,
+		"معین بستانکار آزمایشی بین‌شرکتی",
+		"120102",
+		current_asset_group,
+	)
+
+	group = frappe.db.get_value("Tafsili Group", {"company": company.name, "group_code": "10"}, "name")
+	if not group:
+		group = (
+			frappe.get_doc(
+				{
+					"doctype": "Tafsili Group",
+					"company": company.name,
+					"group_code": "10",
+					"group_title": "اشخاص آزمایشی بین‌شرکتی",
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
+	elif frappe.db.get_value("Tafsili Group", group, "disabled"):
+		frappe.db.set_value("Tafsili Group", group, "disabled", 0)
+
+	leaves = {}
+	for key, code, title in (
+		("person_a", "10", "شخص آزمایشی بین‌شرکتی الف"),
+		("person_b", "11", "شخص آزمایشی بین‌شرکتی ب"),
+	):
+		leaf = frappe.db.get_value(
+			"Tafsili Leaf",
+			{
+				"company": company.name,
+				"tafsili_group": group,
+				"leaf_code": code,
+			},
+			"name",
+		)
+		if not leaf:
+			leaf = (
+				frappe.get_doc(
+					{
+						"doctype": "Tafsili Leaf",
+						"company": company.name,
+						"tafsili_group": group,
+						"leaf_code": code,
+						"leaf_title": title,
+					}
+				)
+				.insert(ignore_permissions=True)
+				.name
+			)
+		elif frappe.db.get_value("Tafsili Leaf", leaf, "disabled"):
+			frappe.db.set_value("Tafsili Leaf", leaf, "disabled", 0)
+		leaves[key] = leaf
+
+	for account_name in (debit_account, credit_account):
+		account = frappe.get_doc("Account", account_name)
+		account.set(
+			"tafsili_layer_rules",
+			[
+				{
+					"layer_number": 1,
+					"tafsili_group": group,
+					"mandatory": 1,
+				}
+			],
+		)
+		account.save(ignore_permissions=True)
+
+	debit_allocation = get_or_create_allocation(company.name, debit_account, {"1": leaves["person_a"]})[
+		"name"
+	]
+	credit_allocation = get_or_create_allocation(company.name, credit_account, {"1": leaves["person_b"]})[
+		"name"
+	]
+	return {
+		"company": company.name,
+		"accounts": {"debit": debit_account, "credit": credit_account},
+		"tafsili_group": group,
+		"tafsili_leaves": leaves,
+		"allocations": {"debit": debit_allocation, "credit": credit_allocation},
+	}
+
+
+def _inter_company_sample_names():
+	debit_account = frappe.db.get_value(
+		"Account", {"company": INTER_COMPANY, "account_number": "120101"}, "name"
+	)
+	credit_account = frappe.db.get_value(
+		"Account", {"company": INTER_COMPANY, "account_number": "120102"}, "name"
+	)
+	group = frappe.db.get_value("Tafsili Group", {"company": INTER_COMPANY, "group_code": "10"}, "name")
+	person_a = frappe.db.get_value(
+		"Tafsili Leaf",
+		{
+			"company": INTER_COMPANY,
+			"tafsili_group": group,
+			"leaf_code": "10",
+		},
+		"name",
+	)
+	person_b = frappe.db.get_value(
+		"Tafsili Leaf",
+		{
+			"company": INTER_COMPANY,
+			"tafsili_group": group,
+			"leaf_code": "11",
+		},
+		"name",
+	)
+	if not all((debit_account, credit_account, group, person_a, person_b)):
+		frappe.throw("Create the inter-company Tafsili sample dataset before verification.")
+	return {
+		"debit_account": debit_account,
+		"credit_account": credit_account,
+		"debit_allocation": get_or_create_allocation(INTER_COMPANY, debit_account, {"1": person_a})["name"],
+		"credit_allocation": get_or_create_allocation(INTER_COMPANY, credit_account, {"1": person_b})["name"],
+	}
 
 
 def _root_account(company, root_type):
