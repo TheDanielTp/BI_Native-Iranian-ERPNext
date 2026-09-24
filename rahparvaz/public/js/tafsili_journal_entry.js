@@ -1,9 +1,27 @@
+frappe.provide("rahparvaz.tafsili");
+
+rahparvaz.tafsili.clear_row = (cdt, cdn) =>
+	Promise.all([
+		frappe.model.set_value(cdt, cdn, "tafsili_allocation", null),
+		frappe.model.set_value(cdt, cdn, "tafsili_summary", null),
+	]);
+
+frappe.ui.form.on("Journal Entry", {
+	company(frm) {
+		(frm.doc.accounts || []).forEach((row) => {
+			if (row.tafsili_allocation || row.tafsili_summary) {
+				rahparvaz.tafsili.clear_row(row.doctype, row.name);
+			}
+		});
+		frm.refresh_field("accounts");
+	},
+});
+
 frappe.ui.form.on("Journal Entry Account", {
 	account(frm, cdt, cdn) {
 		const row = locals[cdt][cdn];
-		if (row.tafsili_allocation) {
-			frappe.model.set_value(cdt, cdn, "tafsili_allocation", null);
-			frappe.model.set_value(cdt, cdn, "tafsili_summary", null);
+		if (row.tafsili_allocation || row.tafsili_summary) {
+			rahparvaz.tafsili.clear_row(cdt, cdn);
 		}
 	},
 
@@ -16,7 +34,11 @@ frappe.ui.form.on("Journal Entry Account", {
 
 		frappe.call({
 			method: "rahparvaz.tafsili.api.get_editor_data",
-			args: { account: row.account, allocation: row.tafsili_allocation },
+			args: {
+				company: frm.doc.company,
+				account: row.account,
+				allocation: row.tafsili_allocation,
+			},
 			callback(r) {
 				const data = r.message;
 				if (!data.rules.length) {
@@ -65,6 +87,13 @@ frappe.ui.form.on("Journal Entry Account", {
 						});
 					},
 				});
+				dialog.set_secondary_action(() => {
+					rahparvaz.tafsili.clear_row(cdt, cdn).then(() => {
+						dialog.hide();
+						frm.refresh_field("accounts");
+					});
+				});
+				dialog.set_secondary_action_label(__("Clear"));
 				dialog.show();
 			},
 		});

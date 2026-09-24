@@ -18,9 +18,13 @@ def validate_account(doc, method=None):
 			)
 		if row.tafsili_group in groups:
 			frappe.throw(_("A Tafsili Group cannot be used twice on the same account."))
-		group_company = frappe.db.get_value("Tafsili Group", row.tafsili_group, "company")
-		if group_company != doc.company:
+		group = frappe.db.get_value(
+			"Tafsili Group", row.tafsili_group, ["company", "disabled"], as_dict=True
+		)
+		if not group or group.company != doc.company:
 			frappe.throw(_("Every Tafsili Group must belong to the Account company."))
+		if group.disabled:
+			frappe.throw(_("A disabled Tafsili Group cannot be assigned to an Account."))
 		groups.add(row.tafsili_group)
 		expected += 1
 

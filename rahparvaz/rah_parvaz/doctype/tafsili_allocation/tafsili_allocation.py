@@ -40,11 +40,24 @@ class TafsiliAllocation(Document):
 			detail = details[rule.layer_number]
 			if detail.tafsili_group != rule.tafsili_group:
 				frappe.throw(_("Tafsili Group does not match layer {0}.").format(rule.layer_number))
+			group = frappe.db.get_value(
+				"Tafsili Group", detail.tafsili_group, ["company", "disabled"], as_dict=True
+			)
+			if not group or group.company != company or group.disabled:
+				frappe.throw(_("Tafsili Group is invalid for layer {0}.").format(rule.layer_number))
 			if rule.mandatory and not detail.tafsili_leaf:
 				frappe.throw(_("Tafsili layer {0} is mandatory.").format(rule.layer_number))
 			if detail.tafsili_leaf:
 				leaf = frappe.db.get_value(
-					"Tafsili Leaf", detail.tafsili_leaf, ["company", "tafsili_group"], as_dict=True
+					"Tafsili Leaf",
+					detail.tafsili_leaf,
+					["company", "tafsili_group", "disabled"],
+					as_dict=True,
 				)
-				if not leaf or leaf.company != company or leaf.tafsili_group != rule.tafsili_group:
+				if (
+					not leaf
+					or leaf.disabled
+					or leaf.company != company
+					or leaf.tafsili_group != rule.tafsili_group
+				):
 					frappe.throw(_("Tafsili Leaf is invalid for layer {0}.").format(rule.layer_number))

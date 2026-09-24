@@ -8,12 +8,14 @@ from rahparvaz.tafsili.validation import get_account_rules
 
 
 @frappe.whitelist()
-def get_editor_data(account, allocation=None):
+def get_editor_data(account, allocation=None, company=None):
 	if not frappe.db.exists("Account", account):
 		frappe.throw(_("Account not found."))
 	account_doc = frappe.get_doc("Account", account)
 	account_doc.check_permission("read")
 	account_data = frappe._dict(company=account_doc.company, is_group=account_doc.is_group)
+	if company and account_data.company != company:
+		frappe.throw(_("Account does not belong to the selected company."))
 	if account_data.is_group:
 		frappe.throw(_("Tafsili can only be entered for a ledger account."))
 
@@ -30,9 +32,18 @@ def get_editor_data(account, allocation=None):
 	if allocation:
 		allocation_doc = frappe.get_doc("Tafsili Allocation", allocation)
 		allocation_doc.check_permission("read")
-		if allocation_doc.account != account:
-			frappe.throw(_("The selected Tafsili Allocation belongs to another account."))
+		if allocation_doc.account != account or allocation_doc.company != account_data.company:
+			frappe.throw(_("The selected Tafsili Allocation belongs to another company or account."))
 		selected = {row.layer_number: row.tafsili_leaf for row in allocation_doc.details}
+
+	for rule in rules:
+		group = groups.get(rule.tafsili_group)
+		if not group or group.company != account_data.company or group.disabled:
+			frappe.throw(
+				_("Tafsili Group for layer {0} is missing, disabled, or belongs to another company.").format(
+					rule.layer_number
+				)
+			)
 
 	return {
 		"company": account_data.company,
@@ -73,6 +84,8 @@ def get_or_create_allocation(company, account, selections):
 	rules = get_account_rules(account)
 	if not rules:
 		return {"name": None, "display_title": None}
+	if not selections and not any(rule.mandatory for rule in rules):
+		return {"name": None, "display_title": None}
 
 	details = []
 	for rule in rules:
@@ -81,8 +94,13 @@ def get_or_create_allocation(company, account, selections):
 			frappe.throw(_("Tafsili layer {0} is mandatory.").format(rule.layer_number))
 
 		group = frappe.db.get_value(
-			"Tafsili Group", rule.tafsili_group, ["company", "group_code", "group_title"], as_dict=True
+			"Tafsili Group",
+			rule.tafsili_group,
+			["company", "group_code", "group_title", "disabled"],
+			as_dict=True,
 		)
+		if not group or group.disabled or group.company != company:
+			frappe.throw(_("Tafsili Group for layer {0} is disabled or invalid.").format(rule.layer_number))
 		leaf = None
 		if leaf_name:
 			leaf = frappe.db.get_value(

@@ -11,7 +11,7 @@ def run_smoke_test():
 	frappe.db.savepoint("tafsili_smoke_test")
 	try:
 		company = frappe.get_all("Company", pluck="name", limit=1)[0]
-		accounts = frappe.get_all(
+		account_candidates = frappe.get_all(
 			"Account",
 			filters={
 				"company": company,
@@ -20,10 +20,22 @@ def run_smoke_test():
 				"report_type": "Balance Sheet",
 			},
 			pluck="name",
-			limit=2,
+			limit=50,
 		)
-		if len(accounts) < 2:
-			frappe.throw("Smoke test requires two enabled Balance Sheet ledger accounts.")
+		accounts = [
+			account
+			for account in account_candidates
+			if not frappe.db.exists(
+				"Tafsili Layer Rule",
+				{
+					"parenttype": "Account",
+					"parent": account,
+					"parentfield": "tafsili_layer_rules",
+				},
+			)
+		][:3]
+		if len(accounts) < 3:
+			frappe.throw("Smoke test requires three enabled Balance Sheet ledger accounts without Tafsili rules.")
 
 		groups = []
 		leaves = []
@@ -59,11 +71,22 @@ def run_smoke_test():
 		)
 		account.save(ignore_permissions=True)
 
+		optional_account = frappe.get_doc("Account", accounts[1])
+		optional_account.append(
+			"tafsili_layer_rules",
+			{"layer_number": 1, "tafsili_group": groups[1].name, "mandatory": 0},
+		)
+		optional_account.save(ignore_permissions=True)
+
 		allocation = get_or_create_allocation(company, accounts[0], {"1": leaves[0].name, "2": None})
 		allocation_doc = frappe.get_doc("Tafsili Allocation", allocation["name"])
 		assert len(allocation_doc.details) == 2
 		assert allocation_doc.details[0].full_code == "99007101"
 		assert not allocation_doc.details[1].tafsili_leaf
+
+		optional_blank = get_or_create_allocation(company, accounts[1], {})
+		assert optional_blank["name"] is None
+		assert optional_blank["display_title"] is None
 
 		missing = frappe.get_doc(
 			{
@@ -79,6 +102,72 @@ def run_smoke_test():
 		except frappe.ValidationError:
 			mandatory_rejected = True
 		assert mandatory_rejected
+
+		wrong_account = frappe.get_doc(
+			{
+				"doctype": "Journal Entry",
+				"company": company,
+				"posting_date": nowdate(),
+				"accounts": [
+					{
+						"account": accounts[1],
+						"credit_in_account_currency": 1,
+						"tafsili_allocation": allocation["name"],
+					}
+				],
+			}
+		)
+		wrong_account_rejected = False
+		try:
+			validate_journal_entry(wrong_account)
+		except frappe.ValidationError:
+			wrong_account_rejected = True
+		assert wrong_account_rejected
+
+		no_rules = frappe.get_doc(
+			{
+				"doctype": "Journal Entry",
+				"company": company,
+				"posting_date": nowdate(),
+				"accounts": [
+					{
+						"account": accounts[2],
+						"credit_in_account_currency": 1,
+						"tafsili_allocation": allocation["name"],
+					}
+				],
+			}
+		)
+		no_rules_rejected = False
+		try:
+			validate_journal_entry(no_rules)
+		except frappe.ValidationError:
+			no_rules_rejected = True
+		assert no_rules_rejected
+
+		frappe.db.set_value("Tafsili Leaf", leaves[0].name, "disabled", 1)
+		disabled_leaf_rejected = False
+		try:
+			validate_journal_entry(
+				frappe.get_doc(
+					{
+						"doctype": "Journal Entry",
+						"company": company,
+						"posting_date": nowdate(),
+						"accounts": [
+							{
+								"account": accounts[0],
+								"debit_in_account_currency": 1,
+								"tafsili_allocation": allocation["name"],
+							}
+						],
+					}
+				)
+			)
+		except frappe.ValidationError:
+			disabled_leaf_rejected = True
+		assert disabled_leaf_rejected
+		frappe.db.set_value("Tafsili Leaf", leaves[0].name, "disabled", 0)
 
 		journal_entry = frappe.get_doc(
 			{
@@ -128,9 +217,13 @@ def run_smoke_test():
 
 		return {
 			"company_match_enforced": True,
+			"account_match_enforced": wrong_account_rejected,
+			"allocation_rejected_without_rules": no_rules_rejected,
+			"disabled_leaf_rejected": disabled_leaf_rejected,
 			"full_code": allocation_doc.details[0].full_code,
 			"mandatory_layer_rejected_when_empty": mandatory_rejected,
 			"optional_layer_accepted_when_empty": True,
+			"optional_only_account_accepts_no_allocation": optional_blank["name"] is None,
 			"gl_propagation": True,
 			"cancellation_preserved": True,
 			"report_returned_entry": True,
