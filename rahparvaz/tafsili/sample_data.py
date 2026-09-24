@@ -82,6 +82,8 @@ ORDINARY_MANUAL_ENTRY_TYPES = (
 TRANSACTION_ACCOUNT_RULES = {
 	"receivable": [("people", 1)],
 	"payable": [("people", 1)],
+	"foreign_bank_usd": [("people", 1)],
+	"foreign_bank_eur": [("people", 1)],
 }
 
 
@@ -174,9 +176,7 @@ def verify():
 				"doctype": "Journal Entry",
 				"company": COMPANY,
 				"posting_date": nowdate(),
-				"accounts": [
-					{"account": accounts["single_mandatory"], "debit_in_account_currency": 1}
-				],
+				"accounts": [{"account": accounts["single_mandatory"], "debit_in_account_currency": 1}],
 			}
 		)
 		mandatory_rejected = False
@@ -217,9 +217,7 @@ def verify():
 			and row.tafsili_allocation == mandatory_allocation["name"]
 			for row in gl_rows
 		)
-		assert any(
-			row.account == accounts["none"] and not row.tafsili_allocation for row in gl_rows
-		)
+		assert any(row.account == accounts["none"] and not row.tafsili_allocation for row in gl_rows)
 
 		_, report_rows = execute_report(
 			{
@@ -374,12 +372,12 @@ def verify_party_references_and_advances():
 			"receivable_b": get_or_create_allocation(
 				COMPANY, accounts["receivable"], {"1": leaves["person_b"]}
 			)["name"],
-			"payable_a": get_or_create_allocation(
-				COMPANY, accounts["payable"], {"1": leaves["person_a"]}
-			)["name"],
-			"payable_b": get_or_create_allocation(
-				COMPANY, accounts["payable"], {"1": leaves["person_b"]}
-			)["name"],
+			"payable_a": get_or_create_allocation(COMPANY, accounts["payable"], {"1": leaves["person_a"]})[
+				"name"
+			],
+			"payable_b": get_or_create_allocation(COMPANY, accounts["payable"], {"1": leaves["person_b"]})[
+				"name"
+			],
 		}
 		masters = _transaction_master_names()
 
@@ -406,16 +404,10 @@ def verify_party_references_and_advances():
 		assert party_change.accounts[0].tafsili_allocation == allocations["receivable_a"]
 
 		sales_invoices = [
-			_create_sample_sales_invoice(
-				masters["customer"], accounts, masters, rate=1000
-			),
-			_create_sample_sales_invoice(
-				masters["customer_b"], accounts, masters, rate=1200
-			),
+			_create_sample_sales_invoice(masters["customer"], accounts, masters, rate=1000),
+			_create_sample_sales_invoice(masters["customer_b"], accounts, masters, rate=1200),
 		]
-		purchase_invoice = _create_sample_purchase_invoice(
-			masters["supplier"], accounts, masters
-		)
+		purchase_invoice = _create_sample_purchase_invoice(masters["supplier"], accounts, masters)
 
 		sales_payment = _submit_reference_journal_entry(
 			[
@@ -540,6 +532,194 @@ def verify_party_references_and_advances():
 		frappe.db.rollback(save_point="party_references_and_advances_verification")
 
 
+def verify_multi_currency_journal_entries():
+	"""Verify that currency conversion never changes or drops row-level Tafsili."""
+	if not frappe.db.exists("Company", COMPANY):
+		frappe.throw("Create the Tafsili sample dataset before running its verification.")
+
+	frappe.db.savepoint("multi_currency_journal_entry_verification")
+	try:
+		accounts = {
+			"local": _account_by_number("110102"),
+			"usd": _account_by_number("110204"),
+			"eur": _account_by_number("110205"),
+		}
+		leaves = _leaf_names()
+		allocations = {
+			"local_b": get_or_create_allocation(COMPANY, accounts["local"], {"1": leaves["person_b"]})[
+				"name"
+			],
+			"usd_a": get_or_create_allocation(COMPANY, accounts["usd"], {"1": leaves["person_a"]})["name"],
+			"usd_b": get_or_create_allocation(COMPANY, accounts["usd"], {"1": leaves["person_b"]})["name"],
+			"eur_b": get_or_create_allocation(COMPANY, accounts["eur"], {"1": leaves["person_b"]})["name"],
+		}
+
+		not_enabled = frappe.get_doc(
+			{
+				"doctype": "Journal Entry",
+				"company": COMPANY,
+				"posting_date": nowdate(),
+				"accounts": [
+					{
+						"account": accounts["usd"],
+						"debit_in_account_currency": 2,
+						"exchange_rate": 50_000,
+						"tafsili_allocation": allocations["usd_a"],
+					},
+					{
+						"account": accounts["local"],
+						"credit_in_account_currency": 100_000,
+						"tafsili_allocation": allocations["local_b"],
+					},
+				],
+			}
+		)
+		multi_currency_required = False
+		try:
+			not_enabled.insert(
+				ignore_permissions=True,
+				set_name=f"TAFSILI-TEST-MC-OFF-{frappe.generate_hash(length=10)}",
+			)
+		except frappe.ValidationError as error:
+			multi_currency_required = "Multi Currency" in str(error)
+		assert multi_currency_required
+
+		foreign_to_base = frappe.get_doc(
+			{
+				"doctype": "Journal Entry",
+				"voucher_type": "Journal Entry",
+				"company": COMPANY,
+				"posting_date": nowdate(),
+				"multi_currency": 1,
+				"accounts": [
+					{
+						"account": accounts["usd"],
+						"debit_in_account_currency": 2,
+						"exchange_rate": 50_000,
+						"tafsili_allocation": allocations["usd_a"],
+					},
+					{
+						"account": accounts["local"],
+						"credit_in_account_currency": 100_000,
+						"tafsili_allocation": allocations["local_b"],
+					},
+				],
+			}
+		)
+		foreign_to_base.accounts[0].exchange_rate = 60_000
+		foreign_to_base.accounts[1].credit_in_account_currency = 120_000
+		validate_journal_entry(foreign_to_base)
+		assert foreign_to_base.accounts[0].tafsili_allocation == allocations["usd_a"]
+		assert foreign_to_base.accounts[1].tafsili_allocation == allocations["local_b"]
+		foreign_to_base.insert(
+			ignore_permissions=True,
+			set_name=f"TAFSILI-TEST-MC-BASE-{frappe.generate_hash(length=10)}",
+		)
+		foreign_to_base.submit()
+
+		foreign_to_base_gl = frappe.get_all(
+			"GL Entry",
+			filters={"voucher_type": "Journal Entry", "voucher_no": foreign_to_base.name},
+			fields=[
+				"account",
+				"account_currency",
+				"debit",
+				"credit",
+				"debit_in_account_currency",
+				"credit_in_account_currency",
+				"tafsili_allocation",
+				"is_cancelled",
+			],
+		)
+		usd_gl = next(row for row in foreign_to_base_gl if row.account == accounts["usd"])
+		local_gl = next(row for row in foreign_to_base_gl if row.account == accounts["local"])
+		assert usd_gl.account_currency == "USD"
+		assert usd_gl.debit_in_account_currency == 2
+		assert usd_gl.debit == 120_000
+		assert usd_gl.tafsili_allocation == allocations["usd_a"]
+		assert local_gl.account_currency == "IRR"
+		assert local_gl.credit_in_account_currency == 120_000
+		assert local_gl.credit == 120_000
+		assert local_gl.tafsili_allocation == allocations["local_b"]
+
+		foreign_to_foreign = frappe.get_doc(
+			{
+				"doctype": "Journal Entry",
+				"voucher_type": "Journal Entry",
+				"company": COMPANY,
+				"posting_date": nowdate(),
+				"multi_currency": 1,
+				"accounts": [
+					{
+						"account": accounts["usd"],
+						"debit_in_account_currency": 2,
+						"exchange_rate": 50_000,
+						"tafsili_allocation": allocations["usd_b"],
+					},
+					{
+						"account": accounts["eur"],
+						"credit_in_account_currency": 1,
+						"exchange_rate": 100_000,
+						"tafsili_allocation": allocations["eur_b"],
+					},
+				],
+			}
+		).insert(
+			ignore_permissions=True,
+			set_name=f"TAFSILI-TEST-MC-CROSS-{frappe.generate_hash(length=10)}",
+		)
+		foreign_to_foreign.submit()
+
+		cross_gl = frappe.get_all(
+			"GL Entry",
+			filters={"voucher_type": "Journal Entry", "voucher_no": foreign_to_foreign.name},
+			fields=[
+				"account",
+				"account_currency",
+				"debit",
+				"credit",
+				"debit_in_account_currency",
+				"credit_in_account_currency",
+				"tafsili_allocation",
+				"is_cancelled",
+			],
+		)
+		usd_cross_gl = next(row for row in cross_gl if row.account == accounts["usd"])
+		eur_cross_gl = next(row for row in cross_gl if row.account == accounts["eur"])
+		assert usd_cross_gl.account_currency == "USD"
+		assert usd_cross_gl.debit_in_account_currency == 2
+		assert usd_cross_gl.debit == 100_000
+		assert usd_cross_gl.tafsili_allocation == allocations["usd_b"]
+		assert eur_cross_gl.account_currency == "EUR"
+		assert eur_cross_gl.credit_in_account_currency == 1
+		assert eur_cross_gl.credit == 100_000
+		assert eur_cross_gl.tafsili_allocation == allocations["eur_b"]
+
+		foreign_to_foreign.cancel()
+		cancelled_cross_gl = frappe.get_all(
+			"GL Entry",
+			filters={"voucher_type": "Journal Entry", "voucher_no": foreign_to_foreign.name},
+			fields=["tafsili_allocation", "is_cancelled"],
+		)
+		assert cancelled_cross_gl
+		assert all(row.is_cancelled for row in cancelled_cross_gl)
+		assert {row.tafsili_allocation for row in cancelled_cross_gl} == {
+			allocations["usd_b"],
+			allocations["eur_b"],
+		}
+
+		return {
+			"multi_currency_required_for_foreign_accounts": True,
+			"exchange_rate_change_preserved_tafsili": True,
+			"foreign_to_base_gl_verified": True,
+			"foreign_to_foreign_gl_verified": True,
+			"account_currency_amounts_verified": True,
+			"cancellation_preserved_tafsili": True,
+		}
+	finally:
+		frappe.db.rollback(save_point="multi_currency_journal_entry_verification")
+
+
 def _submit_reference_journal_entry(accounts):
 	journal_entry = frappe.get_doc(
 		{
@@ -564,7 +744,6 @@ def _assert_gl_allocations(voucher_no, expected_allocations):
 	)
 	actual.discard(None)
 	assert actual == expected_allocations
-
 
 
 def _create_sample_sales_invoice(customer, accounts, masters, rate):
@@ -599,7 +778,6 @@ def _create_sample_sales_invoice(customer, accounts, masters, rate):
 	return invoice
 
 
-
 def _create_sample_purchase_invoice(supplier, accounts, masters):
 	invoice = frappe.get_doc(
 		{
@@ -631,7 +809,6 @@ def _create_sample_purchase_invoice(supplier, accounts, masters):
 	return invoice
 
 
-
 def _create_sample_sales_order(customer, masters):
 	order = frappe.get_doc(
 		{
@@ -658,7 +835,6 @@ def _create_sample_sales_order(customer, masters):
 	)
 	order.submit()
 	return order
-
 
 
 def _create_sample_purchase_order(supplier, masters):
@@ -789,7 +965,10 @@ def _ensure_fiscal_year(company):
 
 
 def _ensure_accounts(company):
-	roots = {root_type: _root_account(company.name, root_type) for root_type in ("Asset", "Liability", "Income", "Expense")}
+	roots = {
+		root_type: _root_account(company.name, root_type)
+		for root_type in ("Asset", "Liability", "Income", "Expense")
+	}
 
 	asset_group = _ensure_account(company.name, "دارایی‌های آزمایشی", "110000", roots["Asset"], is_group=1)
 	current_asset_group = _ensure_account(
@@ -810,6 +989,22 @@ def _ensure_accounts(company):
 	)
 	accounts["cash"] = _ensure_account(
 		company.name, "صندوق آزمایشی", "110202", current_asset_group, account_type="Cash"
+	)
+	accounts["foreign_bank_usd"] = _ensure_account(
+		company.name,
+		"بانک ارزی آزمایشی دلار",
+		"110204",
+		current_asset_group,
+		account_type="Bank",
+		account_currency="USD",
+	)
+	accounts["foreign_bank_eur"] = _ensure_account(
+		company.name,
+		"بانک ارزی آزمایشی یورو",
+		"110205",
+		current_asset_group,
+		account_type="Bank",
+		account_currency="EUR",
 	)
 	accounts["receivable"] = _ensure_account(
 		company.name,
@@ -839,19 +1034,11 @@ def _ensure_accounts(company):
 		current_liability_group,
 	)
 
-	income_group = _ensure_account(
-		company.name, "درآمدهای آزمایشی", "410000", roots["Income"], is_group=1
-	)
-	accounts["income"] = _ensure_account(
-		company.name, "درآمد خدمات آزمایشی", "410101", income_group
-	)
+	income_group = _ensure_account(company.name, "درآمدهای آزمایشی", "410000", roots["Income"], is_group=1)
+	accounts["income"] = _ensure_account(company.name, "درآمد خدمات آزمایشی", "410101", income_group)
 
-	expense_group = _ensure_account(
-		company.name, "هزینه‌های آزمایشی", "510000", roots["Expense"], is_group=1
-	)
-	accounts["expense"] = _ensure_account(
-		company.name, "هزینه خرید خدمات آزمایشی", "510101", expense_group
-	)
+	expense_group = _ensure_account(company.name, "هزینه‌های آزمایشی", "510000", roots["Expense"], is_group=1)
+	accounts["expense"] = _ensure_account(company.name, "هزینه خرید خدمات آزمایشی", "510101", expense_group)
 
 	return accounts
 
@@ -868,22 +1055,27 @@ def _root_account(company, root_type):
 	frappe.throw(f"No {root_type} root account exists for {company}.")
 
 
-def _ensure_account(company, title, number, parent, is_group=0, account_type=None):
+def _ensure_account(company, title, number, parent, is_group=0, account_type=None, account_currency=None):
 	existing = frappe.db.get_value("Account", {"company": company, "account_number": number}, "name")
 	if existing:
 		return existing
 
-	return frappe.get_doc(
-		{
-			"doctype": "Account",
-			"company": company,
-			"account_name": title,
-			"account_number": number,
-			"parent_account": parent,
-			"is_group": is_group,
-			"account_type": account_type,
-		}
-	).insert(ignore_permissions=True).name
+	return (
+		frappe.get_doc(
+			{
+				"doctype": "Account",
+				"company": company,
+				"account_name": title,
+				"account_number": number,
+				"parent_account": parent,
+				"is_group": is_group,
+				"account_type": account_type,
+				"account_currency": account_currency,
+			}
+		)
+		.insert(ignore_permissions=True)
+		.name
+	)
 
 
 def _ensure_tafsili_groups():
@@ -893,15 +1085,19 @@ def _ensure_tafsili_groups():
 			"Tafsili Group", {"company": COMPANY, "group_code": values["code"]}, "name"
 		)
 		if not name:
-			name = frappe.get_doc(
-				{
-					"doctype": "Tafsili Group",
-					"company": COMPANY,
-					"group_code": values["code"],
-					"group_title": values["title"],
-					"disabled": 0,
-				}
-			).insert(ignore_permissions=True).name
+			name = (
+				frappe.get_doc(
+					{
+						"doctype": "Tafsili Group",
+						"company": COMPANY,
+						"group_code": values["code"],
+						"group_title": values["title"],
+						"disabled": 0,
+					}
+				)
+				.insert(ignore_permissions=True)
+				.name
+			)
 		elif frappe.db.get_value("Tafsili Group", name, "disabled"):
 			frappe.db.set_value("Tafsili Group", name, "disabled", 0)
 		names[key] = name
@@ -918,16 +1114,20 @@ def _ensure_tafsili_leaves(groups):
 			"name",
 		)
 		if not name:
-			name = frappe.get_doc(
-				{
-					"doctype": "Tafsili Leaf",
-					"company": COMPANY,
-					"tafsili_group": group,
-					"leaf_code": values["code"],
-					"leaf_title": values["title"],
-					"disabled": values.get("disabled", 0),
-				}
-			).insert(ignore_permissions=True).name
+			name = (
+				frappe.get_doc(
+					{
+						"doctype": "Tafsili Leaf",
+						"company": COMPANY,
+						"tafsili_group": group,
+						"leaf_code": values["code"],
+						"leaf_title": values["title"],
+						"disabled": values.get("disabled", 0),
+					}
+				)
+				.insert(ignore_permissions=True)
+				.name
+			)
 		elif frappe.db.get_value("Tafsili Leaf", name, "disabled") != values.get("disabled", 0):
 			frappe.db.set_value("Tafsili Leaf", name, "disabled", values.get("disabled", 0))
 		names[key] = name
@@ -987,6 +1187,10 @@ def _ensure_allocations(accounts, leaves):
 		"receivable_person_b": {"1": leaves["person_b"]},
 		"payable_person_a": {"1": leaves["person_a"]},
 		"payable_person_b": {"1": leaves["person_b"]},
+		"foreign_bank_usd_person_a": {"1": leaves["person_a"]},
+		"foreign_bank_usd_person_b": {"1": leaves["person_b"]},
+		"foreign_bank_eur_person_a": {"1": leaves["person_a"]},
+		"foreign_bank_eur_person_b": {"1": leaves["person_b"]},
 	}
 	account_keys = {
 		"single_mandatory": "single_mandatory",
@@ -998,6 +1202,10 @@ def _ensure_allocations(accounts, leaves):
 		"receivable_person_b": "receivable",
 		"payable_person_a": "payable",
 		"payable_person_b": "payable",
+		"foreign_bank_usd_person_a": "foreign_bank_usd",
+		"foreign_bank_usd_person_b": "foreign_bank_usd",
+		"foreign_bank_eur_person_a": "foreign_bank_eur",
+		"foreign_bank_eur_person_b": "foreign_bank_eur",
 	}
 	return {
 		key: get_or_create_allocation(COMPANY, accounts[account_keys[key]], selection)["name"]
@@ -1067,34 +1275,44 @@ def _ensure_transaction_masters(company, accounts):
 		"Project", {"project_name": "پروژه آزمایشی صندوق", "company": company.name}, "name"
 	)
 	if not project:
-		project = frappe.get_doc(
-			{
-				"doctype": "Project",
-				"project_name": "پروژه آزمایشی صندوق",
-				"company": company.name,
-				"status": "Open",
-			}
-		).insert(ignore_permissions=True).name
+		project = (
+			frappe.get_doc(
+				{
+					"doctype": "Project",
+					"project_name": "پروژه آزمایشی صندوق",
+					"company": company.name,
+					"status": "Open",
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
 
 	bank = frappe.db.get_value("Bank", {"bank_name": "بانک آزمایشی صندوق"}, "name")
 	if not bank:
-		bank = frappe.get_doc(
-			{"doctype": "Bank", "bank_name": "بانک آزمایشی صندوق"}
-		).insert(ignore_permissions=True).name
+		bank = (
+			frappe.get_doc({"doctype": "Bank", "bank_name": "بانک آزمایشی صندوق"})
+			.insert(ignore_permissions=True)
+			.name
+		)
 	bank_account = frappe.db.get_value(
 		"Bank Account", {"company": company.name, "account": accounts["bank"]}, "name"
 	)
 	if not bank_account:
-		bank_account = frappe.get_doc(
-			{
-				"doctype": "Bank Account",
-				"account_name": "حساب بانکی آزمایشی صندوق",
-				"bank": bank,
-				"is_company_account": 1,
-				"company": company.name,
-				"account": accounts["bank"],
-			}
-		).insert(ignore_permissions=True).name
+		bank_account = (
+			frappe.get_doc(
+				{
+					"doctype": "Bank Account",
+					"account_name": "حساب بانکی آزمایشی صندوق",
+					"bank": bank,
+					"is_company_account": 1,
+					"company": company.name,
+					"account": accounts["bank"],
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
 
 	warehouses = frappe.get_all(
 		"Warehouse", filters={"company": company.name, "is_group": 0, "disabled": 0}, pluck="name"
@@ -1132,31 +1350,31 @@ def _ensure_party(doctype, name, values):
 def _ensure_item(item_code, item_name, item_group, is_stock_item):
 	if frappe.db.exists("Item", item_code):
 		return item_code
-	return frappe.get_doc(
-		{
-			"doctype": "Item",
-			"item_code": item_code,
-			"item_name": item_name,
-			"item_group": item_group,
-			"stock_uom": "Nos",
-			"is_stock_item": is_stock_item,
-		}
-	).insert(ignore_permissions=True).name
+	return (
+		frappe.get_doc(
+			{
+				"doctype": "Item",
+				"item_code": item_code,
+				"item_name": item_name,
+				"item_group": item_group,
+				"stock_uom": "Nos",
+				"is_stock_item": is_stock_item,
+			}
+		)
+		.insert(ignore_permissions=True)
+		.name
+	)
 
 
 def _account_case_names():
 	return {
-		key: frappe.db.get_value(
-			"Account", {"company": COMPANY, "account_number": values["number"]}, "name"
-		)
+		key: frappe.db.get_value("Account", {"company": COMPANY, "account_number": values["number"]}, "name")
 		for key, values in ACCOUNT_CASES.items()
 	}
 
 
 def _account_by_number(account_number):
-	account = frappe.db.get_value(
-		"Account", {"company": COMPANY, "account_number": account_number}, "name"
-	)
+	account = frappe.db.get_value("Account", {"company": COMPANY, "account_number": account_number}, "name")
 	if not account:
 		frappe.throw(f"Sample account {account_number} does not exist for {COMPANY}.")
 	return account
@@ -1164,19 +1382,11 @@ def _account_by_number(account_number):
 
 def _transaction_master_names():
 	company = frappe.get_doc("Company", COMPANY)
-	warehouse = frappe.db.get_value(
-		"Warehouse", {"company": COMPANY, "is_group": 0, "disabled": 0}, "name"
-	)
+	warehouse = frappe.db.get_value("Warehouse", {"company": COMPANY, "is_group": 0, "disabled": 0}, "name")
 	return {
-		"customer": frappe.db.get_value(
-			"Customer", {"customer_name": "مشتری آزمایشی صندوق"}, "name"
-		),
-		"customer_b": frappe.db.get_value(
-			"Customer", {"customer_name": "مشتری آزمایشی دوم صندوق"}, "name"
-		),
-		"supplier": frappe.db.get_value(
-			"Supplier", {"supplier_name": "تأمین‌کننده آزمایشی صندوق"}, "name"
-		),
+		"customer": frappe.db.get_value("Customer", {"customer_name": "مشتری آزمایشی صندوق"}, "name"),
+		"customer_b": frappe.db.get_value("Customer", {"customer_name": "مشتری آزمایشی دوم صندوق"}, "name"),
+		"supplier": frappe.db.get_value("Supplier", {"supplier_name": "تأمین‌کننده آزمایشی صندوق"}, "name"),
 		"supplier_b": frappe.db.get_value(
 			"Supplier", {"supplier_name": "تأمین‌کننده آزمایشی دوم صندوق"}, "name"
 		),
@@ -1188,9 +1398,7 @@ def _transaction_master_names():
 
 def _group_names():
 	return {
-		key: frappe.db.get_value(
-			"Tafsili Group", {"company": COMPANY, "group_code": values["code"]}, "name"
-		)
+		key: frappe.db.get_value("Tafsili Group", {"company": COMPANY, "group_code": values["code"]}, "name")
 		for key, values in GROUPS.items()
 	}
 
