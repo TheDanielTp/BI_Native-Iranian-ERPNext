@@ -1,0 +1,681 @@
+"""Repeatable test-only master data for the Tafsili implementation."""
+
+from unittest.mock import patch
+
+import frappe
+from frappe.utils import getdate, nowdate
+
+from rahparvaz.rah_parvaz.report.tafsili_ledger.tafsili_ledger import execute as execute_report
+from rahparvaz.tafsili.api import get_editor_data, get_or_create_allocation
+from rahparvaz.tafsili.validation import validate_journal_entry
+
+COMPANY = "شرکت آزمایشی صندوق"
+COMPANY_ABBR = "آز"
+
+GROUPS = {
+	"people": {"code": "10", "title": "اشخاص آزمایشی"},
+	"contracts": {"code": "20", "title": "قراردادهای آزمایشی"},
+	"branches": {"code": "30", "title": "شعب آزمایشی"},
+	"disabled": {"code": "90", "title": "گروه تفصیلی غیرفعال آزمایشی"},
+}
+
+LEAVES = {
+	"person_a": {"group": "people", "code": "10", "title": "شخص آزمایشی الف"},
+	"person_b": {"group": "people", "code": "11", "title": "شخص آزمایشی ب"},
+	"person_disabled": {
+		"group": "people",
+		"code": "99",
+		"title": "شخص غیرفعال آزمایشی",
+		"disabled": 1,
+	},
+	"contract_a": {"group": "contracts", "code": "10", "title": "قرارداد آزمایشی الف"},
+	"contract_b": {"group": "contracts", "code": "12", "title": "قرارداد آزمایشی ب"},
+	"branch_a": {"group": "branches", "code": "01", "title": "شعبه آزمایشی تهران"},
+	"branch_b": {"group": "branches", "code": "02", "title": "شعبه آزمایشی مشهد"},
+	"disabled_group_leaf": {
+		"group": "disabled",
+		"code": "01",
+		"title": "تفصیلی متعلق به گروه غیرفعال",
+	},
+}
+
+ACCOUNT_CASES = {
+	"none": {
+		"number": "110101",
+		"title": "معین آزمایشی بدون تفصیلی",
+		"rules": [],
+	},
+	"single_mandatory": {
+		"number": "110102",
+		"title": "معین آزمایشی یک تفصیلی اجباری",
+		"rules": [("people", 1)],
+	},
+	"single_optional": {
+		"number": "110103",
+		"title": "معین آزمایشی یک تفصیلی اختیاری",
+		"rules": [("contracts", 0)],
+	},
+	"multiple_mandatory": {
+		"number": "110104",
+		"title": "معین آزمایشی چند تفصیلی اجباری",
+		"rules": [("people", 1), ("contracts", 1), ("branches", 1)],
+	},
+	"multiple_mixed": {
+		"number": "110105",
+		"title": "معین آزمایشی چند تفصیلی ترکیبی",
+		"rules": [("people", 1), ("contracts", 0), ("branches", 1)],
+	},
+}
+
+
+def create():
+	"""Create or repair the approved persistent test dataset."""
+	company = _ensure_company()
+	_ensure_root_accounts(company.name)
+	account_names = _ensure_accounts(company)
+	_set_company_defaults(company.name, account_names)
+	company = frappe.get_doc("Company", company.name)
+	company.create_default_warehouses()
+	_ensure_fiscal_year(company.name)
+	group_names = _ensure_tafsili_groups()
+	leaf_names = _ensure_tafsili_leaves(group_names)
+	_configure_account_cases(account_names, group_names)
+	allocation_names = _ensure_allocations(account_names, leaf_names)
+	masters = _ensure_transaction_masters(company, account_names)
+
+	frappe.db.commit()
+	return {
+		"company": company.name,
+		"company_abbr": company.abbr,
+		"accounts": account_names,
+		"tafsili_groups": group_names,
+		"tafsili_leaves": leaf_names,
+		"allocations": allocation_names,
+		"transaction_masters": masters,
+	}
+
+
+def verify():
+	"""Verify every persisted Tafsili shape and a complete Journal Entry cycle."""
+	if not frappe.db.exists("Company", COMPANY):
+		frappe.throw("Create the Tafsili sample dataset before running its verification.")
+
+	accounts = _account_case_names()
+	groups = _group_names()
+	leaves = _leaf_names()
+
+	assert len(get_editor_data(accounts["none"], company=COMPANY)["rules"]) == 0
+
+	single_mandatory = get_editor_data(accounts["single_mandatory"], company=COMPANY)["rules"]
+	assert len(single_mandatory) == 1 and single_mandatory[0]["mandatory"] == 1
+
+	single_optional = get_editor_data(accounts["single_optional"], company=COMPANY)["rules"]
+	assert len(single_optional) == 1 and single_optional[0]["mandatory"] == 0
+	assert get_or_create_allocation(COMPANY, accounts["single_optional"], {})["name"] is None
+
+	multiple_mandatory = get_editor_data(accounts["multiple_mandatory"], company=COMPANY)["rules"]
+	assert len(multiple_mandatory) == 3
+	assert all(row["mandatory"] for row in multiple_mandatory)
+
+	multiple_mixed = get_editor_data(accounts["multiple_mixed"], company=COMPANY)["rules"]
+	assert [row["mandatory"] for row in multiple_mixed] == [1, 0, 1]
+
+	assert frappe.db.get_value("Tafsili Leaf", leaves["person_a"], "full_code") == "1010"
+	assert frappe.db.get_value("Tafsili Leaf", leaves["contract_a"], "full_code") == "2010"
+	assert frappe.db.get_value("Tafsili Group", groups["disabled"], "disabled") == 1
+	assert frappe.db.get_value("Tafsili Leaf", leaves["person_disabled"], "disabled") == 1
+
+	mandatory_allocation = get_or_create_allocation(
+		COMPANY,
+		accounts["multiple_mandatory"],
+		{"1": leaves["person_a"], "2": leaves["contract_a"], "3": leaves["branch_a"]},
+	)
+	mixed_required_only = get_or_create_allocation(
+		COMPANY,
+		accounts["multiple_mixed"],
+		{"1": leaves["person_b"], "3": leaves["branch_b"]},
+	)
+	assert mandatory_allocation["name"]
+	assert mixed_required_only["name"]
+
+	disabled_leaf_rejected = False
+	try:
+		get_or_create_allocation(
+			COMPANY,
+			accounts["single_mandatory"],
+			{"1": leaves["person_disabled"]},
+		)
+	except frappe.ValidationError:
+		disabled_leaf_rejected = True
+	assert disabled_leaf_rejected
+
+	frappe.db.savepoint("sample_tafsili_verification")
+	try:
+		missing = frappe.get_doc(
+			{
+				"doctype": "Journal Entry",
+				"company": COMPANY,
+				"posting_date": nowdate(),
+				"accounts": [
+					{"account": accounts["single_mandatory"], "debit_in_account_currency": 1}
+				],
+			}
+		)
+		mandatory_rejected = False
+		try:
+			validate_journal_entry(missing)
+		except frappe.ValidationError:
+			mandatory_rejected = True
+		assert mandatory_rejected
+
+		journal_entry = frappe.get_doc(
+			{
+				"doctype": "Journal Entry",
+				"voucher_type": "Journal Entry",
+				"company": COMPANY,
+				"posting_date": nowdate(),
+				"accounts": [
+					{
+						"account": accounts["multiple_mandatory"],
+						"debit_in_account_currency": 1000,
+						"tafsili_allocation": mandatory_allocation["name"],
+					},
+					{
+						"account": accounts["none"],
+						"credit_in_account_currency": 1000,
+					},
+				],
+			}
+		).insert(ignore_permissions=True)
+		journal_entry.submit()
+
+		gl_rows = frappe.get_all(
+			"GL Entry",
+			filters={"voucher_type": "Journal Entry", "voucher_no": journal_entry.name},
+			fields=["account", "tafsili_allocation", "is_cancelled"],
+		)
+		assert any(
+			row.account == accounts["multiple_mandatory"]
+			and row.tafsili_allocation == mandatory_allocation["name"]
+			for row in gl_rows
+		)
+		assert any(
+			row.account == accounts["none"] and not row.tafsili_allocation for row in gl_rows
+		)
+
+		_, report_rows = execute_report(
+			{
+				"company": COMPANY,
+				"from_date": nowdate(),
+				"to_date": nowdate(),
+				"tafsili_leaf": leaves["person_a"],
+			}
+		)
+		assert any(row["voucher_no"] == journal_entry.name for row in report_rows)
+
+		journal_entry.cancel()
+		cancelled_rows = frappe.get_all(
+			"GL Entry",
+			filters={"voucher_type": "Journal Entry", "voucher_no": journal_entry.name},
+			fields=["tafsili_allocation", "is_cancelled"],
+		)
+		assert any(
+			row.tafsili_allocation == mandatory_allocation["name"] and row.is_cancelled
+			for row in cancelled_rows
+		)
+	finally:
+		frappe.db.rollback(save_point="sample_tafsili_verification")
+
+	return {
+		"company": COMPANY,
+		"account_shapes": {
+			"without_tafsili": 0,
+			"single_mandatory": 1,
+			"single_optional": 1,
+			"multiple_mandatory": 3,
+			"multiple_mixed": ["mandatory", "optional", "mandatory"],
+		},
+		"duplicate_local_leaf_codes": {"1010": leaves["person_a"], "2010": leaves["contract_a"]},
+		"disabled_records_rejected": disabled_leaf_rejected,
+		"journal_entry_submitted": True,
+		"gl_entry_propagation": True,
+		"tafsili_report_verified": True,
+		"cancellation_verified": True,
+	}
+
+
+def _ensure_company():
+	if frappe.db.exists("Company", COMPANY):
+		return frappe.get_doc("Company", COMPANY)
+
+	company = frappe.get_doc(
+		{
+			"doctype": "Company",
+			"company_name": COMPANY,
+			"abbr": COMPANY_ABBR,
+			"country": "Iran",
+			"default_currency": "IRR",
+			"create_chart_of_accounts_based_on": "Standard Template",
+			"chart_of_accounts": "Standard",
+		}
+	)
+
+	# This development database contains dangling Mode of Payment and Department
+	# links from previously removed companies. Build this isolated test company
+	# without invoking those global setup records, then create its masters below.
+	from erpnext.setup.doctype.company.company import Company
+
+	previous_ignore_chart = getattr(frappe.flags, "ignore_chart_of_accounts", False)
+	frappe.flags.ignore_chart_of_accounts = True
+	try:
+		with (
+			patch.object(Company, "create_default_departments", return_value=None),
+			patch.object(Company, "set_mode_of_payment_account", return_value=None),
+		):
+			company.insert(ignore_permissions=True)
+	finally:
+		frappe.flags.ignore_chart_of_accounts = previous_ignore_chart
+	return company
+
+
+def _ensure_root_accounts(company):
+	root_titles = {
+		"Asset": "دارایی‌ها",
+		"Liability": "بدهی‌ها",
+		"Equity": "حقوق مالکانه",
+		"Income": "درآمدها",
+		"Expense": "هزینه‌ها",
+	}
+	for root_type, title in root_titles.items():
+		if frappe.db.exists(
+			"Account", {"company": company, "root_type": root_type, "parent_account": ("is", "not set")}
+		):
+			continue
+		root = frappe.get_doc(
+			{
+				"doctype": "Account",
+				"company": company,
+				"account_name": title,
+				"is_group": 1,
+				"root_type": root_type,
+				"report_type": "Profit and Loss" if root_type in ("Income", "Expense") else "Balance Sheet",
+				"account_currency": "IRR",
+			}
+		)
+		root.flags.ignore_mandatory = True
+		root.insert(ignore_permissions=True)
+
+
+def _set_company_defaults(company, accounts):
+	values = {
+		"default_bank_account": accounts["bank"],
+		"default_cash_account": accounts["cash"],
+		"default_receivable_account": accounts["receivable"],
+		"default_payable_account": accounts["payable"],
+		"default_income_account": accounts["income"],
+		"default_expense_account": accounts["expense"],
+	}
+	for fieldname, value in values.items():
+		frappe.db.set_value("Company", company, fieldname, value, update_modified=False)
+
+
+def _ensure_fiscal_year(company):
+	today = getdate(nowdate())
+	year_name = f"سال مالی آزمایشی {today.year}"
+	if frappe.db.exists("Fiscal Year", year_name):
+		fiscal_year = frappe.get_doc("Fiscal Year", year_name)
+		if company not in [row.company for row in fiscal_year.companies]:
+			fiscal_year.append("companies", {"company": company})
+			fiscal_year.save(ignore_permissions=True)
+		return year_name
+
+	fiscal_year = frappe.get_doc(
+		{
+			"doctype": "Fiscal Year",
+			"year": year_name,
+			"year_start_date": f"{today.year}-01-01",
+			"year_end_date": f"{today.year}-12-31",
+			"companies": [{"company": company}],
+		}
+	)
+	fiscal_year.insert(ignore_permissions=True)
+	return fiscal_year.name
+
+
+def _ensure_accounts(company):
+	roots = {root_type: _root_account(company.name, root_type) for root_type in ("Asset", "Liability", "Income", "Expense")}
+
+	asset_group = _ensure_account(company.name, "دارایی‌های آزمایشی", "110000", roots["Asset"], is_group=1)
+	current_asset_group = _ensure_account(
+		company.name, "دارایی‌های جاری آزمایشی", "110100", asset_group, is_group=1
+	)
+
+	accounts = {}
+	for key, case in ACCOUNT_CASES.items():
+		accounts[key] = _ensure_account(
+			company.name,
+			case["title"],
+			case["number"],
+			current_asset_group,
+		)
+
+	accounts["bank"] = _ensure_account(
+		company.name, "بانک آزمایشی صندوق", "110201", current_asset_group, account_type="Bank"
+	)
+	accounts["cash"] = _ensure_account(
+		company.name, "صندوق آزمایشی", "110202", current_asset_group, account_type="Cash"
+	)
+	accounts["receivable"] = _ensure_account(
+		company.name,
+		"بدهکاران آزمایشی",
+		"110203",
+		current_asset_group,
+		account_type="Receivable",
+	)
+
+	liability_group = _ensure_account(
+		company.name, "بدهی‌های آزمایشی", "210000", roots["Liability"], is_group=1
+	)
+	current_liability_group = _ensure_account(
+		company.name, "بدهی‌های جاری آزمایشی", "210100", liability_group, is_group=1
+	)
+	accounts["payable"] = _ensure_account(
+		company.name,
+		"بستانکاران آزمایشی",
+		"210101",
+		current_liability_group,
+		account_type="Payable",
+	)
+
+	income_group = _ensure_account(
+		company.name, "درآمدهای آزمایشی", "410000", roots["Income"], is_group=1
+	)
+	accounts["income"] = _ensure_account(
+		company.name, "درآمد خدمات آزمایشی", "410101", income_group
+	)
+
+	expense_group = _ensure_account(
+		company.name, "هزینه‌های آزمایشی", "510000", roots["Expense"], is_group=1
+	)
+	accounts["expense"] = _ensure_account(
+		company.name, "هزینه خرید خدمات آزمایشی", "510101", expense_group
+	)
+
+	return accounts
+
+
+def _root_account(company, root_type):
+	for row in frappe.get_all(
+		"Account",
+		filters={"company": company, "root_type": root_type, "is_group": 1},
+		fields=["name", "parent_account", "lft"],
+		order_by="lft asc",
+	):
+		if not row.parent_account:
+			return row.name
+	frappe.throw(f"No {root_type} root account exists for {company}.")
+
+
+def _ensure_account(company, title, number, parent, is_group=0, account_type=None):
+	existing = frappe.db.get_value("Account", {"company": company, "account_number": number}, "name")
+	if existing:
+		return existing
+
+	return frappe.get_doc(
+		{
+			"doctype": "Account",
+			"company": company,
+			"account_name": title,
+			"account_number": number,
+			"parent_account": parent,
+			"is_group": is_group,
+			"account_type": account_type,
+		}
+	).insert(ignore_permissions=True).name
+
+
+def _ensure_tafsili_groups():
+	names = {}
+	for key, values in GROUPS.items():
+		name = frappe.db.get_value(
+			"Tafsili Group", {"company": COMPANY, "group_code": values["code"]}, "name"
+		)
+		if not name:
+			name = frappe.get_doc(
+				{
+					"doctype": "Tafsili Group",
+					"company": COMPANY,
+					"group_code": values["code"],
+					"group_title": values["title"],
+					"disabled": 0,
+				}
+			).insert(ignore_permissions=True).name
+		elif frappe.db.get_value("Tafsili Group", name, "disabled"):
+			frappe.db.set_value("Tafsili Group", name, "disabled", 0)
+		names[key] = name
+	return names
+
+
+def _ensure_tafsili_leaves(groups):
+	names = {}
+	for key, values in LEAVES.items():
+		group = groups[values["group"]]
+		name = frappe.db.get_value(
+			"Tafsili Leaf",
+			{"company": COMPANY, "tafsili_group": group, "leaf_code": values["code"]},
+			"name",
+		)
+		if not name:
+			name = frappe.get_doc(
+				{
+					"doctype": "Tafsili Leaf",
+					"company": COMPANY,
+					"tafsili_group": group,
+					"leaf_code": values["code"],
+					"leaf_title": values["title"],
+					"disabled": values.get("disabled", 0),
+				}
+			).insert(ignore_permissions=True).name
+		elif frappe.db.get_value("Tafsili Leaf", name, "disabled") != values.get("disabled", 0):
+			frappe.db.set_value("Tafsili Leaf", name, "disabled", values.get("disabled", 0))
+		names[key] = name
+
+	frappe.db.set_value("Tafsili Group", groups["disabled"], "disabled", 1)
+	return names
+
+
+def _configure_account_cases(accounts, groups):
+	for key, case in ACCOUNT_CASES.items():
+		account = frappe.get_doc("Account", accounts[key])
+		account.set("tafsili_layer_rules", [])
+		for layer_number, (group_key, mandatory) in enumerate(case["rules"], 1):
+			account.append(
+				"tafsili_layer_rules",
+				{
+					"layer_number": layer_number,
+					"tafsili_group": groups[group_key],
+					"mandatory": mandatory,
+				},
+			)
+		account.save(ignore_permissions=True)
+
+
+def _ensure_allocations(accounts, leaves):
+	selections = {
+		"single_mandatory": {"1": leaves["person_a"]},
+		"single_optional_selected": {"1": leaves["contract_a"]},
+		"multiple_mandatory": {
+			"1": leaves["person_a"],
+			"2": leaves["contract_a"],
+			"3": leaves["branch_a"],
+		},
+		"multiple_mixed_required_only": {"1": leaves["person_b"], "3": leaves["branch_b"]},
+		"multiple_mixed_all": {
+			"1": leaves["person_b"],
+			"2": leaves["contract_b"],
+			"3": leaves["branch_b"],
+		},
+	}
+	account_keys = {
+		"single_mandatory": "single_mandatory",
+		"single_optional_selected": "single_optional",
+		"multiple_mandatory": "multiple_mandatory",
+		"multiple_mixed_required_only": "multiple_mixed",
+		"multiple_mixed_all": "multiple_mixed",
+	}
+	return {
+		key: get_or_create_allocation(COMPANY, accounts[account_keys[key]], selection)["name"]
+		for key, selection in selections.items()
+	}
+
+
+def _ensure_transaction_masters(company, accounts):
+	customer_group = _first_leaf("Customer Group")
+	territory = _first_leaf("Territory")
+	supplier_group = _first_leaf("Supplier Group")
+	item_group = _first_leaf("Item Group")
+
+	customer = _ensure_party(
+		"Customer",
+		"مشتری آزمایشی صندوق",
+		{
+			"customer_name": "مشتری آزمایشی صندوق",
+			"customer_type": "Company",
+			"customer_group": customer_group,
+			"territory": territory,
+		},
+	)
+	supplier = _ensure_party(
+		"Supplier",
+		"تأمین‌کننده آزمایشی صندوق",
+		{
+			"supplier_name": "تأمین‌کننده آزمایشی صندوق",
+			"supplier_type": "Company",
+			"supplier_group": supplier_group,
+		},
+	)
+
+	stock_item = _ensure_item(
+		"TEST-STOCK-ITEM",
+		"کالای انباری آزمایشی",
+		item_group,
+		is_stock_item=1,
+	)
+	service_item = _ensure_item(
+		"TEST-SERVICE-ITEM",
+		"خدمت آزمایشی",
+		item_group,
+		is_stock_item=0,
+	)
+
+	project = frappe.db.get_value(
+		"Project", {"project_name": "پروژه آزمایشی صندوق", "company": company.name}, "name"
+	)
+	if not project:
+		project = frappe.get_doc(
+			{
+				"doctype": "Project",
+				"project_name": "پروژه آزمایشی صندوق",
+				"company": company.name,
+				"status": "Open",
+			}
+		).insert(ignore_permissions=True).name
+
+	bank = frappe.db.get_value("Bank", {"bank_name": "بانک آزمایشی صندوق"}, "name")
+	if not bank:
+		bank = frappe.get_doc(
+			{"doctype": "Bank", "bank_name": "بانک آزمایشی صندوق"}
+		).insert(ignore_permissions=True).name
+	bank_account = frappe.db.get_value(
+		"Bank Account", {"company": company.name, "account": accounts["bank"]}, "name"
+	)
+	if not bank_account:
+		bank_account = frappe.get_doc(
+			{
+				"doctype": "Bank Account",
+				"account_name": "حساب بانکی آزمایشی صندوق",
+				"bank": bank,
+				"is_company_account": 1,
+				"company": company.name,
+				"account": accounts["bank"],
+			}
+		).insert(ignore_permissions=True).name
+
+	warehouses = frappe.get_all(
+		"Warehouse", filters={"company": company.name, "is_group": 0, "disabled": 0}, pluck="name"
+	)
+	return {
+		"customer": customer,
+		"supplier": supplier,
+		"stock_item": stock_item,
+		"service_item": service_item,
+		"project": project,
+		"bank": bank,
+		"bank_account": bank_account,
+		"cost_center": company.cost_center,
+		"warehouses": warehouses,
+	}
+
+
+def _first_leaf(doctype):
+	name = frappe.db.get_value(doctype, {"is_group": 0}, "name")
+	if not name:
+		frappe.throw(f"No selectable {doctype} exists for the test dataset.")
+	return name
+
+
+def _ensure_party(doctype, name, values):
+	name_field = "customer_name" if doctype == "Customer" else "supplier_name"
+	existing = frappe.db.get_value(doctype, {name_field: name}, "name")
+	if existing:
+		return existing
+	return frappe.get_doc({"doctype": doctype, **values}).insert(ignore_permissions=True).name
+
+
+def _ensure_item(item_code, item_name, item_group, is_stock_item):
+	if frappe.db.exists("Item", item_code):
+		return item_code
+	return frappe.get_doc(
+		{
+			"doctype": "Item",
+			"item_code": item_code,
+			"item_name": item_name,
+			"item_group": item_group,
+			"stock_uom": "Nos",
+			"is_stock_item": is_stock_item,
+		}
+	).insert(ignore_permissions=True).name
+
+
+def _account_case_names():
+	return {
+		key: frappe.db.get_value(
+			"Account", {"company": COMPANY, "account_number": values["number"]}, "name"
+		)
+		for key, values in ACCOUNT_CASES.items()
+	}
+
+
+def _group_names():
+	return {
+		key: frappe.db.get_value(
+			"Tafsili Group", {"company": COMPANY, "group_code": values["code"]}, "name"
+		)
+		for key, values in GROUPS.items()
+	}
+
+
+def _leaf_names():
+	groups = _group_names()
+	return {
+		key: frappe.db.get_value(
+			"Tafsili Leaf",
+			{
+				"company": COMPANY,
+				"tafsili_group": groups[values["group"]],
+				"leaf_code": values["code"],
+			},
+			"name",
+		)
+		for key, values in LEAVES.items()
+	}
