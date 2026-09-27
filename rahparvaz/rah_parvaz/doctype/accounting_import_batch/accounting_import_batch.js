@@ -38,5 +38,20 @@ frappe.ui.form.on("Accounting Import Batch", {
 				);
 			});
 		}
+
+		if (!frm.is_new() && ["Masters Imported", "Failed"].includes(frm.doc.status) && frm.doc.target_company) {
+			frm.add_custom_button(__("Import Vouchers"), () => {
+				frappe.confirm(
+					__("Create and submit all validated historical vouchers, then reconcile them with the source?"),
+					() => frappe.call({
+						method: "rahparvaz.accounting_import.vouchers.import_vouchers",
+						args: { batch_name: frm.doc.name },
+						freeze: true,
+						freeze_message: __("Importing and reconciling historical vouchers…"),
+						callback: () => frm.reload_doc(),
+					})
+				);
+			});
+		}
 	},
 });

@@ -9,6 +9,9 @@ def after_migrate():
 	create_tafsili_custom_fields()
 	ensure_accounting_dimension()
 	configure_dimension_fields()
+	from rahparvaz.accounting_import.setup import create_import_custom_fields
+
+	create_import_custom_fields()
 
 
 def create_tafsili_custom_fields():
