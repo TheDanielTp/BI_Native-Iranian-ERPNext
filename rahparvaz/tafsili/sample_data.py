@@ -67,6 +67,11 @@ ACCOUNT_CASES = {
 		"title": "معین آزمایشی چند تفصیلی ترکیبی",
 		"rules": [("people", 1), ("contracts", 0), ("branches", 1)],
 	},
+	"alternative_restricted": {
+		"number": "110106",
+		"title": "معین آزمایشی چند گروه مجاز و تفصیلی محدود",
+		"rules": [],
+	},
 }
 
 ORDINARY_MANUAL_ENTRY_TYPES = (
@@ -100,7 +105,7 @@ def create():
 	_ensure_fiscal_year(company.name)
 	group_names = _ensure_tafsili_groups()
 	leaf_names = _ensure_tafsili_leaves(group_names)
-	_configure_account_cases(account_names, group_names)
+	_configure_account_cases(account_names, group_names, leaf_names)
 	_configure_transaction_account_rules(account_names, group_names)
 	allocation_names = _ensure_allocations(account_names, leaf_names)
 	masters = _ensure_transaction_masters(company, account_names)
@@ -143,6 +148,28 @@ def verify():
 
 	multiple_mixed = get_editor_data(accounts["multiple_mixed"], company=COMPANY)["rules"]
 	assert [row["mandatory"] for row in multiple_mixed] == [1, 0, 1]
+
+	alternative = get_editor_data(accounts["alternative_restricted"], company=COMPANY)["rules"]
+	assert len(alternative) == 1
+	assert len(alternative[0]["allowed_targets"]) == 2
+	assert {target["restriction_type"] for target in alternative[0]["allowed_targets"]} == {
+		"Entire Group",
+		"Specific Leaf",
+	}
+	assert get_or_create_allocation(
+		COMPANY, accounts["alternative_restricted"], {"1": leaves["person_b"]}
+	)["name"]
+	assert get_or_create_allocation(
+		COMPANY, accounts["alternative_restricted"], {"1": leaves["contract_a"]}
+	)["name"]
+	restricted_leaf_rejected = False
+	try:
+		get_or_create_allocation(
+			COMPANY, accounts["alternative_restricted"], {"1": leaves["contract_b"]}
+		)
+	except frappe.ValidationError:
+		restricted_leaf_rejected = True
+	assert restricted_leaf_rejected
 
 	assert frappe.db.get_value("Tafsili Leaf", leaves["person_a"], "full_code") == "1010"
 	assert frappe.db.get_value("Tafsili Leaf", leaves["contract_a"], "full_code") == "2010"
@@ -254,7 +281,9 @@ def verify():
 			"single_optional": 1,
 			"multiple_mandatory": 3,
 			"multiple_mixed": ["mandatory", "optional", "mandatory"],
+			"alternative_groups_same_layer": 2,
 		},
+		"specific_leaf_restriction_enforced": restricted_leaf_rejected,
 		"duplicate_local_leaf_codes": {"1010": leaves["person_a"], "2010": leaves["contract_a"]},
 		"disabled_records_rejected": disabled_leaf_rejected,
 		"journal_entry_submitted": True,
@@ -1586,10 +1615,32 @@ def _ensure_tafsili_leaves(groups):
 	return names
 
 
-def _configure_account_cases(accounts, groups):
+def _configure_account_cases(accounts, groups, leaves):
 	for key, case in ACCOUNT_CASES.items():
 		account = frappe.get_doc("Account", accounts[key])
 		account.set("tafsili_layer_rules", [])
+		if key == "alternative_restricted":
+			account.append(
+				"tafsili_layer_rules",
+				{
+					"layer_number": 1,
+					"mandatory": 1,
+					"restriction_type": "Entire Group",
+					"tafsili_group": groups["people"],
+				},
+			)
+			account.append(
+				"tafsili_layer_rules",
+				{
+					"layer_number": 1,
+					"mandatory": 1,
+					"restriction_type": "Specific Leaf",
+					"tafsili_group": groups["contracts"],
+					"tafsili_leaf": leaves["contract_a"],
+				},
+			)
+			account.save(ignore_permissions=True)
+			continue
 		for layer_number, (group_key, mandatory) in enumerate(case["rules"], 1):
 			account.append(
 				"tafsili_layer_rules",

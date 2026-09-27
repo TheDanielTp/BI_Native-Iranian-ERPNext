@@ -12,6 +12,11 @@ Tafsili Layers,لایه‌های تفصیلی
 Layer,لایه
 Layer Number,شماره لایه
 Mandatory,الزامی
+Layer Mandatory,الزامی بودن لایه
+Allowed Target Type,نوع محدوده مجاز
+Entire Group,تمام گروه
+Specific Leaf,حساب تفصیلی مشخص
+Specific Tafsili Leaf,حساب تفصیلی مشخص
 Group Code,کد گروه
 Group Title,عنوان گروه
 Leaf Code,کد حساب تفصیلی

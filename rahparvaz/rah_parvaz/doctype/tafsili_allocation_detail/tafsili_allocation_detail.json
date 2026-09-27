@@ -6,7 +6,7 @@
  "field_order": ["layer_number", "tafsili_group", "tafsili_leaf", "mandatory", "group_code", "leaf_code", "full_code", "leaf_title"],
  "fields": [
   {"fieldname": "layer_number", "fieldtype": "Int", "in_list_view": 1, "label": "Layer Number", "reqd": 1},
-  {"fieldname": "tafsili_group", "fieldtype": "Link", "in_list_view": 1, "label": "Tafsili Group", "options": "Tafsili Group", "read_only": 1, "reqd": 1},
+  {"fieldname": "tafsili_group", "fieldtype": "Link", "in_list_view": 1, "label": "Tafsili Group", "options": "Tafsili Group", "read_only": 1},
   {"fieldname": "tafsili_leaf", "fieldtype": "Link", "in_list_view": 1, "label": "Tafsili Leaf", "options": "Tafsili Leaf", "read_only": 1},
   {"default": "1", "fieldname": "mandatory", "fieldtype": "Check", "label": "Mandatory", "read_only": 1},
   {"fieldname": "group_code", "fieldtype": "Data", "label": "Group Code", "read_only": 1},

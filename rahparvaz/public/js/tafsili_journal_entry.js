@@ -50,14 +50,15 @@ frappe.ui.form.on("Journal Entry Account", {
 					fieldname: `layer_${rule.layer_number}`,
 					fieldtype: "Link",
 					options: "Tafsili Leaf",
-					label: `${__("Layer")} ${rule.layer_number} — ${rule.group_code} ${rule.group_title}`,
+					label: `${__("Layer")} ${rule.layer_number} — ${rule.allowed_summary}`,
 					reqd: Boolean(rule.mandatory),
 					default: rule.selected_leaf,
 					get_query: () => ({
+						query: "rahparvaz.tafsili.api.search_allowed_leaves",
 						filters: {
 							company: data.company,
-							tafsili_group: rule.tafsili_group,
-							disabled: 0,
+							account: row.account,
+							layer_number: rule.layer_number,
 						},
 					}),
 				}));

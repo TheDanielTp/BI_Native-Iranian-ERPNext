@@ -25,7 +25,7 @@ class TafsiliAllocation(Document):
 		self.display_title = " | ".join(titles) or _("No Tafsili selection")
 
 	def validate_against(self, company, account, rules=None):
-		from rahparvaz.tafsili.validation import get_account_rules
+		from rahparvaz.tafsili.validation import get_account_rules, is_leaf_allowed
 
 		if self.company != company or self.account != account:
 			frappe.throw(_("Tafsili Allocation does not match the company and account."))
@@ -33,31 +33,32 @@ class TafsiliAllocation(Document):
 		details = {row.layer_number: row for row in self.details}
 		if len(details) != len(self.details):
 			frappe.throw(_("A Tafsili layer cannot be repeated."))
-		if set(details) != {rule.layer_number for rule in rules}:
+		if set(details) != {layer.layer_number for layer in rules}:
 			frappe.throw(_("Tafsili Allocation does not match the current account layer rules."))
 
-		for rule in rules:
-			detail = details[rule.layer_number]
-			if detail.tafsili_group != rule.tafsili_group:
-				frappe.throw(_("Tafsili Group does not match layer {0}.").format(rule.layer_number))
+		for layer in rules:
+			detail = details[layer.layer_number]
+			if layer.mandatory and not detail.tafsili_leaf:
+				frappe.throw(_("Tafsili layer {0} is mandatory.").format(layer.layer_number))
+			if not detail.tafsili_leaf:
+				continue
+
+			leaf = frappe.db.get_value(
+				"Tafsili Leaf",
+				detail.tafsili_leaf,
+				["company", "tafsili_group", "disabled"],
+				as_dict=True,
+			)
+			if not leaf or leaf.disabled or leaf.company != company:
+				frappe.throw(_("Tafsili Leaf is invalid for layer {0}.").format(layer.layer_number))
+			if detail.tafsili_group != leaf.tafsili_group:
+				frappe.throw(_("Tafsili Group does not match the selected leaf on layer {0}.").format(layer.layer_number))
 			group = frappe.db.get_value(
-				"Tafsili Group", detail.tafsili_group, ["company", "disabled"], as_dict=True
+				"Tafsili Group", leaf.tafsili_group, ["company", "disabled"], as_dict=True
 			)
 			if not group or group.company != company or group.disabled:
-				frappe.throw(_("Tafsili Group is invalid for layer {0}.").format(rule.layer_number))
-			if rule.mandatory and not detail.tafsili_leaf:
-				frappe.throw(_("Tafsili layer {0} is mandatory.").format(rule.layer_number))
-			if detail.tafsili_leaf:
-				leaf = frappe.db.get_value(
-					"Tafsili Leaf",
-					detail.tafsili_leaf,
-					["company", "tafsili_group", "disabled"],
-					as_dict=True,
+				frappe.throw(_("Tafsili Group is invalid for layer {0}.").format(layer.layer_number))
+			if not is_leaf_allowed(layer, detail.tafsili_leaf, leaf.tafsili_group):
+				frappe.throw(
+					_("Tafsili Leaf is not an allowed target for layer {0}.").format(layer.layer_number)
 				)
-				if (
-					not leaf
-					or leaf.disabled
-					or leaf.company != company
-					or leaf.tafsili_group != rule.tafsili_group
-				):
-					frappe.throw(_("Tafsili Leaf is invalid for layer {0}.").format(rule.layer_number))
