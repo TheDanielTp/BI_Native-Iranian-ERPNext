@@ -43,6 +43,23 @@ class TestNosaXML(unittest.TestCase):
 		self.assertEqual(analysis["statistics"]["group_wide_rule_count"], 1)
 		self.assertEqual(analysis["statistics"]["exact_leaf_rule_count"], 1)
 		self.assertEqual(analysis["statistics"]["tafsili_layers_in_rules"], [1])
+		self.assertEqual(analysis["statistics"]["optional_rule_count"], 0)
+
+	def test_infers_every_rule_in_an_omitted_account_layer_as_optional(self):
+		without_tafsili = VALID_XML.replace(' Det1="d1"', "").replace(' Det1="d2"', "")
+		analysis = self.analyze(without_tafsili)
+		rules = [record["payload"] for record in analysis["records"] if record["record_type"] == "Account Tafsili Rule"]
+		self.assertTrue(all(rule["mandatory"] is False for rule in rules))
+		self.assertEqual(analysis["statistics"]["optional_rule_count"], 2)
+		self.assertEqual(analysis["issues"][0]["code"], "OPTIONAL_TAFSILI_INFERRED")
+
+	def test_marks_exact_leaf_redundant_when_entire_group_is_allowed(self):
+		with_redundancy = VALID_XML.replace('Key="d2" PCode="20"', 'Key="d2" PCode="10"')
+		analysis = self.analyze(with_redundancy)
+		rules = [record for record in analysis["records"] if record["record_type"] == "Account Tafsili Rule"]
+		exact_rule = next(rule for rule in rules if rule["payload"]["restriction_type"] == "Specific Leaf")
+		self.assertTrue(exact_rule["payload"]["redundant"])
+		self.assertTrue(any(issue["code"] == "REDUNDANT_TAFSILI_RULE" for issue in analysis["issues"]))
 
 	def test_rejects_tafsili_outside_exact_or_group_permission(self):
 		invalid = VALID_XML.replace('Det1="d2" Cre="100"', 'Det1="forbidden" Cre="100"').replace(

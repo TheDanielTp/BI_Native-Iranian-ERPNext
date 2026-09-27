@@ -17,5 +17,5 @@ class AccountingImportBatch(Document):
 				frappe.throw(_("The source file of an analyzed Accounting Import Batch is immutable."))
 
 	def on_trash(self):
-		if self.status in ("Importing", "Completed"):
+		if self.status in ("Importing", "Masters Imported", "Completed"):
 			frappe.throw(_("An importing or completed Accounting Import Batch cannot be deleted."))

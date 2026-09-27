@@ -36,5 +36,5 @@ class AccountingImportRecord(Document):
 
 	def on_trash(self):
 		batch_status = frappe.db.get_value("Accounting Import Batch", self.import_batch, "status")
-		if batch_status in ("Importing", "Completed"):
+		if batch_status in ("Importing", "Masters Imported", "Completed"):
 			frappe.throw(_("Records of an importing or completed batch cannot be deleted."))

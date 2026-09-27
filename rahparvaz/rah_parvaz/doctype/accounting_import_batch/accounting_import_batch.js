@@ -19,5 +19,24 @@ frappe.ui.form.on("Accounting Import Batch", {
 				});
 			});
 		}
+
+		if (!frm.is_new() && frm.doc.status === "Validated") {
+			frm.add_custom_button(__("Import Master Data"), () => {
+				if (frm.doc.dry_run) {
+					frappe.msgprint(__("Disable Dry Run and save the batch before importing master data."));
+					return;
+				}
+				frappe.confirm(
+					__("Create the company, chart of accounts, Tafsili masters, and account rules from this validated batch?"),
+					() => frappe.call({
+						method: "rahparvaz.accounting_import.masters.import_masters",
+						args: { batch_name: frm.doc.name },
+						freeze: true,
+						freeze_message: __("Importing master data…"),
+						callback: () => frm.reload_doc(),
+					})
+				);
+			});
+		}
 	},
 });

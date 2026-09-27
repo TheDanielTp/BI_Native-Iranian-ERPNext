@@ -88,6 +88,7 @@ def analyze_file(path):
 			relation_payload["restriction_type"] = "Specific Leaf" if relation.get("DetKey") else "Entire Group"
 			target = relation.get("DetKey") or relation.get("DetCode") or str(position)
 			relation_key = f"{key}:{relation.get('Level', '1')}:{relation_payload['restriction_type']}:{target}"
+			relation_payload["source_rule_key"] = relation_key
 			account_relations[key].append(relation_payload)
 			add_record("Account Tafsili Rule", relation_key, relation_payload, parent_source_key=key)
 
@@ -117,8 +118,27 @@ def analyze_file(path):
 			source_code=payload["full_code"],
 		)
 
+	for account_key, relations in account_relations.items():
+		whole_groups = {
+			(relation.get("Level", "1"), relation.get("DetCode"))
+			for relation in relations
+			if relation.get("DetCode")
+		}
+		for relation in relations:
+			leaf = detail_leaves.get(relation.get("DetKey"))
+			if leaf and (relation.get("Level", "1"), leaf.get("PCode")) in whole_groups:
+				relation["redundant"] = True
+				issues.append(
+					_issue(
+						"Warning",
+						"REDUNDANT_TAFSILI_RULE",
+						f"Account {account_key} names a specific leaf already allowed by an entire-group rule; the exact-leaf rule will be retained in staging and skipped during master import.",
+						relation.get("source_rule_key"),
+					)
+				)
+
 	voucher_number_counts = Counter()
-	missing_detail_by_account = Counter()
+	missing_detail_by_account_layer = Counter()
 	vouchers = list(sections.get("_Arts", ()))
 	for voucher in vouchers:
 		voucher_key = voucher.get("Key")
@@ -156,19 +176,34 @@ def analyze_file(path):
 					continue
 				if not _relation_allows(account_relations[account_key], level, detail_key, detail_leaves[detail_key]["PCode"]):
 					issues.append(_issue("Error", "TAFSILI_NOT_ALLOWED", f"Voucher line {line_key} uses a Tafsili not allowed by account {account_key} at layer {level}.", line_key))
-			if account_relations[account_key] and not line_payload["tafsili_keys"]:
-				missing_detail_by_account[account_key] += 1
+			configured_layers = {relation.get("Level", "1") for relation in account_relations[account_key]}
+			for level in configured_layers - set(line_payload["tafsili_keys"]):
+				missing_detail_by_account_layer[(account_key, level)] += 1
 
 		if debit != credit:
 			issues.append(_issue("Error", "UNBALANCED_VOUCHER", f"Voucher {voucher_key} is not balanced: debit={debit}, credit={credit}.", voucher_key))
 
-	if missing_detail_by_account:
+	for account_key, relations in account_relations.items():
+		for relation in relations:
+			layer = relation.get("Level", "1")
+			relation["mandatory"] = not bool(missing_detail_by_account_layer[(account_key, layer)])
+
+	if missing_detail_by_account_layer:
+		missing_by_account = Counter()
+		for (account_key, _level), count in missing_detail_by_account_layer.items():
+			missing_by_account[account_key] += count
 		issues.append(
 			_issue(
 				"Warning",
-				"OPTIONAL_TAFSILI_HISTORY",
-				f"{sum(missing_detail_by_account.values())} lines omit Tafsili although their account has allowed Tafsili targets.",
-				details=dict(missing_detail_by_account),
+				"OPTIONAL_TAFSILI_INFERRED",
+				f"{sum(missing_detail_by_account_layer.values())} line/layer combinations omit Tafsili; those account layers were inferred as optional.",
+				details={
+					"by_account": dict(missing_by_account),
+					"by_account_and_layer": {
+						f"{account_key}:{level}": count
+						for (account_key, level), count in missing_detail_by_account_layer.items()
+					},
+				},
 			)
 		)
 	duplicate_voucher_numbers = sum(1 for count in voucher_number_counts.values() if count > 1)
@@ -195,6 +230,16 @@ def analyze_file(path):
 		),
 		"exact_leaf_rule_count": sum(
 			relation.get("restriction_type") == "Specific Leaf"
+			for relations in account_relations.values()
+			for relation in relations
+		),
+		"mandatory_rule_count": sum(
+			relation.get("mandatory", True)
+			for relations in account_relations.values()
+			for relation in relations
+		),
+		"optional_rule_count": sum(
+			not relation.get("mandatory", True)
 			for relations in account_relations.values()
 			for relation in relations
 		),
