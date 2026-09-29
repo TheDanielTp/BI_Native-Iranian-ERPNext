@@ -2,6 +2,9 @@ Tafsili Setup,تنظیمات تفصیلی
 Tafsili Layer Rules,قواعد لایه‌های تفصیلی
 Tafsili Group,گروه تفصیلی
 Iranian Trial Balance,تراز آزمایشی ایرانی
+Iranian General Ledger,دفتر کل ایرانی
+Tafsili {0},تفصیلی {0}
+Consolidated voucher rows cannot show individual Tafsili layers.,ردیف‌های تجمیعی سند نمی‌توانند لایه‌های تفصیلی هر ثبت را نشان دهند.
 You do not have permission to read accounting entries.,شما مجوز مشاهده ثبت‌های حسابداری را ندارید.
 Trial Balance Columns,تعداد ستون‌های تراز
 2 Columns,۲ ستونی

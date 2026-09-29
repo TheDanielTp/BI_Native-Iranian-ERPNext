@@ -149,4 +149,18 @@ frappe.query_reports["Iranian Trial Balance"] = {
 	],
 };
 
-erpnext.utils.add_dimensions("Iranian Trial Balance", 15);
+// Tafsili is selected by group/leaf, never by its internal allocation ID.
+frappe.call({
+	method: "erpnext.accounts.doctype.accounting_dimension.accounting_dimension.get_dimensions",
+	callback: ({ message }) => {
+		for (const dimension of message?.[0] || []) {
+			if (dimension.fieldname === "tafsili_allocation") continue;
+			frappe.query_reports["Iranian Trial Balance"].filters.splice(15, 0, {
+				fieldname: dimension.fieldname,
+				label: __(dimension.label),
+				fieldtype: "MultiSelectList",
+				get_data: (txt) => frappe.db.get_link_options(dimension.document_type, txt),
+			});
+		}
+	},
+});

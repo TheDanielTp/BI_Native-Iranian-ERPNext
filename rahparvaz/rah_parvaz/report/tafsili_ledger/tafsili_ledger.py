@@ -1,6 +1,7 @@
 import frappe
 from frappe import _
-from frappe.utils import cint
+
+from rahparvaz.tafsili.reporting import add_layer_values, get_layer_columns, get_max_layers
 
 
 def execute(filters=None):
@@ -9,51 +10,18 @@ def execute(filters=None):
 	max_layers = get_max_layers(filters.company)
 	columns = get_columns(max_layers)
 	entries = get_entries(filters)
-	if not entries:
-		return columns, []
-
-	allocations = list({row.tafsili_allocation for row in entries if row.tafsili_allocation})
-	details = frappe.get_all(
-		"Tafsili Allocation Detail",
-		filters={"parent": ("in", allocations)},
-		fields=["parent", "layer_number", "tafsili_leaf"],
-		order_by="parent asc, layer_number asc",
-	)
-	detail_map = {}
-	for detail in details:
-		detail_map.setdefault(detail.parent, {})[cint(detail.layer_number)] = detail.tafsili_leaf
-
-	data = []
-	for entry in entries:
-		row = dict(entry)
-		for layer_number, leaf in detail_map.get(entry.tafsili_allocation, {}).items():
-			row[f"tafsili_{layer_number}"] = leaf
-		data.append(row)
-	return columns, data
+	return columns, add_layer_values(entries, max_layers)
 
 
 def validate_filters(filters):
 	for fieldname in ("company", "from_date", "to_date"):
 		if not filters.get(fieldname):
 			frappe.throw(_("{0} is required.").format(_(fieldname.replace("_", " ").title())))
+	if not frappe.has_permission("GL Entry", "read"):
+		frappe.throw(_("You do not have permission to read accounting entries."), frappe.PermissionError)
 	frappe.get_doc("Company", filters.company).check_permission("read")
 	if filters.from_date > filters.to_date:
 		frappe.throw(_("From Date cannot be after To Date."))
-
-
-def get_max_layers(company):
-	value = frappe.db.sql(
-		"""
-		select coalesce(max(rule.layer_number), 0)
-		from `tabTafsili Layer Rule` rule
-		inner join `tabAccount` account on account.name = rule.parent
-		where rule.parenttype = 'Account'
-		  and rule.parentfield = 'tafsili_layer_rules'
-		  and account.company = %s
-		""",
-		company,
-	)[0][0]
-	return cint(value)
 
 
 def get_columns(max_layers):
@@ -67,16 +35,7 @@ def get_columns(max_layers):
 			"width": 220,
 		},
 	]
-	for layer in range(1, max_layers + 1):
-		columns.append(
-			{
-				"fieldname": f"tafsili_{layer}",
-				"label": _("Tafsili {0}").format(layer),
-				"fieldtype": "Link",
-				"options": "Tafsili Leaf",
-				"width": 180,
-			}
-		)
+	columns.extend(get_layer_columns(max_layers))
 	columns.extend(
 		[
 			{"fieldname": "debit", "label": _("Debit"), "fieldtype": "Currency", "width": 130},
