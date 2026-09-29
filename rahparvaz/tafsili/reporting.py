@@ -42,7 +42,7 @@ def add_layer_values(rows, max_layers):
 				continue
 			code = detail.full_code or ""
 			title = detail.leaf_title or ""
-			values.setdefault(detail.parent, {})[layer] = " — ".join(part for part in (code, title) if part)
+			values.setdefault(detail.parent, {})[layer] = " - ".join(part for part in (code, title) if part)
 
 	for row in rows:
 		for layer, label in values.get(row.get("tafsili_allocation"), {}).items():

@@ -103,7 +103,7 @@ def run_smoke_test():
 	assert len([column for column in tafsili_columns if column["fieldname"].startswith("tafsili_")]) == max_layers
 	assert tafsili_rows
 	assert all(row.get("tafsili_allocation") for row in tafsili_rows)
-	assert any(row.get("tafsili_1") and " — " in row["tafsili_1"] for row in tafsili_rows)
+	assert any(row.get("tafsili_1") and " - " in row["tafsili_1"] for row in tafsili_rows)
 	assert get_max_layers(SAMPLE_COMPANY) == 3
 	sample_filters = {
 		"company": SAMPLE_COMPANY,
