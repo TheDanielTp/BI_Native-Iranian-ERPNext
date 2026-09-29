@@ -69,4 +69,12 @@ frappe.query_reports["Iranian General Ledger"] = {
 		{ fieldname: "show_cancelled_entries", label: __("Show Cancelled Entries"), fieldtype: "Check" },
 		{ fieldname: "show_opening_entries", label: __("Show Opening Entries"), fieldtype: "Check" },
 	],
+	formatter(value, row, column, data, default_formatter) {
+		if (column.fieldname !== "account_title" || !data?.gl_entry || !data.account) {
+			return default_formatter(value, row, column, data);
+		}
+		const href = frappe.router.make_url(["account", data.account]);
+		const title = frappe.utils.escape_html(data.account_title || "");
+		return `<a href="${frappe.utils.escape_html(href)}">${title}</a>`;
+	},
 };

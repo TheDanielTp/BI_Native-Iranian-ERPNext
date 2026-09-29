@@ -24,6 +24,10 @@ Show Unclosed Prior Fiscal Year P&L Balances,نمایش مانده حساب‌ه
 Show Zero Values,نمایش مقادیر صفر
 Account Code,کد حساب
 Account Title,عنوان حساب
+Against Account Code,کد حساب در مقابل
+Against Account Title,عنوان حساب در مقابل
+Tafsili Code {0},کد تفصیلی {0}
+Tafsili Title {0},عنوان تفصیلی {0}
 Tafsili Group Code,کد گروه تفصیلی
 Tafsili Account Code,کد حساب تفصیلی
 Closing Debit,مانده بدهکار

@@ -19,8 +19,8 @@ def get_max_layers(company):
 	return cint(value)
 
 
-def add_layer_values(rows, max_layers):
-	"""Add one readable value per selected layer to individual ledger rows."""
+def add_layer_values(rows, max_layers, split_code_and_title=False):
+	"""Add code/title pairs or combined labels for selected ledger layers."""
 	allocations = list({row.get("tafsili_allocation") for row in rows if row.get("tafsili_allocation")})
 	if not allocations:
 		return rows
@@ -42,15 +42,38 @@ def add_layer_values(rows, max_layers):
 				continue
 			code = detail.full_code or ""
 			title = detail.leaf_title or ""
-			values.setdefault(detail.parent, {})[layer] = " - ".join(part for part in (code, title) if part)
+			values.setdefault(detail.parent, {})[layer] = (code, title)
 
 	for row in rows:
-		for layer, label in values.get(row.get("tafsili_allocation"), {}).items():
-			row[f"tafsili_{layer}"] = label
+		for layer, (code, title) in values.get(row.get("tafsili_allocation"), {}).items():
+			if split_code_and_title:
+				row[f"tafsili_{layer}_code"] = code
+				row[f"tafsili_{layer}_title"] = title
+			else:
+				row[f"tafsili_{layer}"] = " - ".join(part for part in (code, title) if part)
 	return rows
 
 
-def get_layer_columns(max_layers):
+def get_layer_columns(max_layers, split_code_and_title=False):
+	if split_code_and_title:
+		return [
+			column
+			for layer in range(1, max_layers + 1)
+			for column in (
+				{
+					"fieldname": f"tafsili_{layer}_code",
+					"label": frappe._("Tafsili Code {0}").format(layer),
+					"fieldtype": "Data",
+					"width": 130,
+				},
+				{
+					"fieldname": f"tafsili_{layer}_title",
+					"label": frappe._("Tafsili Title {0}").format(layer),
+					"fieldtype": "Data",
+					"width": 220,
+				},
+			)
+		]
 	return [
 		{
 			"fieldname": f"tafsili_{layer}",
