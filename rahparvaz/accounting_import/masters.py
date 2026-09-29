@@ -14,9 +14,7 @@ ROOT_TYPES = {
 	"5": "Expense",
 	"6": "Expense",
 	"8": "Expense",
-	# Nosa's memorandum accounts are balanced pairs. ERPNext has no
-	# memorandum root type, so they remain visible under a neutral Asset root.
-	"9": "Asset",
+	"9": "Memorandum",
 }
 
 CURRENCY_BY_SOURCE_NAME = {
@@ -214,9 +212,20 @@ def _create_account_groups(batch, records):
 	result = {}
 	for row in records:
 		parent = result.get(row.parent_source_key)
-		doc = frappe.get_doc(
-			{
-				"doctype": "Account",
+		if _is_memorandum_code(row.source_code):
+			doctype = "Memorandum Account"
+			values = {
+				"doctype": doctype,
+				"account_name": row.payload.get("Name"),
+				"account_code": _group_account_number(row.payload.get("path_parts") or []),
+				"company": batch.target_company_name,
+				"parent_memorandum_account": parent,
+				"is_group": 1,
+			}
+		else:
+			doctype = "Account"
+			values = {
+				"doctype": doctype,
 				"account_name": row.payload.get("Name"),
 				"account_number": _group_account_number(row.payload.get("path_parts") or []),
 				"company": batch.target_company_name,
@@ -224,9 +233,9 @@ def _create_account_groups(batch, records):
 				"is_group": 1,
 				"root_type": ROOT_TYPES.get(row.source_code) if not parent else None,
 			}
-		).insert(ignore_mandatory=not bool(parent))
+		doc = frappe.get_doc(values).insert(ignore_mandatory=doctype == "Account" and not bool(parent))
 		result[row.source_key] = doc.name
-		_mark_created(row, "Account", doc.name)
+		_mark_created(row, doctype, doc.name)
 	return result
 
 
@@ -238,18 +247,29 @@ def _create_accounts(batch, records, group_map):
 	result = {}
 	for row in records:
 		parent = groups_by_code[_logical_code(row.payload.get("PCode"))]
-		doc = frappe.get_doc(
-			{
-				"doctype": "Account",
+		if _is_memorandum_code(row.source_code):
+			doctype = "Memorandum Account"
+			values = {
+				"doctype": doctype,
+				"account_name": row.payload.get("Name"),
+				"account_code": row.source_code,
+				"company": batch.target_company_name,
+				"parent_memorandum_account": parent,
+				"is_group": 0,
+			}
+		else:
+			doctype = "Account"
+			values = {
+				"doctype": doctype,
 				"account_name": row.payload.get("Name"),
 				"account_number": row.source_code,
 				"company": batch.target_company_name,
 				"parent_account": parent,
 				"is_group": 0,
 			}
-		).insert()
+		doc = frappe.get_doc(values).insert()
 		result[row.source_key] = doc.name
-		_mark_created(row, "Account", doc.name)
+		_mark_created(row, doctype, doc.name)
 	return result
 
 
@@ -291,7 +311,10 @@ def _apply_tafsili_rules(batch, records, account_map, group_map, leaf_map):
 	for row in records:
 		by_account[row.parent_source_key].append(row)
 	for account_key, rule_records in by_account.items():
-		account = frappe.get_doc("Account", account_map[account_key])
+		account_doctype = "Memorandum Account" if _is_memorandum_code(
+			frappe.db.get_value("Accounting Import Record", {"import_batch": batch.name, "record_type": "Account", "source_key": account_key}, "source_code")
+		) else "Account"
+		account = frappe.get_doc(account_doctype, account_map[account_key])
 		for row in rule_records:
 			if row.payload.get("redundant"):
 				continue
@@ -316,7 +339,11 @@ def _apply_tafsili_rules(batch, records, account_map, group_map, leaf_map):
 			if row.payload.get("redundant"):
 				_mark_skipped(row, "Subsumed by an entire-group rule in the same layer.")
 			else:
-				_mark_created(row, "Account", account.name)
+				_mark_created(row, account_doctype, account.name)
+
+
+def _is_memorandum_code(code):
+	return str(code or "").split("/")[0] == "9" or str(code or "").startswith("9")
 
 
 def _records_for_batch(batch_name, record_type):

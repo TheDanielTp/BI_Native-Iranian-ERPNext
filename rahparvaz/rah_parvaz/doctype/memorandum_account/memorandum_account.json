@@ -1,0 +1,32 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "autoname": "hash",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["company", "account_code", "account_name", "parent_memorandum_account", "is_group", "disabled", "tafsili_layer_rules", "source_account"],
+ "fields": [
+  {"fieldname": "company", "fieldtype": "Link", "in_list_view": 1, "in_standard_filter": 1, "label": "Company", "options": "Company", "reqd": 1},
+  {"fieldname": "account_code", "fieldtype": "Data", "in_list_view": 1, "label": "Account Code", "reqd": 1, "search_index": 1},
+  {"fieldname": "account_name", "fieldtype": "Data", "in_list_view": 1, "label": "Account Name", "reqd": 1, "search_index": 1},
+  {"fieldname": "parent_memorandum_account", "fieldtype": "Link", "label": "Parent Memorandum Account", "options": "Memorandum Account"},
+  {"default": "0", "fieldname": "is_group", "fieldtype": "Check", "label": "Is Group"},
+  {"default": "0", "fieldname": "disabled", "fieldtype": "Check", "label": "Disabled"},
+  {"fieldname": "tafsili_layer_rules", "fieldtype": "Table", "label": "Tafsili Layer Rules", "options": "Tafsili Layer Rule"},
+  {"fieldname": "source_account", "fieldtype": "Link", "hidden": 1, "label": "Former ERPNext Account", "options": "Account", "read_only": 1}
+ ],
+ "module": "Rah Parvaz",
+ "name": "Memorandum Account",
+ "naming_rule": "Random",
+ "permissions": [
+  {"create": 1, "delete": 1, "export": 1, "read": 1, "report": 1, "role": "Accounts Manager", "write": 1},
+  {"read": 1, "report": 1, "role": "Accounts User"},
+  {"create": 1, "delete": 1, "export": 1, "read": 1, "report": 1, "role": "System Manager", "write": 1}
+ ],
+ "search_fields": "account_code,account_name",
+ "show_title_field_in_link": 1,
+ "sort_field": "account_code",
+ "sort_order": "ASC",
+ "title_field": "account_name",
+ "track_changes": 1
+}

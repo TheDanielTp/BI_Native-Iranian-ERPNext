@@ -14,9 +14,18 @@ from rahparvaz.tafsili.validation import (
 
 @frappe.whitelist()
 def get_editor_data(account, allocation=None, company=None):
-	if not frappe.db.exists("Account", account):
+	return _get_editor_data(account, allocation, company, "Account")
+
+
+@frappe.whitelist()
+def get_memorandum_editor_data(account, allocation=None, company=None):
+	return _get_editor_data(account, allocation, company, "Memorandum Account")
+
+
+def _get_editor_data(account, allocation, company, account_doctype):
+	if not frappe.db.exists(account_doctype, account):
 		frappe.throw(_("Account not found."))
-	account_doc = frappe.get_doc("Account", account)
+	account_doc = frappe.get_doc(account_doctype, account)
 	account_doc.check_permission("read")
 	account_data = frappe._dict(company=account_doc.company, is_group=account_doc.is_group)
 	if company and account_data.company != company:
@@ -24,7 +33,7 @@ def get_editor_data(account, allocation=None, company=None):
 	if account_data.is_group:
 		frappe.throw(_("Tafsili can only be entered for a ledger account."))
 
-	layers = get_account_rules(account)
+	layers = get_account_rules(account, account_doctype)
 	group_names = list(
 		{
 			target.tafsili_group
@@ -62,7 +71,8 @@ def get_editor_data(account, allocation=None, company=None):
 	if allocation:
 		allocation_doc = frappe.get_doc("Tafsili Allocation", allocation)
 		allocation_doc.check_permission("read")
-		if allocation_doc.account != account or allocation_doc.company != account_data.company:
+		selected_account = allocation_doc.account if account_doctype == "Account" else allocation_doc.memorandum_account
+		if selected_account != account or allocation_doc.company != account_data.company:
 			frappe.throw(_("The selected Tafsili Allocation belongs to another company or account."))
 		selected = {row.layer_number: row.tafsili_leaf for row in allocation_doc.details}
 
@@ -126,6 +136,16 @@ def _allowed_summary(targets):
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
 def search_allowed_leaves(doctype, txt, searchfield, start, page_len, filters):
+	return _search_allowed_leaves(doctype, txt, searchfield, start, page_len, filters, "Account")
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def search_allowed_memorandum_leaves(doctype, txt, searchfield, start, page_len, filters):
+	return _search_allowed_leaves(doctype, txt, searchfield, start, page_len, filters, "Memorandum Account")
+
+
+def _search_allowed_leaves(doctype, txt, searchfield, start, page_len, filters, account_doctype):
 	filters = frappe.parse_json(filters) or {}
 	account = filters.get("account")
 	company = filters.get("company")
@@ -133,13 +153,13 @@ def search_allowed_leaves(doctype, txt, searchfield, start, page_len, filters):
 	if not account or not company or not layer_number:
 		return []
 
-	account_data = frappe.db.get_value("Account", account, ["company", "is_group"], as_dict=True)
+	account_data = frappe.db.get_value(account_doctype, account, ["company", "is_group"], as_dict=True)
 	if not account_data or account_data.company != company or account_data.is_group:
 		return []
-	frappe.get_doc("Account", account).check_permission("read")
+	frappe.get_doc(account_doctype, account).check_permission("read")
 
 	layer = next(
-		(layer for layer in get_account_rules(account) if layer.layer_number == layer_number), None
+		(layer for layer in get_account_rules(account, account_doctype) if layer.layer_number == layer_number), None
 	)
 	if not layer:
 		return []
@@ -189,25 +209,36 @@ def search_allowed_leaves(doctype, txt, searchfield, start, page_len, filters):
 
 @frappe.whitelist()
 def get_or_create_allocation(company, account, selections):
+	return _get_or_create_allocation(company, account, selections, "Account", "Journal Entry")
+
+
+@frappe.whitelist()
+def get_or_create_memorandum_allocation(company, account, selections):
+	return _get_or_create_allocation(
+		company, account, selections, "Memorandum Account", "Memorandum Voucher"
+	)
+
+
+def _get_or_create_allocation(company, account, selections, account_doctype, voucher_doctype):
 	if not (
-		frappe.has_permission("Journal Entry", ptype="create")
-		or frappe.has_permission("Journal Entry", ptype="write")
+		frappe.has_permission(voucher_doctype, ptype="create")
+		or frappe.has_permission(voucher_doctype, ptype="write")
 	):
-		frappe.throw(_("You are not permitted to create Journal Entries."), frappe.PermissionError)
+		frappe.throw(_("You are not permitted to create accounting vouchers."), frappe.PermissionError)
 	frappe.get_doc("Company", company).check_permission("read")
-	if not frappe.db.exists("Account", account):
+	if not frappe.db.exists(account_doctype, account):
 		frappe.throw(_("Account not found."))
-	frappe.get_doc("Account", account).check_permission("read")
+	frappe.get_doc(account_doctype, account).check_permission("read")
 
 	if isinstance(selections, str):
 		selections = json.loads(selections)
 	selections = {cint(key): value for key, value in (selections or {}).items() if value}
 
-	account_company = frappe.db.get_value("Account", account, "company")
+	account_company = frappe.db.get_value(account_doctype, account, "company")
 	if account_company != company:
 		frappe.throw(_("Account does not belong to the selected company."))
 
-	layers = get_account_rules(account)
+	layers = get_account_rules(account, account_doctype)
 	if not layers:
 		return {"name": None, "display_title": None}
 	if not selections and not any(layer.mandatory for layer in layers):
@@ -258,7 +289,10 @@ def get_or_create_allocation(company, account, selections):
 
 	probe = frappe.new_doc("Tafsili Allocation")
 	probe.company = company
-	probe.account = account
+	if account_doctype == "Account":
+		probe.account = account
+	else:
+		probe.memorandum_account = account
 	for detail in details:
 		probe.append("details", detail)
 	probe.set_fingerprint_and_title()

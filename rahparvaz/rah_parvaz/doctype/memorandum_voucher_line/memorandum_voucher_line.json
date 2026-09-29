@@ -1,0 +1,20 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["memorandum_account", "debit", "credit", "select_tafsili", "tafsili_allocation", "tafsili_summary", "remark", "source_line_key"],
+ "fields": [
+  {"fieldname": "memorandum_account", "fieldtype": "Link", "in_list_view": 1, "label": "Memorandum Account", "options": "Memorandum Account", "reqd": 1},
+  {"default": "0", "fieldname": "debit", "fieldtype": "Currency", "in_list_view": 1, "label": "Debit"},
+  {"default": "0", "fieldname": "credit", "fieldtype": "Currency", "in_list_view": 1, "label": "Credit"},
+  {"fieldname": "select_tafsili", "fieldtype": "Button", "label": "Select Tafsili"},
+  {"fieldname": "tafsili_allocation", "fieldtype": "Link", "in_list_view": 1, "label": "Tafsili Allocation", "options": "Tafsili Allocation"},
+  {"fieldname": "tafsili_summary", "fieldtype": "Data", "label": "Tafsili Summary", "read_only": 1},
+  {"fieldname": "remark", "fieldtype": "Small Text", "label": "Remark"},
+  {"fieldname": "source_line_key", "fieldtype": "Data", "label": "Source Voucher Line Key", "read_only": 1}
+ ],
+ "istable": 1,
+ "module": "Rah Parvaz",
+ "name": "Memorandum Voucher Line",
+ "permissions": []
+}

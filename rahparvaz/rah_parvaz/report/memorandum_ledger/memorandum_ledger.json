@@ -1,0 +1,15 @@
+{
+ "add_total_row": 0,
+ "columns": [],
+ "disable_prepared_report": 0,
+ "doctype": "Report",
+ "filters": [],
+ "is_standard": "Yes",
+ "module": "Rah Parvaz",
+ "name": "Memorandum Ledger",
+ "prepared_report": 0,
+ "ref_doctype": "Memorandum Voucher",
+ "report_name": "Memorandum Ledger",
+ "report_type": "Script Report",
+ "roles": [{"role": "Accounts Manager"}, {"role": "Accounts User"}, {"role": "System Manager"}]
+}

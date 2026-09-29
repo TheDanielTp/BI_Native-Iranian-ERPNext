@@ -63,3 +63,14 @@ Leaf Title,عنوان حساب تفصیلی
 Full Code,کد کامل
 Apply,اعمال
 No Tafsili selection,بدون انتخاب تفصیلی
+Memorandum Account,حساب انتظامی
+Memorandum Voucher,سند انتظامی
+Memorandum Voucher Line,ردیف سند انتظامی
+Memorandum Voucher Lines,ردیف‌های سند انتظامی
+Memorandum Ledger,دفتر انتظامی
+Parent Memorandum Account,حساب انتظامی بالادست
+Related Journal Entry,سند حسابداری مرتبط
+Former ERPNext Account,حساب پیشین ERPNext
+Source Voucher Number,شماره سند مبدأ
+Source Voucher Key,شناسه سند مبدأ
+Source Voucher Line Key,شناسه ردیف سند مبدأ

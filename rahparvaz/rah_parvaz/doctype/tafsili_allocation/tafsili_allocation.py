@@ -12,10 +12,17 @@ class TafsiliAllocation(Document):
 
 	def validate(self):
 		self.set_fingerprint_and_title()
-		self.validate_against(self.company, self.account)
+		if bool(self.account) == bool(self.memorandum_account):
+			frappe.throw(_("Select exactly one financial or memorandum account."))
+		self.validate_against(
+			self.company,
+			self.account or self.memorandum_account,
+			account_doctype="Account" if self.account else "Memorandum Account",
+		)
 
 	def set_fingerprint_and_title(self):
-		parts = [self.company or "", self.account or ""]
+		# Keep the original fingerprint for existing financial allocations.
+		parts = ([self.company or "", self.account] if self.account else [self.company or "", "Memorandum Account", self.memorandum_account or ""])
 		titles = []
 		for row in sorted(self.details or [], key=lambda item: item.layer_number or 0):
 			parts.extend([str(row.layer_number), row.tafsili_group or "", row.tafsili_leaf or ""])
@@ -24,12 +31,13 @@ class TafsiliAllocation(Document):
 		self.fingerprint = hashlib.sha256("\x1f".join(parts).encode()).hexdigest()
 		self.display_title = " | ".join(titles) or _("No Tafsili selection")
 
-	def validate_against(self, company, account, rules=None):
+	def validate_against(self, company, account, rules=None, account_doctype="Account"):
 		from rahparvaz.tafsili.validation import get_account_rules, is_leaf_allowed
 
-		if self.company != company or self.account != account:
+		selected_account = self.account if account_doctype == "Account" else self.memorandum_account
+		if self.company != company or selected_account != account:
 			frappe.throw(_("Tafsili Allocation does not match the company and account."))
-		rules = rules if rules is not None else get_account_rules(account)
+		rules = rules if rules is not None else get_account_rules(account, account_doctype)
 		details = {row.layer_number: row for row in self.details}
 		if len(details) != len(self.details):
 			frappe.throw(_("A Tafsili layer cannot be repeated."))
