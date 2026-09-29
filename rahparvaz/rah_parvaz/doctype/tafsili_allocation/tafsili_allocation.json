@@ -20,6 +20,7 @@
   {"read": 1, "report": 1, "role": "System Manager"}
  ],
  "search_fields": "display_title,account",
+ "show_title_field_in_link": 1,
  "sort_field": "modified",
  "sort_order": "DESC",
  "title_field": "display_title",

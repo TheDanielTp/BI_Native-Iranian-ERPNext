@@ -6,6 +6,14 @@ from rahparvaz.rah_parvaz.report.iranian_trial_balance.iranian_trial_balance imp
 
 def run_smoke_test(company=None):
 	_formula_test()
+	for doctype, title_field in (
+		("Tafsili Group", "group_title"),
+		("Tafsili Leaf", "leaf_title"),
+		("Tafsili Allocation", "display_title"),
+	):
+		meta = frappe.get_meta(doctype)
+		assert meta.title_field == title_field
+		assert meta.show_title_field_in_link
 	company = company or _get_imported_company()
 	fiscal_year = _get_fiscal_year_with_entries(company)
 	start, end = getdate(fiscal_year.year_start_date), getdate(fiscal_year.year_end_date)
@@ -80,6 +88,11 @@ def run_smoke_test(company=None):
 		leaf_rows = execute(
 			{**base, "report_level": "Tafsili Account", "column_format": "8", "tafsili_group": group}
 		)[1]
+		assert group_rows[0]["account_title"] == frappe.db.get_value("Tafsili Group", group, "group_title")
+		for row in leaf_rows[:-1]:
+			assert row["account_title"] == frappe.db.get_value(
+				"Tafsili Leaf", row["tafsili_leaf"], "leaf_title"
+			)
 		assert abs(flt(group_rows[0]["period_debit"]) - flt(leaf_rows[-1]["period_debit"])) < 0.005
 		assert abs(flt(group_rows[0]["period_credit"]) - flt(leaf_rows[-1]["period_credit"])) < 0.005
 		assert flt(group_rows[0]["period_debit"]) or flt(group_rows[0]["period_credit"])

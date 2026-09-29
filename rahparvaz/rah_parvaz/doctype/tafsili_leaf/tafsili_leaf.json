@@ -23,6 +23,7 @@
   {"create": 1, "delete": 1, "email": 1, "export": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1}
  ],
  "search_fields": "full_code,leaf_code,leaf_title",
+ "show_title_field_in_link": 1,
  "sort_field": "full_code",
  "sort_order": "ASC",
  "title_field": "leaf_title",
