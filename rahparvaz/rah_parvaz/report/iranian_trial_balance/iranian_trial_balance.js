@@ -62,15 +62,12 @@ frappe.query_reports["Iranian Trial Balance"] = {
 				{ value: "Group", label: __("Group Account") },
 				{ value: "Kol", label: __("Kol Account") },
 				{ value: "Moein", label: __("Moein Account") },
-				{ value: "Tafsili Group", label: __("Tafsili Group") },
 				{ value: "Tafsili Account", label: __("Tafsili Account") },
 			],
 			default: "Moein",
 			reqd: 1,
 			on_change(query_report) {
-				const is_tafsili = ["Tafsili Group", "Tafsili Account"].includes(
-					query_report.get_filter_value("report_level"),
-				);
+				const is_tafsili = query_report.get_filter_value("report_level") === "Tafsili Account";
 				query_report.toggle_filter_display("tafsili_group", !is_tafsili);
 				if (!is_tafsili) query_report.set_filter_value("tafsili_group", "");
 			},
@@ -147,6 +144,60 @@ frappe.query_reports["Iranian Trial Balance"] = {
 			fieldtype: "Check",
 		},
 	],
+	formatter(value, row, column, data, default_formatter) {
+		if (!data || !["account", "tafsili_leaf"].includes(column.fieldname)) {
+			return default_formatter(value, row, column, data);
+		}
+		const title = frappe.utils.escape_html(data.account_title || value || "");
+		if (data.is_total_row || !value) return title;
+
+		const filters = frappe.query_report.get_filter_values();
+		let report;
+		let next_filters;
+		if (column.fieldname === "tafsili_leaf") {
+			report = "Tafsili Ledger";
+			next_filters = {
+				company: filters.company,
+				from_date: filters.from_date,
+				to_date: filters.to_date,
+				tafsili_group: filters.tafsili_group,
+				tafsili_leaf: data.tafsili_leaf,
+			};
+		} else if (filters.report_level === "Moein") {
+			report = "Iranian General Ledger";
+			next_filters = {
+				company: filters.company,
+				from_date: filters.from_date,
+				to_date: filters.to_date,
+				account: [data.account],
+				cost_center: filters.cost_center,
+				project: filters.project,
+				finance_book: filters.finance_book,
+				include_default_book_entries: filters.include_default_book_entries,
+			};
+		} else {
+			report = "Iranian Trial Balance";
+			next_filters = {
+				...filters,
+				report_level: filters.report_level === "Group" ? "Kol" : "Moein",
+				account: data.account,
+				tafsili_group: "",
+			};
+		}
+
+		const params = new URLSearchParams();
+		for (const [key, filter_value] of Object.entries(next_filters)) {
+			if (filter_value !== undefined && filter_value !== null) {
+				params.set(
+					key,
+					typeof filter_value === "string" ? filter_value : JSON.stringify(filter_value),
+				);
+			}
+		}
+		const path = frappe.router.make_url(["query-report", report]);
+		const href = `${path}?${params.toString()}`;
+		return `<a href="${frappe.utils.escape_html(href)}">${title}</a>`;
+	},
 };
 
 // Tafsili is selected by group/leaf, never by its internal allocation ID.

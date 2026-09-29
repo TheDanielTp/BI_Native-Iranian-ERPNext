@@ -12,7 +12,7 @@ from frappe import _
 from frappe.utils import cint, flt, getdate
 
 ACCOUNT_LEVELS = {"Group", "Kol", "Moein"}
-TAFSILI_LEVELS = {"Tafsili Group", "Tafsili Account"}
+TAFSILI_LEVELS = {"Tafsili Account"}
 COLUMN_FORMATS = {"2", "4", "6", "8"}
 MEASURE_FIELDS = (
 	"opening_debit",
@@ -188,19 +188,6 @@ def get_tafsili_level_rows(filters, structure, allowed_accounts):
 	group = frappe.get_cached_doc("Tafsili Group", filters.tafsili_group)
 	metrics_by_leaf = query_metrics(filters, allowed_accounts, tafsili_group=group.name)
 	currency = erpnext.get_company_currency(filters.company)
-
-	if filters.report_level == "Tafsili Group":
-		raw = _empty_raw_metrics()
-		for metrics in metrics_by_leaf.values():
-			_add_raw_metrics(raw, metrics)
-		row = {
-			"tafsili_group": group.name,
-			"account_code": group.group_code,
-			"account_title": group.group_title,
-			"currency": currency,
-		}
-		row.update(finalize_metrics(raw))
-		return [row]
 
 	leaves = frappe.get_all(
 		"Tafsili Leaf",
@@ -400,8 +387,6 @@ def make_total_row(rows, filters):
 	}
 	if filters.report_level in ACCOUNT_LEVELS:
 		total["account"] = "'" + _("Total") + "'"
-	elif filters.report_level == "Tafsili Group":
-		total["tafsili_group"] = "'" + _("Total") + "'"
 	else:
 		total["tafsili_leaf"] = "'" + _("Total") + "'"
 	for field in (*MEASURE_FIELDS, "previous_debit", "previous_credit"):
@@ -419,22 +404,6 @@ def get_columns(filters):
 				"label": _("Account Title"),
 				"fieldtype": "Link",
 				"options": "Account",
-				"width": 280,
-			},
-		]
-	elif level == "Tafsili Group":
-		identity = [
-			{
-				"fieldname": "account_code",
-				"label": _("Tafsili Group Code"),
-				"fieldtype": "Data",
-				"width": 140,
-			},
-			{
-				"fieldname": "tafsili_group",
-				"label": _("Tafsili Group"),
-				"fieldtype": "Link",
-				"options": "Tafsili Group",
 				"width": 280,
 			},
 		]

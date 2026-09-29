@@ -66,39 +66,43 @@ def run_smoke_test(company=None):
 			_assert_balanced_pairs(total, column_format)
 		account_results[level] = len(rows) - 1
 
+	group_rows = execute({**base, "report_level": "Group", "column_format": "8"})[1]
+	selected_group = group_rows[0]["account"]
+	kol_rows = execute(
+		{**base, "report_level": "Kol", "column_format": "8", "account": selected_group}
+	)[1][:-1]
+	assert kol_rows
+	assert all(
+		frappe.db.get_value("Account", row["account"], "parent_account") == selected_group
+		for row in kol_rows
+	)
+	selected_kol = kol_rows[0]["account"]
+	moein_rows = execute(
+		{**base, "report_level": "Moein", "column_format": "8", "account": selected_kol}
+	)[1][:-1]
+	assert moein_rows
+	assert all(
+		frappe.db.get_value("Account", row["account"], "parent_account") == selected_kol
+		for row in moein_rows
+	)
+
 	group = _get_tafsili_group_with_entries(company, from_date, to_date)
 	tafsili_results = {}
 	if group:
-		for level in ("Tafsili Group", "Tafsili Account"):
-			columns, rows = execute(
-				{
-					**base,
-					"report_level": level,
-					"column_format": "8",
-					"tafsili_group": group,
-				}
-			)
-			assert sum(column.get("fieldtype") == "Currency" for column in columns) == 8
-			assert rows[-1]["is_total_row"]
-			tafsili_results[level] = len(rows) - 1
-
-		group_rows = execute(
-			{**base, "report_level": "Tafsili Group", "column_format": "8", "tafsili_group": group}
-		)[1]
-		leaf_rows = execute(
+		columns, leaf_rows = execute(
 			{**base, "report_level": "Tafsili Account", "column_format": "8", "tafsili_group": group}
-		)[1]
-		assert group_rows[0]["account_title"] == frappe.db.get_value("Tafsili Group", group, "group_title")
+		)
+		assert sum(column.get("fieldtype") == "Currency" for column in columns) == 8
+		assert leaf_rows[-1]["is_total_row"]
+		tafsili_results["Tafsili Account"] = len(leaf_rows) - 1
 		for row in leaf_rows[:-1]:
 			assert row["account_title"] == frappe.db.get_value(
 				"Tafsili Leaf", row["tafsili_leaf"], "leaf_title"
 			)
-		assert abs(flt(group_rows[0]["period_debit"]) - flt(leaf_rows[-1]["period_debit"])) < 0.005
-		assert abs(flt(group_rows[0]["period_credit"]) - flt(leaf_rows[-1]["period_credit"])) < 0.005
-		assert flt(group_rows[0]["period_debit"]) or flt(group_rows[0]["period_credit"])
+		assert flt(leaf_rows[-1]["period_debit"]) or flt(leaf_rows[-1]["period_credit"])
 		expected_tafsili_period = _get_tafsili_period_movement(company, group, from_date, to_date)
-		assert abs(flt(group_rows[0]["period_debit"]) - flt(expected_tafsili_period[0])) < 0.005
-		assert abs(flt(group_rows[0]["period_credit"]) - flt(expected_tafsili_period[1])) < 0.005
+		assert abs(flt(leaf_rows[-1]["period_debit"]) - flt(expected_tafsili_period[0])) < 0.005
+		assert abs(flt(leaf_rows[-1]["period_credit"]) - flt(expected_tafsili_period[1])) < 0.005
 
 	return {
 		"company": company,
