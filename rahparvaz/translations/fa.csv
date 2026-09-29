@@ -1,6 +1,38 @@
 Tafsili Setup,تنظیمات تفصیلی
 Tafsili Layer Rules,قواعد لایه‌های تفصیلی
 Tafsili Group,گروه تفصیلی
+Iranian Trial Balance,تراز آزمایشی ایرانی
+You do not have permission to read accounting entries.,شما مجوز مشاهده ثبت‌های حسابداری را ندارید.
+Trial Balance Columns,تعداد ستون‌های تراز
+2 Columns,۲ ستونی
+4 Columns,۴ ستونی
+6 Columns,۶ ستونی
+8 Columns,۸ ستونی
+Report Level,سطح گزارش
+Group Account,حساب گروه
+Kol Account,حساب کل
+Moein Account,حساب معین
+Tafsili Account,حساب تفصیلی
+Account Subtree,محدوده درخت حساب
+Include Default Finance Book Entries,شامل ثبت‌های دفتر مالی پیش‌فرض
+Include Period Closing Entries Before Report Period,شامل ثبت‌های بستن دوره قبل از بازه گزارش
+Include Period Closing Entries In Report Period,شامل ثبت‌های بستن دوره در بازه گزارش
+Show Unclosed Prior Fiscal Year P&L Balances,نمایش مانده حساب‌های سود و زیان بسته‌نشده سال‌های قبل
+Show Zero Values,نمایش مقادیر صفر
+Account Code,کد حساب
+Account Title,عنوان حساب
+Tafsili Group Code,کد گروه تفصیلی
+Tafsili Account Code,کد حساب تفصیلی
+Closing Debit,مانده بدهکار
+Closing Credit,مانده بستانکار
+Turnover Debit,گردش بدهکار
+Turnover Credit,گردش بستانکار
+Before Period Turnover Debit,گردش بدهکار قبل از دوره
+Before Period Turnover Credit,گردش بستانکار قبل از دوره
+Period Turnover Debit,گردش بدهکار طی دوره
+Period Turnover Credit,گردش بستانکار طی دوره
+Opening Debit,مانده اول دوره بدهکار
+Opening Credit,مانده اول دوره بستانکار
 Tafsili Leaf,حساب تفصیلی
 Tafsili Allocation,تخصیص تفصیلی
 Tafsili Allocation Detail,جزئیات تخصیص تفصیلی

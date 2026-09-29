@@ -1,0 +1,204 @@
+import frappe
+from frappe.utils import add_days, flt, getdate
+
+from rahparvaz.rah_parvaz.report.iranian_trial_balance.iranian_trial_balance import execute, finalize_metrics
+
+
+def run_smoke_test(company=None):
+	_formula_test()
+	company = company or _get_imported_company()
+	fiscal_year = _get_fiscal_year_with_entries(company)
+	start, end = getdate(fiscal_year.year_start_date), getdate(fiscal_year.year_end_date)
+	entry_dates = frappe.db.sql(
+		"""
+		select min(posting_date), max(posting_date)
+		from `tabGL Entry`
+		where company = %s and is_cancelled = 0 and posting_date between %s and %s
+		""",
+		(company, start, end),
+	)[0]
+	if not entry_dates[0]:
+		frappe.throw("The selected company has no GL Entries in a Fiscal Year.")
+
+	from_date = getdate(entry_dates[0])
+	to_date = getdate(entry_dates[1])
+	if from_date < to_date:
+		from_date = add_days(from_date, max((to_date - from_date).days // 2, 1))
+
+	base = {
+		"company": company,
+		"fiscal_year": fiscal_year.name,
+		"from_date": from_date,
+		"to_date": to_date,
+		"show_zero_values": 1,
+		"include_default_book_entries": 1,
+		"with_period_closing_entry_for_opening": 1,
+		"with_period_closing_entry_for_current_period": 1,
+	}
+	expected_period = frappe.db.sql(
+		"""
+		select coalesce(sum(debit), 0), coalesce(sum(credit), 0)
+		from `tabGL Entry`
+		where company = %s and is_cancelled = 0
+		  and posting_date between %s and %s
+		  and coalesce(is_opening, 'No') != 'Yes'
+		""",
+		(company, from_date, to_date),
+	)[0]
+
+	account_results = {}
+	for level in ("Group", "Kol", "Moein"):
+		for column_format in ("2", "4", "6", "8"):
+			columns, rows = execute({**base, "report_level": level, "column_format": column_format})
+			assert sum(column.get("fieldtype") == "Currency" for column in columns) == int(column_format)
+			total = rows[-1]
+			assert total["is_total_row"]
+			assert abs(flt(total["period_debit"]) - flt(expected_period[0])) < 0.005
+			assert abs(flt(total["period_credit"]) - flt(expected_period[1])) < 0.005
+			_assert_balanced_pairs(total, column_format)
+		account_results[level] = len(rows) - 1
+
+	group = _get_tafsili_group_with_entries(company, from_date, to_date)
+	tafsili_results = {}
+	if group:
+		for level in ("Tafsili Group", "Tafsili Account"):
+			columns, rows = execute(
+				{
+					**base,
+					"report_level": level,
+					"column_format": "8",
+					"tafsili_group": group,
+				}
+			)
+			assert sum(column.get("fieldtype") == "Currency" for column in columns) == 8
+			assert rows[-1]["is_total_row"]
+			tafsili_results[level] = len(rows) - 1
+
+		group_rows = execute(
+			{**base, "report_level": "Tafsili Group", "column_format": "8", "tafsili_group": group}
+		)[1]
+		leaf_rows = execute(
+			{**base, "report_level": "Tafsili Account", "column_format": "8", "tafsili_group": group}
+		)[1]
+		assert abs(flt(group_rows[0]["period_debit"]) - flt(leaf_rows[-1]["period_debit"])) < 0.005
+		assert abs(flt(group_rows[0]["period_credit"]) - flt(leaf_rows[-1]["period_credit"])) < 0.005
+		assert flt(group_rows[0]["period_debit"]) or flt(group_rows[0]["period_credit"])
+		expected_tafsili_period = _get_tafsili_period_movement(company, group, from_date, to_date)
+		assert abs(flt(group_rows[0]["period_debit"]) - flt(expected_tafsili_period[0])) < 0.005
+		assert abs(flt(group_rows[0]["period_credit"]) - flt(expected_tafsili_period[1])) < 0.005
+
+	return {
+		"company": company,
+		"fiscal_year": fiscal_year.name,
+		"from_date": from_date,
+		"to_date": to_date,
+		"account_rows": account_results,
+		"tafsili_group": group,
+		"tafsili_rows": tafsili_results,
+		"column_formats": [2, 4, 6, 8],
+		"period_debit": flt(expected_period[0]),
+		"period_credit": flt(expected_period[1]),
+		"formula_test": True,
+	}
+
+
+def _formula_test():
+	values = finalize_metrics(
+		{
+			"opening_debit_raw": 100,
+			"opening_credit_raw": 40,
+			"pre_debit": 30,
+			"pre_credit": 10,
+			"period_debit": 20,
+			"period_credit": 50,
+		}
+	)
+	assert values["opening_debit"] == 60
+	assert values["opening_credit"] == 0
+	assert values["previous_debit"] == 90
+	assert values["previous_credit"] == 10
+	assert values["turnover_debit"] == 110
+	assert values["turnover_credit"] == 60
+	assert values["closing_debit"] == 50
+	assert values["closing_credit"] == 0
+
+
+def _assert_balanced_pairs(total, column_format):
+	pairs = {
+		"2": (("closing_debit", "closing_credit"),),
+		"4": (("turnover_debit", "turnover_credit"), ("closing_debit", "closing_credit")),
+		"6": (
+			("previous_debit", "previous_credit"),
+			("period_debit", "period_credit"),
+			("closing_debit", "closing_credit"),
+		),
+		"8": (
+			("opening_debit", "opening_credit"),
+			("before_debit", "before_credit"),
+			("period_debit", "period_credit"),
+			("closing_debit", "closing_credit"),
+		),
+	}[column_format]
+	for debit_field, credit_field in pairs:
+		assert abs(flt(total[debit_field]) - flt(total[credit_field])) < 0.005
+
+
+def _get_imported_company():
+	company = frappe.db.get_value(
+		"Accounting Import Batch", {"status": "Completed"}, "target_company", order_by="completed_at desc"
+	)
+	if not company:
+		frappe.throw("No completed Accounting Import Batch was found.")
+	return company
+
+
+def _get_fiscal_year_with_entries(company):
+	for fiscal_year in frappe.get_all(
+		"Fiscal Year", fields=["name", "year_start_date", "year_end_date"], order_by="year_start_date desc"
+	):
+		if frappe.db.exists(
+			"GL Entry",
+			{
+				"company": company,
+				"is_cancelled": 0,
+				"posting_date": ("between", [fiscal_year.year_start_date, fiscal_year.year_end_date]),
+			},
+		):
+			return fiscal_year
+	frappe.throw("No Fiscal Year containing GL Entries was found.")
+
+
+def _get_tafsili_group_with_entries(company, from_date, to_date):
+	rows = frappe.db.sql(
+		"""
+		select detail.tafsili_group
+		from `tabGL Entry` gle
+		inner join `tabTafsili Allocation Detail` detail on detail.parent = gle.tafsili_allocation
+		where gle.company = %s and gle.is_cancelled = 0
+		  and gle.posting_date between %s and %s
+		  and coalesce(gle.is_opening, 'No') != 'Yes'
+		group by detail.tafsili_group
+		order by count(*) desc
+		limit 1
+		""",
+		(company, from_date, to_date),
+	)
+	return rows[0][0] if rows else None
+
+
+def _get_tafsili_period_movement(company, tafsili_group, from_date, to_date):
+	return frappe.db.sql(
+		"""
+		select coalesce(sum(gle.debit), 0), coalesce(sum(gle.credit), 0)
+		from `tabGL Entry` gle
+		inner join `tabTafsili Allocation Detail` detail
+		  on detail.parent = gle.tafsili_allocation
+		 and detail.parenttype = 'Tafsili Allocation'
+		 and detail.parentfield = 'details'
+		 and detail.tafsili_group = %s
+		where gle.company = %s and gle.is_cancelled = 0
+		  and gle.posting_date between %s and %s
+		  and coalesce(gle.is_opening, 'No') != 'Yes'
+		""",
+		(tafsili_group, company, from_date, to_date),
+	)[0]
