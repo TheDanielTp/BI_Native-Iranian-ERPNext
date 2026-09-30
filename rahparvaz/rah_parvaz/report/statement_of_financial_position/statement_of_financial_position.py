@@ -5,9 +5,13 @@ from frappe import _
 from frappe.utils import cint
 
 from erpnext.accounts.doctype.financial_report_template.financial_report_engine import (
+	FinancialReportEngine,
 	get_xlsx_styles,  # noqa: F401 - report export hook
 )
-from erpnext.accounts.report.balance_sheet.balance_sheet import execute as erpnext_balance_sheet
+from erpnext.accounts.report import financial_statements
+from erpnext.accounts.report.balance_sheet import balance_sheet as upstream_balance_sheet
+
+from rahparvaz.localization.calendar import get_jalali_period_list
 
 
 def execute(filters=None):
@@ -20,7 +24,7 @@ def execute(filters=None):
 
 	_check_memorandum_is_separate(filters.company)
 	level = _requested_level(filters)
-	result = list(erpnext_balance_sheet(filters))
+	result = list(_execute_with_jalali_periods(filters))
 	if len(result) < 4:
 		frappe.throw(_("Unexpected Balance Sheet report result."))
 	data = result[1] or []
@@ -41,6 +45,88 @@ def execute(filters=None):
 	if len(result) > 4:
 		_translate_summary(result[4], equity_label)
 	return tuple(result)
+
+
+class JalaliFinancialReportEngine(FinancialReportEngine):
+	"""Keep template calculations while replacing only the period construction."""
+
+	def _initialize_context(self, filters):
+		context = super()._initialize_context(filters)
+		context.period_list = _periods(filters)
+		context.raw_data["period_keys"] = [period.key for period in context.period_list]
+		return context
+
+
+def _periods(filters):
+	return get_jalali_period_list(
+		filters.get("from_fiscal_year"),
+		filters.get("to_fiscal_year"),
+		filters.get("period_start_date"),
+		filters.get("period_end_date"),
+		filters.get("filter_based_on"),
+		filters.get("periodicity"),
+		company=filters.company,
+	)
+
+
+def _execute_with_jalali_periods(filters):
+	if filters.get("report_template"):
+		return JalaliFinancialReportEngine().execute(filters)
+
+	period_list = _periods(filters)
+	filters.period_start_date = period_list[0].year_start_date
+	currency = filters.get("presentation_currency") or frappe.get_cached_value(
+		"Company", filters.company, "default_currency"
+	)
+	asset = financial_statements.get_data(
+		filters.company, "Asset", "Debit", period_list,
+		only_current_fiscal_year=False, filters=filters,
+		accumulated_values=filters.accumulated_values,
+	)
+	liability = financial_statements.get_data(
+		filters.company, "Liability", "Credit", period_list,
+		only_current_fiscal_year=False, filters=filters,
+		accumulated_values=filters.accumulated_values,
+	)
+	equity = financial_statements.get_data(
+		filters.company, "Equity", "Credit", period_list,
+		only_current_fiscal_year=False, filters=filters,
+		accumulated_values=filters.accumulated_values,
+	)
+	provisional, total_credit = upstream_balance_sheet.get_provisional_profit_loss(
+		asset, liability, equity, period_list, filters.company, currency
+	)
+	message, opening_balance = upstream_balance_sheet.check_opening_balance(asset, liability, equity)
+	data = [*(asset or []), *(liability or []), *(equity or [])]
+	if opening_balance and round(opening_balance, 2) != 0:
+		unclosed = {
+			"account_name": "'" + _("Unclosed Fiscal Years Profit / Loss (Credit)") + "'",
+			"account": "'" + _("Unclosed Fiscal Years Profit / Loss (Credit)") + "'",
+			"warn_if_negative": True,
+			"currency": currency,
+		}
+		for period in period_list:
+			unclosed[period.key] = opening_balance
+			if provisional:
+				provisional[period.key] -= opening_balance
+		unclosed["total"] = opening_balance
+		data.append(unclosed)
+	if provisional:
+		data.append(provisional)
+	if total_credit:
+		data.append(total_credit)
+	columns = financial_statements.get_columns(
+		filters.periodicity, period_list, filters.accumulated_values, company=filters.company
+	)
+	chart = upstream_balance_sheet.get_chart_data(
+		filters, period_list, asset, liability, equity, currency
+	)
+	summary, primitive_summary = upstream_balance_sheet.get_report_summary(
+		period_list, asset, liability, equity, provisional, currency, filters
+	)
+	if filters.get("selected_view") == "Growth":
+		financial_statements.compute_growth_view_data(data, period_list)
+	return columns, data, message, chart, summary, primitive_summary
 
 
 def _requested_level(filters):

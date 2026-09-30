@@ -1,0 +1,18 @@
+.rahparvaz-jalali-picker {
+	width: 284px;
+	padding: 12px;
+	background: var(--card-bg, #fff);
+	color: var(--text-color, #222);
+	border: 1px solid var(--border-color, #ddd);
+	border-radius: 8px;
+	box-shadow: 0 8px 28px rgba(0, 0, 0, .16);
+}
+.rahparvaz-jalali-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.rahparvaz-jalali-header button, .rahparvaz-jalali-today { border: 0; background: transparent; color: inherit; cursor: pointer; }
+.rahparvaz-jalali-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.rahparvaz-jalali-grid button { border: 0; border-radius: 5px; background: transparent; color: inherit; height: 32px; cursor: pointer; }
+.rahparvaz-jalali-grid button:hover { background: var(--control-bg, #eee); }
+.rahparvaz-jalali-grid button:disabled { opacity: .3; cursor: not-allowed; }
+.rahparvaz-jalali-weekday { font-size: 12px; color: var(--text-muted, #777); }
+.rahparvaz-jalali-time { width: 100%; margin-top: 9px; }
+.rahparvaz-jalali-today { display: block; margin: 8px auto 0; }
