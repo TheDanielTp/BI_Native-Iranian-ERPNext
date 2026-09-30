@@ -5,6 +5,9 @@ from frappe import _
 
 from erpnext.accounts.report import financial_statements
 from erpnext.accounts.report.cash_flow import cash_flow as upstream_cash_flow
+from erpnext.accounts.report.gross_and_net_profit_report import (
+	gross_and_net_profit_report as upstream_gross_profit,
+)
 from erpnext.accounts.report.profit_and_loss_statement import profit_and_loss_statement as upstream_profit_and_loss
 
 from rahparvaz.rah_parvaz.report.statement_of_financial_position.statement_of_financial_position import (
@@ -148,3 +151,47 @@ def execute_cash_flow(filters=None):
 	chart = upstream_cash_flow.get_chart_data(period_list, data, currency)
 	summary = upstream_cash_flow.get_report_summary(summary_data, currency)
 	return columns, data, None, chart, summary
+
+
+def execute_gross_and_net_profit(filters=None):
+	"""Retain the stock gross/net account classification with Jalali periods."""
+	filters = frappe._dict(filters or {})
+	period_list = _periods(filters)
+	income = financial_statements.get_data(
+		filters.company, "Income", "Credit", period_list,
+		filters=filters, accumulated_values=filters.accumulated_values,
+		ignore_closing_entries=True, ignore_accumulated_values_for_fy=True, total=False,
+	)
+	expense = financial_statements.get_data(
+		filters.company, "Expense", "Debit", period_list,
+		filters=filters, accumulated_values=filters.accumulated_values,
+		ignore_closing_entries=True, ignore_accumulated_values_for_fy=True, total=False,
+	)
+	columns = financial_statements.get_columns(
+		filters.periodicity, period_list, filters.accumulated_values, filters.company
+	)
+	gross_income = upstream_gross_profit.get_revenue(income, period_list)
+	gross_expense = upstream_gross_profit.get_revenue(expense, period_list)
+	if not gross_income and not gross_expense:
+		label = "'" + _("Nothing is included in gross") + "'"
+		return columns, [{"account_name": label, "account": label}]
+	if not gross_income:
+		gross_income = [{}]
+	if not gross_expense:
+		gross_expense = [{}]
+	label = "'" + _("Included in Gross Profit") + "'"
+	data = [{"account_name": label, "account": label}, {}, *gross_income, {}, *gross_expense, {}]
+	data.append(upstream_gross_profit.get_profit(
+		gross_income, gross_expense, period_list, filters.company,
+		"Gross Profit", filters.presentation_currency,
+	))
+	non_gross_income = upstream_gross_profit.get_revenue(income, period_list, 0)
+	data.extend([{}, *non_gross_income])
+	non_gross_expense = upstream_gross_profit.get_revenue(expense, period_list, 0)
+	data.extend([{}, *non_gross_expense])
+	data.append({})
+	data.append(upstream_gross_profit.get_net_profit(
+		non_gross_income, gross_income, gross_expense, non_gross_expense,
+		period_list, filters.company, filters.presentation_currency,
+	))
+	return columns, data

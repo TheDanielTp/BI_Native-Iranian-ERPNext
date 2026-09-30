@@ -7,12 +7,14 @@ class JalaliReportExtension:
 			from rahparvaz.localization.standard_reports import (
 				execute_balance_sheet,
 				execute_cash_flow,
+				execute_gross_and_net_profit,
 				execute_profit_and_loss,
 			)
 
 			adapters = {
 				"Balance Sheet": execute_balance_sheet,
 				"Cash Flow": execute_cash_flow,
+				"Gross and Net Profit Report": execute_gross_and_net_profit,
 				"Profit and Loss Statement": execute_profit_and_loss,
 			}
 			if adapter := adapters.get(self.name):

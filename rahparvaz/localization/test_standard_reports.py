@@ -4,6 +4,9 @@ import frappe
 
 from erpnext.accounts.report.balance_sheet.balance_sheet import execute as upstream_balance_sheet
 from erpnext.accounts.report.cash_flow.cash_flow import execute as upstream_cash_flow
+from erpnext.accounts.report.gross_and_net_profit_report.gross_and_net_profit_report import (
+	execute as upstream_gross_profit,
+)
 from erpnext.accounts.report.profit_and_loss_statement.profit_and_loss_statement import (
 	execute as upstream_profit_and_loss,
 )
@@ -108,3 +111,32 @@ def check_cash_flow():
 	for item, old_item in zip(summary, upstream_result[4]):
 		assert item["value"] == old_item["value"], (item, old_item)
 	return {"company": company, "periods": labels}
+
+
+def check_gross_and_net_profit():
+	company = frappe.db.get_value(
+		"GL Entry", {"posting_date": [">=", "2026-03-21"], "is_cancelled": 0}, "company"
+	)
+	filters = frappe._dict(
+		company=company,
+		from_fiscal_year="1405-1406",
+		to_fiscal_year="1405-1406",
+		filter_based_on="Date Range",
+		period_start_date="2026-03-21",
+		period_end_date="2026-09-29",
+		periodicity="Monthly",
+		accumulated_values=1,
+		include_default_book_entries=1,
+	)
+	name = "Gross and Net Profit Report"
+	report = frappe.get_doc("Report", name)
+	method = report.get_module_method("execute")
+	assert method.__module__ == "rahparvaz.localization.standard_reports", (name, method.__module__)
+	columns, data, *_ = report.execute_script_report(filters.copy())
+	labels = [column["label"] for column in columns if column["fieldname"].startswith("j")]
+	assert labels[0] == "فروردین ۱۴۰۵", labels
+	assert labels[-1] == "مهر ۱۴۰۵" and len(labels) == 7, labels
+	assert data
+	original = upstream_gross_profit(filters.copy())
+	assert len(data) == len(original[1]), (len(data), len(original[1]))
+	return {"rows": len(data), "periods": labels}
