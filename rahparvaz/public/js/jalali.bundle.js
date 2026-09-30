@@ -136,9 +136,9 @@ class JalaliPicker {
 		const weekday = (new Date(Date.UTC(first.gy, first.gm - 1, first.gd)).getUTCDay() + 1) % 7;
 		const days = jalaaliMonthLength(this.year, this.month);
 		const $header = $('<div class="rahparvaz-jalali-header"></div>');
-		$('<button type="button" aria-label="ماه قبل">›</button>').appendTo($header).on("click", () => this.move(-1));
+		$('<button type="button" dir="ltr" aria-label="ماه بعد">›</button>').appendTo($header).on("click", () => this.move(1));
 		$('<strong></strong>').text(`${MONTHS[this.month - 1]} ${toPersian(this.year)}`).appendTo($header);
-		$('<button type="button" aria-label="ماه بعد">‹</button>').appendTo($header).on("click", () => this.move(1));
+		$('<button type="button" dir="ltr" aria-label="ماه قبل">‹</button>').appendTo($header).on("click", () => this.move(-1));
 		const $grid = $('<div class="rahparvaz-jalali-grid"></div>');
 		for (const day of WEEKDAYS) $('<span class="rahparvaz-jalali-weekday"></span>').text(day).appendTo($grid);
 		for (let i = 0; i < weekday; i++) $('<span></span>').appendTo($grid);
