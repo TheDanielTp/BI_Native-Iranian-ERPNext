@@ -140,3 +140,29 @@ def check_gross_and_net_profit():
 	original = upstream_gross_profit(filters.copy())
 	assert len(data) == len(original[1]), (len(data), len(original[1]))
 	return {"rows": len(data), "periods": labels}
+
+
+def check_financial_ratios():
+	company = frappe.db.get_value(
+		"GL Entry", {"posting_date": [">=", "2026-03-21"], "is_cancelled": 0}, "company"
+	)
+	filters = frappe._dict(
+		company=company,
+		from_fiscal_year="1405-1406",
+		to_fiscal_year="1405-1406",
+		periodicity="Monthly",
+		include_default_book_entries=1,
+	)
+	report = frappe.get_doc("Report", "Financial Ratios")
+	method = report.get_module_method("execute")
+	assert method.__module__ == "rahparvaz.localization.standard_reports", method.__module__
+	columns, data, *_ = report.execute_script_report(filters)
+	labels = [column["label"] for column in columns if column["fieldname"].startswith("j")]
+	assert labels[0] == "فروردین ۱۴۰۵", labels
+	assert labels[-1] == "اسفند ۱۴۰۵" and len(labels) == 12, labels
+	assert len(data) == 14, len(data)
+	assert all(
+		all(row.get(column["fieldname"]) is not None for column in columns[1:])
+		for row in data if any(column["fieldname"] in row for column in columns[1:])
+	)
+	return {"company": company, "rows": len(data), "periods": labels}

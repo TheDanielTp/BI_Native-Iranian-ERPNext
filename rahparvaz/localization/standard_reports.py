@@ -5,6 +5,7 @@ from frappe import _
 
 from erpnext.accounts.report import financial_statements
 from erpnext.accounts.report.cash_flow import cash_flow as upstream_cash_flow
+from erpnext.accounts.report.financial_ratios import financial_ratios as upstream_ratios
 from erpnext.accounts.report.gross_and_net_profit_report import (
 	gross_and_net_profit_report as upstream_gross_profit,
 )
@@ -195,3 +196,77 @@ def execute_gross_and_net_profit(filters=None):
 		period_list, filters.company, filters.presentation_currency,
 	))
 	return columns, data
+
+
+def execute_financial_ratios(filters=None):
+	"""Use Jalali periods and tolerate account types absent from a company."""
+	filters = frappe._dict(filters or {})
+	filters.filter_based_on = "Fiscal Year"
+	upstream_ratios.setup_filters(filters)
+	period_list = _periods(filters)
+	columns, keys = upstream_ratios.get_columns(period_list)
+	return columns, _get_ratios_data(filters, period_list, keys)
+
+
+def _get_ratios_data(filters, period_list, keys):
+	data = []
+	assets, liabilities, income, expense = upstream_ratios.get_gl_data(filters, period_list, keys)
+	current_asset, total_asset = {}, {}
+	current_liability, total_liability = {}, {}
+	net_sales, total_income = {}, {}
+	cogs, total_expense = {}, {}
+	quick_asset, direct_expense, fixed_asset = {}, {}, {}
+	for key in keys:
+		for target, total, account_type, entries, root, net, initial in (
+			(current_asset, total_asset, "Current Asset", assets, "Asset", quick_asset, 0),
+			(fixed_asset, total_asset, "Fixed Asset", assets, "Asset", {}, 0),
+			(current_liability, total_liability, "Current Liability", liabilities, "Liability", {}, 0),
+			(cogs, total_expense, "Cost of Goods Sold", expense, "Expense", {}, 0),
+			(direct_expense, direct_expense, "Direct Expense", expense, "Expense", {}, 0),
+			(net_sales, total_income, "Direct Income", income, "Income", {}, 0),
+		):
+			upstream_ratios.update_balances(
+				target, total, account_type, key, entries or [], root, net, initial
+			)
+	upstream_ratios.add_liquidity_ratios(
+		data, keys, current_asset, current_liability, quick_asset
+	)
+	upstream_ratios.add_solvency_ratios(
+		data, keys, total_asset, total_liability, net_sales,
+		cogs, total_income, total_expense,
+	)
+	_add_safe_turnover_ratios(
+		data, keys, period_list, filters, fixed_asset, net_sales, cogs, direct_expense
+	)
+	return data
+
+
+def _add_safe_turnover_ratios(
+	data, keys, period_list, filters, fixed_asset, net_sales, cogs, direct_expense
+):
+	precision = frappe.db.get_single_value("System Settings", "float_precision")
+	data.append({"ratio": _("Turnover Ratios")})
+	averages = {}
+	for account_type in ("Receivable", "Payable", "Stock"):
+		if frappe.db.exists("Account", {
+			"company": filters.company,
+			"account_type": account_type,
+			"is_group": 0,
+		}):
+			averages[account_type] = upstream_ratios.avg_ratio_balance(
+				account_type, period_list, precision, filters
+			)
+		else:
+			averages[account_type] = {key: 0 for key in keys}
+	for label, numerator, denominator in (
+		(_("Fixed Asset Turnover Ratio"), net_sales, fixed_asset),
+		(_("Debtor Turnover Ratio"), net_sales, averages["Receivable"]),
+		(_("Creditor Turnover Ratio"), direct_expense, averages["Payable"]),
+		(_("Inventory Turnover Ratio"), cogs, averages["Stock"]),
+	):
+		row = {"ratio": label}
+		for key in keys:
+			row[key] = upstream_ratios.calculate_ratio(
+				numerator.get(key, 0), denominator.get(key, 0), precision
+			)
+		data.append(row)
