@@ -68,22 +68,20 @@ Memorandum Voucher,سند انتظامی
 Memorandum Voucher Line,ردیف سند انتظامی
 Memorandum Voucher Lines,ردیف‌های سند انتظامی
 Memorandum Ledger,دفتر انتظامی
-Iranian Statement of Financial Position,صورت وضعیت مالی ایرانی
-Statement Date,تاریخ صورت وضعیت مالی
-Comparison Date,تاریخ مقایسه
+Statement of Financial Position,صورت وضعیت مالی
 Account Level,سطح حساب
-Company and Statement Date are required.,شرکت و تاریخ صورت وضعیت مالی الزامی است.
+All Levels,همه سطوح
 Account Level must be between 1 and 20.,سطح حساب باید بین ۱ و ۲۰ باشد.
-Comparison Date must be earlier than Statement Date.,تاریخ مقایسه باید پیش از تاریخ صورت وضعیت مالی باشد.
 Total assets,مجموع دارایی‌ها
 Total liabilities,مجموع بدهی‌ها
 Total shareholders' equity,مجموع حقوق صاحبان سهام
 Total equity,مجموع حقوق مالکانه
 Total liabilities and equity,مجموع بدهی‌ها و حقوق مالکانه
-Current period profit (loss),سود (زیان) دوره جاری
-Unreconciled balance difference,مغایرت تراز تطبیق‌نشده
-Only accounts at the selected level are shown. Section totals include every descendant.,فقط حساب‌های سطح انتخابی نمایش داده می‌شوند. جمع هر بخش شامل تمام زیرحساب‌هاست.
-An unreconciled balance difference exists; this report must not be used as a statutory statement until resolved.,مغایرت تراز تطبیق‌نشده وجود دارد؛ تا رفع آن نباید از این گزارش به عنوان صورت مالی رسمی استفاده شود.
+Shareholders' equity,حقوق صاحبان سهام
+Equity ownership,حقوق مالکانه
+Provisional profit (loss),سود (زیان) موقت
+Unclosed prior years' profit (loss),سود (زیان) سنوات قبل بسته‌نشده
+Unexpected Balance Sheet report result.,خروجی گزارش ترازنامه غیرمنتظره است.
 Active memorandum entries remain in the financial general ledger; reconcile them before generating this statement.,ثبت انتظامی فعال در دفتر کل مالی باقی مانده است؛ پیش از تهیه این صورت وضعیت آن را تطبیق دهید.
 Parent Memorandum Account,حساب انتظامی بالادست
 Related Journal Entry,سند حسابداری مرتبط
