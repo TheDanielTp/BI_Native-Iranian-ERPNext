@@ -32,6 +32,12 @@ app_include_js = [
 	"jalali.bundle.js",
 ]
 
+# Route selected standard report calculations through app-owned Jalali adapters.
+# The original Report documents, filters, permissions, chart and exports remain intact.
+extend_doctype_class = {
+	"Report": ["rahparvaz.localization.report_extension.JalaliReportExtension"],
+}
+
 # include js, css files in header of web template
 # web_include_css = "/assets/rahparvaz/css/rahparvaz.css"
 # web_include_js = "/assets/rahparvaz/js/rahparvaz.js"
