@@ -160,7 +160,10 @@ doc_events = {
 	},
 }
 
-after_migrate = "rahparvaz.tafsili.setup.after_migrate"
+after_migrate = [
+	"rahparvaz.tafsili.setup.after_migrate",
+	"rahparvaz.accounting_import.rial_capacity.ensure_accounting_capacity",
+]
 
 # Scheduled Tasks
 # ---------------

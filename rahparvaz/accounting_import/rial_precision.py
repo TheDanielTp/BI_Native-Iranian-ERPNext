@@ -1,0 +1,31 @@
+"""Configure whole-Rial display without changing stored amount units."""
+
+import frappe
+from frappe.model.meta import get_precision_from_currency_format
+from frappe.utils import fmt_money
+
+
+def configure():
+    currency = frappe.get_doc("Currency", "IRR")
+    currency.number_format = "#,###"
+    currency.fraction = "ریال"
+    currency.fraction_units = 1
+    currency.save(ignore_permissions=True)
+
+    settings = frappe.get_single("System Settings")
+    settings.number_format = "#,###"
+    settings.use_number_format_from_currency = 1
+    settings.currency_precision = ""
+    settings.save(ignore_permissions=True)
+    frappe.clear_cache()
+    frappe.db.commit()
+    return verify()
+
+
+def verify():
+    return {
+        "currency_number_format": frappe.db.get_value("Currency", "IRR", "number_format"),
+        "system_number_format": frappe.db.get_single_value("System Settings", "number_format"),
+        "currency_precision": get_precision_from_currency_format("IRR"),
+        "example": fmt_money(10400000, currency="IRR"),
+    }

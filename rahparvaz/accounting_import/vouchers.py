@@ -116,6 +116,7 @@ def validate_sample(batch_name, voucher_source_keys=None):
 
 def reconcile_batch(batch_name):
 	batch = frappe.get_doc("Accounting Import Batch", batch_name)
+	scale = Decimal(str(batch.get("source_amount_scale") or 1))
 	context = _load_context(batch)
 	voucher_rows = context["vouchers"]
 	line_rows = [row for rows in context["lines_by_voucher"].values() for row in rows]
@@ -177,6 +178,7 @@ def reconcile_batch(batch_name):
 	)[0]
 
 	checks = {
+		"source_amount_scale": str(scale),
 		"source_vouchers": len(voucher_rows),
 		"source_financial_vouchers": financial_vouchers,
 		"source_memorandum_vouchers": memorandum_vouchers,
@@ -222,7 +224,7 @@ def reconcile_batch(batch_name):
 		("source_memorandum_debit", "memorandum_voucher_debit"),
 		("source_memorandum_credit", "memorandum_voucher_credit"),
 	):
-		if abs(Decimal(str(checks[left])) - Decimal(str(checks[right]))) > Decimal("0.005"):
+		if abs(Decimal(str(checks[left])) * scale - Decimal(str(checks[right]))) > Decimal("0.005"):
 			errors.append(f"{left} != {right}")
 	return {"checks": checks, "errors": errors}
 
@@ -282,7 +284,7 @@ def _preflight(batch, context):
 			frappe.throw(_("Voucher {0} has no lines.").format(voucher.source_key))
 
 
-def _create_journal_entry(batch, voucher_record, context):
+def _create_journal_entry(batch, voucher_record, context, amended_from=None):
 	financial_lines = [
 		row for row in context["lines_by_voucher"][voucher_record.source_key]
 		if row.payload.get("Acc") not in context["memorandum_keys"]
@@ -291,7 +293,11 @@ def _create_journal_entry(batch, voucher_record, context):
 		return None
 	payload = voucher_record.payload
 	description = payload.get("Desc") or _("Imported Nosa voucher {0}").format(payload.get("DNum"))
-	fingerprint = hashlib.sha256(f"{batch.name}\x1fVoucher\x1f{voucher_record.source_key}".encode()).hexdigest()
+	scale = Decimal(str(batch.get("source_amount_scale") or 1))
+	fingerprint_source = f"{batch.name}\x1fVoucher\x1f{voucher_record.source_key}"
+	if scale != 1:
+		fingerprint_source += f"\x1fScale\x1f{scale}"
+	fingerprint = hashlib.sha256(fingerprint_source.encode()).hexdigest()
 	doc = frappe.get_doc(
 		{
 			"doctype": "Journal Entry",
@@ -306,6 +312,7 @@ def _create_journal_entry(batch, voucher_record, context):
 			"accounting_import_voucher_number": payload.get("DNum"),
 			"accounting_import_fiscal_year": payload.get("fiscal_year"),
 			"accounting_import_source_kind": payload.get("Kind"),
+			"amended_from": amended_from,
 		}
 	)
 	for line_record in financial_lines:
@@ -316,8 +323,8 @@ def _create_journal_entry(batch, voucher_record, context):
 			"accounts",
 			{
 				"account": account,
-				"debit_in_account_currency": line.get("debit") or "0",
-				"credit_in_account_currency": line.get("credit") or "0",
+				"debit_in_account_currency": str(Decimal(line.get("debit") or "0") * scale),
+				"credit_in_account_currency": str(Decimal(line.get("credit") or "0") * scale),
 				"exchange_rate": 1,
 				"cost_center": context["cost_center"],
 				"user_remark": line.get("Desc") or description,
@@ -326,11 +333,13 @@ def _create_journal_entry(batch, voucher_record, context):
 			},
 		)
 	doc.insert()
-	doc.submit()
+	# ERPNext queues Journal Entries with more than 100 rows. Imports must finish
+	# posting before they can be reconciled or treated as completed.
+	doc._submit()
 	return doc
 
 
-def _create_memorandum_voucher(batch, voucher_record, context, journal_entry=None):
+def _create_memorandum_voucher(batch, voucher_record, context, journal_entry=None, amended_from=None):
 	memorandum_lines = [
 		row for row in context["lines_by_voucher"][voucher_record.source_key]
 		if row.payload.get("Acc") in context["memorandum_keys"]
@@ -349,7 +358,9 @@ def _create_memorandum_voucher(batch, voucher_record, context, journal_entry=Non
 		"source_voucher_key": voucher_record.source_key,
 		"source_kind": payload.get("Kind"),
 		"import_batch": batch.name,
+		"amended_from": amended_from,
 	})
+	scale = Decimal(str(batch.get("source_amount_scale") or 1))
 	for line_record in memorandum_lines:
 		line = line_record.payload
 		account = context["accounts"][line.get("Acc")]
@@ -359,8 +370,8 @@ def _create_memorandum_voucher(batch, voucher_record, context, journal_entry=Non
 		)
 		doc.append("lines", {
 			"memorandum_account": account,
-			"debit": line.get("debit") or "0",
-			"credit": line.get("credit") or "0",
+			"debit": str(Decimal(line.get("debit") or "0") * scale),
+			"credit": str(Decimal(line.get("credit") or "0") * scale),
 			"tafsili_allocation": allocation,
 			"remark": line.get("Desc") or description,
 			"source_line_key": line_record.source_key,

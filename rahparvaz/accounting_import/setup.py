@@ -5,6 +5,16 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 def create_import_custom_fields():
 	create_custom_fields(
 		{
+			"Accounting Import Batch": [
+				{
+					"fieldname": "source_amount_scale",
+					"label": "Source Amount to Rial Multiplier",
+					"fieldtype": "Int",
+					"default": "1",
+					"insert_after": "target_currency",
+					"read_only": 1,
+				},
+			],
 			"Journal Entry": [
 				{
 					"fieldname": "accounting_import_section",
