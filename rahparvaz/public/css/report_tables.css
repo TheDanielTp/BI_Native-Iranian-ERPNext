@@ -1,0 +1,17 @@
+/* Query reports only: keep Persian content RTL while isolating numbers LTR. */
+.report-wrapper .datatable .dt-cell__content {
+	direction: rtl;
+	text-align: right;
+}
+
+.report-wrapper .datatable .rahparvaz-report-value {
+	direction: rtl;
+	text-align: right;
+	white-space: nowrap;
+}
+
+.report-wrapper .datatable .rahparvaz-report-number {
+	direction: ltr;
+	unicode-bidi: isolate;
+	display: inline-block;
+}

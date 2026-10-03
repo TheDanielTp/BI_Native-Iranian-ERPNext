@@ -25,10 +25,14 @@ app_license = "mit"
 # ------------------
 
 # include js, css files in header of desk.html
-app_include_css = "/assets/rahparvaz/css/jalali.css"
+app_include_css = [
+	"/assets/rahparvaz/css/jalali.css",
+	"/assets/rahparvaz/css/report_tables.css",
+]
 app_include_js = [
 	"/assets/rahparvaz/js/rahparvaz.js",
 	"/assets/rahparvaz/js/account_tree_label.js",
+	"/assets/rahparvaz/js/report_tables.js?v=20261004-4",
 	"jalali.bundle.js",
 ]
 
