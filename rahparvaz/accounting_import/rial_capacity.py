@@ -6,6 +6,7 @@ storage decimal places for compatibility while widening the integer range.
 """
 
 import frappe
+from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 
 
 AMOUNT_COLUMNS = {
@@ -22,9 +23,18 @@ AMOUNT_COLUMNS = {
 
 
 def ensure_accounting_capacity():
-    """Idempotent schema upgrade, also invoked after every bench migrate."""
+    """Persist field lengths, then widen storage without changing scale."""
     changed = {}
     for table, columns in AMOUNT_COLUMNS.items():
+        doctype = table.removeprefix("tab")
+        for column in columns:
+            setter = frappe.db.get_value("Property Setter", {
+                "doc_type": doctype, "field_name": column, "property": "length",
+            }, "value")
+            if setter is None:
+                make_property_setter(doctype, column, "length", "30", "Int")
+            elif str(setter) != "30":
+                frappe.throw(f"Conflicting monetary field length: {doctype}.{column}={setter}")
         current = {
             row[0]: (row[1].lower(), row[2], str(row[3] or ""))
             for row in frappe.db.sql(
