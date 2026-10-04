@@ -96,7 +96,7 @@
 				const number = document.createElement("bdi");
 				number.dir = "ltr";
 				number.className = "rahparvaz-report-number";
-				number.textContent = match[0];
+				number.textContent = window.rahparvazDigits?.toPersian(match[0]) || match[0];
 				fragment.append(number);
 				start = match.index + match[0].length;
 			}
