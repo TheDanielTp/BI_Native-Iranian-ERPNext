@@ -18,6 +18,28 @@
 
 	const skip = "script,style,template,noscript,textarea,code,pre,[contenteditable],.ace_editor,.CodeMirror,.monaco-editor";
 	const displayAttributes = ["title", "aria-label", "placeholder"];
+	function localizeSummary(element) {
+		if (!element?.matches?.(".summary-value") || element.children.length) return;
+		const match = /^\s*ریال\s+([-−]?[0-9۰-۹٠-٩,٬.٫]+)\s*$/.exec(element.textContent);
+		if (!match) return;
+		const amount = toPersian(match[1]);
+		const number = document.createElement("bdi");
+		number.dir = "ltr";
+		number.className = "rahparvaz-summary-number";
+		if (/^[-−]/.test(amount)) {
+			number.classList.add("rahparvaz-negative-number");
+			const sign = document.createElement("span");
+			sign.textContent = "-";
+			const digits = document.createElement("span");
+			digits.textContent = amount.slice(1);
+			number.append(sign, digits);
+		} else {
+			number.textContent = amount;
+		}
+		element.textContent = "";
+		element.dir = "rtl";
+		element.append(number, document.createTextNode(" ریال"));
+	}
 	function localizeElement(element) {
 		if (element.closest(skip)) return;
 		for (const attribute of displayAttributes) {
@@ -27,11 +49,18 @@
 	}
 	function localizeNode(node) {
 		if (node.nodeType === Node.TEXT_NODE) {
-			if (!/[0-9٠-٩]/.test(node.nodeValue) || node.parentElement?.closest(skip)) return;
+			if (node.parentElement?.closest(skip)) return;
+			if (node.parentElement?.matches(".summary-value")) {
+				localizeSummary(node.parentElement);
+				return;
+			}
+			if (!/[0-9٠-٩]/.test(node.nodeValue)) return;
 			node.nodeValue = toPersian(node.nodeValue);
 			return;
 		}
 		if (node.nodeType !== Node.ELEMENT_NODE || node.closest(skip)) return;
+		localizeSummary(node);
+		for (const summary of node.querySelectorAll(".summary-value")) localizeSummary(summary);
 		localizeElement(node);
 		for (const element of node.querySelectorAll("[title],[aria-label],[placeholder]")) localizeElement(element);
 		const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);

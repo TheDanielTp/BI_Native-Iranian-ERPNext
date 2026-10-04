@@ -75,7 +75,25 @@
 		return columns;
 	}
 
-	function rtlContent(html) {
+	function latinContent(html) {
+		const template = document.createElement("template");
+		template.innerHTML = String(html ?? "");
+		const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
+		while (walker.nextNode()) {
+			walker.currentNode.nodeValue = window.rahparvazDigits?.toPersian(walker.currentNode.nodeValue)
+				|| walker.currentNode.nodeValue;
+		}
+		return `<div class="rahparvaz-report-identifier" dir="ltr">${template.innerHTML}</div>`;
+	}
+
+	function isLatinContent(html, column) {
+		if (numericTypes.has(column?.fieldtype)) return false;
+		const text = visibleText(html).replace(/[۰-۹٠-٩]/g, "");
+		return /[A-Za-z]/.test(text) && !/[\u0600-\u06FF]/.test(text);
+	}
+
+	function rtlContent(html, column) {
+		if (isLatinContent(html, column)) return latinContent(html);
 		const template = document.createElement("template");
 		template.innerHTML = String(html ?? "");
 		const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
@@ -96,7 +114,16 @@
 				const number = document.createElement("bdi");
 				number.dir = "ltr";
 				number.className = "rahparvaz-report-number";
-				number.textContent = window.rahparvazDigits?.toPersian(match[0]) || match[0];
+				if (match[0].startsWith("-")) {
+					number.classList.add("rahparvaz-negative-number");
+					const sign = document.createElement("span");
+					sign.textContent = "-";
+					const digits = document.createElement("span");
+					digits.textContent = window.rahparvazDigits?.toPersian(match[0].slice(1)) || match[0].slice(1);
+					number.append(sign, digits);
+				} else {
+					number.textContent = window.rahparvazDigits?.toPersian(match[0]) || match[0];
+				}
 				fragment.append(number);
 				start = match.index + match[0].length;
 			}
@@ -112,7 +139,7 @@
 			if (column.__rahparvazRtl) continue;
 			const original = column.format;
 			column.format = function (...args) {
-				return rtlContent(original ? original.apply(this, args) : args[0]);
+				return rtlContent(original ? original.apply(this, args) : args[0], column);
 			};
 			column.__rahparvazRtl = true;
 		}

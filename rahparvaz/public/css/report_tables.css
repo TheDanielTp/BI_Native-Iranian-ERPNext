@@ -1,4 +1,4 @@
-/* Query reports only: keep Persian content RTL while isolating numbers LTR. */
+/* Query reports: Persian text is RTL; Latin identifiers retain their order. */
 .report-wrapper .datatable .dt-cell__content {
 	direction: rtl;
 	text-align: right;
@@ -11,6 +11,26 @@
 }
 
 .report-wrapper .datatable .rahparvaz-report-number {
+	direction: ltr;
+	unicode-bidi: isolate;
+	display: inline-block;
+}
+
+.report-wrapper .datatable .rahparvaz-report-identifier {
+	direction: ltr;
+	unicode-bidi: isolate;
+	text-align: left;
+	white-space: nowrap;
+}
+
+.rahparvaz-negative-number {
+	display: inline-flex !important;
+	direction: ltr;
+	flex-direction: row;
+	white-space: nowrap;
+}
+
+.rahparvaz-summary-number {
 	direction: ltr;
 	unicode-bidi: isolate;
 	display: inline-block;

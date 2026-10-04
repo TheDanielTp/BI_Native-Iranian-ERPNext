@@ -27,13 +27,13 @@ app_license = "mit"
 # include js, css files in header of desk.html
 app_include_css = [
 	"/assets/rahparvaz/css/jalali.css",
-	"/assets/rahparvaz/css/report_tables.css",
+	"/assets/rahparvaz/css/report_tables.css?v=20261004-6",
 ]
 app_include_js = [
 	"/assets/rahparvaz/js/rahparvaz.js",
 	"/assets/rahparvaz/js/account_tree_label.js",
-	"/assets/rahparvaz/js/persian_digits.js?v=20261004-5",
-	"/assets/rahparvaz/js/report_tables.js?v=20261004-5",
+	"/assets/rahparvaz/js/persian_digits.js?v=20261004-6",
+	"/assets/rahparvaz/js/report_tables.js?v=20261004-6",
 	"jalali.bundle.js",
 ]
 
@@ -45,7 +45,7 @@ extend_doctype_class = {
 
 # include js, css files in header of web template
 # web_include_css = "/assets/rahparvaz/css/rahparvaz.css"
-web_include_js = "/assets/rahparvaz/js/persian_digits.js?v=20261004-5"
+web_include_js = "/assets/rahparvaz/js/persian_digits.js?v=20261004-6"
 
 # include custom scss in every website theme (without file extension ".scss")
 # website_theme_scss = "rahparvaz/public/scss/website"
