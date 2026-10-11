@@ -1,0 +1,18 @@
+/* Display ASCII digits with Persian numeral glyphs in editable text.
+ * The field value remains ASCII for Frappe, calculations, APIs and exports.
+ */
+@font-face {
+	font-family: "Rahparvaz Input Digits";
+	src: url("/assets/rahparvaz/fonts/persian_input_digits.woff2") format("woff2");
+	font-style: normal;
+	font-weight: 100 900;
+	font-display: swap;
+	unicode-range: U+0030-0039;
+}
+
+input:not([type="password"]):not([data-fieldtype="Password"]):not([autocomplete="current-password"]):not([autocomplete="new-password"]):not([autocomplete="one-time-code"]):not([id*="password" i]):not([name*="password" i]):not([id*="token" i]):not([name*="token" i]),
+textarea,
+[contenteditable="true"],
+[contenteditable=""] {
+	font-family: "Rahparvaz Input Digits", var(--font-stack, sans-serif) !important;
+}

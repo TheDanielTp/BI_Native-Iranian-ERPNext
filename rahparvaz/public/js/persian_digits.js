@@ -76,21 +76,38 @@
 
 	function installDisplayObserver() {
 		if (!document.body) return;
-		// Numeric Frappe controls are text inputs. Show Persian glyphs even when
-		// an English keyboard is used; their parse methods normalize on commit.
-		document.addEventListener("input", (event) => {
+		// Keep the actual value ASCII even if the user's keyboard or a paste
+		// supplies Persian/Arabic digits. The input font handles display only.
+		// Capture runs before Frappe's field and report calculation handlers.
+		function normalizeEditable(event) {
 			const input = event.target;
-			if (event.isComposing || input?.type === "number" || !input?.matches?.(
-				"input[data-fieldtype='Int'],input[data-fieldtype='Long Int'],input[data-fieldtype='Float']," +
-				"input[data-fieldtype='Currency'],input[data-fieldtype='Percent']"
+			if (event.isComposing || !(
+				input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement
 			)) return;
-			const formatted = toPersian(input.value);
-			if (formatted === input.value) return;
-			const start = input.selectionStart;
-			const end = input.selectionEnd;
-			input.value = formatted;
+			if (input instanceof HTMLInputElement && ![
+				"text", "search", "tel", "url", "email", "number", "date",
+				"datetime-local", "time", "month", "week",
+			].includes(input.type)) return;
+			// Passwords and authentication secrets must never be rewritten, even
+			// when a "show password" button changes the native input type.
+			if (input.type === "password" || input.dataset.fieldtype === "Password" ||
+				["current-password", "new-password", "one-time-code"].includes(input.autocomplete) ||
+				/(?:password|passwd|pwd|secret|token)/i.test(`${input.id} ${input.name}`)) return;
+			const latin = toLatin(input.value);
+			if (latin === input.value) return;
+			let start, end;
+			try {
+				start = input.selectionStart;
+				end = input.selectionEnd;
+			} catch (_) {
+				// Native number/date inputs do not expose a text selection.
+			}
+			input.value = latin;
 			if (start != null && end != null) input.setSelectionRange(start, end);
-		}, true);
+		}
+		document.addEventListener("input", normalizeEditable, true);
+		document.addEventListener("change", normalizeEditable, true);
+		document.addEventListener("compositionend", normalizeEditable, true);
 		const pending = new Set();
 		let scheduled = false;
 		function flush() {
