@@ -10,6 +10,7 @@ from erpnext.accounts.report.gross_and_net_profit_report.gross_and_net_profit_re
 from erpnext.accounts.report.profit_and_loss_statement.profit_and_loss_statement import (
 	execute as upstream_profit_and_loss,
 )
+from erpnext.accounts.utils import get_fiscal_year
 
 
 def check_balance_sheet():
@@ -166,3 +167,83 @@ def check_financial_ratios():
 		for row in data if any(column["fieldname"] in row for column in columns[1:])
 	)
 	return {"company": company, "rows": len(data), "periods": labels}
+
+
+def check_fiscal_quarter_report():
+	"""Check that the stock report page and its chart use fiscal quarters."""
+	entry = frappe.db.get_value(
+		"GL Entry", {"posting_date": [">=", "2026-03-21"], "is_cancelled": 0},
+		["company", "posting_date"], as_dict=True,
+	)
+	if not entry:
+		raise AssertionError("A company with accounting data is required")
+	financial_year, fiscal_start, fiscal_end = get_fiscal_year(
+		entry.posting_date, company=entry.company
+	)
+	filters = frappe._dict(
+		company=entry.company,
+		from_fiscal_year=financial_year,
+		to_fiscal_year=financial_year,
+		filter_based_on="Fiscal Year",
+		periodicity="Quarterly",
+		accumulated_values=1,
+		include_default_book_entries=1,
+		selected_view="Report",
+	)
+	result = frappe.get_doc("Report", "Balance Sheet").execute_script_report(filters)
+	columns, chart = result[0], result[3]
+	period_columns = [column for column in columns if column["fieldname"].startswith("fy")]
+	labels = [column["label"] for column in period_columns]
+	assert len(labels) == 4, labels
+	assert labels[0] == f"سه‌ماهه ۱ سال مالی {financial_year}".translate(
+		str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
+	), labels
+	assert chart["data"]["labels"] == labels, chart["data"]["labels"]
+	monthly_filters = filters.copy()
+	monthly_filters.update(
+		filter_based_on="Date Range",
+		period_start_date=fiscal_start,
+		period_end_date=fiscal_end,
+		periodicity="Monthly",
+	)
+	monthly_chart = frappe.get_doc("Report", "Balance Sheet").execute_script_report(monthly_filters)[3]
+	for fiscal_dataset, monthly_dataset in zip(
+		chart["data"]["datasets"], monthly_chart["data"]["datasets"]
+	):
+		assert fiscal_dataset["values"][-1] == monthly_dataset["values"][-1]
+	return {"company": entry.company, "periods": labels}
+
+
+def check_fiscal_half_year_reports():
+	"""Check every adapted financial report uses the shared fiscal periods."""
+	entry = frappe.db.get_value(
+		"GL Entry", {"posting_date": [">=", "2026-03-21"], "is_cancelled": 0},
+		["company", "posting_date"], as_dict=True,
+	)
+	financial_year = get_fiscal_year(entry.posting_date, company=entry.company)[0]
+	filters = frappe._dict(
+		company=entry.company,
+		from_fiscal_year=financial_year,
+		to_fiscal_year=financial_year,
+		filter_based_on="Fiscal Year",
+		periodicity="Half-Yearly",
+		accumulated_values=1,
+		include_default_book_entries=1,
+		selected_view="Report",
+	)
+	checked = {}
+	for name in (
+		"Balance Sheet", "Profit and Loss Statement",
+		"Cash Flow", "Gross and Net Profit Report", "Financial Ratios",
+	):
+		result = frappe.get_doc("Report", name).execute_script_report(filters.copy())
+		labels = [
+			column["label"] for column in result[0]
+			if column["fieldname"].startswith("fy")
+		]
+		assert len(labels) == 2, (name, labels)
+		assert labels[0].startswith("شش‌ماهه ۱ سال مالی"), (name, labels)
+		if len(result) > 3 and result[3] and isinstance(result[3], dict):
+			assert result[3]["data"]["labels"] == labels, name
+		checked[name] = labels
+	return checked

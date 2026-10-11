@@ -1,0 +1,19 @@
+{
+  "add_total_row": 0,
+  "columns": [],
+  "disable_prepared_report": 0,
+  "doctype": "Report",
+  "filters": [],
+  "is_standard": "Yes",
+  "module": "Rah Parvaz",
+  "name": "Iranian Statement of Financial Position",
+  "prepared_report": 0,
+  "ref_doctype": "GL Entry",
+  "report_name": "Iranian Statement of Financial Position",
+  "report_type": "Script Report",
+  "roles": [
+    { "role": "Accounts Manager" },
+    { "role": "Accounts User" },
+    { "role": "Auditor" }
+  ]
+}
