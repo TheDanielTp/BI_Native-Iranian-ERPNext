@@ -122,6 +122,9 @@ def build_catalog(book, max_layers):
 	}
 	if book in SINGLE_ACCOUNT_BOOKS:
 		hidden_by_default |= {"account_code", "account_title"}
+	if book == "Journal":
+		# Available, but the daybook's default line names the Moein (and Tafsili) only.
+		hidden_by_default |= {"kol_code", "kol_title"}
 	for column in columns:
 		name = column["fieldname"]
 		column["mandatory"] = name in mandatory

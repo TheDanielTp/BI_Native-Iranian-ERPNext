@@ -1,4 +1,4 @@
-"""Voucher-level Kol ledger, derived from posted Moein GL entries."""
+"""Voucher-level ledger of a group account, derived from the posted GL entries of its subtree."""
 
 from itertools import groupby
 
@@ -6,7 +6,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 
-from rahparvaz.ledger_reports.core import amount, get_postings, is_kol_account, validate_common_filters
+from rahparvaz.ledger_reports.core import amount, get_postings, is_group_account, validate_common_filters
 from rahparvaz.ledger_reports.columns import build_catalog
 from rahparvaz.ledger_reports.presentation import get_visible_dimensions
 
@@ -14,8 +14,8 @@ from rahparvaz.ledger_reports.presentation import get_visible_dimensions
 def execute(filters):
 	filters = validate_common_filters(filters)
 	accounts = filters.get("account") or []
-	if len(accounts) != 1 or not is_kol_account(accounts[0], filters.company):
-		frappe.throw(_("Select exactly one Kol account."))
+	if len(accounts) != 1 or not is_group_account(accounts[0], filters.company):
+		frappe.throw(_("Select exactly one group account."))
 	account = accounts[0]
 	account_info = frappe.db.get_value(
 		"Account", account, ["account_number", "account_name"], as_dict=True

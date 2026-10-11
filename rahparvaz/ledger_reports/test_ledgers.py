@@ -3,6 +3,7 @@
 import json
 from collections import Counter
 from contextlib import contextmanager
+from functools import wraps
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -18,10 +19,25 @@ from rahparvaz.ledger_reports.columns import TRANSACTION_FIELDS
 from rahparvaz.ledger_reports.core import amount, order_postings
 from rahparvaz.rah_parvaz.report.iranian_accounting_ledger.iranian_accounting_ledger import (
 	execute as accounting_ledger,
-	get_kol_account_options,
+	get_group_account_options,
 )
 from rahparvaz.tafsili.reporting import get_max_layers
 from rahparvaz.tafsili.sample_data import COMPANY as SAMPLE_COMPANY
+
+
+@contextmanager
+def _clean_layouts():
+	"""Run a check on default columns, then give the user's own saved layouts back unchanged.
+
+	The checks run as the site's own user, whose real column choices would otherwise
+	change what a "default" view is, and could be overwritten by a check.
+	"""
+	stored = column_layout._read_layouts()
+	column_layout._write_layouts({})
+	try:
+		yield
+	finally:
+		column_layout._write_layouts(stored)
 
 
 @contextmanager
@@ -226,11 +242,11 @@ def run_registered_smoke_test():
 		for field in (f"tafsili_{layer}_code", f"tafsili_{layer}_title")
 	]
 	# Default view of each book. Moein and Kol name their one account in the filters,
-	# so its columns are optional there; party, source number and status appear only
-	# when rows have values for them.
+	# so its columns are optional there, and the daybook's line names the Moein only;
+	# party, source number and status appear only when rows have values for them.
 	closing = ["remarks", "voucher_type_title"]
 	defaults = {
-		"daybook": ["posting_date", "voucher_no", "kol_code", "kol_title", "account_code",
+		"daybook": ["posting_date", "voucher_no", "account_code",
 			"account_title", *tafsili_columns, "debit", "credit", *closing],
 		"kol": ["posting_date", "voucher_no", "debit", "credit", "balance", "balance_side", *closing],
 		"moein": ["posting_date", "voucher_no", *tafsili_columns, "debit", "credit", "balance",
@@ -859,8 +875,12 @@ def _live_entries(where="", params=()):
 
 
 def run_journal_kol_columns_test():
-	"""The daybook names the Kol before the Moein; other books are unchanged."""
-	columns, rows = accounting_ledger(_journal_filters())[:2]
+	"""The Kol is available in the daybook, before the Moein, but hidden by default."""
+	company = _imported_company()
+	default_fields = [c["fieldname"] for c in accounting_ledger(_journal_filters())[0]]
+	assert not {"kol_code", "kol_title"} & set(default_fields)
+	with _layout("Journal", company, show=("kol_code", "kol_title")):
+		columns, rows = accounting_ledger(_journal_filters())[:2]
 	fields = [column["fieldname"] for column in columns]
 	start = fields.index("kol_code")
 	assert fields[start : start + 4] == ["kol_code", "kol_title", "account_code", "account_title"]
@@ -877,10 +897,10 @@ def run_journal_kol_columns_test():
 				"Account", parent, ["account_number", "account_name"]
 			)
 		assert (line.kol_code, line.kol_title) == tuple(parents[line.account]), line.account
+	# Other books never offer the Kol columns.
 	moein, kol, detail = _sample_selections()
-	for filters in ({"account": [moein]}, {"account": [kol]}, {"tafsili_leaf": detail.tafsili_leaf}):
-		other = accounting_ledger({**_sample_filters(), **filters})[0]
-		assert "kol_code" not in [column["fieldname"] for column in other]
+	for book in ("Moein", "Kol", "Tafsili"):
+		assert "kol_code" not in {c["fieldname"] for c in column_layout.build_catalog(book, 1)}
 	return {"accounts_checked": len(parents)}
 
 
@@ -1121,14 +1141,14 @@ def run_column_layout_test():
 		return [c["fieldname"] for c in accounting_ledger({**(book_filters or filters), **extra})[0]]
 
 	default = fields()
-	assert "kol_code" in default and "remarks" in default and "voucher_difference" not in default
+	assert "remarks" in default and not {"kol_code", "voucher_difference"} & set(default)
 	mandatory = set(column_layout.MANDATORY["Journal"])
 
 	# Hide optional columns, show a hidden one, and try to hide mandatory ones.
-	with _layout("Journal", company, show=("voucher_difference",),
-			hide=("kol_code", "kol_title", "remarks", "debit", "account_title")):
+	with _layout("Journal", company, show=("voucher_difference", "kol_code"),
+			hide=("remarks", "debit", "account_title")):
 		custom = fields()
-		assert "kol_code" not in custom and "remarks" not in custom
+		assert "kol_code" in custom and "kol_title" not in custom and "remarks" not in custom
 		assert "voucher_difference" in custom
 		assert mandatory <= set(custom)  # the attempt to hide debit/account_title is ignored
 		# Hidden descriptions are not shipped either.
@@ -1139,10 +1159,11 @@ def run_column_layout_test():
 	reversed_order = list(reversed(default))
 	with _layout("Journal", company, order=reversed_order):
 		assert fields() == reversed_order
-	partial = [name for name in default if name != "kol_title"]
-	with _layout("Journal", company, order=partial):
+	every = [c["fieldname"] for c in column_layout.get_column_layout("Journal", company)["columns"]]
+	with _layout("Journal", company, order=[name for name in every if name != "remarks"]):
 		order = fields()
-		assert order.index("kol_title") == order.index("kol_code") + 1  # after its predecessor
+		# A column the stored order never saw lands after its default predecessor.
+		assert order.index("remarks") == order.index("credit") + 1
 	with _layout("Journal", company, order=["no_such_column", *default]):
 		assert fields() == default  # unknown names are ignored
 
@@ -1150,17 +1171,17 @@ def run_column_layout_test():
 	moein, kol, _detail = _sample_selections()
 	kol_filters = {**_sample_filters(), "account": [kol], "ledger_type": "Kol"}
 	kol_default = fields(kol_filters)
-	with _layout("Journal", SAMPLE_COMPANY, hide=("kol_code",)):
+	with _layout("Journal", SAMPLE_COMPANY, hide=("remarks",)):
 		assert fields(kol_filters) == kol_default
 
 	# Reset forgets it; a stored layout is also in the database, not only the cache.
-	column_layout.save_column_layout("Journal", company, json.dumps(default), json.dumps({"kol_code": False}))
+	column_layout.save_column_layout("Journal", company, json.dumps(default), json.dumps({"kol_code": True}))
 	stored = frappe.db.sql(
 		"select data from `__UserSettings` where user = %s and doctype = %s",
 		(frappe.session.user, column_layout.SETTINGS_KEY),
 	)[0][0]
 	assert "kol_code" in stored
-	assert "kol_code" not in fields()
+	assert "kol_code" in fields()
 	response = column_layout.reset_column_layout("Journal", company)
 	assert not response["customized"] and fields() == default
 
@@ -1233,6 +1254,90 @@ def run_moein_transaction_columns_test():
 	return {"account": account}
 
 
+def run_group_ledger_test():
+	"""The Kol ledger accepts any group account: every level, roots included."""
+	company = _imported_company()
+	start, end = "2025-03-21", "2026-03-20"
+	base = {"company": company, "from_date": start, "to_date": end,
+		"include_default_book_entries": 1, "ledger_type": "Kol"}
+	groups = frappe.get_all(
+		"Account", filters={"company": company, "is_group": 1},
+		fields=["name", "lft", "rgt", "parent_account"], order_by="lft", limit_page_length=0,
+	)
+	assert groups and any(not group.parent_account for group in groups)  # a root is among them
+	assert any(frappe.db.exists("Account", {"parent_account": g.name, "is_group": 1}) for g in groups)
+
+	def sums(group, where, params=()):
+		row = frappe.db.sql(
+			f"""select coalesce(sum(debit), 0), coalesce(sum(credit), 0) from `tabGL Entry`
+			where company = %s and is_cancelled = 0 and (finance_book is null or finance_book = '')
+				and account in (select name from `tabAccount` where company = %s and lft >= %s and rgt <= %s)
+				{where}""",
+			(company, company, group.lft, group.rgt, *params),
+		)[0]
+		return amount(row[0]), amount(row[1])
+
+	report = {}
+	for group in groups:
+		rows = accounting_ledger({**base, "account": [group.name]})[1]
+		total = next(r for r in rows if r.get("ledger_row_type") == "account_total")
+		closing = next(r for r in rows if r.get("ledger_row_type") == "closing")
+		debit, credit = sums(group, "and posting_date between %s and %s and is_opening != 'Yes'", (start, end))
+		up_debit, up_credit = sums(group, "and posting_date <= %s", (end,))
+		assert (amount(total["debit"]), amount(total["credit"])) == (debit, credit), group.name
+		assert amount(closing["balance"]) == up_debit - up_credit, group.name
+		# One row per voucher: the sum of everything beneath the group.
+		vouchers = [r for r in rows if r.get("ledger_row_type") == "kol_voucher"]
+		assert len({(r["posting_date"], r["voucher_type"], r["voucher_no"]) for r in vouchers}) == len(vouchers)
+		report[group.name] = (amount(total["debit"]), amount(total["credit"]))
+
+	# Additivity: a group's movement is the sum of its direct children's.
+	for group in groups:
+		children = frappe.get_all(
+			"Account", filters={"parent_account": group.name}, fields=["name", "lft", "rgt", "is_group"],
+			limit_page_length=0,
+		)
+		debit = credit = amount(0)
+		for child in children:
+			if child.is_group:
+				child_debit, child_credit = report[child.name]
+			else:
+				child_debit, child_credit = sums(
+					child, "and posting_date between %s and %s and is_opening != 'Yes'", (start, end))
+			debit, credit = debit + child_debit, credit + child_credit
+		assert (debit, credit) == report[group.name], group.name
+
+	# Only a single group account is accepted.
+	leaf = frappe.db.get_value("Account", {"company": company, "is_group": 0}, "name")
+	other_company_group = frappe.db.get_value("Account", {"company": ("!=", company), "is_group": 1}, "name")
+	for bad in ([leaf], [groups[0].name, groups[1].name], [other_company_group]):
+		try:
+			accounting_ledger({**base, "account": bad})
+		except frappe.ValidationError:
+			continue
+		raise AssertionError(f"The Kol ledger accepted {bad}")
+
+	# The picker offers every group (any level) and never a posting account.
+	options = {o["value"] for o in get_group_account_options(company, "")}
+	assert options <= {g.name for g in groups} and groups[0].name in options  # first in chart order
+	for group in groups:
+		number = frappe.db.get_value("Account", group.name, "account_number")
+		if number:
+			assert group.name in {o["value"] for o in get_group_account_options(company, number)}
+	assert leaf not in {o["value"] for o in get_group_account_options(
+		company, frappe.db.get_value("Account", leaf, "account_number") or leaf)}
+
+	# Old links: a lone group opens the Kol ledger at every level; several accounts stay analytic.
+	upper = next(g for g in groups if frappe.db.exists("Account", {"parent_account": g.name, "is_group": 1}))
+	legacy = accounting_ledger({key: value for key, value in base.items() if key != "ledger_type"}
+		| {"account": [upper.name]})[1]
+	assert any(r.get("ledger_row_type") == "kol_voucher" for r in legacy)
+	several = accounting_ledger({key: value for key, value in base.items() if key != "ledger_type"}
+		| {"account": [groups[0].name, groups[1].name]})[1]
+	assert not any(r.get("ledger_row_type") == "kol_voucher" for r in several)
+	return {"groups": len(groups), "roots": len([g for g in groups if not g.parent_account])}
+
+
 def run_complete_reconciliation_suite():
 	"""Read-only acceptance checks for the four views and shared filters."""
 	return {
@@ -1262,6 +1367,7 @@ def run_complete_reconciliation_suite():
 		"column_layout": run_column_layout_test(),
 		"row_labels": run_row_labels_test(),
 		"moein_transaction_columns": run_moein_transaction_columns_test(),
+		"group_ledger": run_group_ledger_test(),
 	}
 
 
@@ -1287,7 +1393,7 @@ def run_ledger_mode_test():
 		result[ledger_type] = len(explicit[1])
 
 	kol_number = frappe.db.get_value("Account", kol, "account_number")
-	assert kol in {option["value"] for option in get_kol_account_options(SAMPLE_COMPANY, kol_number)}
+	assert kol in {option["value"] for option in get_group_account_options(SAMPLE_COMPANY, kol_number)}
 	for ledger_type in ("Kol", "Moein", "Tafsili"):
 		columns, rows, message = accounting_ledger({**base, "ledger_type": ledger_type})
 		assert not columns and not rows and message
@@ -1318,7 +1424,7 @@ def run_ledger_filter_script_test():
 		'ledger_type === "Kol"',
 		'ledger_type === "Moein"',
 		'ledger_type === "Tafsili"',
-		'get_kol_account_options',
+		'get_group_account_options',
 		'fieldname: "fiscal_year"',
 		'fieldname: "remarks_search"',
 		'fieldname: "recorded_by"',
@@ -1352,3 +1458,17 @@ def run_ledger_filter_script_test():
 	assert report["collapsible"] is False
 	assert {"show_voucher_totals", "show_tafsili_summary_rows", "show_cancelled_entries"} <= set(report["filters"])
 	return {"compiled_syntax": True, "four_ledger_options": True}
+
+
+def _isolated(check):
+	@wraps(check)
+	def wrapper(*args, **kwargs):
+		with _clean_layouts():
+			return check(*args, **kwargs)
+	return wrapper
+
+
+# Every check starts from default columns and leaves the user's saved layouts untouched.
+for _name, _check in list(globals().items()):
+	if _name.startswith("run_") and callable(_check):
+		globals()[_name] = _isolated(_check)

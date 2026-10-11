@@ -4,7 +4,7 @@ import frappe
 from frappe import _
 
 from rahparvaz.ledger_reports.account import execute as account_ledger
-from rahparvaz.ledger_reports.core import is_kol_account, validate_common_filters, validate_tafsili
+from rahparvaz.ledger_reports.core import is_group_account, validate_common_filters, validate_tafsili
 from rahparvaz.ledger_reports.columns import apply_layout
 from rahparvaz.ledger_reports.journal import execute as journal_book
 from rahparvaz.ledger_reports.kol import execute as kol_ledger
@@ -51,39 +51,20 @@ def fiscal_year_query(doctype, txt, searchfield, start, page_len, filters):
 
 
 @frappe.whitelist()
-def get_kol_account_options(company, txt=""):
-	"""Offer only group accounts whose direct children are all Moein accounts."""
+def get_group_account_options(company, txt=""):
+	"""Every group account of the company, in chart order: Kol and every level above it."""
 	if not frappe.has_permission("Account", "read"):
 		frappe.throw(_("You do not have permission to read accounts."), frappe.PermissionError)
 	frappe.get_doc("Company", company).check_permission("read")
 	search = f"%{txt or ''}%"
-	rows = frappe.db.sql(
-		"""select parent.name, parent.account_name
-		from `tabAccount` parent
-		where parent.company = %(company)s and parent.is_group = 1
-			and exists (
-				select 1 from `tabAccount` child
-				where child.parent_account = parent.name and child.company = parent.company
-			)
-			and not exists (
-				select 1 from `tabAccount` child
-				where child.parent_account = parent.name and child.company = parent.company
-					and child.is_group = 1
-			)
-			and (parent.name like %(search)s or parent.account_number like %(search)s)
-		order by parent.account_number, parent.name limit 30""",
-		{"company": company, "search": search},
-		as_dict=True,
+	# get_list applies the user's permissions on Account, as a Link field would.
+	rows = frappe.get_list(
+		"Account", filters={"company": company, "is_group": 1},
+		or_filters=[["name", "like", search], ["account_number", "like", search],
+			["account_name", "like", search]],
+		fields=["name", "account_name"], order_by="lft", limit_page_length=50,
 	)
-	# Raw SQL ignores user permissions on Account; apply them like a Link field does.
-	allowed = set(frappe.get_list(
-		"Account", filters={"name": ("in", [row.name for row in rows])}, pluck="name",
-		limit_page_length=0,
-	)) if rows else set()
-	return [
-		{"value": row.name, "description": row.account_name}
-		for row in rows if row.name in allowed
-	]
+	return [{"value": row.name, "description": row.account_name} for row in rows]
 
 
 def execute(filters=None):
@@ -110,10 +91,10 @@ def execute(filters=None):
 		if filters.get("tafsili_leaf") or filters.get("tafsili_group") or filters.get("categorize_by"):
 			frappe.throw(_("Clear Tafsili and Categorize by filters for the Kol ledger."))
 		if not filters.get("account"):
-			return [], [], "برای نمایش دفتر کل، یک حساب کل انتخاب کنید."
-		if len(filters.account) != 1 or not is_kol_account(filters.account[0], filters.company):
-			frappe.throw(_("Select exactly one Kol account."))
-		return _with_context(kol_ledger(filters), "دفتر کل - گردش تجمیعی حساب کل به تفکیک سند", "Kol")
+			return [], [], "برای نمایش دفتر کل، یک حساب گروه یا کل انتخاب کنید."
+		if len(filters.account) != 1 or not is_group_account(filters.account[0], filters.company):
+			frappe.throw(_("Select exactly one group account."))
+		return _with_context(kol_ledger(filters), "دفتر کل - گردش تجمیعی حساب گروه یا کل به تفکیک سند", "Kol")
 	if ledger_type == "Moein":
 		if filters.get("tafsili_leaf") or filters.get("tafsili_group"):
 			frappe.throw(_("Clear Tafsili filters for the Moein ledger."))
@@ -154,9 +135,9 @@ def execute(filters=None):
 		if (
 			len(filters.account) == 1
 			and not filters.get("categorize_by")
-			and is_kol_account(filters.account[0], filters.company)
+			and is_group_account(filters.account[0], filters.company)
 		):
-			return _with_context(kol_ledger(filters), "دفتر کل - گردش تجمیعی حساب کل به تفکیک سند", "Kol")
+			return _with_context(kol_ledger(filters), "دفتر کل - گردش تجمیعی حساب گروه یا کل به تفکیک سند", "Kol")
 		is_single_moein = len(filters.account) == 1 and not frappe.db.get_value(
 			"Account", filters.account[0], "is_group"
 		)

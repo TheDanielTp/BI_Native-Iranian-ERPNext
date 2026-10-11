@@ -199,18 +199,14 @@ def order_postings(entries):
 	return entries
 
 
-def is_kol_account(account, company):
-	"""A Kol directly owns Moein (posting/leaf) accounts in this site's chart."""
-	identity = frappe.db.get_value(
-		"Account", account, ["company", "is_group"], as_dict=True
-	)
-	if not identity or identity.company != company or not identity.is_group:
-		return False
-	children = frappe.get_all(
-		"Account", filters={"company": company, "parent_account": account},
-		fields=["is_group"], limit_page_length=0,
-	)
-	return bool(children) and all(not child.is_group for child in children)
+def is_group_account(account, company):
+	"""Any group account of the company, at any level of the chart (root included).
+
+	The Kol ledger sums the postings of the whole subtree, so it does not matter
+	whether the group owns posting accounts or further groups.
+	"""
+	identity = frappe.db.get_value("Account", account, ["company", "is_group"], as_dict=True)
+	return bool(identity and identity.company == company and identity.is_group)
 
 
 def add_display_values(rows, company):

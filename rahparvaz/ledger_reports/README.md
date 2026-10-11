@@ -10,7 +10,7 @@ The filters select the view without changing the underlying source of truth:
 | Account filter | Tafsili leaf filter | View |
 | --- | --- | --- |
 | Empty | Empty | Daybook: chronological vouchers, their posting lines, voucher difference and optional voucher totals. |
-| One Kol | Empty | Kol: one movement per voucher, aggregated from its direct Moein descendants, with a Kol opening/running/closing balance. |
+| One group account (Kol or any level above, roots included) | Empty | Kol: one movement per voucher, aggregated from every posting account beneath the group, with an opening/running/closing balance for the whole subtree. |
 | One Moein | Empty | Moein: posted leaf-account lines with ERPNext General Ledger balance and filter semantics. |
 | Empty | One leaf | Tafsili: matching entries across Moein accounts, with independent balances for each Moein. |
 | Any account | Group or leaf | The account/Tafsili intersection, balanced independently for each (Tafsili leaf, Moein) pair. |
@@ -76,7 +76,7 @@ Persian display name comes from `translations/fa.csv` and can be renamed later.
   the first mandatory text column: the account title in the Journal, the description
   in the other books. One account per report (Moein, Kol) means its account columns
   are optional and hidden by default.
-- **Journal columns.** The Kol (code, title) comes before the Moein (code, title).
+- **Journal columns.** The Kol (code, title) is available before the Moein (code, title) but hidden by default.
   With "show cancelled entries" a `وضعیت` column marks each line of a cancelled
   voucher: `ابطال‌شده` for the original and `برگشت ابطال` for the reversal ERPNext
   wrote (identified by its fixed "On cancellation of" remark). ERPNext merges

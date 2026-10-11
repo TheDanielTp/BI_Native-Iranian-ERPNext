@@ -20,7 +20,7 @@ const ledger_type_options = [
 	{ label: "دفتر تفصیلی", value: "Tafsili" },
 ];
 function set_account_label(report, ledger_type) {
-	const label = ledger_type === "Kol" ? "حساب کل" :
+	const label = ledger_type === "Kol" ? "حساب گروه / کل" :
 		ledger_type === "Moein" ? "حساب معین" :
 		ledger_type === "Tafsili" || ledger_type === "Journal" ? "حساب (اختیاری)" : __("Account");
 	const account = report.get_filter("account");
@@ -54,7 +54,7 @@ account_filter.get_data = (txt) => {
 	if (!company) return [];
 	if (ledger_type === "Kol") {
 		return frappe.call({
-			method: "rahparvaz.rah_parvaz.report.iranian_accounting_ledger.iranian_accounting_ledger.get_kol_account_options",
+			method: "rahparvaz.rah_parvaz.report.iranian_accounting_ledger.iranian_accounting_ledger.get_group_account_options",
 			args: { company, txt },
 		}).then((response) => response.message || []);
 	}
