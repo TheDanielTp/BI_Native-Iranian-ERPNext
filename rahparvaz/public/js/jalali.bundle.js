@@ -64,7 +64,8 @@ function installFormatters() {
 	frappe.datetime.str_to_user = function (value, onlyTime = false, onlyDate = false) {
 		if (!value || onlyTime) return originalStrToUser(value, onlyTime, onlyDate);
 		const raw = String(value);
-		if (/^\d{4}-\d{2}-\d{2}$/.test(raw) || onlyDate) return formatDate(raw);
+		if (onlyDate && /^\d{4}-\d{2}-\d{2}(?:[ T]|$)/.test(raw)) return formatDate(raw.slice(0, 10));
+		if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return formatDate(raw);
 		if (/^\d{4}-\d{2}-\d{2}[ T]/.test(raw)) return displayDateTime(raw);
 		return originalStrToUser(value, onlyTime, onlyDate);
 	};
