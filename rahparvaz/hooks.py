@@ -27,13 +27,15 @@ app_license = "mit"
 # include js, css files in header of desk.html
 app_include_css = [
 	"/assets/rahparvaz/css/jalali.css",
-	"/assets/rahparvaz/css/report_tables.css?v=20261004-6",
+	"/assets/rahparvaz/css/report_tables.css?v=20261008-6",
+	"/assets/rahparvaz/css/persian_input_digits.css?v=20261006-2",
 ]
 app_include_js = [
 	"/assets/rahparvaz/js/rahparvaz.js",
 	"/assets/rahparvaz/js/account_tree_label.js",
-	"/assets/rahparvaz/js/persian_digits.js?v=20261004-6",
-	"/assets/rahparvaz/js/report_tables.js?v=20261004-6",
+	"/assets/rahparvaz/js/ledger_navigation.js",
+	"/assets/rahparvaz/js/persian_digits.js?v=20261006-4",
+	"/assets/rahparvaz/js/report_tables.js?v=20261008-2",
 	"jalali.bundle.js",
 ]
 
@@ -44,8 +46,8 @@ extend_doctype_class = {
 }
 
 # include js, css files in header of web template
-# web_include_css = "/assets/rahparvaz/css/rahparvaz.css"
-web_include_js = "/assets/rahparvaz/js/persian_digits.js?v=20261004-6"
+web_include_css = "/assets/rahparvaz/css/persian_input_digits.css?v=20261006-2"
+web_include_js = "/assets/rahparvaz/js/persian_digits.js?v=20261006-4"
 
 # include custom scss in every website theme (without file extension ".scss")
 # website_theme_scss = "rahparvaz/public/scss/website"
@@ -210,6 +212,18 @@ after_migrate = [
 # override_whitelisted_methods = {
 # 	"frappe.desk.doctype.event.event.get_events": "rahparvaz.event.get_events"
 # }
+override_whitelisted_methods = {
+	"frappe.desk.query_report.export_query": "rahparvaz.localization.report_export.export_query",
+	"frappe.desk.reportview.export_query": "rahparvaz.localization.list_export.export_query",
+	"erpnext.accounts.dashboard_chart_source.account_balance_timeline.account_balance_timeline.get": "rahparvaz.localization.account_balance_timeline.get",
+}
+pdf_body_html = "rahparvaz.localization.print_dates.pdf_body_html"
+jinja = {
+	"methods": [
+		"rahparvaz.localization.export_dates.date_for_display",
+		"rahparvaz.localization.export_dates.datetime_for_display",
+	],
+}
 #
 # each overriding function accepts a `data` argument;
 # generated from the base implementation of the doctype dashboard,
