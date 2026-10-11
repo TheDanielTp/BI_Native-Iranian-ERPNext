@@ -5,7 +5,7 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import getdate, nowdate
 
-from rahparvaz.rah_parvaz.report.tafsili_ledger.tafsili_ledger import execute as execute_report
+from rahparvaz.rah_parvaz.report.iranian_accounting_ledger.iranian_accounting_ledger import execute as execute_report
 from rahparvaz.tafsili.api import get_editor_data, get_or_create_allocation
 from rahparvaz.tafsili.validation import validate_journal_entry
 
@@ -1074,13 +1074,19 @@ def _assert_gl_allocations(voucher_no, expected_allocations):
 	assert actual == expected_allocations
 
 
-def _create_sample_sales_invoice(customer, accounts, masters, rate):
+def _create_sample_sales_invoice(customer, accounts, masters, rate, receivable_allocation="auto"):
+	if receivable_allocation == "auto":
+		receivable_allocation = get_or_create_allocation(
+			COMPANY, accounts["receivable"], {"1": _leaf_names()["person_a"]},
+			voucher_doctype="Sales Invoice",
+		)["name"]
 	invoice = frappe.get_doc(
 		{
 			"doctype": "Sales Invoice",
 			"company": COMPANY,
 			"customer": customer,
 			"debit_to": accounts["receivable"],
+			"receivable_tafsili_allocation": receivable_allocation,
 			"currency": "IRR",
 			"conversion_rate": 1,
 			"posting_date": nowdate(),

@@ -155,7 +155,7 @@ frappe.query_reports["Iranian Trial Balance"] = {
 		let report;
 		let next_filters;
 		if (column.fieldname === "tafsili_leaf") {
-			report = "Tafsili Ledger";
+			report = "Iranian Accounting Ledger";
 			next_filters = {
 				company: filters.company,
 				from_date: filters.from_date,
@@ -164,7 +164,7 @@ frappe.query_reports["Iranian Trial Balance"] = {
 				tafsili_leaf: data.tafsili_leaf,
 			};
 		} else if (filters.report_level === "Moein") {
-			report = "Iranian General Ledger";
+			report = "Iranian Accounting Ledger";
 			next_filters = {
 				company: filters.company,
 				from_date: filters.from_date,

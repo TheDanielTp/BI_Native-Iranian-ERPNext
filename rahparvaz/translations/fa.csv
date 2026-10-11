@@ -2,7 +2,16 @@ Tafsili Setup,تنظیمات تفصیلی
 Tafsili Layer Rules,قواعد لایه‌های تفصیلی
 Tafsili Group,گروه تفصیلی
 Iranian Trial Balance,تراز آزمایشی ایرانی
-Iranian General Ledger,دفتر کل ایرانی
+Iranian Statement of Financial Position,صورت وضعیت مالی
+Iranian Statement,صورت وضعیت مالی استاندارد
+Presentation,نحوه ارائه
+Account Tree,درخت حساب
+Show Parent Levels,نمایش سطوح بالادست
+Show Lower Levels,نمایش سطوح پایین‌دست
+{0} account(s) need an Account Category mapping for the statement.,{0} حساب برای ارائه در صورت وضعیت مالی به طبقه حساب نیاز دارند.
+{0} account(s) use provisional chart-of-accounts grouping; assign Account Categories to approve statement lines.,گروه‌بندی {0} حساب بر اساس درخت حساب و به‌صورت موقت انجام شده است؛ برای تأیید ردیف‌های صورت وضعیت مالی طبقه حساب تعیین کنید.
+{0} account(s) have no statement-line Account Category and are shown as unclassified.,برای {0} حساب طبقهٔ صورت وضعیت مالی تعیین نشده است و در بخش طبقه‌بندی‌نشده نمایش داده می‌شوند.
+Iranian Accounting Ledger,دفتر حسابداری ایرانی
 Tafsili {0},تفصیلی {0}
 Consolidated voucher rows cannot show individual Tafsili layers.,ردیف‌های تجمیعی سند نمی‌توانند لایه‌های تفصیلی هر ثبت را نشان دهند.
 You do not have permission to read accounting entries.,شما مجوز مشاهده ثبت‌های حسابداری را ندارید.
@@ -43,7 +52,6 @@ Opening Credit,مانده اول دوره بستانکار
 Tafsili Leaf,حساب تفصیلی
 Tafsili Allocation,تخصیص تفصیلی
 Tafsili Allocation Detail,جزئیات تخصیص تفصیلی
-Tafsili Ledger,دفتر تفصیلی
 Tafsili,تفصیلی
 Select Tafsili,انتخاب تفصیلی
 Tafsili Summary,خلاصه تفصیلی
@@ -68,7 +76,6 @@ Memorandum Voucher,سند انتظامی
 Memorandum Voucher Line,ردیف سند انتظامی
 Memorandum Voucher Lines,ردیف‌های سند انتظامی
 Memorandum Ledger,دفتر انتظامی
-Statement of Financial Position,صورت وضعیت مالی
 Account Level,سطح حساب
 All Levels,همه سطوح
 Account Level must be between 1 and 20.,سطح حساب باید بین ۱ و ۲۰ باشد.

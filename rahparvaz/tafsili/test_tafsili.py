@@ -1,7 +1,7 @@
 import frappe
 from frappe.utils import nowdate
 
-from rahparvaz.rah_parvaz.report.tafsili_ledger.tafsili_ledger import execute as execute_report
+from rahparvaz.rah_parvaz.report.iranian_accounting_ledger.iranian_accounting_ledger import execute as execute_report
 from rahparvaz.tafsili.api import get_or_create_allocation, search_allowed_leaves
 from rahparvaz.tafsili.validation import validate_journal_entry
 
@@ -263,7 +263,7 @@ def run_smoke_test():
 			}
 		)
 		assert any(row["voucher_no"] == journal_entry.name for row in report_rows)
-		assert any(column["fieldname"] == "tafsili_2" for column in columns)
+		assert any(column["fieldname"] == "tafsili_2_code" for column in columns)
 
 		journal_entry.cancel()
 		cancelled_gl_rows = frappe.get_all(

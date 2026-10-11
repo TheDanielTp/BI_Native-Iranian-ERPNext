@@ -1,0 +1,194 @@
+"""Posted-GL selection and presentation shared by the Iranian ledgers.
+
+The source of truth remains GL Entry.  In particular, a Journal Entry document is
+not required: invoices, payments, stock and other submitted transactions appear
+as soon as they have posted GL rows.
+"""
+
+from decimal import Decimal
+
+import frappe
+from erpnext.accounts.report import utils as report_utils
+from erpnext.accounts.report.general_ledger.general_ledger import get_conditions
+from erpnext.accounts.report.utils import convert_to_presentation_currency, get_currency
+from frappe import _
+from frappe.utils import getdate
+
+from rahparvaz.ledger_reports.presentation import add_account_values
+from rahparvaz.tafsili.reporting import add_layer_values, get_max_layers
+
+
+def amount(value):
+	"""Keep arithmetic independent of float summation order until report output."""
+	return Decimal(str(value or 0))
+
+
+def validate_common_filters(filters):
+	filters = frappe._dict(filters or {})
+	for fieldname in ("company", "from_date", "to_date"):
+		if not filters.get(fieldname):
+			frappe.throw(_("{0} is required.").format(_(fieldname.replace("_", " ").title())))
+	if not frappe.has_permission("GL Entry", "read"):
+		frappe.throw(_("You do not have permission to read accounting entries."), frappe.PermissionError)
+	frappe.get_doc("Company", filters.company).check_permission("read")
+	if getdate(filters.from_date) > getdate(filters.to_date):
+		frappe.throw(_("From Date cannot be after To Date."))
+
+	for fieldname in ("account", "party", "cost_center", "project"):
+		value = filters.get(fieldname)
+		if isinstance(value, str):
+			value = frappe.parse_json(value) if value.startswith("[") else [value]
+			filters[fieldname] = value
+	if filters.get("account"):
+		for account in filters.account:
+			if frappe.db.get_value("Account", account, "company") != filters.company:
+				frappe.throw(_("Account does not belong to the selected company: {0}").format(account))
+	if filters.get("finance_book") and filters.get("include_default_book_entries"):
+		default_book = frappe.db.get_value("Company", filters.company, "default_finance_book")
+		if default_book and filters.finance_book != default_book:
+			frappe.throw(_("To use a different finance book, uncheck Include Default FB Entries."))
+	return filters
+
+
+def validate_tafsili(filters):
+	leaf = filters.get("tafsili_leaf")
+	group = filters.get("tafsili_group")
+	if not leaf and not group:
+		frappe.throw(_("Select a Tafsili group or account."))
+	if group and frappe.db.get_value("Tafsili Group", group, "company") != filters.company:
+		frappe.throw(_("Tafsili group does not belong to the selected company."))
+	identity = None
+	if leaf:
+		identity = frappe.db.get_value(
+			"Tafsili Leaf", leaf, ["company", "tafsili_group"], as_dict=True
+		)
+		if not identity or identity.company != filters.company:
+			frappe.throw(_("Tafsili account does not belong to the selected company."))
+		if group and group != identity.tafsili_group:
+			frappe.throw(_("The selected Tafsili account does not belong to this Tafsili group."))
+	if filters.get("layer_number"):
+		try:
+			layer = int(filters.layer_number)
+		except (TypeError, ValueError):
+			frappe.throw(_("Invalid Tafsili layer."))
+		if layer < 1 or layer > get_max_layers(filters.company):
+			frappe.throw(_("Invalid Tafsili layer."))
+		filters.layer_number = layer
+	return identity
+
+
+def get_postings(filters, *, from_date=None, to_date=None, tafsili_leaf=None):
+	"""Apply ERPNext's GL conditions plus a same-detail Tafsili predicate.
+
+	An explicit date bound is required because upstream intentionally reads older
+	rows for opening-balance calculations when filtering on an account or party.
+	All extra SQL values are parameterized; the dimension clauses and row-level
+	match conditions come from ERPNext itself.
+	"""
+	query_filters = frappe._dict(filters.copy())
+	query_filters.company_fb = frappe.db.get_value(
+		"Company", query_filters.company, "default_finance_book"
+	)
+	if from_date is not None:
+		query_filters.from_date = from_date
+	if to_date is not None:
+		query_filters.to_date = to_date
+	query_filters.range_start = getdate(query_filters.from_date)
+	query_filters.range_end = getdate(query_filters.to_date)
+	# get_conditions expands account and cost-center subtrees on its own copy.
+	conditions = get_conditions(query_filters)
+	condition_tail = ""
+	if tafsili_leaf or query_filters.get("tafsili_group"):
+		condition_tail = """ and exists (
+			select 1 from `tabTafsili Allocation Detail` detail
+			where detail.parent = `tabGL Entry`.tafsili_allocation
+				and detail.parenttype = 'Tafsili Allocation'
+				and detail.parentfield = 'details'"""
+		if tafsili_leaf:
+			query_filters.selected_tafsili_leaf = tafsili_leaf
+			condition_tail += " and detail.tafsili_leaf = %(selected_tafsili_leaf)s"
+		if query_filters.get("tafsili_group"):
+			condition_tail += " and detail.tafsili_group = %(tafsili_group)s"
+		if query_filters.get("layer_number"):
+			condition_tail += " and detail.layer_number = %(layer_number)s"
+		condition_tail += ")"
+
+	from rahparvaz.ledger_reports.presentation import get_visible_dimensions
+
+	dimension_fields = ", ".join(
+		dimension.fieldname for dimension in get_visible_dimensions()
+	) if query_filters.get("include_dimensions") else ""
+	extra_fields = f", {dimension_fields}" if dimension_fields else ""
+	entries = frappe.db.sql(
+		f"""select name as gl_entry, posting_date, account, party_type, party,
+			voucher_type, voucher_subtype, voucher_no, against, against_voucher,
+			against_voucher_type, voucher_detail_no, debit, credit, debit_in_account_currency,
+			credit_in_account_currency, debit_in_transaction_currency,
+			credit_in_transaction_currency, transaction_currency,
+			account_currency, cost_center, project,
+			is_opening, creation, remarks, tafsili_allocation{extra_fields}
+		from `tabGL Entry`
+		where company = %(company)s {conditions}
+			and posting_date between %(range_start)s and %(range_end)s
+			{condition_tail}
+		order by posting_date, voucher_type, voucher_no, creation, name""",  # nosec B608
+		query_filters,
+		as_dict=True,
+	)
+	order_postings(entries)
+	currency = get_currency(filters)
+	if currency["presentation_currency"] != currency["company_currency"]:
+		# ERPNext's converter falls back to a rate of 1 when none is available.
+		# That would silently relabel Rial amounts as another currency.
+		rate = report_utils.get_exchange_rate(
+			currency["presentation_currency"], currency["company_currency"],
+			currency["report_date"],
+		)
+		if not rate or rate <= 0:
+			frappe.throw(_("No exchange rate is available for the selected presentation currency."))
+		entries = convert_to_presentation_currency(entries, currency, filters)
+	for entry in entries:
+		entry["presentation_currency"] = currency["presentation_currency"]
+	return entries
+
+
+def order_postings(entries):
+	"""Keep each voucher contiguous in deterministic first-posting order.
+
+	Imported GL rows may lack voucher_detail_no; in that case source-line order
+	cannot be recovered, and creation/name is the stable posting order.
+	"""
+	first_posting = {}
+	for entry in entries:
+		key = (entry.posting_date, entry.voucher_type, entry.voucher_no)
+		first_posting[key] = min(first_posting.get(key, entry.creation), entry.creation)
+	entries.sort(key=lambda entry: (
+		entry.posting_date,
+		first_posting[(entry.posting_date, entry.voucher_type, entry.voucher_no)],
+		entry.voucher_type or "", entry.voucher_no or "",
+		entry.creation, entry.gl_entry,
+	))
+	return entries
+
+
+def is_kol_account(account, company):
+	"""A Kol directly owns Moein (posting/leaf) accounts in this site's chart."""
+	identity = frappe.db.get_value(
+		"Account", account, ["company", "is_group"], as_dict=True
+	)
+	if not identity or identity.company != company or not identity.is_group:
+		return False
+	children = frappe.get_all(
+		"Account", filters={"company": company, "parent_account": account},
+		fields=["is_group"], limit_page_length=0,
+	)
+	return bool(children) and all(not child.is_group for child in children)
+
+
+def add_display_values(rows, company):
+	"""Enrich both ledger views with the same account and layered Tafsili labels."""
+	add_layer_values(rows, get_max_layers(company), split_code_and_title=True)
+	add_account_values(rows, company)
+	return rows
+
+
