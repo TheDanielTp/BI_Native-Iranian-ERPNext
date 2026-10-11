@@ -13,7 +13,8 @@ from rahparvaz.ledger_reports.core import (
 	validate_common_filters,
 	validate_tafsili,
 )
-from rahparvaz.ledger_reports.presentation import add_account_values, get_ledger_columns
+from rahparvaz.ledger_reports.columns import build_catalog
+from rahparvaz.ledger_reports.presentation import add_account_values
 from rahparvaz.tafsili.reporting import get_max_layers
 
 
@@ -31,9 +32,6 @@ def execute(filters):
 		entry["selected_tafsili_leaf"] = selected_leaf or leaf_by_allocation.get(entry.tafsili_allocation)
 		if not entry.selected_tafsili_leaf:
 			frappe.throw(_("A selected Tafsili posting has no matching Tafsili account."))
-	if not filters.get("show_remarks"):
-		for entry in entries:
-			entry["remarks"] = None
 	from_date = getdate(filters.from_date)
 	currency = filters.get("presentation_currency") or frappe.db.get_value("Company", filters.company, "default_currency")
 	by_account = defaultdict(lambda: {"opening": amount(0), "lines": []})
@@ -72,7 +70,7 @@ def execute(filters):
 			identity = leaves.get(leaf)
 			rows.append({
 				"ledger_row_type": "tafsili_section",
-				"account_title": "تفصیلی: {0} - {1}".format(
+				"remarks": "تفصیلی: {0} - {1}".format(
 					identity.full_code or "", identity.leaf_title or ""
 				) if identity else "تفصیلی",
 				"selected_tafsili_leaf": leaf,
@@ -89,7 +87,6 @@ def execute(filters):
 			movement_credit += amount(entry.credit)
 			running += amount(entry.debit) - amount(entry.credit)
 			entry["company_currency"] = currency
-			entry["balance_debit"], entry["balance_credit"] = _balance_sides(running)
 			entry["balance"] = float(running)
 			rows.append(entry)
 		if show_summary_rows:
@@ -98,30 +95,19 @@ def execute(filters):
 			closing["credit"] = float(movement_credit)
 			rows.append(closing)
 	add_account_values(rows, filters.company)
-	return get_columns(get_max_layers(filters.company), filters), rows
-
-
-def _balance_sides(net):
-	return float(max(net, amount(0))), float(max(-net, amount(0)))
+	return build_catalog("Tafsili", get_max_layers(filters.company)), rows
 
 
 def _summary_row(account, leaf, kind, net, currency):
-	debit, credit = _balance_sides(net)
 	return {
 		"account": account,
 		"selected_tafsili_leaf": leaf,
 		"ledger_row_type": kind,
 		"remarks": "مانده اول دوره" if kind == "opening" else "جمع گردش و مانده پایان دوره",
-		"balance_debit": debit,
-		"balance_credit": credit,
 		"balance": float(net),
 		"company_currency": currency,
 		"presentation_currency": currency,
 	}
-
-
-def get_columns(max_layers, filters=None):
-	return get_ledger_columns(max_layers, currency_field="presentation_currency", filters=filters)
 
 
 def _get_group_leaves(entries, filters):

@@ -46,6 +46,51 @@ localization layer presents dates as Jalali and numbers as Persian in the UI.
 The English internal report key is a stable Frappe route identifier; its
 Persian display name comes from `translations/fa.csv` and can be renamed later.
 
+## Behaviour notes
+
+- **Period boundaries.** Every view uses the strict date range for opening
+  vouchers (`is_opening`). ERPNext's General Ledger also pulls in opening
+  vouchers of *later* fiscal years, which distorted earlier periods' opening
+  balances (one Moein showed -548M instead of -438M); the Moein view therefore
+  drops entries posted after the end date before ERPNext builds its totals.
+  The Journal always lists the opening document of the period, because it is
+  part of the daybook; "show opening entries" only affects the balance books.
+- **Balance indicator.** Balance books add a `تشخیص` column next to the signed
+  balance: `بد` debit, `بس` credit, `--` zero.
+- **Conditional columns.** Party type/party appear only when returned rows carry a
+  party; `شماره سند منبع` (the original accounting-system voucher number from
+  an import) appears only when imported Journal Entries are present.
+- **Journal** rejects Account, Tafsili and Categorize-by filters instead of
+  silently switching to another book. "Categorize by Account" is not offered
+  for Moein (ERPNext rejects it for a posting account). "Categorize by Voucher"
+  keeps ERPNext's per-voucher balance.
+- **Column editor.** The checkboxes that only showed or hid columns are gone. A pencil
+  icon in the table's header corner (and "ویرایش ستون‌ها" in the report menu) opens a
+  dialog listing every column the current book allows, to tick, search and reorder
+  (drag, or the arrow buttons). The choice is saved per user and per book in User
+  Settings and applied on the server, so print, PDF and exports match the table.
+  `columns.py` holds each book's catalog: *mandatory* columns (the bare minimum) can
+  never be hidden, the others are shown by default, shown only when rows have a value
+  (party, source number, cancelled status) or hidden (project, cost center, dimensions,
+  transaction currency, voucher difference). Total, opening and closing labels sit in
+  the first mandatory text column: the account title in the Journal, the description
+  in the other books. One account per report (Moein, Kol) means its account columns
+  are optional and hidden by default.
+- **Journal columns.** The Kol (code, title) comes before the Moein (code, title).
+  With "show cancelled entries" a `وضعیت` column marks each line of a cancelled
+  voucher: `ابطال‌شده` for the original and `برگشت ابطال` for the reversal ERPNext
+  wrote (identified by its fixed "On cancellation of" remark). ERPNext merges
+  similar lines in a reversal, so the two kinds may differ in number, and
+  totals then include both and say so. `اختلاف سند` is shown only on request.
+- **Journal filters.** Account (a Kol includes its Moein), description search
+  (literal text), recorded by (GL owner) and a line-amount range apply to lines,
+  so voucher totals are labelled as covering displayed lines. Fiscal year only
+  fills the two dates, offering global years and those listing the company.
+  The other books refuse the Journal-only filters.
+- Accounts Settings `general_ledger_remarks_length` limits remarks in all views.
+- Not covered: print format for a certified legal book, and a counter-account
+  (`against`) column.
+
 Read-only checks in `test_ledgers.py` reconcile displayed GL IDs and totals
 against direct ledger queries, compare account mode with upstream ERPNext
 General Ledger, exercise account/Tafsili intersection, and verify the installed

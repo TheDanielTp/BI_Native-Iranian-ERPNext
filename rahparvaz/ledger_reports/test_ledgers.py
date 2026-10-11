@@ -1,6 +1,8 @@
 """Read-only reconciliation of the consolidated report against posted GL."""
 
+import json
 from collections import Counter
+from contextlib import contextmanager
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -11,6 +13,8 @@ from erpnext.accounts.report.general_ledger.general_ledger import (
 )
 
 from rahparvaz.ledger_reports.account import _format_consolidated_vouchers
+from rahparvaz.ledger_reports import columns as column_layout
+from rahparvaz.ledger_reports.columns import TRANSACTION_FIELDS
 from rahparvaz.ledger_reports.core import amount, order_postings
 from rahparvaz.rah_parvaz.report.iranian_accounting_ledger.iranian_accounting_ledger import (
 	execute as accounting_ledger,
@@ -18,6 +22,23 @@ from rahparvaz.rah_parvaz.report.iranian_accounting_ledger.iranian_accounting_le
 )
 from rahparvaz.tafsili.reporting import get_max_layers
 from rahparvaz.tafsili.sample_data import COMPANY as SAMPLE_COMPANY
+
+
+@contextmanager
+def _layout(book, company, show=(), hide=(), order=None):
+	"""Store a column layout for the current user for the duration of a check."""
+	previous = column_layout._read_layouts().get(book)
+	explicit = {**{name: True for name in show}, **{name: False for name in hide}}
+	column_layout.save_column_layout(book, company, json.dumps(order or []), json.dumps(explicit))
+	try:
+		yield
+	finally:
+		layouts = column_layout._read_layouts()
+		if previous:
+			layouts[book] = previous
+		else:
+			layouts.pop(book, None)
+		column_layout._write_layouts(layouts)
 
 
 def _sample_filters():
@@ -200,26 +221,30 @@ def run_registered_smoke_test():
 	}
 	results = {}
 	layers = get_max_layers(SAMPLE_COMPANY)
-	common_columns = [
-		"posting_date", "voucher_no", "account_code", "account_title",
-		*(field for layer in range(1, layers + 1) for field in (
-			f"tafsili_{layer}_code", f"tafsili_{layer}_title"
-		)),
-		"debit", "credit",
+	tafsili_columns = [
+		field for layer in range(1, layers + 1)
+		for field in (f"tafsili_{layer}_code", f"tafsili_{layer}_title")
 	]
-	closing_columns = ["remarks", "voucher_type_title"]
+	# Default view of each book. Moein and Kol name their one account in the filters,
+	# so its columns are optional there; party, source number and status appear only
+	# when rows have values for them.
+	closing = ["remarks", "voucher_type_title"]
+	defaults = {
+		"daybook": ["posting_date", "voucher_no", "kol_code", "kol_title", "account_code",
+			"account_title", *tafsili_columns, "debit", "credit", *closing],
+		"kol": ["posting_date", "voucher_no", "debit", "credit", "balance", "balance_side", *closing],
+		"moein": ["posting_date", "voucher_no", *tafsili_columns, "debit", "credit", "balance",
+			"balance_side", *closing],
+		"tafsili": ["posting_date", "voucher_no", "account_code", "account_title", *tafsili_columns,
+			"debit", "credit", "balance", "balance_side", *closing],
+	}
+	defaults["intersection"] = defaults["tafsili"]
 	for kind, filters in cases.items():
 		result = generate_report_result(report, filters)
 		assert result["columns"] and result["result"], kind
-		balance_field = "voucher_difference" if kind == "daybook" else "balance"
-		expected_columns = common_columns if kind != "kol" else [
-			"posting_date", "voucher_no", "account_code", "account_title", "debit", "credit",
-		]
-		assert [column["fieldname"] for column in result["columns"]] == [
-			*expected_columns, balance_field, *closing_columns,
-		], kind
-		expected_balance_label = "اختلاف سند" if kind == "daybook" else "مانده"
-		assert next(column["label"] for column in result["columns"] if column["fieldname"] == balance_field) == expected_balance_label
+		assert [column["fieldname"] for column in result["columns"]] == defaults[kind], kind
+		if kind != "daybook":
+			assert next(column["label"] for column in result["columns"] if column["fieldname"] == "balance") == "مانده"
 		results[kind] = len(result["result"])
 	consolidated = generate_report_result(report, {
 		**base, "account": [parent], "categorize_by": "Categorize by Voucher (Consolidated)",
@@ -286,7 +311,7 @@ def run_group_leaf_reconciliation():
 	postings = [row for row in rows if row.get("gl_entry")]
 	sections = [row.get("selected_tafsili_leaf") for row in rows if row.get("ledger_row_type") == "tafsili_section"]
 	assert len(sections) == len(set(sections)) >= 2
-	assert all(row.get("account_title", "").startswith("تفصیلی:") for row in rows
+	assert all(row.get("remarks", "").startswith("تفصیلی:") for row in rows
 		if row.get("ledger_row_type") == "tafsili_section")
 	assert {row.get("selected_tafsili_leaf") for row in postings} <= set(sections)
 	direct = frappe.db.sql(
@@ -490,7 +515,7 @@ def run_upstream_modes_smoke_test():
 			]
 			voucher_totals = [r for r in rows if r.get("ledger_row_type") == "voucher_total"]
 			assert voucher_totals
-			assert all(r.account_title == "جمع ردیف‌های نمایش‌داده‌شده" and r.voucher_no for r in voucher_totals)
+			assert all(r.remarks == "جمع ردیف‌های نمایش‌داده‌شده" and r.voucher_no for r in voucher_totals)
 			upstream_totals = [
 				r for r in upstream if r.get("account") == get_translated_labels_for_totals()["total"]
 			][:-1]
@@ -518,8 +543,8 @@ def run_upstream_modes_smoke_test():
 				(r.get("posting_date"), r.get("voucher_type"), r.get("voucher_no"))
 				for r in rows if r.get("gl_entry")
 			})
-			assert all(r.get("account_title") == "جمع ردیف‌های نمایش‌داده‌شده" and r.get("voucher_no") for r in voucher_totals)
-			assert any(r.get("ledger_row_type") == "grand_total" and r.get("account_title") == "جمع کل" for r in rows)
+			assert all(r.get("remarks") == "جمع ردیف‌های نمایش‌داده‌شده" and r.get("voucher_no") for r in voucher_totals)
+			assert any(r.get("ledger_row_type") == "grand_total" and r.get("remarks") == "جمع کل" for r in rows)
 			for side in ("debit", "credit"):
 				assert sum((amount(r.get(side)) for r in voucher_totals), Decimal(0)) == sum(
 					(amount(r.get(side)) for r in rows if r.get("gl_entry")), Decimal(0)
@@ -597,37 +622,28 @@ def run_filter_consistency_smoke_test():
 	_, intersection = accounting_ledger({**group_filters, "account": [account]})[:2]
 	assert all(row.account == account for row in intersection if row.get("gl_entry"))
 
-	without_remarks_columns, without_remarks = accounting_ledger({
-		**base, "show_remarks": 0,
-	})[:2]
-	with_remarks_columns, with_remarks = accounting_ledger(base)[:2]
-	assert "remarks" in {column["fieldname"] for column in without_remarks_columns}
-	assert "remarks" in {column["fieldname"] for column in with_remarks_columns}
-	assert [row.gl_entry for row in without_remarks if row.get("gl_entry")] == [
-		row.gl_entry for row in with_remarks if row.get("gl_entry")
-	]
-	assert all(not row.get("remarks") for row in without_remarks if row.get("gl_entry"))
+	# The description column is part of every balance book and of the daybook's default.
+	columns, rows = accounting_ledger(base)[:2]
+	assert "remarks" in {column["fieldname"] for column in columns}
 	remarked = frappe.db.sql(
 		"""select name, company, posting_date from `tabGL Entry`
 		where is_cancelled = 0 and remarks is not null and remarks != '' limit 1""",
 		as_dict=True,
 	)[0]
-	remark_filters = {
+	_, shown = accounting_ledger({
 		"company": remarked.company, "from_date": str(remarked.posting_date),
 		"to_date": str(remarked.posting_date), "include_default_book_entries": 1,
-	}
-	_, hidden = accounting_ledger({**remark_filters, "show_remarks": 0})[:2]
-	_, shown = accounting_ledger({**remark_filters, "show_remarks": 1})[:2]
-	assert not next(row for row in hidden if row.get("gl_entry") == remarked.name).get("remarks")
+	})[:2]
 	assert next(row for row in shown if row.get("gl_entry") == remarked.name).get("remarks")
 
-	dimension_columns, _ = accounting_ledger({**base, "include_dimensions": 1})[:2]
-	assert {"project", "cost_center"} <= {column["fieldname"] for column in dimension_columns}
-	assert "tafsili_allocation" not in {column["fieldname"] for column in dimension_columns}
-	transaction_columns, _ = accounting_ledger({**base, "add_values_in_transaction_currency": 1})[:2]
-	assert {"debit_in_transaction_currency", "credit_in_transaction_currency", "transaction_currency"} <= {
-		column["fieldname"] for column in transaction_columns
-	}
+	# Dimension and transaction-currency columns are offered, hidden until chosen.
+	hidden = {column["fieldname"] for column in columns}
+	assert not hidden & {"project", "cost_center", "transaction_currency"}
+	with _layout("Journal", SAMPLE_COMPANY, show=("project", "cost_center", *TRANSACTION_FIELDS)):
+		dimension_columns, _ = accounting_ledger({**base, "ledger_type": "Journal"})[:2]
+	names = {column["fieldname"] for column in dimension_columns}
+	assert {"project", "cost_center", *TRANSACTION_FIELDS} <= names
+	assert "tafsili_allocation" not in names
 	return {"group_postings": len(group_postings), "intersection_postings": len([
 		row for row in intersection if row.get("gl_entry")
 	])}
@@ -686,9 +702,9 @@ def run_cross_company_filter_test():
 def run_kol_extra_columns_test():
 	"""Kol's optional fields must describe the aggregate, not an arbitrary line."""
 	_account, parent, _detail = _sample_selections()
-	filters = {**_sample_filters(), "account": [parent],
-		"add_values_in_transaction_currency": 1, "include_dimensions": 1}
-	columns, rows = accounting_ledger(filters)[:2]
+	filters = {**_sample_filters(), "account": [parent]}
+	with _layout("Kol", SAMPLE_COMPANY, show=("project", "cost_center", *TRANSACTION_FIELDS)):
+		columns, rows = accounting_ledger(filters)[:2]
 	assert {"transaction_currency", "debit_in_transaction_currency",
 		"credit_in_transaction_currency", "project", "cost_center"} <= {
 		column["fieldname"] for column in columns
@@ -723,6 +739,500 @@ def run_kol_extra_columns_test():
 	return {"voucher_rows": len([row for row in rows if row.get("ledger_row_type") == "kol_voucher"])}
 
 
+def run_opening_period_test():
+	"""A period's Moein opening must exclude opening entries dated after the period."""
+	import datetime
+
+	row = frappe.db.sql(
+		"""select company, account from `tabGL Entry`
+		where is_opening = 'Yes' and is_cancelled = 0
+		group by company, account having count(distinct posting_date) >= 2
+		order by count(*) desc limit 1""",
+		as_dict=True,
+	)
+	if not row:
+		return {"skipped": "no account has opening entries on two dates"}
+	company, account = row[0].company, row[0].account
+	latest = frappe.db.sql(
+		"""select max(posting_date) from `tabGL Entry`
+		where company = %s and account = %s and is_opening = 'Yes' and is_cancelled = 0""",
+		(company, account),
+	)[0][0]
+	start, end = latest - datetime.timedelta(days=200), latest - datetime.timedelta(days=1)
+	parent = frappe.db.get_value("Account", account, "parent_account")
+	base = {"company": company, "from_date": str(start), "to_date": str(end),
+		"include_default_book_entries": 1}
+
+	def net(accounts, operator, day):
+		return amount(frappe.db.sql(
+			f"""select coalesce(sum(debit - credit), 0) from `tabGL Entry`
+			where company = %s and account in %s and is_cancelled = 0
+				and (finance_book is null or finance_book = '') and posting_date {operator} %s""",
+			(company, accounts, day),
+		)[0][0])
+
+	children = frappe.get_all("Account", filters={"parent_account": parent}, pluck="name")
+	checked = {}
+	for ledger_type, selected, accounts in (
+		("Moein", account, (account,)), ("Kol", parent, tuple(children)),
+	):
+		in_period_openings = frappe.db.count("GL Entry", {
+			"company": company, "account": ("in", accounts), "is_opening": "Yes",
+			"is_cancelled": 0, "posting_date": ("between", [start, end]),
+		})
+		rows = accounting_ledger({**base, "ledger_type": ledger_type, "account": [selected]})[1]
+		opening = next(r for r in rows if r.get("ledger_row_type") == "opening")
+		closing = next(r for r in rows if r.get("ledger_row_type") == "closing")
+		assert amount(closing["balance"]) == net(accounts, "<=", end), (ledger_type, closing["balance"])
+		if not in_period_openings:
+			assert amount(opening["balance"]) == net(accounts, "<", start), (ledger_type, opening["balance"])
+		checked[ledger_type] = float(closing["balance"])
+	return {"company": company, "account": account, "period": [str(start), str(end)], **checked}
+
+
+def run_journal_branch_test():
+	"""The daybook may filter by account but must refuse another book's leftovers."""
+	base = _sample_filters()
+	moein, kol, detail = _sample_selections()
+	assert accounting_ledger({**base, "ledger_type": "Journal"})[1]
+	filtered = accounting_ledger({**base, "ledger_type": "Journal", "account": [moein]})[1]
+	assert filtered and {r["account"] for r in filtered if r.get("gl_entry")} == {moein}
+	for stale in ({"tafsili_leaf": detail.tafsili_leaf},
+			{"tafsili_group": detail.tafsili_group}, {"categorize_by": "Categorize by Voucher"}):
+		try:
+			accounting_ledger({**base, "ledger_type": "Journal", **stale})
+		except frappe.ValidationError:
+			continue
+		raise AssertionError(f"Journal accepted a leftover filter: {list(stale)}")
+	return {"rejected_filters": 3}
+
+
+def run_remarks_length_test():
+	"""The Accounts Settings remarks limit applies to every own-SQL view."""
+	from rahparvaz.ledger_reports.core import get_postings
+
+	company = frappe.db.get_value(
+		"Accounting Import Batch", {"status": "Completed"}, "target_company",
+		order_by="completed_at desc",
+	)
+	filters = frappe._dict({"company": company, "from_date": "2026-03-21", "to_date": "2026-04-20",
+		"include_default_book_entries": 1})
+	real = frappe.get_single_value
+
+	def limited_setting(doctype, fieldname, *args, **kwargs):
+		if (doctype, fieldname) == ("Accounts Settings", "general_ledger_remarks_length"):
+			return 10
+		return real(doctype, fieldname, *args, **kwargs)
+
+	with patch("frappe.get_single_value", limited_setting):
+		limited = get_postings(filters)
+	assert limited and all(len(entry.remarks or "") <= 10 for entry in limited)
+	assert any(len(entry.remarks or "") == 10 for entry in limited)
+	return {"postings": len(limited)}
+
+
+def _imported_company():
+	return frappe.db.get_value(
+		"Accounting Import Batch", {"status": "Completed"}, "target_company",
+		order_by="completed_at desc",
+	)
+
+
+def _journal_filters(**extra):
+	return {"company": _imported_company(), "from_date": "2019-01-01", "to_date": "2026-12-31",
+		"include_default_book_entries": 1, "show_voucher_totals": 1, "show_remarks": 1,
+		"ledger_type": "Journal", **extra}
+
+
+def _journal_lines(**extra):
+	return [row for row in accounting_ledger(_journal_filters(**extra))[1] if row.get("gl_entry")]
+
+
+def _live_entries(where="", params=()):
+	"""Names of non-cancelled GL rows in the test window, from direct SQL."""
+	return {row[0] for row in frappe.db.sql(
+		f"""select name from `tabGL Entry`
+		where company = %s and posting_date between '2019-01-01' and '2026-12-31'
+			and is_cancelled = 0 and (finance_book is null or finance_book = '') {where}""",
+		(_imported_company(), *params),
+	)}
+
+
+def run_journal_kol_columns_test():
+	"""The daybook names the Kol before the Moein; other books are unchanged."""
+	columns, rows = accounting_ledger(_journal_filters())[:2]
+	fields = [column["fieldname"] for column in columns]
+	start = fields.index("kol_code")
+	assert fields[start : start + 4] == ["kol_code", "kol_title", "account_code", "account_title"]
+	labels = {column["fieldname"]: column["label"] for column in columns}
+	assert (labels["kol_code"], labels["kol_title"], labels["account_code"], labels["account_title"]) == (
+		"کد کل", "عنوان کل", "کد معین", "عنوان معین")
+	lines = [row for row in rows if row.get("gl_entry")]
+	assert lines
+	parents = {}
+	for line in lines:
+		if line.account not in parents:
+			parent = frappe.db.get_value("Account", line.account, "parent_account")
+			parents[line.account] = frappe.db.get_value(
+				"Account", parent, ["account_number", "account_name"]
+			)
+		assert (line.kol_code, line.kol_title) == tuple(parents[line.account]), line.account
+	moein, kol, detail = _sample_selections()
+	for filters in ({"account": [moein]}, {"account": [kol]}, {"tafsili_leaf": detail.tafsili_leaf}):
+		other = accounting_ledger({**_sample_filters(), **filters})[0]
+		assert "kol_code" not in [column["fieldname"] for column in other]
+	return {"accounts_checked": len(parents)}
+
+
+def run_cancelled_status_test():
+	"""Cancelled vouchers show their original and reversal lines, each marked."""
+	from rahparvaz.ledger_reports.journal import CANCELLED_LABEL, REVERSAL_LABEL
+
+	company = _imported_company()
+	plain_columns = accounting_ledger(_journal_filters())[0]
+	assert "entry_status" not in [column["fieldname"] for column in plain_columns]
+	columns, rows = accounting_ledger(_journal_filters(show_cancelled_entries=1))[:2]
+	rows = [frappe._dict(row) for row in rows]
+	fields = [column["fieldname"] for column in columns]
+	assert fields.index("entry_status") > fields.index("voucher_no")
+	lines = [row for row in rows if row.get("gl_entry")]
+	direct = frappe.db.sql(
+		"""select count(*) total,
+			sum(is_cancelled = 1 and remarks != concat('On cancellation of ', voucher_no)) originals,
+			sum(is_cancelled = 1 and remarks = concat('On cancellation of ', voucher_no)) reversals
+		from `tabGL Entry`
+		where company = %s and posting_date between '2019-01-01' and '2026-12-31'
+			and (finance_book is null or finance_book = '')""",
+		company, as_dict=True,
+	)[0]
+	status = Counter(line.entry_status for line in lines)
+	assert len(lines) == direct.total
+	assert status[CANCELLED_LABEL] == direct.originals and status[REVERSAL_LABEL] == direct.reversals
+	assert status[""] == direct.total - direct.originals - direct.reversals
+	assert direct.originals and direct.reversals
+	assert all(line.entry_status == "" for line in lines if not line.is_cancelled)
+	# ERPNext merges similar lines when it writes the reversal, so the two kinds can
+	# differ in number; every cancelled voucher has its original lines. Reversals that do
+	# not balance are a property of the imported data, so they are reported, not asserted.
+	per_voucher = {}
+	reversal_sums = {}
+	for line in lines:
+		if line.is_cancelled:
+			per_voucher.setdefault(line.voucher_no, Counter())[line.entry_status] += 1
+			if line.entry_status == REVERSAL_LABEL:
+				debit, credit = reversal_sums.get(line.voucher_no, (amount(0), amount(0)))
+				reversal_sums[line.voucher_no] = (debit + amount(line.debit), credit + amount(line.credit))
+	# A voucher cancelled outside ERPNext's cancel flow can have no reversal lines at all.
+	assert all(c[CANCELLED_LABEL] for c in per_voucher.values())
+	assert reversal_sums
+	unbalanced_reversals = sum(
+		1 for debit, credit in reversal_sums.values() if abs(debit - credit) >= Decimal("0.01")
+	)
+	cancelled_totals = [
+		row for row in rows
+		if row.get("ledger_row_type") == "voucher_total" and row.voucher_no in per_voucher
+	]
+	assert cancelled_totals and all(
+		row.account_title == "جمع ردیف‌های نمایش‌داده‌شده" for row in cancelled_totals
+	)
+	grand = next(row for row in rows if row.get("ledger_row_type") == "grand_total")
+	assert "ابطال‌شده" in grand.account_title
+	return {"cancelled_vouchers": len(per_voucher), "originals": int(direct.originals),
+		"reversals": int(direct.reversals), "unbalanced_reversal_vouchers": unbalanced_reversals}
+
+
+def run_journal_filters_test():
+	"""Every added Journal filter selects exactly what direct SQL selects."""
+	from rahparvaz.rah_parvaz.report.iranian_accounting_ledger.iranian_accounting_ledger import (
+		fiscal_year_query,
+	)
+
+	company = _imported_company()
+	everything = _live_entries()
+	assert Counter(line.gl_entry for line in _journal_lines()) == Counter(everything)
+	checked = {}
+
+	# Description search: substring, and % and _ are literal characters.
+	sample = next(line.remarks for line in _journal_lines() if line.remarks and len(line.remarks) > 12)
+	term = sample[2:9]
+	expected = _live_entries("and remarks like %s", (f"%{term}%",))
+	got = {line.gl_entry for line in _journal_lines(remarks_search=term)}
+	assert got == expected and got and got != everything
+	for literal in ("%", "_"):
+		expected = _live_entries("and instr(remarks, %s) > 0", (literal,))
+		assert {l.gl_entry for l in _journal_lines(remarks_search=literal)} == expected, literal
+	checked["remarks"] = len(got)
+
+	# Recorded by: GL owner.
+	owner = frappe.db.get_value("GL Entry", {"company": company}, "owner")
+	assert {l.gl_entry for l in _journal_lines(recorded_by=owner)} == _live_entries(
+		"and owner = %s", (owner,))
+	assert not _journal_lines(recorded_by="nobody@example.invalid")
+
+	# Amount range on the larger side of a line, from either bound or both.
+	amounts = sorted(max(l.debit or 0, l.credit or 0) for l in _journal_lines())
+	low, high = amounts[len(amounts) // 3], amounts[2 * len(amounts) // 3]
+	for bounds, where, params in (
+		({"min_amount": low}, "and greatest(debit, credit) >= %s", (low,)),
+		({"max_amount": high}, "and greatest(debit, credit) <= %s", (high,)),
+		({"min_amount": low, "max_amount": high},
+			"and greatest(debit, credit) between %s and %s", (low, high)),
+	):
+		got = {l.gl_entry for l in _journal_lines(**bounds)}
+		assert got == _live_entries(where, params), bounds
+	checked["amount"] = len(got)
+
+	# Account: a Kol includes its Moein children; only those lines are listed.
+	kol = frappe.db.get_value("Account", _journal_lines()[0].account, "parent_account")
+	children = frappe.get_all("Account", filters={"parent_account": kol}, pluck="name")
+	rows = [frappe._dict(row) for row in accounting_ledger(_journal_filters(account=[kol]))[1]]
+	got = {r.gl_entry for r in rows if r.get("gl_entry")}
+	assert got == _live_entries("and account in %s", (tuple(children),))
+	totals = [r for r in rows if r.get("ledger_row_type") == "voucher_total"]
+	assert totals and all(r.account_title == "جمع ردیف‌های نمایش‌داده‌شده" for r in totals)
+	unfiltered = [
+		frappe._dict(r) for r in accounting_ledger(_journal_filters())[1]
+		if r.get("ledger_row_type") == "voucher_total"
+	]
+	assert all(r.account_title == "جمع سند" for r in unfiltered)
+	checked["account"] = len(got)
+
+	# Filters combine by intersection.
+	both = {l.gl_entry for l in _journal_lines(remarks_search=term, min_amount=low, account=[kol])}
+	assert both == (
+		{l.gl_entry for l in _journal_lines(remarks_search=term)}
+		& {l.gl_entry for l in _journal_lines(min_amount=low)} & got
+	)
+
+	# The other books refuse these filters instead of ignoring them.
+	moein, parent, _detail = _sample_selections()
+	for ledger_type, extra in (("Moein", {"account": [moein]}), ("Kol", {"account": [parent]})):
+		for name, value in (("remarks_search", "x"), ("recorded_by", "Administrator"),
+				("min_amount", 1), ("max_amount", 9)):
+			try:
+				accounting_ledger({**_sample_filters(), "ledger_type": ledger_type, **extra, name: value})
+			except frappe.ValidationError:
+				continue
+			raise AssertionError(f"{ledger_type} accepted {name}")
+
+	# Fiscal year picker: global years plus those listing the company; none disabled.
+	options = {row[0] for row in fiscal_year_query("Fiscal Year", "", "name", 0, 100, {"company": company})}
+	assert "1404-1405" in options and "1403-1404 صندوق" not in options
+	assert not (options & set(frappe.get_all("Fiscal Year", filters={"disabled": 1}, pluck="name")))
+	assert fiscal_year_query("Fiscal Year", "", "name", 0, 100, {}) == []
+	fund = {row[0] for row in fiscal_year_query("Fiscal Year", "", "name", 0, 100, {
+		"company": "موسسه صندوق پس انداز کارکنان راه آهن"})}
+	assert "1403-1404 صندوق" in fund
+	checked["fiscal_years"] = len(options)
+	return checked
+
+
+def run_extra_columns_test():
+	"""Dr/Cr indicator, party and source-document columns appear only when meaningful."""
+	from rahparvaz.ledger_reports.columns import apply_layout, build_catalog
+	from rahparvaz.ledger_reports.extras import balance_side
+
+	assert (balance_side(5), balance_side(-5), balance_side(0), balance_side(0.001)) == ("بد", "بس", "--", "--")
+	catalog = build_catalog("Moein", 0)
+	plain, rows = apply_layout("Moein", catalog, [{"balance": -3, "ledger_row_type": "closing"}])
+	names = [c["fieldname"] for c in plain]
+	assert names.index("balance_side") == names.index("balance") + 1
+	assert rows[0]["balance_side"] == "بس"
+	assert "party" not in names and "source_document_number" not in names
+	with_party, _rows = apply_layout("Moein", catalog, [{"party_type": "Customer", "party": "C1", "balance": 1}])
+	names = [c["fieldname"] for c in with_party]
+	assert names.index("party_type") + 1 == names.index("party") < names.index("debit")
+	assert "balance_side" in names
+
+	moein, kol, detail = _sample_selections()
+	for filters in ({"account": [moein]}, {"account": [kol]},
+			{"tafsili_leaf": detail.tafsili_leaf, "tafsili_group": detail.tafsili_group}):
+		columns, rows = accounting_ledger({**_sample_filters(), **filters})[:2]
+		fields = [c["fieldname"] for c in columns]
+		assert fields.index("balance_side") == fields.index("balance") + 1
+		for row in rows:
+			if row.get("balance") is not None:
+				assert row.get("balance_side") in ("بد", "بس", "--"), row
+	columns, rows = accounting_ledger(_journal_filters(from_date="2026-03-21", to_date="2026-04-20"))[:2]
+	assert "source_document_number" in [c["fieldname"] for c in columns]
+	assert any(r.get("source_document_number") for r in rows if r.get("gl_entry"))
+	return {"checked": True}
+
+
+def run_voucher_difference_test():
+	"""The voucher difference is computed always and shown only when chosen."""
+	from itertools import groupby
+
+	company = _imported_company()
+	default_columns, _rows = accounting_ledger(_journal_filters())[:2]
+	assert "voucher_difference" not in [c["fieldname"] for c in default_columns]
+	with _layout("Journal", company, show=("voucher_difference",)):
+		columns, rows = accounting_ledger(_journal_filters())[:2]
+	rows = [frappe._dict(row) for row in rows]
+	fields = [c["fieldname"] for c in columns]
+	assert fields.index("voucher_difference") == fields.index("credit") + 1
+	totals = {
+		row.voucher_no: row.voucher_difference
+		for row in rows if row.get("ledger_row_type") == "voucher_total"
+	}
+	for voucher, lines in groupby(
+		[row for row in rows if row.get("gl_entry")], key=lambda row: row.voucher_no
+	):
+		lines = list(lines)
+		assert lines[-1].voucher_difference == totals[voucher]
+	grand = next(row for row in rows if row.get("ledger_row_type") == "grand_total")
+	assert amount(grand.voucher_difference) == amount(grand.debit) - amount(grand.credit)
+	return {"vouchers": len(totals)}
+
+
+def run_column_catalog_test():
+	"""Mandatory, default and label rules of every book's catalog."""
+	from rahparvaz.ledger_reports.columns import BOOKS, MANDATORY, build_catalog, resolve
+
+	checked = {}
+	for book in BOOKS:
+		catalog = build_catalog(book, 2)
+		names = [column["fieldname"] for column in catalog]
+		assert len(names) == len(set(names)), book
+		assert set(MANDATORY[book]) <= set(names), book
+		assert {c["fieldname"] for c in catalog if c["mandatory"]} == set(MANDATORY[book])
+		assert all(column["label"] and column["group"] and column["default"] in ("always", "never", "auto")
+			for column in catalog)
+		# Mandatory columns are never hidden by default rules or by a stored layout.
+		_order, state = resolve(book, catalog)
+		assert all(state[name] is True for name in MANDATORY[book])
+		checked[book] = len(names)
+	# The label host of total, opening and closing rows cannot be hidden.
+	assert "account_title" in MANDATORY["Journal"]
+	assert all("remarks" in MANDATORY[book] for book in ("Moein", "Kol", "Tafsili"))
+	# One-account books have no Tafsili or party columns where they cannot apply.
+	assert not [c for c in build_catalog("Kol", 2) if c["fieldname"].startswith("tafsili_")]
+	assert [c for c in build_catalog("Moein", 2) if c["fieldname"].startswith("tafsili_")]
+	assert "tafsili_allocation" not in {c["fieldname"] for c in build_catalog("Journal", 2)}
+	return checked
+
+
+def run_column_layout_test():
+	"""Saved layouts reorder and hide columns on the server, per user and per book."""
+	company = _imported_company()
+	filters = _journal_filters(from_date="2025-03-21", to_date="2026-03-20")
+
+	def fields(book_filters=None, **extra):
+		return [c["fieldname"] for c in accounting_ledger({**(book_filters or filters), **extra})[0]]
+
+	default = fields()
+	assert "kol_code" in default and "remarks" in default and "voucher_difference" not in default
+	mandatory = set(column_layout.MANDATORY["Journal"])
+
+	# Hide optional columns, show a hidden one, and try to hide mandatory ones.
+	with _layout("Journal", company, show=("voucher_difference",),
+			hide=("kol_code", "kol_title", "remarks", "debit", "account_title")):
+		custom = fields()
+		assert "kol_code" not in custom and "remarks" not in custom
+		assert "voucher_difference" in custom
+		assert mandatory <= set(custom)  # the attempt to hide debit/account_title is ignored
+		# Hidden descriptions are not shipped either.
+		rows = accounting_ledger(filters)[1]
+		assert not any("remarks" in row for row in rows)
+
+	# Reordering: the stored order is followed, new catalog columns find their place.
+	reversed_order = list(reversed(default))
+	with _layout("Journal", company, order=reversed_order):
+		assert fields() == reversed_order
+	partial = [name for name in default if name != "kol_title"]
+	with _layout("Journal", company, order=partial):
+		order = fields()
+		assert order.index("kol_title") == order.index("kol_code") + 1  # after its predecessor
+	with _layout("Journal", company, order=["no_such_column", *default]):
+		assert fields() == default  # unknown names are ignored
+
+	# The layout is per book: saving one for the Journal leaves Kol alone.
+	moein, kol, _detail = _sample_selections()
+	kol_filters = {**_sample_filters(), "account": [kol], "ledger_type": "Kol"}
+	kol_default = fields(kol_filters)
+	with _layout("Journal", SAMPLE_COMPANY, hide=("kol_code",)):
+		assert fields(kol_filters) == kol_default
+
+	# Reset forgets it; a stored layout is also in the database, not only the cache.
+	column_layout.save_column_layout("Journal", company, json.dumps(default), json.dumps({"kol_code": False}))
+	stored = frappe.db.sql(
+		"select data from `__UserSettings` where user = %s and doctype = %s",
+		(frappe.session.user, column_layout.SETTINGS_KEY),
+	)[0][0]
+	assert "kol_code" in stored
+	assert "kol_code" not in fields()
+	response = column_layout.reset_column_layout("Journal", company)
+	assert not response["customized"] and fields() == default
+
+	# The editor's data: all allowed columns in order, with mandatory and group info.
+	layout = column_layout.get_column_layout("Journal", company)
+	assert [c["fieldname"] for c in layout["columns"]][:2] == ["posting_date", "voucher_no"]
+	assert {c["fieldname"] for c in layout["columns"] if c["mandatory"]} == mandatory
+	assert all(c["group"] for c in layout["columns"])
+	automatic = {c["fieldname"] for c in layout["columns"] if c["automatic"]}
+	assert {"party", "party_type"} <= automatic
+	for bad in ("Nonsense",):
+		try:
+			column_layout.get_column_layout(bad, company)
+		except frappe.ValidationError:
+			continue
+		raise AssertionError("An unknown book was accepted")
+
+	# Export and print re-run the report: they must see the same columns as the table.
+	from frappe.desk.query_report import run
+
+	with _layout("Journal", company, hide=("voucher_type_title",), show=("voucher_difference",)):
+		exported = run("Iranian Accounting Ledger", json.dumps(filters))
+		assert [c["fieldname"] for c in exported["columns"]] == fields()
+		assert "voucher_type_title" not in [c["fieldname"] for c in exported["columns"]]
+	return {"default_columns": len(default)}
+
+
+def run_row_labels_test():
+	"""Opening, total and section labels sit in a column the user cannot hide."""
+	moein, kol, detail = _sample_selections()
+	base = _sample_filters()
+	for book, filters in (
+		("Moein", {"account": [moein]}), ("Kol", {"account": [kol]}),
+		("Tafsili", {"tafsili_leaf": detail.tafsili_leaf, "show_tafsili_summary_rows": 1}),
+	):
+		columns, rows = accounting_ledger({**base, **filters, "ledger_type": book})[:2]
+		assert "remarks" in [c["fieldname"] for c in columns], book
+		summary_types = {"opening", "closing", "account_total", "voucher_total", "grand_total", "tafsili_section"}
+		labelled = [r for r in rows if r.get("ledger_row_type") in summary_types]
+		assert labelled and all(r.get("remarks") for r in labelled), book
+		if book == "Moein":
+			assert all(not r.get("account_title") for r in labelled)
+			assert {r["remarks"] for r in labelled if r["ledger_row_type"] in ("opening", "closing")} <= {
+				"مانده اول دوره", "مانده پایان دوره"}
+			assert not any("اختتامیه" in r["remarks"] for r in labelled)
+	company = _imported_company()
+	rows = accounting_ledger(_journal_filters(from_date="2025-03-21", to_date="2026-03-20"))[1]
+	assert all(r.get("account_title") for r in rows if r.get("ledger_row_type") in ("voucher_total", "grand_total"))
+	# Tafsili group sections: the heading is in the description column.
+	_, group_rows = accounting_ledger({**base, "ledger_type": "Tafsili",
+		"tafsili_group": detail.tafsili_group})[:2]
+	sections = [r for r in group_rows if r.get("ledger_row_type") == "tafsili_section"]
+	assert sections and all(r["remarks"].startswith("تفصیلی:") for r in sections)
+	return {"labelled": True, "company": company}
+
+
+def run_moein_transaction_columns_test():
+	"""Asking for transaction-currency columns must work through ERPNext's own totals."""
+	company = _imported_company()
+	account = frappe.db.get_value("GL Entry", {"company": company, "is_cancelled": 0}, "account")
+	filters = {"company": company, "from_date": "2025-03-21", "to_date": "2026-03-20",
+		"include_default_book_entries": 1, "account": [account], "ledger_type": "Moein"}
+	plain = accounting_ledger(filters)[0]
+	assert not set(TRANSACTION_FIELDS) & {c["fieldname"] for c in plain}
+	for category in ("", "Categorize by Voucher (Consolidated)"):
+		with _layout("Moein", company, show=TRANSACTION_FIELDS):
+			columns, rows = accounting_ledger({**filters, "categorize_by": category})[:2]
+		assert set(TRANSACTION_FIELDS) <= {c["fieldname"] for c in columns}
+		assert any(row.get("gl_entry") for row in rows)
+	return {"account": account}
+
+
 def run_complete_reconciliation_suite():
 	"""Read-only acceptance checks for the four views and shared filters."""
 	return {
@@ -740,6 +1250,18 @@ def run_complete_reconciliation_suite():
 		"kol_extra_columns": run_kol_extra_columns_test(),
 		"ledger_modes": run_ledger_mode_test(),
 		"filter_script": run_ledger_filter_script_test(),
+		"opening_period": run_opening_period_test(),
+		"journal_branch": run_journal_branch_test(),
+		"extra_columns": run_extra_columns_test(),
+		"remarks_length": run_remarks_length_test(),
+		"journal_kol_columns": run_journal_kol_columns_test(),
+		"cancelled_status": run_cancelled_status_test(),
+		"journal_filters": run_journal_filters_test(),
+		"voucher_difference": run_voucher_difference_test(),
+		"column_catalog": run_column_catalog_test(),
+		"column_layout": run_column_layout_test(),
+		"row_labels": run_row_labels_test(),
+		"moein_transaction_columns": run_moein_transaction_columns_test(),
 	}
 
 
@@ -797,9 +1319,36 @@ def run_ledger_filter_script_test():
 		'ledger_type === "Moein"',
 		'ledger_type === "Tafsili"',
 		'get_kol_account_options',
+		'fieldname: "fiscal_year"',
+		'fieldname: "remarks_search"',
+		'fieldname: "recorded_by"',
+		'fieldname: "min_amount"',
+		'fieldname: "max_amount"',
+		'rahparvazLedgerColumns',
 	):
 		assert marker in script, marker
 	check = subprocess.run(["node", "--check", "-"], input=script,
 		text=True, capture_output=True, check=False)
 	assert check.returncode == 0, check.stderr
+	# Load the script with stubbed Frappe globals and read the filters it defines.
+	harness = (
+		"global.__ = (x) => x; global.window = {}; global.document = {};"
+		"global.frappe = {query_reports: {}, boot: {party_account_types: {}},"
+		" defaults: {get_user_default: () => null}, datetime: {add_months: () => 'x', get_today: () => 't'},"
+		" call: () => {}, utils: {}, db: {}, query_report: {get_filter_value: () => null}};"
+		"global.erpnext = {get_presentation_currency_list: () => [''], utils: {add_dimensions: () => {}}};"
+		"const src = require('fs').readFileSync(0, 'utf8'); eval(src);"
+		"const report = frappe.query_reports['Iranian Accounting Ledger'];"
+		"console.log(JSON.stringify({filters: report.filters.map((f) => f.fieldname),"
+		" collapsible: report.collapsible_filters}));"
+	)
+	loaded = subprocess.run(["node", "-e", harness], input=script, text=True,
+		capture_output=True, check=False)
+	assert loaded.returncode == 0, loaded.stderr
+	report = json.loads(loaded.stdout)
+	removed = {"show_remarks", "add_values_in_transaction_currency", "include_dimensions",
+		"show_voucher_difference"}
+	assert not removed & set(report["filters"]), removed & set(report["filters"])
+	assert report["collapsible"] is False
+	assert {"show_voucher_totals", "show_tafsili_summary_rows", "show_cancelled_entries"} <= set(report["filters"])
 	return {"compiled_syntax": True, "four_ledger_options": True}

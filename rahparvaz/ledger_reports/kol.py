@@ -7,7 +7,7 @@ from frappe import _
 from frappe.utils import getdate
 
 from rahparvaz.ledger_reports.core import amount, get_postings, is_kol_account, validate_common_filters
-from rahparvaz.ledger_reports.presentation import get_ledger_columns
+from rahparvaz.ledger_reports.columns import build_catalog
 from rahparvaz.ledger_reports.presentation import get_visible_dimensions
 
 
@@ -52,9 +52,7 @@ def execute(filters):
 	rows = [kol_row(ledger_row_type="opening", remarks="مانده اول دوره", balance=float(opening))]
 	running = opening
 	total_debit = total_credit = amount(0)
-	common_fields = ("project", "cost_center")
-	if filters.get("include_dimensions"):
-		common_fields += tuple(d.fieldname for d in get_visible_dimensions())
+	common_fields = ("project", "cost_center", *(d.fieldname for d in get_visible_dimensions()))
 	for key, grouped in groupby(
 		current, key=lambda entry: (entry.posting_date, entry.voucher_type, entry.voucher_no)
 	):
@@ -75,15 +73,14 @@ def execute(filters):
 			common_values[fieldname] = next(iter(values)) if len(values) == 1 else None
 		transaction_currency = None
 		transaction_debit = transaction_credit = None
-		if filters.get("add_values_in_transaction_currency"):
-			currencies = {line.transaction_currency for line in lines}
-			if len(currencies) == 1 and (transaction_currency := next(iter(currencies))):
-				transaction_debit = float(sum(
-					(amount(line.debit_in_transaction_currency) for line in lines), amount(0)
-				))
-				transaction_credit = float(sum(
-					(amount(line.credit_in_transaction_currency) for line in lines), amount(0)
-				))
+		currencies = {line.transaction_currency for line in lines}
+		if len(currencies) == 1 and (transaction_currency := next(iter(currencies))):
+			transaction_debit = float(sum(
+				(amount(line.debit_in_transaction_currency) for line in lines), amount(0)
+			))
+			transaction_credit = float(sum(
+				(amount(line.credit_in_transaction_currency) for line in lines), amount(0)
+			))
 		rows.append(kol_row(
 			ledger_row_type="kol_voucher",
 			posting_date=key[0], voucher_type=key[1], voucher_type_title=_(key[1]),
@@ -93,8 +90,7 @@ def execute(filters):
 			debit_in_transaction_currency=transaction_debit,
 			credit_in_transaction_currency=transaction_credit,
 			**common_values,
-			remarks=(descriptions[0] if len(descriptions) == 1 else "؛ ".join(descriptions))
-			if filters.get("show_remarks") else None,
+			remarks=descriptions[0] if len(descriptions) == 1 else "؛ ".join(descriptions),
 		))
 	rows.extend([
 		kol_row(ledger_row_type="account_total", remarks="جمع گردش دوره",
@@ -102,4 +98,4 @@ def execute(filters):
 			balance=float(total_debit - total_credit)),
 		kol_row(ledger_row_type="closing", remarks="مانده پایان دوره", balance=float(running)),
 	])
-	return get_ledger_columns(0, currency_field="presentation_currency", filters=filters), rows
+	return build_catalog("Kol", 0), rows

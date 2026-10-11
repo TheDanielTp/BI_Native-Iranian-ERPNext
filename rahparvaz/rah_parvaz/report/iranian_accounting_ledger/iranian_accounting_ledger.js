@@ -4,7 +4,14 @@
 {% include "erpnext/accounts/report/general_ledger/general_ledger.js" %}
 
 const base = frappe.query_reports["General Ledger"];
-const filters = base.filters.map((filter) => ({ ...filter }));
+// These checkboxes only showed or hid columns; the column editor (pencil icon in
+// the table header) replaced them.
+const column_checkboxes = [
+	"show_remarks", "add_values_in_transaction_currency", "include_dimensions",
+];
+const filters = base.filters
+	.filter((filter) => !column_checkboxes.includes(filter.fieldname))
+	.map((filter) => ({ ...filter }));
 let active_ledger_type = "Journal";
 const ledger_type_options = [
 	{ label: "دفتر روزنامه", value: "Journal" },
@@ -15,7 +22,7 @@ const ledger_type_options = [
 function set_account_label(report, ledger_type) {
 	const label = ledger_type === "Kol" ? "حساب کل" :
 		ledger_type === "Moein" ? "حساب معین" :
-		ledger_type === "Tafsili" ? "حساب (اختیاری)" : __("Account");
+		ledger_type === "Tafsili" || ledger_type === "Journal" ? "حساب (اختیاری)" : __("Account");
 	const account = report.get_filter("account");
 	if (!account) return;
 	account.set_label(label);
@@ -33,7 +40,7 @@ filters.unshift({
 		set_account_label(report, next);
 		report.set_filter_value({
 			account: [], tafsili_group: "", tafsili_leaf: "", layer_number: "",
-			categorize_by: "",
+			categorize_by: "", remarks_search: "", recorded_by: "", min_amount: "", max_amount: "",
 		});
 		// An unchanged final cleared field does not fire Frappe's refresh.
 		// Refresh explicitly so the old book's rows never remain under a new label.
@@ -41,7 +48,6 @@ filters.unshift({
 	},
 });
 const account_filter = filters.find((filter) => filter.fieldname === "account");
-account_filter.depends_on = "eval:doc.ledger_type != 'Journal'";
 account_filter.get_data = (txt) => {
 	const company = frappe.query_report.get_filter_value("company");
 	const ledger_type = frappe.query_report.get_filter_value("ledger_type");
@@ -58,9 +64,10 @@ account_filter.get_data = (txt) => {
 };
 const category = filters.find((filter) => filter.fieldname === "categorize_by");
 category.default = "";
+// ERPNext rejects "Categorize by Account" for a single posting account, and only
+// the Moein book offers categories, so the choice could never produce a report.
+category.options = category.options.filter((option) => option?.value !== "Categorize by Account");
 category.depends_on = "eval:doc.ledger_type == 'Moein' && doc.account && doc.account.length";
-filters.find((filter) => filter.fieldname === "show_remarks").default = 1;
-filters.find((filter) => filter.fieldname === "show_remarks").label = "نمایش شرح سند";
 filters.find((filter) => filter.fieldname === "ignore_err").label = "نادیده گرفتن اسناد تسعیر ارز و سود/زیان ارز";
 filters.find((filter) => filter.fieldname === "disable_opening_balance_calculation").label = "عدم محاسبه مانده اول دوره";
 filters.find((filter) => filter.fieldname === "disable_opening_balance_calculation").depends_on =
@@ -78,6 +85,22 @@ filters.find((filter) => filter.fieldname === "voucher_no").on_change = () => {
 			? "Categorize by Voucher (Consolidated)" : "");
 };
 filters.push(
+	{
+		fieldname: "remarks_search", label: "جستجو در شرح", fieldtype: "Data",
+		depends_on: "eval:doc.ledger_type == 'Journal'",
+	},
+	{
+		fieldname: "recorded_by", label: "ثبت‌کننده", fieldtype: "Link", options: "User",
+		depends_on: "eval:doc.ledger_type == 'Journal'",
+	},
+	{
+		fieldname: "min_amount", label: "مبلغ ردیف از", fieldtype: "Float",
+		depends_on: "eval:doc.ledger_type == 'Journal'",
+	},
+	{
+		fieldname: "max_amount", label: "مبلغ ردیف تا", fieldtype: "Float",
+		depends_on: "eval:doc.ledger_type == 'Journal'",
+	},
 	{
 		fieldname: "tafsili_group", label: __("Tafsili Group"), fieldtype: "Link",
 		options: "Tafsili Group",
@@ -120,11 +143,41 @@ filters.push(
 	},
 );
 
+// A fiscal year only fills the two dates; the report itself still runs on them.
+const fiscal_year_filter = {
+	fieldname: "fiscal_year", label: __("Fiscal Year"), fieldtype: "Link", options: "Fiscal Year",
+	get_query: () => ({
+		query: "rahparvaz.rah_parvaz.report.iranian_accounting_ledger.iranian_accounting_ledger.fiscal_year_query",
+		filters: { company: frappe.query_report.get_filter_value("company") },
+	}),
+	on_change: async (report) => {
+		const fiscal_year = report.get_filter_value("fiscal_year");
+		if (!fiscal_year) return;
+		const response = await frappe.db.get_value(
+			"Fiscal Year", fiscal_year, ["year_start_date", "year_end_date"]
+		);
+		if (!response.message?.year_start_date) return;
+		report.set_filter_value({
+			from_date: response.message.year_start_date, to_date: response.message.year_end_date,
+		});
+	},
+};
+filters.splice(filters.findIndex((filter) => filter.fieldname === "from_date"), 0, fiscal_year_filter);
+
 // Keep all selectors together. The inherited General Ledger checkboxes must
 // follow the Tafsili selectors, including when accounting dimensions are added.
 const selection_filters = filters.filter((filter) => filter.fieldtype !== "Check");
 const check_filters = filters.filter((filter) => filter.fieldtype === "Check");
 const ordered_filters = [...selection_filters, ...check_filters];
+
+const LABEL_MARKERS = {
+	tafsili_section: ["strong", "rahparvaz-tafsili-section-marker"],
+	voucher_total: ["span", "rahparvaz-voucher-total-marker"],
+	opening: ["span", "rahparvaz-tafsili-summary-marker"],
+	closing: ["span", "rahparvaz-tafsili-summary-marker"],
+	account_total: ["span", "rahparvaz-tafsili-summary-marker"],
+	grand_total: ["strong", "rahparvaz-ledger-grand-total-marker"],
+};
 
 function stripe_visible_rows(datatable) {
 	// DataTable virtualizes rows, so DOM nth-child changes as the viewport moves.
@@ -145,6 +198,9 @@ function stripe_visible_rows(datatable) {
 
 frappe.query_reports["Iranian Accounting Ledger"] = {
 	...base,
+	// The stock General Ledger collapses its filters behind an arrow; the Iranian
+	// reports show every filter, like the other reports of this app.
+	collapsible_filters: false,
 	filters: ordered_filters,
 	async onload(report) {
 		// Keep old report links useful: infer their book from existing selections.
@@ -167,8 +223,12 @@ frappe.query_reports["Iranian Accounting Ledger"] = {
 		}
 		active_ledger_type = ledger_type;
 		set_account_label(report, ledger_type);
+		// A second way in for when the result is empty and there is no table header.
+		report.page.add_menu_item("ویرایش ستون‌ها", () => window.rahparvazLedgerColumns.open(report), true);
 	},
 	get_datatable_options(options) {
+		// Order is chosen in the column editor, so dragging headers must not fight it.
+		options.disableReorderColumn = true;
 		window.rahparvazReportTables?.fitColumns(
 			frappe.query_report.$report[0], options.columns, options.data, options
 		);
@@ -176,6 +236,7 @@ frappe.query_reports["Iranian Accounting Ledger"] = {
 	},
 	after_datatable_render(datatable) {
 		frappe.query_report.$report.addClass("iranian-accounting-ledger-report");
+		window.rahparvazLedgerColumns.install_button(datatable, frappe.query_report);
 		if (!datatable.__rahparvazStripeObserver) {
 			const observer = new MutationObserver(() => stripe_visible_rows(datatable));
 			observer.observe(datatable.bodyScrollable, { childList: true, subtree: true });
@@ -194,26 +255,18 @@ frappe.query_reports["Iranian Accounting Ledger"] = {
 		}
 	},
 	formatter(value, row, column, data, default_formatter) {
-		if (data?.ledger_row_type === "tafsili_section" && [
+		const row_type = data?.ledger_row_type;
+		if (row_type === "tafsili_section" && [
 			"debit", "credit", "balance", "voucher_difference",
 			"debit_in_transaction_currency", "credit_in_transaction_currency",
 		].includes(column.fieldname)) {
 			return "";
 		}
-		if (column.fieldname === "account_title" && data?.ledger_row_type === "tafsili_section") {
-			return `<strong class="rahparvaz-tafsili-section-marker">${frappe.utils.escape_html(value || "")}</strong>`;
-		}
-		if (column.fieldname === "remarks" && ["opening", "closing", "account_total"].includes(data?.ledger_row_type)) {
-			return `<span class="rahparvaz-tafsili-summary-marker">${frappe.utils.escape_html(value || "")}</span>`;
-		}
-		if (column.fieldname === "account_title" && data?.ledger_row_type === "voucher_total") {
-			return `<span class="rahparvaz-voucher-total-marker">${frappe.utils.escape_html(value || "")}</span>`;
-		}
-		if (column.fieldname === "account_title" && ["opening", "closing", "account_total"].includes(data?.ledger_row_type)) {
-			return `<span class="rahparvaz-tafsili-summary-marker">${frappe.utils.escape_html(value || "")}</span>`;
-		}
-		if (column.fieldname === "account_title" && data?.ledger_row_type === "grand_total") {
-			return `<strong class="rahparvaz-ledger-grand-total-marker">${frappe.utils.escape_html(value || "")}</strong>`;
+		// Section, total, opening and closing labels sit in the description column
+		// (account title in the Journal); the style follows the row, not the column.
+		if (["remarks", "account_title"].includes(column.fieldname) && LABEL_MARKERS[row_type]) {
+			const [tag, marker] = LABEL_MARKERS[row_type];
+			return `<${tag} class="${marker}">${frappe.utils.escape_html(value || "")}</${tag}>`;
 		}
 		if (column.fieldname === "account_title" && data?.gl_entry && data.account) {
 			const href = frappe.router.make_url(["account", data.account]);

@@ -12,7 +12,7 @@ from erpnext.accounts.report import utils as report_utils
 from erpnext.accounts.report.general_ledger.general_ledger import get_conditions
 from erpnext.accounts.report.utils import convert_to_presentation_currency, get_currency
 from frappe import _
-from frappe.utils import getdate
+from frappe.utils import cint, flt, getdate
 
 from rahparvaz.ledger_reports.presentation import add_account_values
 from rahparvaz.tafsili.reporting import add_layer_values, get_max_layers
@@ -113,12 +113,18 @@ def get_postings(filters, *, from_date=None, to_date=None, tafsili_leaf=None):
 			condition_tail += " and detail.layer_number = %(layer_number)s"
 		condition_tail += ")"
 
+	condition_tail += _journal_conditions(query_filters)
+
 	from rahparvaz.ledger_reports.presentation import get_visible_dimensions
 
-	dimension_fields = ", ".join(
-		dimension.fieldname for dimension in get_visible_dimensions()
-	) if query_filters.get("include_dimensions") else ""
+	dimension_fields = ", ".join(dimension.fieldname for dimension in get_visible_dimensions())
 	extra_fields = f", {dimension_fields}" if dimension_fields else ""
+	# Match the stock report's Accounts Settings limit on long remarks.
+	remarks_length = cint(frappe.get_single_value("Accounts Settings", "general_ledger_remarks_length"))
+	remarks_field = f"substr(remarks, 1, {remarks_length}) as remarks" if remarks_length > 0 else "remarks"
+	# is_reversal: ERPNext writes this exact remark on the counter-entries it creates
+	# when a voucher is cancelled, which is the only marker separating them from the
+	# original (also is_cancelled) lines.
 	entries = frappe.db.sql(
 		f"""select name as gl_entry, posting_date, account, party_type, party,
 			voucher_type, voucher_subtype, voucher_no, against, against_voucher,
@@ -126,7 +132,9 @@ def get_postings(filters, *, from_date=None, to_date=None, tafsili_leaf=None):
 			credit_in_account_currency, debit_in_transaction_currency,
 			credit_in_transaction_currency, transaction_currency,
 			account_currency, cost_center, project,
-			is_opening, creation, remarks, tafsili_allocation{extra_fields}
+			is_opening, creation, {remarks_field}, tafsili_allocation, is_cancelled,
+			(is_cancelled = 1 and remarks = concat('On cancellation of ', voucher_no)) as is_reversal
+			{extra_fields}
 		from `tabGL Entry`
 		where company = %(company)s {conditions}
 			and posting_date between %(range_start)s and %(range_end)s
@@ -150,6 +158,26 @@ def get_postings(filters, *, from_date=None, to_date=None, tafsili_leaf=None):
 	for entry in entries:
 		entry["presentation_currency"] = currency["presentation_currency"]
 	return entries
+
+
+def _journal_conditions(query_filters):
+	"""Line-level Journal filters, all parameterized; unset filters add nothing."""
+	conditions = ""
+	if query_filters.get("remarks_search"):
+		backslash = "\\"
+		escaped = str(query_filters.remarks_search).strip()
+		for special in (backslash, "%", "_"):
+			escaped = escaped.replace(special, backslash + special)
+		query_filters.remarks_search_like = f"%{escaped}%"
+		# MariaDB reads '\\' as one backslash, the declared LIKE escape character.
+		conditions += " and remarks like %(remarks_search_like)s escape '" + backslash * 2 + "'"
+	if query_filters.get("recorded_by"):
+		conditions += " and `tabGL Entry`.owner = %(recorded_by)s"
+	if flt(query_filters.get("min_amount")):
+		conditions += " and greatest(debit, credit) >= %(min_amount)s"
+	if flt(query_filters.get("max_amount")):
+		conditions += " and greatest(debit, credit) <= %(max_amount)s"
+	return conditions
 
 
 def order_postings(entries):

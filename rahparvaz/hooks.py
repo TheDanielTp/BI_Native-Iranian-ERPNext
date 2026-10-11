@@ -28,6 +28,7 @@ app_license = "mit"
 app_include_css = [
 	"/assets/rahparvaz/css/jalali.css",
 	"/assets/rahparvaz/css/report_tables.css?v=20261008-6",
+	"/assets/rahparvaz/css/ledger_columns.css?v=20261011-1",
 	"/assets/rahparvaz/css/persian_input_digits.css?v=20261006-2",
 ]
 app_include_js = [
@@ -36,6 +37,7 @@ app_include_js = [
 	"/assets/rahparvaz/js/ledger_navigation.js",
 	"/assets/rahparvaz/js/persian_digits.js?v=20261006-4",
 	"/assets/rahparvaz/js/report_tables.js?v=20261008-2",
+	"/assets/rahparvaz/js/ledger_columns.js?v=20261011-1",
 	"jalali.bundle.js",
 ]
 

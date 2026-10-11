@@ -2,18 +2,50 @@
 
 from collections import defaultdict
 
-from erpnext.accounts.report.general_ledger.general_ledger import (
-	execute as stock_general_ledger,
-	get_translated_labels_for_totals,
-)
+import frappe
+from erpnext.accounts.report.general_ledger import general_ledger as stock
+from erpnext.accounts.report.general_ledger.general_ledger import get_translated_labels_for_totals
+from frappe.utils import getdate
 
+from rahparvaz.ledger_reports.columns import TRANSACTION_FIELDS, build_catalog, requested
 from rahparvaz.ledger_reports.core import amount, validate_common_filters
-from rahparvaz.ledger_reports.presentation import (
-	add_account_values,
-	get_ledger_columns,
-	load_allocations,
-)
+from rahparvaz.ledger_reports.presentation import add_account_values, load_allocations
 from rahparvaz.tafsili.reporting import add_layer_values, get_max_layers
+
+
+def stock_general_ledger_within_period(filters):
+	"""ERPNext's General Ledger, minus opening rows dated after the period.
+
+	Stock selects ``posting_date in range or is_opening = 'Yes'``. With one opening
+	voucher per fiscal year, later years' opening vouchers then leak into an earlier
+	period's opening balance (or into its rows when "show opening entries" is on).
+	The pipeline below is the stock ``execute`` using its own public functions; the
+	only addition is dropping entries posted after the report's end date, which
+	keeps this book consistent with the strict date range of the other views.
+	"""
+	account_details = {
+		account.name: account
+		for account in frappe.db.sql("select name, is_group from tabAccount", as_dict=1)
+	}
+	if filters.get("party"):
+		filters.party = frappe.parse_json(filters.get("party"))
+	stock.validate_filters(filters, account_details)
+	stock.validate_party(filters)
+	filters = stock.set_account_currency(filters)
+	columns = stock.get_columns(filters)
+	dimensions = stock.get_accounting_dimensions()
+	end = getdate(filters.to_date)
+	entries = [
+		entry for entry in stock.get_gl_entries(filters, dimensions)
+		if getdate(entry.posting_date) <= end
+	]
+	if filters.get("add_values_in_transaction_currency"):
+		# The stock totals add these up and fail on rows that never had a value.
+		for entry in entries:
+			for field in TRANSACTION_FIELDS[:2]:
+				entry[field] = entry.get(field) or 0
+	data = stock.get_data_with_opening_closing(filters, account_details, dimensions, entries)
+	return columns, stock.get_result_as_list(data, filters)
 
 
 def _is_spacer_row(row):
@@ -76,9 +108,16 @@ def _format_consolidated_vouchers(rows):
 		)
 		groups[key].append(row)
 
+	def posting_order(key):
+		# Same order as the daybook: by date, then by the voucher's first GL posting.
+		# Rows without a creation stamp keep their upstream relative order.
+		creations = [row.get("creation") for row in groups[key] if row.get("creation")]
+		return (key[0], str(min(creations)) if creations else "", first_seen[key])
+
+	first_seen = {key: index for index, key in enumerate(groups)}
 	running_balance = amount(prefix[-1].get("balance") if prefix else 0)
 	formatted = list(prefix)
-	for key in sorted(groups):
+	for key in sorted(groups, key=posting_order):
 		voucher_rows = groups[key]
 		debit = credit = amount(0)
 		for row in voucher_rows:
@@ -123,14 +162,40 @@ def _mark_summary_rows(rows):
 	return rows
 
 
+def _labels_to_remarks(rows):
+	"""Opening, total and closing labels live in the description column.
+
+	That column cannot be hidden in this book, whereas the account columns can.
+	ERPNext's own Persian wording for them ("اختتامیه (افتتاحیه + کل)", where اختتامیه
+	means a closing *document*) is replaced by the terms the Kol and Tafsili books use.
+	"""
+	stock_labels = get_translated_labels_for_totals()
+	wording = {
+		stock_labels["opening"].strip("'"): "مانده اول دوره",
+		stock_labels["total"].strip("'"): "جمع گردش دوره",
+		stock_labels["closing"].strip("'"): "مانده پایان دوره",
+	}
+	for row in rows:
+		if row.get("ledger_row_type") and not row.get("gl_entry"):
+			label = row.get("remarks") or row.get("account_title") or ""
+			row["remarks"] = wording.get(label, label)
+			row["account_title"] = ""
+			row["account_code"] = ""
+	return rows
+
+
 def execute(filters):
 	filters = validate_common_filters(filters)
-	_, rows = stock_general_ledger(filters)
 	max_layers = get_max_layers(filters.company)
 	consolidated = filters.get("categorize_by") == "Categorize by Voucher (Consolidated)"
-	columns = get_ledger_columns(
-		0 if consolidated else max_layers, currency_field="presentation_currency", filters=filters
-	)
+	columns = build_catalog("Moein", 0 if consolidated else max_layers)
+	# The column editor replaced these checkboxes: dimensions and descriptions are
+	# always read (the stock grouping keeps its default), transaction-currency
+	# values only when the user asked for those columns.
+	filters["include_dimensions"] = 1
+	filters["show_remarks"] = 1
+	filters["add_values_in_transaction_currency"] = int(requested("Moein", columns, TRANSACTION_FIELDS))
+	_, rows = stock_general_ledger_within_period(filters)
 	if not consolidated:
 		load_allocations(rows, filters.company)
 		add_layer_values(rows, max_layers, split_code_and_title=True)
@@ -139,9 +204,10 @@ def execute(filters):
 		rows = _format_voucher_groups(rows)
 	if consolidated:
 		rows = _format_consolidated_vouchers(rows)
-		return columns, _mark_summary_rows(rows), (
+		rows = _labels_to_remarks(_mark_summary_rows(rows))
+		return columns, rows, (
 			"ردیف‌های تجمیعی سند ممکن است چند تفصیلی متفاوت را دربر گیرند. "
 			"ستون‌های تفصیلی در این حالت نمایش داده نمی‌شوند. برای نمایش لایه‌های تفصیلی، "
 			"حالت بدون دسته‌بندی یا دسته‌بندی غیرتجمیعی را انتخاب کنید."
 		)
-	return columns, _mark_summary_rows(rows)
+	return columns, _labels_to_remarks(_mark_summary_rows(rows))

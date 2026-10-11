@@ -1,0 +1,106 @@
+/* Column editor of the Iranian ledger reports. */
+.report-wrapper .datatable .rahparvaz-columns-edit {
+	padding: 0 4px;
+	line-height: 1;
+	color: var(--text-muted);
+	box-shadow: none;
+}
+
+.report-wrapper .datatable .rahparvaz-columns-edit:hover {
+	color: var(--text-color);
+}
+
+.rahparvaz-columns-editor {
+	direction: rtl;
+}
+
+.rahparvaz-columns-tools {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	margin-bottom: 10px;
+}
+
+.rahparvaz-columns-tools input[type="search"] {
+	flex: 1;
+}
+
+.rahparvaz-columns-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	max-height: 55vh;
+	overflow-y: auto;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md);
+}
+
+.rahparvaz-col-item {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 6px 10px;
+	background: var(--card-bg);
+	border-bottom: 1px solid var(--border-color);
+}
+
+.rahparvaz-col-item:last-child {
+	border-bottom: 0;
+}
+
+.rahparvaz-col-item[hidden] {
+	display: none;
+}
+
+.rahparvaz-col-handle {
+	display: inline-flex;
+	cursor: grab;
+	color: var(--text-muted);
+}
+
+.rahparvaz-columns-list.is-filtered .rahparvaz-col-handle {
+	cursor: not-allowed;
+	opacity: 0.4;
+}
+
+.rahparvaz-col-check {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	cursor: pointer;
+}
+
+.rahparvaz-col-check input {
+	margin: 0;
+}
+
+.rahparvaz-col-badge {
+	font-size: var(--text-xs);
+	padding: 1px 6px;
+	border-radius: 8px;
+	background: var(--bg-light-gray);
+	color: var(--text-color);
+}
+
+.rahparvaz-col-badge.muted,
+.rahparvaz-col-group {
+	color: var(--text-muted);
+}
+
+.rahparvaz-col-group {
+	font-size: var(--text-xs);
+	min-width: 70px;
+	text-align: center;
+}
+
+.rahparvaz-col-move {
+	display: inline-flex;
+	gap: 2px;
+}
+
+.rahparvaz-col-ghost {
+	opacity: 0.4;
+	background: var(--bg-light-gray);
+}
