@@ -1,0 +1,93 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "account",
+  "debit",
+  "credit",
+  "remark",
+  "tafsili_section",
+  "tafsili_1",
+  "tafsili_column",
+  "tafsili_2",
+  "tafsili_3",
+  "tafsili_4",
+  "source_line_key"
+ ],
+ "fields": [
+  {
+   "fieldname": "account",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Account",
+   "options": "Account",
+   "reqd": 1
+  },
+  {
+   "fieldname": "debit",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Debit",
+   "options": "Company:company:default_currency",
+   "default": "0"
+  },
+  {
+   "fieldname": "credit",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Credit",
+   "options": "Company:company:default_currency",
+   "default": "0"
+  },
+  {
+   "fieldname": "remark",
+   "fieldtype": "Small Text",
+   "label": "Remark"
+  },
+  {
+   "fieldname": "tafsili_section",
+   "fieldtype": "Section Break",
+   "label": "Tafsili"
+  },
+  {
+   "fieldname": "tafsili_1",
+   "fieldtype": "Link",
+   "label": "Tafsili 1",
+   "options": "Tafsili Leaf"
+  },
+  {
+   "fieldname": "tafsili_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tafsili_2",
+   "fieldtype": "Link",
+   "label": "Tafsili 2",
+   "options": "Tafsili Leaf"
+  },
+  {
+   "fieldname": "tafsili_3",
+   "fieldtype": "Link",
+   "label": "Tafsili 3",
+   "options": "Tafsili Leaf"
+  },
+  {
+   "fieldname": "tafsili_4",
+   "fieldtype": "Link",
+   "label": "Tafsili 4",
+   "options": "Tafsili Leaf"
+  },
+  {
+   "fieldname": "source_line_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Source Voucher Line Key",
+   "read_only": 1
+  }
+ ],
+ "istable": 1,
+ "module": "Rah Parvaz",
+ "name": "Journal Entry Memorandum Account",
+ "permissions": []
+}

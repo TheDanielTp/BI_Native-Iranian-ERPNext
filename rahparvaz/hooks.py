@@ -162,16 +162,27 @@ doctype_js = {
 
 doc_events = {
 	"Account": {
-		"validate": "rahparvaz.tafsili.validation.validate_account",
+		"validate": [
+			"rahparvaz.tafsili.validation.validate_account",
+			"rahparvaz.memorandum.accounts.validate_account",
+		],
+		"on_update": "rahparvaz.memorandum.accounts.propagate_flag",
 	},
 	"Journal Entry": {
-		"validate": "rahparvaz.tafsili.validation.validate_journal_entry",
+		"validate": [
+			"rahparvaz.tafsili.validation.validate_journal_entry",
+			"rahparvaz.memorandum.accounts.validate_journal_entry",
+		],
+	},
+	"GL Entry": {
+		"validate": "rahparvaz.memorandum.accounts.block_gl_entry",
 	},
 }
 
 after_migrate = [
 	"rahparvaz.accounting.document_kinds.after_migrate",
 	"rahparvaz.tafsili.setup.after_migrate",
+	"rahparvaz.memorandum.setup.after_migrate",
 	"rahparvaz.accounting_import.rial_capacity.ensure_accounting_capacity",
 ]
 

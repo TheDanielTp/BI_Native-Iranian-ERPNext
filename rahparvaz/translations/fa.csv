@@ -98,3 +98,18 @@ Source Voucher Key,شناسه سند مبدأ
 Source Voucher Line Key,شناسه ردیف سند مبدأ
 Closing Entry,سند اختتامیه
 Account Closing Entry,سند بستن حساب‌ها
+Memorandum Ledger Entry,ردیف دفتر انتظامی
+Journal Entry Memorandum Account,حساب انتظامی سند
+Memorandum Accounts,حساب‌های انتظامی
+Is Memorandum Account,حساب انتظامی است
+"Memorandum (انتظامی) accounts hold guarantees and contingent items. They are never posted to the General Ledger and appear in no financial report.","حساب‌های انتظامی ضمانت‌ها و اقلام احتمالی را نگه می‌دارند. این حساب‌ها هرگز در دفتر کل مالی ثبت نمی‌شوند و در هیچ گزارش مالی نمی‌آیند."
+Source Voucher Line Key,کلید ردیف سند مبدأ
+An account inside a memorandum group is always a memorandum account.,حسابِ داخل گروه انتظامی همیشه حساب انتظامی است.
+"Account {0} (or an account below it) already has General Ledger entries, so it cannot become a memorandum account.",حساب {0} (یا حسابی زیر آن) ثبت دفتر کل دارد و نمی‌تواند حساب انتظامی شود.
+"Account {0} (or an account below it) already has memorandum entries, so it cannot stop being a memorandum account.",حساب {0} (یا حسابی زیر آن) ثبت انتظامی دارد و نمی‌تواند از حالت انتظامی خارج شود.
+An account below {0} already has General Ledger entries.,حسابی زیر {0} ثبت دفتر کل دارد.
+{0} is a memorandum account and cannot be posted to the General Ledger. Use the Memorandum Accounts section of a Journal Entry.,{0} حساب انتظامی است و در دفتر کل مالی ثبت نمی‌شود. از بخش «حساب‌های انتظامی» سند حسابداری استفاده کنید.
+Row {0}: {1} is a memorandum account. Enter it in the Memorandum Accounts section.,ردیف {0}: {1} حساب انتظامی است. آن را در بخش «حساب‌های انتظامی» وارد کنید.
+"Memorandum ledger entries are created by documents, not by hand.",ردیف‌های دفتر انتظامی از روی اسناد ایجاد می‌شوند، نه دستی.
+Account {0} is not a memorandum account.,حساب {0} حساب انتظامی نیست.
+Debit and credit cannot be negative.,بدهکار و بستانکار نمی‌توانند منفی باشند.
