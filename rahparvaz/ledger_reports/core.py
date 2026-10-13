@@ -14,6 +14,7 @@ from erpnext.accounts.report.utils import convert_to_presentation_currency, get_
 from frappe import _
 from frappe.utils import cint, flt, getdate
 
+from rahparvaz.accounting.document_kinds import excluded_kinds, exclusion_sql
 from rahparvaz.ledger_reports.presentation import add_account_values
 from rahparvaz.tafsili.reporting import add_layer_values, get_max_layers
 
@@ -114,6 +115,8 @@ def get_postings(filters, *, from_date=None, to_date=None, tafsili_leaf=None):
 		condition_tail += ")"
 
 	condition_tail += _journal_conditions(query_filters)
+	# Opening, closing and account-closing documents the user asked to leave out.
+	condition_tail += exclusion_sql(excluded_kinds(query_filters))
 
 	from rahparvaz.ledger_reports.presentation import get_visible_dimensions
 

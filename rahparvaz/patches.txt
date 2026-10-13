@@ -6,3 +6,4 @@
 # Patches added in this section will be executed after doctypes are migrated
 rahparvaz.patches.v1_0.hide_account_abbreviation
 rahparvaz.patches.v1_0.remove_statement_of_financial_position
+rahparvaz.patches.v1_0.reclassify_imported_documents

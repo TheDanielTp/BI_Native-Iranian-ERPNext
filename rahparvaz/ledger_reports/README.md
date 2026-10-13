@@ -64,6 +64,20 @@ Persian display name comes from `translations/fa.csv` and can be renamed later.
   silently switching to another book. "Categorize by Account" is not offered
   for Moein (ERPNext rejects it for a posting account). "Categorize by Voucher"
   keeps ERPNext's per-voucher balance.
+- **Opening, closing and account-closing documents.** Every ledger book and the
+  Statement of Financial Position can leave each kind out («نادیده گرفتن اسناد
+  افتتاحیه / اختتامیه / بستن حساب‌ها»; unchecked means included, as before). The
+  kinds come from `accounting/document_kinds.py`: opening is ERPNext's own
+  `is_opening` / `Opening Entry`; account closing is the new Journal Entry type
+  `Account Closing Entry` or ERPNext's Period Closing Voucher; closing (اختتامیه)
+  is the new type `Closing Entry`. ERPNext copies the type onto every GL row
+  (`voucher_subtype`), so no GL change is needed. The two types are added to the
+  Journal Entry type list on every migrate (rebuilt from ERPNext's own list).
+  The Statement leaves out اختتامیه by default, because that document zeroes the
+  permanent accounts on the last day of the year; with it included a year-end
+  statement is empty and says why. Documents created before these types existed
+  are reclassified by a patch from the importer's source kinds, and
+  `reclassify_journal_entry` does it for single documents.
 - **Column editor.** The checkboxes that only showed or hid columns are gone. A pencil
   icon in the table's header corner (and "ویرایش ستون‌ها" in the report menu) opens a
   dialog listing every column the current book allows, to tick, search and reorder

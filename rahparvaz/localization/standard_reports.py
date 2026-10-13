@@ -4,6 +4,8 @@ import frappe
 from frappe import _
 
 from erpnext.accounts.doctype.financial_report_template.financial_report_engine import (
+	DataCollector,
+	FinancialQueryBuilder,
 	FinancialReportEngine,
 )
 from erpnext.accounts.report import financial_statements
@@ -15,6 +17,7 @@ from erpnext.accounts.report.gross_and_net_profit_report import (
 )
 from erpnext.accounts.report.profit_and_loss_statement import profit_and_loss_statement as upstream_profit_and_loss
 
+from rahparvaz.accounting.document_kinds import excluded_kinds, exclusion_query, excluding
 from rahparvaz.localization.calendar import get_jalali_period_list
 
 
@@ -26,6 +29,30 @@ class JalaliFinancialReportEngine(FinancialReportEngine):
 		context.period_list = _periods(filters)
 		context.raw_data["period_keys"] = [period.key for period in context.period_list]
 		return context
+
+	def collect_financial_data(self, context):
+		"""The stock collection, with queries that can leave out opening and closing documents."""
+		collector = JalaliDataCollector(context.filters, context.period_list)
+		for row in context.template.rows:
+			if row.data_source == "Account Data":
+				collector.add_account_request(row)
+		all_data = collector.collect_all_data()
+		context.account_data = all_data["account_data"]
+		context.raw_data.update(all_data)
+		return context
+
+
+class JalaliFinancialQueryBuilder(FinancialQueryBuilder):
+	def _apply_standard_filters(self, query, table, doctype: str = "GL Entry"):
+		"""Also leave out the opening, closing or account-closing documents the user chose."""
+		query = super()._apply_standard_filters(query, table, doctype)
+		return exclusion_query(query, table, excluded_kinds(self.filters), doctype)
+
+
+class JalaliDataCollector(DataCollector):
+	def __init__(self, filters, periods):
+		super().__init__(filters, periods)
+		self.query_builder = JalaliFinancialQueryBuilder(filters, periods)
 
 
 def _periods(filters):
@@ -46,59 +73,63 @@ def execute_balance_sheet(filters=None):
 	if filters.get("report_template"):
 		return JalaliFinancialReportEngine().execute(filters)
 
-	period_list = _periods(filters)
-	filters.period_start_date = period_list[0].year_start_date
-	currency = filters.get("presentation_currency") or frappe.get_cached_value(
-		"Company", filters.company, "default_currency"
-	)
-	asset = financial_statements.get_data(
-		filters.company, "Asset", "Debit", period_list,
-		only_current_fiscal_year=False, filters=filters,
-		accumulated_values=filters.accumulated_values,
-	)
-	liability = financial_statements.get_data(
-		filters.company, "Liability", "Credit", period_list,
-		only_current_fiscal_year=False, filters=filters,
-		accumulated_values=filters.accumulated_values,
-	)
-	equity = financial_statements.get_data(
-		filters.company, "Equity", "Credit", period_list,
-		only_current_fiscal_year=False, filters=filters,
-		accumulated_values=filters.accumulated_values,
-	)
-	provisional, total_credit = upstream_balance_sheet.get_provisional_profit_loss(
-		asset, liability, equity, period_list, filters.company, currency
-	)
-	message, opening_balance = upstream_balance_sheet.check_opening_balance(asset, liability, equity)
-	data = [*(asset or []), *(liability or []), *(equity or [])]
-	if opening_balance and round(opening_balance, 2) != 0:
-		unclosed = {
-			"account_name": "'" + _("Unclosed Fiscal Years Profit / Loss (Credit)") + "'",
-			"account": "'" + _("Unclosed Fiscal Years Profit / Loss (Credit)") + "'",
-			"warn_if_negative": True,
-			"currency": currency,
-		}
-		for period in period_list:
-			unclosed[period.key] = opening_balance
-			if provisional:
-				provisional[period.key] -= opening_balance
-		unclosed["total"] = opening_balance
-		data.append(unclosed)
-	if provisional:
-		data.append(provisional)
-	if total_credit:
-		data.append(total_credit)
-	columns = financial_statements.get_columns(
-		filters.periodicity, period_list, filters.accumulated_values, company=filters.company
-	)
-	chart = upstream_balance_sheet.get_chart_data(
-		filters, period_list, asset, liability, equity, currency
-	)
-	summary, primitive_summary = upstream_balance_sheet.get_report_summary(
-		period_list, asset, liability, equity, provisional, currency, filters
-	)
-	if filters.get("selected_view") == "Growth":
-		financial_statements.compute_growth_view_data(data, period_list)
+	# Closing documents zero every balance on the last day of a year; the statement can
+	# leave out whichever kinds the user chose, in ERPNext's own account queries.
+	with excluding(excluded_kinds(filters)):
+		period_list = _periods(filters)
+		filters.period_start_date = period_list[0].year_start_date
+		currency = filters.get("presentation_currency") or frappe.get_cached_value(
+			"Company", filters.company, "default_currency"
+		)
+		asset = financial_statements.get_data(
+			filters.company, "Asset", "Debit", period_list,
+			only_current_fiscal_year=False, filters=filters,
+			accumulated_values=filters.accumulated_values,
+		)
+		liability = financial_statements.get_data(
+			filters.company, "Liability", "Credit", period_list,
+			only_current_fiscal_year=False, filters=filters,
+			accumulated_values=filters.accumulated_values,
+		)
+		equity = financial_statements.get_data(
+			filters.company, "Equity", "Credit", period_list,
+			only_current_fiscal_year=False, filters=filters,
+			accumulated_values=filters.accumulated_values,
+		)
+		provisional, total_credit = upstream_balance_sheet.get_provisional_profit_loss(
+			asset, liability, equity, period_list, filters.company, currency
+		)
+		message, opening_balance = upstream_balance_sheet.check_opening_balance(asset, liability, equity)
+		data = [*(asset or []), *(liability or []), *(equity or [])]
+		if opening_balance and round(opening_balance, 2) != 0:
+			unclosed = {
+				"account_name": "'" + _("Unclosed Fiscal Years Profit / Loss (Credit)") + "'",
+				"account": "'" + _("Unclosed Fiscal Years Profit / Loss (Credit)") + "'",
+				"warn_if_negative": True,
+				"currency": currency,
+			}
+			for period in period_list:
+				unclosed[period.key] = opening_balance
+				if provisional:
+					provisional[period.key] -= opening_balance
+			unclosed["total"] = opening_balance
+			data.append(unclosed)
+		# ERPNext returns a nameless row of zeros when there is no provisional result.
+		if provisional and provisional.get("account_name"):
+			data.append(provisional)
+		if total_credit:
+			data.append(total_credit)
+		columns = financial_statements.get_columns(
+			filters.periodicity, period_list, filters.accumulated_values, company=filters.company
+		)
+		chart = upstream_balance_sheet.get_chart_data(
+			filters, period_list, asset, liability, equity, currency
+		)
+		summary, primitive_summary = upstream_balance_sheet.get_report_summary(
+			period_list, asset, liability, equity, provisional, currency, filters
+		)
+		if filters.get("selected_view") == "Growth":
+			financial_statements.compute_growth_view_data(data, period_list)
 	return columns, data, message, chart, summary, primitive_summary
 
 

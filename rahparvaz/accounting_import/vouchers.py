@@ -7,8 +7,18 @@ import frappe
 from frappe import _
 from frappe.utils import now_datetime
 
+from rahparvaz.accounting.document_kinds import KIND_VOUCHER_TYPES, ensure_voucher_types
 from rahparvaz.accounting_import.setup import create_import_custom_fields
 from rahparvaz.tafsili.api import get_or_create_allocation, get_or_create_memorandum_allocation
+
+
+# The source system's voucher kinds, as the kind of document each one is here.
+SOURCE_KIND_DOCUMENT_KINDS = {"1": "opening", "2": "closing", "3": "account_closing"}
+
+
+def voucher_type_for_source_kind(kind):
+	"""Journal Entry type for a source voucher kind (ordinary vouchers stay Journal Entry)."""
+	return KIND_VOUCHER_TYPES[SOURCE_KIND_DOCUMENT_KINDS.get(kind, "regular")]
 
 
 @frappe.whitelist()
@@ -23,6 +33,7 @@ def import_vouchers(batch_name):
 		frappe.throw(_("A batch with validation errors cannot import vouchers."))
 
 	create_import_custom_fields()
+	ensure_voucher_types()
 	context = _load_context(batch)
 	_preflight(batch, context)
 	batch.db_set({"status": "Importing", "started_at": now_datetime(), "completed_at": None, "error_log": None})
@@ -301,7 +312,7 @@ def _create_journal_entry(batch, voucher_record, context, amended_from=None):
 	doc = frappe.get_doc(
 		{
 			"doctype": "Journal Entry",
-			"voucher_type": "Opening Entry" if payload.get("Kind") == "1" else "Journal Entry",
+			"voucher_type": voucher_type_for_source_kind(payload.get("Kind")),
 			"company": batch.target_company,
 			"posting_date": payload["posting_date"],
 			"title": description,

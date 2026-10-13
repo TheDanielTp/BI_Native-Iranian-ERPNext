@@ -7,6 +7,7 @@ from erpnext.accounts.report.general_ledger import general_ledger as stock
 from erpnext.accounts.report.general_ledger.general_ledger import get_translated_labels_for_totals
 from frappe.utils import getdate
 
+from rahparvaz.accounting.document_kinds import drop_excluded, excluded_kinds
 from rahparvaz.ledger_reports.columns import TRANSACTION_FIELDS, build_catalog, requested
 from rahparvaz.ledger_reports.core import amount, validate_common_filters
 from rahparvaz.ledger_reports.presentation import add_account_values, load_allocations
@@ -39,6 +40,7 @@ def stock_general_ledger_within_period(filters):
 		entry for entry in stock.get_gl_entries(filters, dimensions)
 		if getdate(entry.posting_date) <= end
 	]
+	entries = drop_excluded(entries, excluded_kinds(filters))
 	if filters.get("add_values_in_transaction_currency"):
 		# The stock totals add these up and fail on rows that never had a value.
 		for entry in entries:

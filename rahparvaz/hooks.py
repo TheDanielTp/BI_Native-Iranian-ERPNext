@@ -170,6 +170,7 @@ doc_events = {
 }
 
 after_migrate = [
+	"rahparvaz.accounting.document_kinds.after_migrate",
 	"rahparvaz.tafsili.setup.after_migrate",
 	"rahparvaz.accounting_import.rial_capacity.ensure_accounting_capacity",
 ]

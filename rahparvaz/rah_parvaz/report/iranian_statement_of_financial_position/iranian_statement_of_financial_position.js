@@ -76,6 +76,20 @@ position_settings.filters.push(
 		fieldtype: "Check",
 		default: 1,
 	},
+	// Iranian books close the permanent accounts with a closing document dated on the
+	// last day of the year, so a statement for that day starts without it by default.
+	{
+		fieldname: "exclude_opening_documents", label: "نادیده گرفتن اسناد افتتاحیه",
+		fieldtype: "Check", default: 0,
+	},
+	{
+		fieldname: "exclude_closing_documents", label: "نادیده گرفتن اسناد اختتامیه",
+		fieldtype: "Check", default: 1,
+	},
+	{
+		fieldname: "exclude_account_closing_documents", label: "نادیده گرفتن اسناد بستن حساب‌ها",
+		fieldtype: "Check", default: 0,
+	},
 	{
 		fieldname: "show_zero_values",
 		label: __("Show zero values"),

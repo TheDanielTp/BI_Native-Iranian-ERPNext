@@ -131,6 +131,13 @@ filters.push(
 		fieldname: "layer_number", label: __("Layer Number"), fieldtype: "Int",
 		depends_on: "eval:doc.ledger_type == 'Tafsili' && (doc.tafsili_leaf || doc.tafsili_group)",
 	},
+	// Documents that open or close the books can be left out of every ledger.
+	{ fieldname: "exclude_opening_documents", label: "نادیده گرفتن اسناد افتتاحیه", fieldtype: "Check", default: 0 },
+	{ fieldname: "exclude_closing_documents", label: "نادیده گرفتن اسناد اختتامیه", fieldtype: "Check", default: 0 },
+	{
+		fieldname: "exclude_account_closing_documents", label: "نادیده گرفتن اسناد بستن حساب‌ها",
+		fieldtype: "Check", default: 0,
+	},
 	{
 		fieldname: "show_voucher_totals", label: "نمایش جمع سند", fieldtype: "Check",
 		default: 1,

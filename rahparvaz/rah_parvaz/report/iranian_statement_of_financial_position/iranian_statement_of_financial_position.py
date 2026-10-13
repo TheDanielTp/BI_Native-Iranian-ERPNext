@@ -7,6 +7,7 @@ from erpnext.accounts.doctype.financial_report_template.financial_report_engine 
 	get_xlsx_styles,  # noqa: F401 - Frappe report export hook
 )
 
+from rahparvaz.accounting.document_kinds import excluded_kinds
 from rahparvaz.localization.standard_reports import execute_balance_sheet
 
 
@@ -22,9 +23,11 @@ def execute(filters=None):
 	# This is the stock Balance Sheet result, including its filters, Jalali periods,
 	# chart, report summary, growth view and period-closing logic.
 	result = list(execute_balance_sheet(filters))
-	if len(result) < 6:
+	# The stock Balance Sheet returns six items; a Financial Report Template, four.
+	if len(result) < 4:
 		frappe.throw(_("Unexpected Balance Sheet report result."))
-	columns, data, message, chart, summary, primitive_summary = result[:6]
+	columns, data, message, chart = result[:4]
+	summary = result[4] if len(result) > 4 else None
 	_translate_summary(summary)
 	_translate_chart(chart)
 	_use_bar_chart_for_single_period(chart)
@@ -32,13 +35,25 @@ def execute(filters=None):
 	if not filters.get("report_template"):
 		data = _chart_rows(filters.company, data)
 		columns = _chart_columns(columns)
+		if not any(row.get("statement_account") for row in data):
+			message = message or _empty_statement_message(excluded_kinds(filters))
 	else:
 		for row in data or []:
 			if row:
 				_translate_total(row)
 
-	result[:6] = [columns, data, message, chart, summary, primitive_summary]
+	result[:4] = [columns, data, message, chart]
 	return tuple(result)
+
+
+def _empty_statement_message(excluded):
+	"""Say why a statement has no accounts, instead of showing a silent blank table."""
+	if "closing" in excluded:
+		return "هیچ حسابی با مانده در بازه انتخاب‌شده وجود ندارد."
+	return (
+		"هیچ حسابی با مانده نشان داده نشد. اسناد اختتامیه مانده حساب‌های دائمی را در پایان سال صفر می‌کنند؛ "
+		"برای دیدن وضعیت مالی پیش از آن، گزینه «نادیده گرفتن اسناد اختتامیه» را فعال کنید."
+	)
 
 
 def _chart_columns(columns):

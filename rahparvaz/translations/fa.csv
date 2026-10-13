@@ -96,3 +96,5 @@ Former ERPNext Account,حساب پیشین ERPNext
 Source Voucher Number,شماره سند مبدأ
 Source Voucher Key,شناسه سند مبدأ
 Source Voucher Line Key,شناسه ردیف سند مبدأ
+Closing Entry,سند اختتامیه
+Account Closing Entry,سند بستن حساب‌ها
