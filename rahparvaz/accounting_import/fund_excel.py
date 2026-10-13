@@ -15,7 +15,9 @@ import frappe
 import jdatetime
 from openpyxl import load_workbook
 
+from rahparvaz.accounting.document_kinds import ensure_voucher_types
 from rahparvaz.accounting_import.setup import create_import_custom_fields
+from rahparvaz.accounting_import.source_kinds import FUND_SOURCE_KINDS, voucher_type_for
 
 
 COMPANY = "موسسه صندوق پس انداز کارکنان راه آهن"
@@ -219,6 +221,7 @@ def import_vouchers(start=0, count=25):
     vouchers, codes = _read_source()
     if not frappe.db.exists("Company", COMPANY) or not frappe.db.exists("Fiscal Year", FISCAL_YEAR):
         frappe.throw("Run prepare() before importing vouchers.")
+    ensure_voucher_types()
     numbers = sorted(vouchers, key=lambda number: (number == "0", int(number)))
     start, count = int(start), int(count)
     selected = numbers[start:start + count]
@@ -265,13 +268,15 @@ def import_vouchers(start=0, count=25):
             draft._submit()  # ERPNext's submit() queues journals with >100 lines.
             journal = draft.name
         elif financial_rows and not journal:
-            doc = frappe.get_doc({"doctype": "Journal Entry", "voucher_type": "Journal Entry",
+            source_kind = "Closing" if number == "0" else "Presentation Excel"
+            doc = frappe.get_doc({"doctype": "Journal Entry",
+                "voucher_type": voucher_type_for(FUND_SOURCE_KINDS, source_kind),
                 "company": COMPANY, "posting_date": posting_date,
                 "title": f"سند منبع {number}", "user_remark": f"ورود نمایشی از فایل اسناد حسابداری، سند {number}",
                 "accounting_import_source_key": number,
                 "accounting_import_voucher_number": number,
                 "accounting_import_fiscal_year": FISCAL_YEAR,
-                "accounting_import_source_kind": "Closing" if number == "0" else "Presentation Excel",
+                "accounting_import_source_kind": source_kind,
                 "accounting_import_fingerprint": fingerprint})
             for _, code, remark, debit, credit, excel_row, _event in financial_rows:
                 doc.append("accounts", {"account": financial_accounts[code],

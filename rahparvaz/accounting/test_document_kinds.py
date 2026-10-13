@@ -22,8 +22,8 @@ def _amount(value):
 	return Decimal(str(value or 0))
 
 
-def _company_with(kinds):
-	"""A company whose live GL contains rows of every given kind."""
+def _companies_with(kinds):
+	"""Companies whose live GL contains rows of every given kind."""
 	rows = frappe.db.sql(
 		"""select company, is_opening, voucher_type, voucher_subtype from `tabGL Entry`
 		where is_cancelled = 0 group by company, is_opening, voucher_type, voucher_subtype""",
@@ -34,7 +34,11 @@ def _company_with(kinds):
 		kind = dk.entry_kind(row)
 		if kind:
 			present.setdefault(row.company, set()).add(kind)
-	return next((company for company, found in present.items() if set(kinds) <= found), None)
+	return [company for company, found in present.items() if set(kinds) <= found]
+
+
+def _company_with(kinds):
+	return next(iter(_companies_with(kinds)), None)
 
 
 def check_voucher_types():
@@ -56,11 +60,23 @@ def check_voucher_types():
 
 
 def check_importer_mapping():
+	from rahparvaz.accounting_import.fund_excel import voucher_type_for as fund_voucher_type  # noqa: F401
+	from rahparvaz.accounting_import.source_kinds import (
+		FUND_SOURCE_KINDS,
+		VERESK_SOURCE_KINDS,
+		voucher_type_for,
+	)
 	from rahparvaz.accounting_import.vouchers import voucher_type_for_source_kind
 
 	assert [voucher_type_for_source_kind(kind) for kind in ("1", "2", "3", "0", None)] == [
 		dk.OPENING_ENTRY, dk.CLOSING_ENTRY, dk.ACCOUNT_CLOSING_ENTRY, "Journal Entry", "Journal Entry",
 	]
+	assert [voucher_type_for(FUND_SOURCE_KINDS, kind) for kind in ("Closing", "Presentation Excel", None)] == [
+		dk.CLOSING_ENTRY, "Journal Entry", "Journal Entry",
+	]
+	# The patch and the importers read the same mappings.
+	assert set(VERESK_SOURCE_KINDS.values()) <= set(dk.KIND_VOUCHER_TYPES)
+	assert set(FUND_SOURCE_KINDS.values()) <= set(dk.KIND_VOUCHER_TYPES)
 	return {"mapped": True}
 
 
@@ -181,9 +197,15 @@ def check_statement_exclusion():
 	from erpnext.accounts.utils import get_fiscal_year
 	from frappe.utils import flt
 
-	company = _company_with(["closing"])
-	if not company:
+	companies = _companies_with(["closing"])
+	if not companies:
 		return {"skipped": "no closing documents"}
+	return {company: _check_statement_exclusion(company) for company in companies}
+
+
+def _check_statement_exclusion(company):
+	from erpnext.accounts.utils import get_fiscal_year
+
 	year_end = frappe.db.sql(
 		"""select max(posting_date) from `tabGL Entry` where company = %s and is_cancelled = 0
 		and voucher_subtype = %s""", (company, dk.CLOSING_ENTRY))[0][0]
@@ -198,18 +220,24 @@ def check_statement_exclusion():
 	def run(**flags):
 		result = report.execute_script_report(frappe._dict(base, **flags))
 		columns, rows, message = result[0], result[1], result[2]
-		key = next(c["fieldname"] for c in columns if c.get("fieldtype") == "Currency" and c["fieldname"] != "total")
+		# A fiscal year that does not follow the Jalali year spans several columns;
+		# the last one is the balance at the end date.
+		key = [c["fieldname"] for c in columns if c.get("fieldtype") == "Currency" and c["fieldname"] != "total"][-1]
 		totals = {r["account_title"]: _amount(r.get(key)) for r in rows if r.get("statement_total")}
-		return rows, message, totals
+		return rows, message, totals, key
 
-	# Nothing excluded: the closing document has zeroed every account, and the report says so.
-	rows, message, _totals = run()
-	assert not any(r.get("statement_account") for r in rows) and message and "اختتامیه" in message
+	# Nothing excluded: the closing document has zeroed every account at the end date. When
+	# that leaves the whole table empty, the report says why.
+	rows, message, totals, key = run()
+	assert all(abs(_amount(r.get(key))) < Decimal("0.01") for r in rows if r.get("statement_account"))
+	assert all(value == 0 for value in totals.values())
+	if not any(r.get("statement_account") for r in rows):
+		assert message and "اختتامیه" in message
 
 	# Closing documents excluded (the report's default): real balances that add up.
 	for excluded in ({"closing"}, {"closing", "account_closing"}):
 		flags = {dk.EXCLUDE_FILTERS[kind]: 1 for kind in excluded}
-		rows, message, totals = run(**flags)
+		rows, message, totals, key = run(**flags)
 		roots = _expected_roots(company, year_end, excluded)
 		assert any(r.get("statement_account") for r in rows), excluded
 		assert totals["مجموع دارایی‌ها"] == roots.get("Asset", 0), excluded
@@ -221,7 +249,7 @@ def check_statement_exclusion():
 		shown = totals.get("سود (زیان) دوره", Decimal(0)) + totals.get("سود (زیان) سنوات قبل بسته‌نشده", Decimal(0))
 		assert abs(shown + open_result) < Decimal("0.01"), (excluded, shown, open_result)
 		assert not any(not r.get("account_title") for r in rows if r.get("statement_total")), "nameless total row"
-	return {"company": company, "year_end": str(year_end)}
+	return {"year_end": str(year_end)}
 
 
 def check_statement_hook_scope():

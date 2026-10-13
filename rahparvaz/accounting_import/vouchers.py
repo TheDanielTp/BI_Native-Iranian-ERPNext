@@ -7,18 +7,14 @@ import frappe
 from frappe import _
 from frappe.utils import now_datetime
 
-from rahparvaz.accounting.document_kinds import KIND_VOUCHER_TYPES, ensure_voucher_types
+from rahparvaz.accounting.document_kinds import ensure_voucher_types
 from rahparvaz.accounting_import.setup import create_import_custom_fields
+from rahparvaz.accounting_import.source_kinds import VERESK_SOURCE_KINDS, voucher_type_for
 from rahparvaz.tafsili.api import get_or_create_allocation, get_or_create_memorandum_allocation
 
 
-# The source system's voucher kinds, as the kind of document each one is here.
-SOURCE_KIND_DOCUMENT_KINDS = {"1": "opening", "2": "closing", "3": "account_closing"}
-
-
 def voucher_type_for_source_kind(kind):
-	"""Journal Entry type for a source voucher kind (ordinary vouchers stay Journal Entry)."""
-	return KIND_VOUCHER_TYPES[SOURCE_KIND_DOCUMENT_KINDS.get(kind, "regular")]
+	return voucher_type_for(VERESK_SOURCE_KINDS, kind)
 
 
 @frappe.whitelist()
