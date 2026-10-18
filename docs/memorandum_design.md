@@ -96,6 +96,27 @@ it. So the numbers must not be in GL Entry at all.
   migration moved to Memorandum Account; they do not block flagging because they are
   cancelled.
 
+## Slice 2 as built
+
+* `memorandum/posting.py`: submit inserts the ledger rows with **one bulk insert**; cancel
+  flags the live rows `is_cancelled` with **one UPDATE** (no counter-rows: every
+  memorandum reader filters on `is_cancelled = 0`, and the GL only reverses because its
+  reports sum rows); amending posts the new voucher; `rebuild_journal_entry` /
+  `rebuild_all` recreate rows from the documents (cancelled documents keep cancelled
+  rows); `classify` keeps `voucher_subtype` / `is_opening` in step with
+  `reclassify_journal_entry`.
+* `memorandum/journal_entry.py`: section validation (one query for all accounts: flagged,
+  enabled ledger account of the document's company, exactly one positive side, section
+  balanced on its own), posting hooks, deletion of rows with a deleted cancelled document,
+  and the same fiscal-year, closed-period and frozen-date rules as GL postings.
+* A Journal Entry may hold only the memorandum section (6 of Veresk's 36 memorandum
+  vouchers are such): `accounts` is no longer mandatory (Property Setter) and the
+  controller extension keeps the rule "at least one of the two tables has rows".
+* `voucher_no` of the ledger is plain Data (not a Dynamic Link) so a Journal Entry is never
+  "linked" to its ledger rows and cancelling stays free of link checks.
+* Checks: `test_posting.py`, run by `test_memorandum.run_all` (lifecycle, validation, kinds,
+  amend and rebuild, frozen books, deletion, single-bulk-insert efficiency).
+
 ## Implementation slices
 
 1. Schema: `is_memorandum` on Account with its tree rules and the GL block; the

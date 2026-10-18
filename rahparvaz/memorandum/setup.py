@@ -1,9 +1,23 @@
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 
 
 def after_migrate():
 	create_memorandum_custom_fields()
+	allow_memorandum_only_journal_entries()
+
+
+def allow_memorandum_only_journal_entries():
+	"""A Journal Entry may consist of the memorandum section alone.
+
+	``accounts`` is mandatory in ERPNext's definition. The controller extension keeps the
+	real rule (at least one of the two tables has rows) in ``validate_empty_accounts_table``.
+	"""
+	make_property_setter(
+		"Journal Entry", "accounts", "reqd", "0", "Check", validate_fields_for_doctype=False
+	)
+	frappe.clear_cache(doctype="Journal Entry")
 
 
 def create_memorandum_custom_fields():

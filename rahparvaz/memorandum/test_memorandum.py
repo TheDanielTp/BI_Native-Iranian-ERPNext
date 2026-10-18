@@ -10,12 +10,15 @@ from frappe.utils import add_days, nowdate
 
 def run_all():
 	results = {}
+	from rahparvaz.memorandum import test_posting
+
 	for check in (
 		run_schema_check,
 		run_flag_tree_check,
 		run_gl_block_check,
 		run_ledger_entry_check,
 		run_journal_entry_check,
+		*test_posting.CHECKS,
 	):
 		check()
 		results[check.__name__] = "ok"

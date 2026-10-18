@@ -1,0 +1,119 @@
+"""Writing a document's memorandum (انتظامی) lines to the Memorandum Ledger Entry table.
+
+This mirrors what ERPNext does for the GL, with the same lifecycle but fewer moving
+parts, because nothing here is merged, converted or linked to parties:
+
+* submit  -> one ledger row per memorandum line (a single bulk insert);
+* cancel  -> the rows are flagged ``is_cancelled`` in place (one UPDATE). The GL writes
+  counter-entries because its reports sum rows; every memorandum reader filters on
+  ``is_cancelled = 0``, so a reversal row would only add noise;
+* amend   -> the amended document is a new voucher and posts its own rows;
+* rebuild -> rows of a voucher are recreated from the document, for repair or after the
+  rules change.
+
+Nothing in this module reads or writes GL Entry.
+"""
+
+import frappe
+from frappe.utils import now
+
+LEDGER = "Memorandum Ledger Entry"
+VOUCHER_TYPE = "Journal Entry"
+TAFSILI_COLUMNS = tuple(f"tafsili_{layer}" for layer in range(1, 5))
+
+_FIELDS = (
+	"name", "creation", "modified", "modified_by", "owner", "docstatus", "idx",
+	"company", "posting_date", "account", "debit", "credit",
+	"voucher_type", "voucher_no", "voucher_detail_no", "voucher_subtype",
+	"is_opening", "is_cancelled", "remarks", *TAFSILI_COLUMNS,
+)
+
+
+def ledger_values(doc):
+	"""The ledger rows of a Journal Entry as value tuples in ``_FIELDS`` order."""
+	timestamp = now()
+	user = frappe.session.user
+	subtype = doc.get_voucher_subtype()
+	opening = "Yes" if doc.get("is_opening") == "Yes" else "No"
+	values = []
+	for row in doc.get("memorandum_accounts") or []:
+		values.append((
+			frappe.generate_hash(length=10), timestamp, timestamp, user, user, 0, 0,
+			doc.company, doc.posting_date, row.account, row.debit or 0, row.credit or 0,
+			VOUCHER_TYPE, doc.name, row.name, subtype,
+			opening, 0, row.get("remark") or doc.get("user_remark") or doc.get("remark"),
+			*(row.get(column) for column in TAFSILI_COLUMNS),
+		))
+	return values
+
+
+def post(doc):
+	"""Insert the live ledger rows of a submitted Journal Entry. Returns the row count."""
+	values = ledger_values(doc)
+	if values:
+		frappe.db.bulk_insert(LEDGER, list(_FIELDS), values)
+	return len(values)
+
+
+def cancel(voucher_no, voucher_type=VOUCHER_TYPE):
+	"""Flag a voucher's live rows as cancelled."""
+	frappe.db.sql(
+		f"""update `tab{LEDGER}` set is_cancelled = 1, modified = %s, modified_by = %s
+		where voucher_type = %s and voucher_no = %s and is_cancelled = 0""",  # nosec B608
+		(now(), frappe.session.user, voucher_type, voucher_no),
+	)
+
+
+def delete(voucher_no, voucher_type=VOUCHER_TYPE):
+	frappe.db.delete(LEDGER, {"voucher_type": voucher_type, "voucher_no": voucher_no})
+
+
+def classify(voucher_no, *, voucher_subtype, is_opening, voucher_type=VOUCHER_TYPE):
+	"""Keep the document kind of the rows in step with ``reclassify_journal_entry``."""
+	frappe.db.sql(
+		f"""update `tab{LEDGER}` set voucher_subtype = %s, is_opening = %s
+		where voucher_type = %s and voucher_no = %s""",  # nosec B608
+		(voucher_subtype, is_opening, voucher_type, voucher_no),
+	)
+
+
+def rebuild_journal_entry(name):
+	"""Recreate a Journal Entry's ledger rows from the document itself.
+
+	Submitted documents get live rows, cancelled ones get cancelled rows (the history is
+	kept, as in the GL), drafts get none. Safe to run repeatedly.
+	"""
+	doc = frappe.get_doc("Journal Entry", name)
+	delete(name)
+	if doc.docstatus == 0:
+		return 0
+	count = post(doc)
+	if doc.docstatus == 2:
+		cancel(name)
+	return count
+
+
+def rebuild_all(company=None):
+	"""Rebuild every Journal Entry that has a memorandum section. Returns {name: rows}."""
+	filters = {"parenttype": VOUCHER_TYPE, "parentfield": "memorandum_accounts"}
+	names = frappe.get_all("Journal Entry Memorandum Account", filters=filters, pluck="parent", distinct=True)
+	if company:
+		names = frappe.get_all(
+			"Journal Entry", filters={"name": ["in", names or [""]], "company": company}, pluck="name"
+		)
+	return {name: rebuild_journal_entry(name) for name in names}
+
+
+def balance(company, account, to_date=None, *, include_opening=True):
+	"""Debit minus credit of the live rows of a memorandum account (a convenience for tests and reports)."""
+	conditions, values = ["company = %s", "account = %s", "is_cancelled = 0"], [company, account]
+	if to_date:
+		conditions.append("posting_date <= %s")
+		values.append(to_date)
+	if not include_opening:
+		conditions.append("is_opening != 'Yes'")
+	row = frappe.db.sql(
+		f"select coalesce(sum(debit - credit), 0) from `tab{LEDGER}` where " + " and ".join(conditions),  # nosec B608
+		values,
+	)
+	return row[0][0]

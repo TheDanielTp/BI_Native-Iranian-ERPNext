@@ -73,12 +73,3 @@ def block_gl_entry(doc, method=None):
 		frappe.throw(
 			_("{0} is a memorandum account and cannot be posted to the General Ledger. Use the Memorandum Accounts section of a Journal Entry.").format(doc.account)
 		)
-
-
-def validate_journal_entry(doc, method=None):
-	"""Friendly row-level message before the GL guard would reject the submit."""
-	for row in doc.get("accounts") or []:
-		if is_memorandum_account(row.account):
-			frappe.throw(
-				_("Row {0}: {1} is a memorandum account. Enter it in the Memorandum Accounts section.").format(row.idx, row.account)
-			)

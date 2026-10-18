@@ -45,6 +45,7 @@ app_include_js = [
 # The original Report documents, filters, permissions, chart and exports remain intact.
 extend_doctype_class = {
 	"Report": ["rahparvaz.localization.report_extension.JalaliReportExtension"],
+	"Journal Entry": ["rahparvaz.memorandum.journal_entry.JournalEntryMemorandumExtension"],
 }
 
 # include js, css files in header of web template
@@ -171,8 +172,11 @@ doc_events = {
 	"Journal Entry": {
 		"validate": [
 			"rahparvaz.tafsili.validation.validate_journal_entry",
-			"rahparvaz.memorandum.accounts.validate_journal_entry",
+			"rahparvaz.memorandum.journal_entry.validate",
 		],
+		"on_submit": "rahparvaz.memorandum.journal_entry.on_submit",
+		"on_cancel": "rahparvaz.memorandum.journal_entry.on_cancel",
+		"on_trash": "rahparvaz.memorandum.journal_entry.on_trash",
 	},
 	"GL Entry": {
 		"validate": "rahparvaz.memorandum.accounts.block_gl_entry",

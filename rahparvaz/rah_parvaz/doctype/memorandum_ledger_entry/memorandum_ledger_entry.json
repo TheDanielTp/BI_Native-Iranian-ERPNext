@@ -84,9 +84,8 @@
   },
   {
    "fieldname": "voucher_no",
-   "fieldtype": "Dynamic Link",
+   "fieldtype": "Data",
    "label": "Voucher No",
-   "options": "voucher_type",
    "in_list_view": 1,
    "search_index": 1
   },
