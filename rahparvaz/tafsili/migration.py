@@ -268,6 +268,7 @@ def remove_old_model():
 	for name in OLD_TABLES:
 		if frappe.db.exists("DocType", name):
 			frappe.db.delete("DocType", {"name": name})
+	removed["user_settings"] = clear_user_settings()
 	for doctype in {*doctypes, *OLD_CUSTOM_FIELDS, "Account"}:
 		frappe.clear_cache(doctype=doctype)
 	frappe.clear_cache()
@@ -307,3 +308,20 @@ def _drop_columns(doctype, fieldnames):
 			frappe.db.sql_ddl(f"alter table `tab{doctype}` drop column `{fieldname}`")
 			dropped += 1
 	return dropped
+
+
+def clear_user_settings():
+	"""Forget list settings that name fields or doctypes of the old model.
+
+	A saved list sort or column such as ``Tafsili Leaf.full_code`` makes the list refuse to open
+	once the field is gone.
+	"""
+	gone = ("full_code", "group_code", "tafsili_allocation", "tafsili_layer_rules")
+	count = 0
+	for user, doctype, data in frappe.db.sql(
+		"select user, doctype, data from `__UserSettings` where doctype like 'Tafsili%%' or doctype = 'Account'"
+	):
+		if doctype in OLD_TABLES or (doctype.startswith("Tafsili") and any(name in (data or "") for name in gone)):
+			frappe.db.sql("delete from `__UserSettings` where user = %s and doctype = %s", (user, doctype))
+			count += 1
+	return count
