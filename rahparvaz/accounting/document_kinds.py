@@ -202,6 +202,10 @@ def reclassify_journal_entry(name, kind, *, comment=True):
 		where voucher_type = 'Journal Entry' and voucher_no = %s""",
 		(voucher_type, is_opening, name),
 	)
+	# The document's memorandum (انتظامی) rows carry the same kind.
+	from rahparvaz.memorandum import posting
+
+	posting.classify(name, voucher_subtype=voucher_type, is_opening=is_opening)
 	if comment:
 		frappe.get_doc("Journal Entry", name).add_comment(
 			"Info", f"Document kind changed from {current.voucher_type} to {voucher_type}."
