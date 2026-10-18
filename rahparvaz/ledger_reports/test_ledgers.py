@@ -1260,8 +1260,9 @@ def run_group_ledger_test():
 	start, end = "2025-03-21", "2026-03-20"
 	base = {"company": company, "from_date": start, "to_date": end,
 		"include_default_book_entries": 1, "ledger_type": "Kol"}
+	# Memorandum (انتظامی) groups belong to their own ledger and are never offered.
 	groups = frappe.get_all(
-		"Account", filters={"company": company, "is_group": 1},
+		"Account", filters={"company": company, "is_group": 1, "is_memorandum": 0},
 		fields=["name", "lft", "rgt", "parent_account"], order_by="lft", limit_page_length=0,
 	)
 	assert groups and any(not group.parent_account for group in groups)  # a root is among them

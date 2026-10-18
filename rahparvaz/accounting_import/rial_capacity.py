@@ -17,8 +17,8 @@ AMOUNT_COLUMNS = {
         "credit_in_transaction_currency", "debit", "debit_in_account_currency",
         "debit_in_reporting_currency", "debit_in_transaction_currency",
     ),
-    "tabMemorandum Voucher": ("total_credit", "total_debit"),
-    "tabMemorandum Voucher Line": ("credit", "debit"),
+    "tabJournal Entry Memorandum Account": ("credit", "debit"),
+    "tabMemorandum Ledger Entry": ("credit", "debit"),
 }
 
 
@@ -59,6 +59,8 @@ def ensure_accounting_capacity():
             definitions = ", ".join(
                 f"MODIFY COLUMN `{column}` DECIMAL(30,9) NOT NULL DEFAULT 0" for column in to_widen
             )
+            # DDL commits implicitly; Frappe refuses it with writes pending (new Property Setters).
+            frappe.db.commit()
             frappe.db.sql(f"ALTER TABLE `{table}` {definitions}")
             changed[table] = to_widen
     frappe.db.commit()

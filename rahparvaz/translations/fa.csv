@@ -113,3 +113,4 @@ Row {0}: {1} is a memorandum account. Enter it in the Memorandum Accounts sectio
 "Memorandum ledger entries are created by documents, not by hand.",ردیف‌های دفتر انتظامی از روی اسناد ایجاد می‌شوند، نه دستی.
 Account {0} is not a memorandum account.,حساب {0} حساب انتظامی نیست.
 Debit and credit cannot be negative.,بدهکار و بستانکار نمی‌توانند منفی باشند.
+"Memorandum Accounts: debit {0}, credit {1}. The difference of {2} must be zero.","حساب‌های انتظامی: بدهکار {0}، بستانکار {1}. اختلاف {2} باید صفر باشد."

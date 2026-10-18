@@ -7,3 +7,5 @@
 rahparvaz.patches.v1_0.hide_account_abbreviation
 rahparvaz.patches.v1_0.remove_statement_of_financial_position
 rahparvaz.patches.v1_0.reclassify_imported_documents
+rahparvaz.patches.v1_0.migrate_memorandum_to_ledger
+rahparvaz.patches.v1_0.remove_old_memorandum_model

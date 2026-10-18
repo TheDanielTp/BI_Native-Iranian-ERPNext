@@ -117,6 +117,30 @@ it. So the numbers must not be in GL Entry at all.
 * Checks: `test_posting.py`, run by `test_memorandum.run_all` (lifecycle, validation, kinds,
   amend and rebuild, frozen books, deletion, single-bulk-insert efficiency).
 
+## Slices 3 to 5 as built
+
+* **Form (slice 3):** `public/js/memorandum_journal_entry.js` limits the section's account
+  picker to enabled flagged ledger accounts of the company and wraps ERPNext's shared
+  account query so no picker of the form (grid, quick entry) offers a memorandum account;
+  entering one side clears the other; an orange note shows the section's imbalance while
+  typing. `public/js/memorandum_account.js` locks the flag inside a memorandum group.
+* **Migration (slice 4):** `memorandum/migration.py` (patch `migrate_memorandum_to_ledger`)
+  moved the old data in one transaction, verified it (per account and Tafsili pair totals
+  and counts, cancelled history, per-document balance, GL unchanged) and then
+  `remove_old_memorandum_model` plus Frappe's orphan clean-up removed the old doctypes.
+  Veresk: 18 accounts, 30 vouchers attached to their Journal Entries, 6 turned into
+  memorandum-only Journal Entries; the fund: 14 accounts, 50 attached, 273 memorandum-only.
+  Cancelled history keeps its original (pre-rescale) amounts. Both importers
+  (`vouchers.py`, `fund_sql.py`) now write the section of one Journal Entry per source
+  voucher and reconcile against the memorandum ledger; Rial-sized `DECIMAL(30,9)` columns
+  cover the new tables.
+* **Report (slice 5):** the Memorandum Ledger report is rebuilt on the new table: per
+  account an opening balance, movements with a running balance and a debit/credit marker,
+  period totals and closing balance; account (group) and Tafsili filters, source voucher
+  number, and the opening/closing/account-closing exclusions. No other report reads the
+  table (a test scans the code base), flagged accounts are left out of the Iranian
+  account pickers, the Trial Balance structure and the Statement of Financial Position.
+
 ## Implementation slices
 
 1. Schema: `is_memorandum` on Account with its tree rules and the GL block; the

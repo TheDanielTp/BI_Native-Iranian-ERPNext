@@ -10,7 +10,7 @@ from frappe.utils import now_datetime
 from rahparvaz.accounting.document_kinds import ensure_voucher_types
 from rahparvaz.accounting_import.setup import create_import_custom_fields
 from rahparvaz.accounting_import.source_kinds import VERESK_SOURCE_KINDS, voucher_type_for
-from rahparvaz.tafsili.api import get_or_create_allocation, get_or_create_memorandum_allocation
+from rahparvaz.tafsili.api import get_or_create_allocation
 
 
 def voucher_type_for_source_kind(kind):
@@ -45,7 +45,6 @@ def import_vouchers(batch_name):
 		frappe.db.savepoint("accounting_import_voucher")
 		try:
 			journal_entry = _create_journal_entry(batch, voucher_record, context)
-			memorandum_voucher = _create_memorandum_voucher(batch, voucher_record, context, journal_entry)
 		except Exception:
 			frappe.db.rollback(save_point="accounting_import_voucher")
 			_mark_failed(voucher_record, frappe.get_traceback())
@@ -59,10 +58,7 @@ def import_vouchers(batch_name):
 			frappe.db.commit()
 			raise
 
-		_mark_voucher_created(
-			voucher_record, context["lines_by_voucher"][voucher_record.source_key],
-			journal_entry, memorandum_voucher, context["memorandum_keys"],
-		)
+		_mark_voucher_created(voucher_record, context["lines_by_voucher"][voucher_record.source_key], journal_entry)
 		created += 1
 		if position % 25 == 0:
 			frappe.db.commit()
@@ -104,15 +100,13 @@ def validate_sample(batch_name, voucher_source_keys=None):
 		frappe.db.savepoint("accounting_import_sample")
 		try:
 			doc = _create_journal_entry(batch, voucher_record, context)
-			memo = _create_memorandum_voucher(batch, voucher_record, context, doc)
 			results.append(
 				{
 					"source_key": source_key,
-					"journal_entry": doc.name if doc else None,
-					"memorandum_voucher": memo.name if memo else None,
-					"lines": (len(doc.accounts) if doc else 0) + (len(memo.lines) if memo else 0),
-					"debit": str((doc.total_debit if doc else 0) + (memo.total_debit if memo else 0)),
-					"credit": str((doc.total_credit if doc else 0) + (memo.total_credit if memo else 0)),
+					"journal_entry": doc.name,
+					"lines": len(doc.accounts) + len(doc.memorandum_accounts),
+					"debit": str(doc.total_debit + sum(row.debit for row in doc.memorandum_accounts)),
+					"credit": str(doc.total_credit + sum(row.credit for row in doc.memorandum_accounts)),
 				}
 			)
 		finally:
@@ -139,10 +133,6 @@ def reconcile_batch(batch_name):
 	financial_debit, financial_credit = totals(financial_lines)
 	memorandum_debit, memorandum_credit = totals(memorandum_lines)
 	source_tafsili_lines = sum(bool(row.payload.get("tafsili_keys")) for row in line_rows)
-	financial_vouchers = sum(
-		any(row.payload.get("Acc") not in memo_keys for row in context["lines_by_voucher"][voucher.source_key])
-		for voucher in voucher_rows
-	)
 	memorandum_vouchers = sum(
 		any(row.payload.get("Acc") in memo_keys for row in context["lines_by_voucher"][voucher.source_key])
 		for voucher in voucher_rows
@@ -171,29 +161,33 @@ def reconcile_batch(batch_name):
 		  and gle.is_cancelled = 0""",
 		batch.name,
 	)[0]
-	memo_totals = frappe.db.sql(
-		"""select count(*), coalesce(sum(total_debit), 0), coalesce(sum(total_credit), 0)
-		from `tabMemorandum Voucher` where import_batch = %s and docstatus = 1""",
+	# The memorandum part is read from its own ledger, never from the GL.
+	memo_vouchers, memo_debit, memo_credit, memo_line_count = frappe.db.sql(
+		"""select count(distinct mle.voucher_no), coalesce(sum(mle.debit), 0), coalesce(sum(mle.credit), 0), count(*)
+		from `tabMemorandum Ledger Entry` mle
+		inner join `tabJournal Entry` je on je.name = mle.voucher_no and mle.voucher_type = 'Journal Entry'
+		where je.accounting_import_batch = %s and je.docstatus = 1 and mle.is_cancelled = 0""",
 		batch.name,
 	)[0]
-	memo_line_count, memo_tafsili_lines = frappe.db.sql(
-		"""select count(*), coalesce(sum(case when coalesce(mvl.tafsili_allocation, '') != '' then 1 else 0 end), 0)
-		from `tabMemorandum Voucher Line` mvl
-		inner join `tabMemorandum Voucher` mv on mv.name = mvl.parent
-		where mv.import_batch = %s and mv.docstatus = 1""",
+	memo_tafsili_lines = frappe.db.sql(
+		"""select count(*) from `tabMemorandum Ledger Entry` mle
+		inner join `tabJournal Entry` je on je.name = mle.voucher_no and mle.voucher_type = 'Journal Entry'
+		where je.accounting_import_batch = %s and je.docstatus = 1 and mle.is_cancelled = 0
+		and (mle.tafsili_1 is not null or mle.tafsili_2 is not null
+			or mle.tafsili_3 is not null or mle.tafsili_4 is not null)""",
 		batch.name,
-	)[0]
+	)[0][0]
+	memo_totals = (memo_vouchers, memo_debit, memo_credit)
 
 	checks = {
 		"source_amount_scale": str(scale),
 		"source_vouchers": len(voucher_rows),
-		"source_financial_vouchers": financial_vouchers,
 		"source_memorandum_vouchers": memorandum_vouchers,
 		"submitted_journal_entries": int(je_totals[0]),
 		"submitted_memorandum_vouchers": int(memo_totals[0]),
 		"source_lines": len(line_rows),
 		"journal_entry_lines": je_line_count,
-		"memorandum_voucher_lines": memo_line_count,
+		"memorandum_ledger_lines": memo_line_count,
 		"source_tafsili_lines": source_tafsili_lines,
 		"journal_entry_tafsili_lines": je_tafsili_lines,
 		"memorandum_tafsili_lines": memo_tafsili_lines,
@@ -205,14 +199,15 @@ def reconcile_batch(batch_name):
 		"source_memorandum_credit": str(memorandum_credit),
 		"journal_entry_debit": str(je_totals[1]),
 		"journal_entry_credit": str(je_totals[2]),
-		"memorandum_voucher_debit": str(memo_totals[1]),
-		"memorandum_voucher_credit": str(memo_totals[2]),
+		"memorandum_ledger_debit": str(memo_totals[1]),
+		"memorandum_ledger_credit": str(memo_totals[2]),
 		"gl_debit": str(gl_totals[0]),
 		"gl_credit": str(gl_totals[1]),
 	}
 	errors = []
+	# Every source voucher is one Journal Entry, whichever part (financial, memorandum or both) it has.
 	for left, right in (
-		("source_financial_vouchers", "submitted_journal_entries"),
+		("source_vouchers", "submitted_journal_entries"),
 		("source_memorandum_vouchers", "submitted_memorandum_vouchers"),
 	):
 		if int(checks[left]) != int(checks[right]):
@@ -220,7 +215,7 @@ def reconcile_batch(batch_name):
 	if len(financial_lines) != je_line_count:
 		errors.append("source financial lines != journal_entry_lines")
 	if len(memorandum_lines) != memo_line_count:
-		errors.append("source memorandum lines != memorandum_voucher_lines")
+		errors.append("source memorandum lines != memorandum_ledger_lines")
 	if source_tafsili_lines != (je_tafsili_lines or 0) + (memo_tafsili_lines or 0):
 		errors.append("source Tafsili lines != posted Tafsili lines")
 	for left, right in (
@@ -228,8 +223,8 @@ def reconcile_batch(batch_name):
 		("source_financial_credit", "journal_entry_credit"),
 		("source_financial_debit", "gl_debit"),
 		("source_financial_credit", "gl_credit"),
-		("source_memorandum_debit", "memorandum_voucher_debit"),
-		("source_memorandum_credit", "memorandum_voucher_credit"),
+		("source_memorandum_debit", "memorandum_ledger_debit"),
+		("source_memorandum_credit", "memorandum_ledger_credit"),
 	):
 		if abs(Decimal(str(checks[left])) * scale - Decimal(str(checks[right]))) > Decimal("0.005"):
 			errors.append(f"{left} != {right}")
@@ -267,14 +262,20 @@ def _load_context(batch):
 		"voucher_by_key": {row.source_key: row for row in vouchers},
 		"lines_by_voucher": lines_by_voucher,
 		"accounts": {row.source_key: row.target_name for row in records if row.record_type == "Account"},
-		"memorandum_keys": {
-			row.source_key for row in records
-			if row.record_type == "Account" and row.target_doctype == "Memorandum Account"
-		},
+		"memorandum_keys": _memorandum_keys(records),
 		"leaves": {row.source_key: row.target_name for row in records if row.record_type == "Tafsili Leaf"},
 		"cost_center": frappe.db.get_value("Company", batch.target_company, "cost_center"),
 		"allocation_cache": {},
 	}
+
+
+def _memorandum_keys(records):
+	"""Source keys of the accounts that are flagged memorandum (انتظامی) accounts."""
+	targets = {row.source_key: row.target_name for row in records if row.record_type == "Account" and row.target_name}
+	flagged = set(frappe.get_all(
+		"Account", filters={"name": ["in", list(targets.values()) or [""]], "is_memorandum": 1}, pluck="name"
+	))
+	return {key for key, name in targets.items() if name in flagged}
 
 
 def _preflight(batch, context):
@@ -292,12 +293,11 @@ def _preflight(batch, context):
 
 
 def _create_journal_entry(batch, voucher_record, context, amended_from=None):
-	financial_lines = [
-		row for row in context["lines_by_voucher"][voucher_record.source_key]
-		if row.payload.get("Acc") not in context["memorandum_keys"]
-	]
-	if not financial_lines:
-		return None
+	lines = context["lines_by_voucher"][voucher_record.source_key]
+	financial_lines = [row for row in lines if row.payload.get("Acc") not in context["memorandum_keys"]]
+	memorandum_lines = [row for row in lines if row.payload.get("Acc") in context["memorandum_keys"]]
+	if not lines:
+		frappe.throw(_("Voucher {0} has no lines.").format(voucher_record.source_key))
 	payload = voucher_record.payload
 	description = payload.get("Desc") or _("Imported Nosa voucher {0}").format(payload.get("DNum"))
 	scale = Decimal(str(batch.get("source_amount_scale") or 1))
@@ -339,6 +339,22 @@ def _create_journal_entry(batch, voucher_record, context, amended_from=None):
 				"accounting_import_source_line_key": line_record.source_key,
 			},
 		)
+	# The memorandum part is the document's own section: it balances on its own and is
+	# posted to the memorandum ledger, never to the GL.
+	for line_record in memorandum_lines:
+		line = line_record.payload
+		account = context["accounts"][line.get("Acc")]
+		doc.append(
+			"memorandum_accounts",
+			{
+				"account": account,
+				"debit": str(Decimal(line.get("debit") or "0") * scale),
+				"credit": str(Decimal(line.get("credit") or "0") * scale),
+				"remark": line.get("Desc") or description,
+				"source_line_key": line_record.source_key,
+				**_memorandum_tafsili(line.get("tafsili_keys"), context),
+			},
+		)
 	doc.insert()
 	# ERPNext queues Journal Entries with more than 100 rows. Imports must finish
 	# posting before they can be reconciled or treated as completed.
@@ -346,97 +362,45 @@ def _create_journal_entry(batch, voucher_record, context, amended_from=None):
 	return doc
 
 
-def _create_memorandum_voucher(batch, voucher_record, context, journal_entry=None, amended_from=None):
-	memorandum_lines = [
-		row for row in context["lines_by_voucher"][voucher_record.source_key]
-		if row.payload.get("Acc") in context["memorandum_keys"]
-	]
-	if not memorandum_lines:
-		return None
-	payload = voucher_record.payload
-	description = payload.get("Desc") or _("Imported Nosa voucher {0}").format(payload.get("DNum"))
-	doc = frappe.get_doc({
-		"doctype": "Memorandum Voucher",
-		"company": batch.target_company,
-		"posting_date": payload["posting_date"],
-		"title": description,
-		"source_journal_entry": journal_entry.name if journal_entry else None,
-		"source_voucher_number": payload.get("DNum"),
-		"source_voucher_key": voucher_record.source_key,
-		"source_kind": payload.get("Kind"),
-		"import_batch": batch.name,
-		"amended_from": amended_from,
-	})
-	scale = Decimal(str(batch.get("source_amount_scale") or 1))
-	for line_record in memorandum_lines:
-		line = line_record.payload
-		account = context["accounts"][line.get("Acc")]
-		allocation = _get_allocation(
-			batch.target_company, account, line.get("tafsili_keys"), context,
-			account_doctype="Memorandum Account",
-		)
-		doc.append("lines", {
-			"memorandum_account": account,
-			"debit": str(Decimal(line.get("debit") or "0") * scale),
-			"credit": str(Decimal(line.get("credit") or "0") * scale),
-			"tafsili_allocation": allocation,
-			"remark": line.get("Desc") or description,
-			"source_line_key": line_record.source_key,
-		})
-	doc.insert()
-	doc.submit()
-	return doc
+def _memorandum_tafsili(source_selections, context):
+	"""{tafsili_<layer>: leaf} for a memorandum line: a layer is a column."""
+	return {
+		f"tafsili_{int(layer)}": context["leaves"][source_leaf]
+		for layer, source_leaf in (source_selections or {}).items()
+		if source_leaf
+	}
 
 
-def _get_allocation(company, account, source_selections, context, account_doctype="Account"):
+def _get_allocation(company, account, source_selections, context):
 	selections = {
 		int(layer): context["leaves"][source_leaf]
 		for layer, source_leaf in (source_selections or {}).items()
 		if source_leaf
 	}
-	cache_key = (account_doctype, account, tuple(sorted(selections.items())))
+	cache_key = (account, tuple(sorted(selections.items())))
 	if cache_key not in context["allocation_cache"]:
-		factory = (
-			get_or_create_memorandum_allocation
-			if account_doctype == "Memorandum Account"
-			else get_or_create_allocation
-		)
-		context["allocation_cache"][cache_key] = factory(company, account, selections)["name"]
+		context["allocation_cache"][cache_key] = get_or_create_allocation(company, account, selections)["name"]
 	return context["allocation_cache"][cache_key]
 
 
 def _reuse_existing_voucher(batch, voucher_record, context):
-	lines = context["lines_by_voucher"][voucher_record.source_key]
-	needs_financial = any(row.payload.get("Acc") not in context["memorandum_keys"] for row in lines)
-	needs_memorandum = any(row.payload.get("Acc") in context["memorandum_keys"] for row in lines)
-	financial_exists = not needs_financial or bool(
+	return bool(
 		voucher_record.target_doctype == "Journal Entry"
 		and voucher_record.target_name
 		and frappe.db.exists("Journal Entry", {"name": voucher_record.target_name, "docstatus": 1})
 	)
-	memorandum_exists = not needs_memorandum or bool(frappe.db.exists(
-		"Memorandum Voucher",
-		{"import_batch": batch.name, "source_voucher_key": voucher_record.source_key, "docstatus": 1},
-	))
-	return financial_exists and memorandum_exists
 
 
-def _mark_voucher_created(voucher_record, line_records, journal_entry, memorandum_voucher, memorandum_keys):
-	primary = journal_entry or memorandum_voucher
+def _mark_voucher_created(voucher_record, line_records, journal_entry):
 	values = {
-		"target_doctype": primary.doctype,
-		"target_name": primary.name,
+		"target_doctype": journal_entry.doctype,
+		"target_name": journal_entry.name,
 		"import_status": "Created",
 		"imported_at": now_datetime(),
 	}
 	frappe.db.set_value("Accounting Import Record", voucher_record.name, values, update_modified=False)
 	for line_record in line_records:
-		line_target = memorandum_voucher if line_record.payload.get("Acc") in memorandum_keys else journal_entry
-		frappe.db.set_value(
-			"Accounting Import Record", line_record.name,
-			{**values, "target_doctype": line_target.doctype, "target_name": line_target.name},
-			update_modified=False,
-		)
+		frappe.db.set_value("Accounting Import Record", line_record.name, values, update_modified=False)
 
 
 def _mark_failed(voucher_record, traceback):

@@ -67,8 +67,7 @@ def check_live():
 	assert all(not row.get("statement_account") and not row.get("statement_total") for row in dividers)
 	assert all(row.get("account_title") == "" and row.get("account_code") == "" for row in dividers)
 	memorandum_accounts = set(frappe.get_all(
-		"Memorandum Account", filters={"company": company, "source_account": ["is", "set"]},
-		pluck="source_account", limit_page_length=0,
+		"Account", filters={"company": company, "is_memorandum": 1}, pluck="name", limit_page_length=0,
 	))
 	stock_accounts = {
 		row["account"]: row for row in stock[1]

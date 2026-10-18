@@ -18,7 +18,6 @@ def execute(filters=None):
 	frappe.get_doc("Company", filters.company).check_permission("read")
 	if not frappe.has_permission("GL Entry", "read"):
 		frappe.throw(_("You do not have permission to read accounting entries."), frappe.PermissionError)
-	_assert_memorandum_separate(filters.company)
 
 	# This is the stock Balance Sheet result, including its filters, Jalali periods,
 	# chart, report summary, growth view and period-closing logic.
@@ -68,10 +67,11 @@ def _chart_columns(columns):
 
 def _chart_rows(company, source_rows):
 	"""Keep ERPNext's amounts and tree, displaying Account master codes and titles."""
-	former_memorandum = set(frappe.get_all(
-		"Memorandum Account", filters={"company": company, "source_account": ["is", "set"]},
-		pluck="source_account", limit_page_length=0,
-	)) if frappe.db.exists("DocType", "Memorandum Account") else set()
+	# Memorandum (انتظامی) accounts never carry balances here (the GL refuses them), but
+	# they sit in the account tree: the statement does not list them.
+	memorandum = set(frappe.get_all(
+		"Account", filters={"company": company, "is_memorandum": 1}, pluck="name", limit_page_length=0,
+	))
 	output = []
 	for source in source_rows or []:
 		if not source:
@@ -80,7 +80,7 @@ def _chart_rows(company, source_rows):
 			if output and not output[-1].get("statement_separator"):
 				output.append({"statement_separator": 1, "account_title": "", "account_code": ""})
 			continue
-		if source.get("account") in former_memorandum:
+		if source.get("account") in memorandum:
 			continue
 		row = dict(source)
 		if row.get("acc_name") is not None:
@@ -150,13 +150,3 @@ def _use_bar_chart_for_single_period(chart):
 	"""A line with one observation has no visible segment in Frappe Charts."""
 	if chart and len((chart.get("data") or {}).get("labels") or []) == 1:
 		chart["type"] = "bar"
-
-
-def _assert_memorandum_separate(company):
-	if not frappe.db.exists("DocType", "Memorandum Account"):
-		return
-	if frappe.db.sql("""select 1 from `tabGL Entry` gl
-		inner join `tabMemorandum Account` memo on memo.source_account = gl.account
-		where memo.company = %s and gl.company = %s and gl.is_cancelled = 0 limit 1""",
-		(company, company)):
-		frappe.throw(_("Active memorandum entries remain in the financial general ledger; reconcile them before generating this statement."))

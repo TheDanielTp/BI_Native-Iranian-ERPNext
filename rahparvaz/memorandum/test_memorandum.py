@@ -10,7 +10,7 @@ from frappe.utils import add_days, nowdate
 
 def run_all():
 	results = {}
-	from rahparvaz.memorandum import test_posting
+	from rahparvaz.memorandum import test_posting, test_report
 
 	for check in (
 		run_schema_check,
@@ -19,6 +19,7 @@ def run_all():
 		run_ledger_entry_check,
 		run_journal_entry_check,
 		*test_posting.CHECKS,
+		*test_report.CHECKS,
 	):
 		check()
 		results[check.__name__] = "ok"

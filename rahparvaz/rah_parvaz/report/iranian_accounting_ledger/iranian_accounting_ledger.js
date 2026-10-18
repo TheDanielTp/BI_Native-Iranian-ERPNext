@@ -58,8 +58,9 @@ account_filter.get_data = (txt) => {
 			args: { company, txt },
 		}).then((response) => response.message || []);
 	}
+	// Memorandum (انتظامی) accounts belong to their own ledger only.
 	return frappe.db.get_link_options("Account", txt, {
-		company, ...(ledger_type === "Moein" ? { is_group: 0 } : {}),
+		company, is_memorandum: 0, ...(ledger_type === "Moein" ? { is_group: 0 } : {}),
 	});
 };
 const category = filters.find((filter) => filter.fieldname === "categorize_by");

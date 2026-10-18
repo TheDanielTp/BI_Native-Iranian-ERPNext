@@ -60,7 +60,8 @@
    "label": "Debit",
    "options": "Company:company:default_currency",
    "in_list_view": 1,
-   "default": "0"
+   "default": "0",
+   "length": 30
   },
   {
    "fieldname": "credit",
@@ -68,7 +69,8 @@
    "label": "Credit",
    "options": "Company:company:default_currency",
    "in_list_view": 1,
-   "default": "0"
+   "default": "0",
+   "length": 30
   },
   {
    "fieldname": "cb1",

@@ -3,11 +3,10 @@
  "autoname": "hash",
  "doctype": "DocType",
  "engine": "InnoDB",
- "field_order": ["company", "account", "memorandum_account", "display_title", "fingerprint", "details"],
+ "field_order": ["company", "account", "display_title", "fingerprint", "details"],
  "fields": [
   {"fieldname": "company", "fieldtype": "Link", "in_list_view": 1, "in_standard_filter": 1, "label": "Company", "options": "Company", "read_only": 1, "reqd": 1},
   {"fieldname": "account", "fieldtype": "Link", "in_list_view": 1, "in_standard_filter": 1, "label": "Account", "options": "Account", "read_only": 1},
-  {"fieldname": "memorandum_account", "fieldtype": "Link", "in_list_view": 1, "in_standard_filter": 1, "label": "Memorandum Account", "options": "Memorandum Account", "read_only": 1},
   {"fieldname": "display_title", "fieldtype": "Data", "in_list_view": 1, "label": "Tafsili Summary", "read_only": 1, "reqd": 1},
   {"fieldname": "fingerprint", "fieldtype": "Data", "hidden": 1, "label": "Fingerprint", "read_only": 1, "unique": 1},
   {"fieldname": "details", "fieldtype": "Table", "label": "Tafsili Layers", "options": "Tafsili Allocation Detail", "read_only": 1, "reqd": 1}

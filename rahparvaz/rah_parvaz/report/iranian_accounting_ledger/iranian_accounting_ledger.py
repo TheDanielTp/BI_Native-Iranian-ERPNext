@@ -59,7 +59,7 @@ def get_group_account_options(company, txt=""):
 	search = f"%{txt or ''}%"
 	# get_list applies the user's permissions on Account, as a Link field would.
 	rows = frappe.get_list(
-		"Account", filters={"company": company, "is_group": 1},
+		"Account", filters={"company": company, "is_group": 1, "is_memorandum": 0},
 		or_filters=[["name", "like", search], ["account_number", "like", search],
 			["account_name", "like", search]],
 		fields=["name", "account_name"], order_by="lft", limit_page_length=50,

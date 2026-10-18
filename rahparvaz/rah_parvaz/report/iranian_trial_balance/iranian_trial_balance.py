@@ -106,7 +106,8 @@ def get_data(filters):
 def get_account_structure(company):
 	accounts = frappe.get_all(
 		"Account",
-		filters={"company": company},
+		# Memorandum (انتظامی) accounts belong to their own ledger only.
+		filters={"company": company, "is_memorandum": 0},
 		fields=[
 			"name",
 			"account_number",

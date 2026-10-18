@@ -32,7 +32,6 @@ app_include_css = [
 	"/assets/rahparvaz/css/persian_input_digits.css?v=20261006-2",
 ]
 app_include_js = [
-	"/assets/rahparvaz/js/rahparvaz.js",
 	"/assets/rahparvaz/js/account_tree_label.js",
 	"/assets/rahparvaz/js/ledger_navigation.js",
 	"/assets/rahparvaz/js/persian_digits.js?v=20261006-4",
@@ -64,8 +63,8 @@ web_include_js = "/assets/rahparvaz/js/persian_digits.js?v=20261006-4"
 
 # include js in doctype views
 doctype_js = {
-	"Account": "public/js/tafsili_account.js",
-	"Journal Entry": "public/js/tafsili_journal_entry.js",
+	"Account": ["public/js/tafsili_account.js", "public/js/memorandum_account.js"],
+	"Journal Entry": ["public/js/tafsili_journal_entry.js", "public/js/memorandum_journal_entry.js"],
 }
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}

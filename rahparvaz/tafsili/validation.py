@@ -130,11 +130,11 @@ def validate_journal_entry(doc, method=None):
 			row.tafsili_summary = None
 
 
-def get_account_rules(account, account_doctype="Account"):
+def get_account_rules(account):
 	"""Return account rules grouped by layer, with one or more allowed targets."""
 	rows = frappe.get_all(
 		"Tafsili Layer Rule",
-		filters={"parenttype": account_doctype, "parent": account, "parentfield": "tafsili_layer_rules"},
+		filters={"parenttype": "Account", "parent": account, "parentfield": "tafsili_layer_rules"},
 		fields=[
 			"name",
 			"idx",

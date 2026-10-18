@@ -8,7 +8,7 @@
  "module": "Rah Parvaz",
  "name": "Memorandum Ledger",
  "prepared_report": 0,
- "ref_doctype": "Memorandum Voucher",
+ "ref_doctype": "Memorandum Ledger Entry",
  "report_name": "Memorandum Ledger",
  "report_type": "Script Report",
  "roles": [{"role": "Accounts Manager"}, {"role": "Accounts User"}, {"role": "System Manager"}]
