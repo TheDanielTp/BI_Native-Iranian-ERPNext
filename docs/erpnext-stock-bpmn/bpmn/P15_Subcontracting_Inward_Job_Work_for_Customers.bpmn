@@ -1,0 +1,396 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" id="Definitions_P15" targetNamespace="https://rahparvaz.local/bpmn/erpnext-stock" exporter="rahparvaz bpmn_dsl" exporterVersion="1.0">
+  <bpmn:dataStore id="DataStore_Stock_Ledger_Entry" name="Stock Ledger Entry" />
+  <bpmn:dataStore id="DataStore_GL_Entry__General_Ledger" name="GL Entry (General Ledger)" />
+  <bpmn:collaboration id="Collaboration_P15">
+    <bpmn:documentation>P15 Subcontracting Inward (Job Work for Customers): Process customer-owned materials into finished goods for a customer (the company acts as the subcontractor): receive the materials at zero value, manufacture, deliver, return unused materials and invoice the job work.</bpmn:documentation>
+    <bpmn:participant id="Participant_cust" name="Customer" />
+    <bpmn:participant id="Participant_co" name="Company (ERPNext)" processRef="Process_P15_co" />
+    <bpmn:messageFlow id="Msg_cust_S0" name="Job-work order" sourceRef="Participant_cust" targetRef="S0" />
+    <bpmn:messageFlow id="Msg_cust_C_RM" name="Customer materials" sourceRef="Participant_cust" targetRef="C_RM" />
+    <bpmn:messageFlow id="Msg_T_DEL_cust" name="Finished goods" sourceRef="T_DEL" targetRef="Participant_cust" />
+    <bpmn:messageFlow id="Msg_T_SI_cust" name="Invoice" sourceRef="T_SI" targetRef="Participant_cust" />
+    <bpmn:messageFlow id="Msg_T_RRM_cust" name="Unused materials" sourceRef="T_RRM" targetRef="Participant_cust" />
+    <bpmn:messageFlow id="Msg_cust_T_SRET" name="Returned goods" sourceRef="Participant_cust" targetRef="T_SRET" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_P15_co" name="Company (ERPNext)" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_co">
+      <bpmn:lane id="Lane_co_sal" name="Sales (Sales User)">
+        <bpmn:flowNodeRef>S0</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_SO</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_SIO</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_co_wh" name="Warehouse (Stock User)">
+        <bpmn:flowNodeRef>C_RM</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_RCV</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_DEL</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_EXC</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_RRM</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_EXM</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_CRET</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_SRET</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_CRM</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_DONE</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_co_mfg" name="Production (Manufacturing User)">
+        <bpmn:flowNodeRef>CA_MFG</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_co_acc" name="Accounting (Accounts User)">
+        <bpmn:flowNodeRef>T_SI</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_co_sys" name="ERPNext (automatic system actions)">
+        <bpmn:flowNodeRef>S_RCV</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_DEL</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="S0" name="Customer orders job work">
+      <bpmn:outgoing>Flow_S0_T_SO</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageDef_S0" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="T_SO" name="Create and submit Sales Order (Is Subcontracted)">
+      <bpmn:documentation>ERPNext DocType: Sales Order
+Action: Create, tick Is Subcontracted, Submit
+Version note: v16</bpmn:documentation>
+      <bpmn:incoming>Flow_S0_T_SO</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_SO_T_SIO</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="T_SIO" name="Create and submit Subcontracting Inward Order">
+      <bpmn:documentation>ERPNext DocType: Subcontracting Inward Order
+Action: Sales Order &gt; Create &gt; Subcontracting Inward Order, Submit
+Status transition: Draft -&gt; Open
+Version note: v16</bpmn:documentation>
+      <bpmn:incoming>Flow_T_SO_T_SIO</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_SIO_C_RM</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:intermediateCatchEvent id="C_RM" name="Customer materials arrive">
+      <bpmn:incoming>Flow_T_SIO_C_RM</bpmn:incoming>
+      <bpmn:outgoing>Flow_C_RM_T_RCV</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageDef_C_RM" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="T_RCV" name="Submit Stock Entry 'Receive from Customer'">
+      <bpmn:documentation>ERPNext DocType: Stock Entry (Receive from Customer)
+Action: From Subcontracting Inward Order (make_rm_stock_entry_inward), Submit
+Version note: v16</bpmn:documentation>
+      <bpmn:incoming>Flow_C_RM_T_RCV</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_RCV_S_RCV</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="S_RCV" name="Post SLE into customer warehouse at zero value">
+      <bpmn:documentation>ERPNext DocType: Stock Entry
+Stock Ledger / Bin: Inward SLE at valuation 0; customer_provided_item_cost tracked separately; inward order received qty
+General Ledger: No inventory value, so no stock GL amount</bpmn:documentation>
+      <bpmn:incoming>Flow_T_RCV_S_RCV</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_RCV_CA_MFG</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_S_RCV_DS_SLE">
+        <bpmn:targetRef>DS_SLE</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:callActivity id="CA_MFG" name="Make Work Order from the inward order and manufacture (P13)" calledElement="Process_P13_co">
+      <bpmn:documentation>ERPNext DocType: Work Order, Stock Entry (Manufacture)
+Action: Subcontracting Inward Order make_work_order</bpmn:documentation>
+      <bpmn:incoming>Flow_S_RCV_CA_MFG</bpmn:incoming>
+      <bpmn:outgoing>Flow_CA_MFG_T_DEL</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:userTask id="T_DEL" name="Submit Stock Entry 'Subcontracting Delivery'">
+      <bpmn:documentation>ERPNext DocType: Stock Entry (Subcontracting Delivery)
+Action: From Subcontracting Inward Order (make_subcontracting_delivery), Submit
+Version note: v16</bpmn:documentation>
+      <bpmn:incoming>Flow_CA_MFG_T_DEL</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_DEL_S_DEL</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="S_DEL" name="Post SLE (finished goods out) and GL">
+      <bpmn:documentation>ERPNext DocType: Stock Entry
+Stock Ledger / Bin: Finished goods out of the warehouse; inward order delivered qty
+General Ledger: Dr Company Default Expense Account, Cr warehouse inventory account
+Configuration: Only when Company &gt; Enable Perpetual Inventory is on; otherwise no GL Entry is made</bpmn:documentation>
+      <bpmn:incoming>Flow_T_DEL_S_DEL</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_DEL_T_SI</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_S_DEL_DS_SLE">
+        <bpmn:targetRef>DS_SLE</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+      <bpmn:dataOutputAssociation id="DOA_S_DEL_DS_GL">
+        <bpmn:targetRef>DS_GL</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="T_SI" name="Invoice the job work (Sales Invoice from Sales Order)">
+      <bpmn:documentation>ERPNext DocType: Sales Invoice
+Action: Sales Order &gt; Create &gt; Sales Invoice, Submit
+General Ledger: Dr Debtors, Cr Income
+Module dependency: Accounts</bpmn:documentation>
+      <bpmn:incoming>Flow_S_DEL_T_SI</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_SI_G_EXC</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="G_EXC" name="Unused customer materials?" default="Flow_G_EXC_G_EXM">
+      <bpmn:incoming>Flow_T_SI_G_EXC</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_EXC_T_RRM</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_EXC_G_EXM</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T_RRM" name="Submit 'Return Raw Material to Customer'">
+      <bpmn:documentation>ERPNext DocType: Stock Entry (Return Raw Material to Customer)
+Action: From Subcontracting Inward Order (make_rm_return), Submit
+Stock Ledger / Bin: Out of customer warehouse (zero value)
+Version note: v16</bpmn:documentation>
+      <bpmn:incoming>Flow_G_EXC_T_RRM</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_RRM_G_EXM</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="G_EXM" name="">
+      <bpmn:incoming>Flow_G_EXC_G_EXM</bpmn:incoming>
+      <bpmn:incoming>Flow_T_RRM_G_EXM</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_EXM_G_CRET</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="G_CRET" name="Customer returns finished goods?" default="Flow_G_CRET_G_CRM">
+      <bpmn:incoming>Flow_G_EXM_G_CRET</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_CRET_T_SRET</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_CRET_G_CRM</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T_SRET" name="Submit Stock Entry 'Subcontracting Return'">
+      <bpmn:documentation>ERPNext DocType: Stock Entry (Subcontracting Return)
+Action: From Subcontracting Inward Order (make_subcontracting_return), Submit
+Stock Ledger / Bin: Inward into target warehouse
+Version note: v16</bpmn:documentation>
+      <bpmn:incoming>Flow_G_CRET_T_SRET</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_SRET_G_CRM</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="G_CRM" name="">
+      <bpmn:incoming>Flow_G_CRET_G_CRM</bpmn:incoming>
+      <bpmn:incoming>Flow_T_SRET_G_CRM</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_CRM_E_DONE</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="E_DONE" name="Inward order Delivered / Closed">
+      <bpmn:incoming>Flow_G_CRM_E_DONE</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataStoreReference id="DS_SLE" name="Stock Ledger Entry" dataStoreRef="DataStore_Stock_Ledger_Entry" />
+    <bpmn:dataStoreReference id="DS_GL" name="GL Entry (General Ledger)" dataStoreRef="DataStore_GL_Entry__General_Ledger" />
+    <bpmn:sequenceFlow id="Flow_S0_T_SO" sourceRef="S0" targetRef="T_SO" />
+    <bpmn:sequenceFlow id="Flow_T_SO_T_SIO" sourceRef="T_SO" targetRef="T_SIO" />
+    <bpmn:sequenceFlow id="Flow_T_SIO_C_RM" sourceRef="T_SIO" targetRef="C_RM" />
+    <bpmn:sequenceFlow id="Flow_C_RM_T_RCV" sourceRef="C_RM" targetRef="T_RCV" />
+    <bpmn:sequenceFlow id="Flow_T_RCV_S_RCV" sourceRef="T_RCV" targetRef="S_RCV" />
+    <bpmn:sequenceFlow id="Flow_S_RCV_CA_MFG" sourceRef="S_RCV" targetRef="CA_MFG" />
+    <bpmn:sequenceFlow id="Flow_CA_MFG_T_DEL" sourceRef="CA_MFG" targetRef="T_DEL" />
+    <bpmn:sequenceFlow id="Flow_T_DEL_S_DEL" sourceRef="T_DEL" targetRef="S_DEL" />
+    <bpmn:sequenceFlow id="Flow_S_DEL_T_SI" sourceRef="S_DEL" targetRef="T_SI" />
+    <bpmn:sequenceFlow id="Flow_T_SI_G_EXC" sourceRef="T_SI" targetRef="G_EXC" />
+    <bpmn:sequenceFlow id="Flow_G_EXC_T_RRM" name="Yes" sourceRef="G_EXC" targetRef="T_RRM">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Yes</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_G_EXC_G_EXM" name="No" sourceRef="G_EXC" targetRef="G_EXM" />
+    <bpmn:sequenceFlow id="Flow_T_RRM_G_EXM" sourceRef="T_RRM" targetRef="G_EXM" />
+    <bpmn:sequenceFlow id="Flow_G_EXM_G_CRET" sourceRef="G_EXM" targetRef="G_CRET" />
+    <bpmn:sequenceFlow id="Flow_G_CRET_T_SRET" name="Yes" sourceRef="G_CRET" targetRef="T_SRET">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Yes</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_G_CRET_G_CRM" name="No" sourceRef="G_CRET" targetRef="G_CRM" />
+    <bpmn:sequenceFlow id="Flow_T_SRET_G_CRM" sourceRef="T_SRET" targetRef="G_CRM" />
+    <bpmn:sequenceFlow id="Flow_G_CRM_E_DONE" sourceRef="G_CRM" targetRef="E_DONE" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_P15" name="P15 Subcontracting Inward (Job Work for Customers)">
+    <bpmndi:BPMNPlane id="BPMNPlane_P15" bpmnElement="Collaboration_P15">
+      <bpmndi:BPMNShape id="Participant_cust_di" bpmnElement="Participant_cust" isHorizontal="true"><dc:Bounds x="150" y="60" width="2915" height="70" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_co_di" bpmnElement="Participant_co" isHorizontal="true"><dc:Bounds x="150" y="175" width="2915" height="846" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_sal_di" bpmnElement="Lane_co_sal" isHorizontal="true"><dc:Bounds x="180" y="175" width="2885" height="116" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_wh_di" bpmnElement="Lane_co_wh" isHorizontal="true"><dc:Bounds x="180" y="291" width="2885" height="231" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_mfg_di" bpmnElement="Lane_co_mfg" isHorizontal="true"><dc:Bounds x="180" y="522" width="2885" height="116" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_acc_di" bpmnElement="Lane_co_acc" isHorizontal="true"><dc:Bounds x="180" y="638" width="2885" height="116" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_sys_di" bpmnElement="Lane_co_sys" isHorizontal="true"><dc:Bounds x="180" y="754" width="2885" height="266" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S0_di" bpmnElement="S0">
+        <dc:Bounds x="300" y="215" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="262" y="255" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_SO_di" bpmnElement="T_SO">
+        <dc:Bounds x="418" y="190" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_SIO_di" bpmnElement="T_SIO">
+        <dc:Bounds x="582" y="190" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="C_RM_di" bpmnElement="C_RM">
+        <dc:Bounds x="794" y="331" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="758" y="371" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_RCV_di" bpmnElement="T_RCV">
+        <dc:Bounds x="912" y="306" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_RCV_di" bpmnElement="S_RCV" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="1078" y="769" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CA_MFG_di" bpmnElement="CA_MFG" isExpanded="false">
+        <dc:Bounds x="1242" y="537" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_DEL_di" bpmnElement="T_DEL">
+        <dc:Bounds x="1408" y="306" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_DEL_di" bpmnElement="S_DEL" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="1572" y="769" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_SI_di" bpmnElement="T_SI">
+        <dc:Bounds x="1738" y="653" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_EXC_di" bpmnElement="G_EXC" isMarkerVisible="true">
+        <dc:Bounds x="1942" y="324" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1852" y="292" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_RRM_di" bpmnElement="T_RRM">
+        <dc:Bounds x="2068" y="421" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_EXM_di" bpmnElement="G_EXM" isMarkerVisible="true">
+        <dc:Bounds x="2272" y="324" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_CRET_di" bpmnElement="G_CRET" isMarkerVisible="true">
+        <dc:Bounds x="2438" y="324" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2348" y="292" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_SRET_di" bpmnElement="T_SRET" bioc:fill="#fee2e2" bioc:stroke="#991b1b" color:background-color="#fee2e2" color:border-color="#991b1b">
+        <dc:Bounds x="2562" y="421" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_CRM_di" bpmnElement="G_CRM" isMarkerVisible="true">
+        <dc:Bounds x="2768" y="324" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_DONE_di" bpmnElement="E_DONE">
+        <dc:Bounds x="2940" y="331" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2902" y="371" width="110" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_SLE_di" bpmnElement="DS_SLE" bioc:fill="#dcfce7" bioc:stroke="#166534" color:background-color="#dcfce7" color:border-color="#166534">
+        <dc:Bounds x="1118" y="936" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1088" y="990" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_GL_di" bpmnElement="DS_GL" bioc:fill="#dcfce7" bioc:stroke="#166534" color:background-color="#dcfce7" color:border-color="#166534">
+        <dc:Bounds x="1612" y="936" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1582" y="990" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_S0_T_SO_di" bpmnElement="Flow_S0_T_SO">
+        <di:waypoint x="336" y="233" />
+        <di:waypoint x="418" y="233" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_SO_T_SIO_di" bpmnElement="Flow_T_SO_T_SIO">
+        <di:waypoint x="548" y="233" />
+        <di:waypoint x="582" y="233" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_SIO_C_RM_di" bpmnElement="Flow_T_SIO_C_RM">
+        <di:waypoint x="712" y="233" />
+        <di:waypoint x="772" y="233" />
+        <di:waypoint x="772" y="349" />
+        <di:waypoint x="794" y="349" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_C_RM_T_RCV_di" bpmnElement="Flow_C_RM_T_RCV">
+        <di:waypoint x="830" y="349" />
+        <di:waypoint x="912" y="349" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_RCV_S_RCV_di" bpmnElement="Flow_T_RCV_S_RCV">
+        <di:waypoint x="1042" y="349" />
+        <di:waypoint x="1056" y="349" />
+        <di:waypoint x="1056" y="812" />
+        <di:waypoint x="1078" y="812" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_RCV_CA_MFG_di" bpmnElement="Flow_S_RCV_CA_MFG">
+        <di:waypoint x="1208" y="812" />
+        <di:waypoint x="1220" y="812" />
+        <di:waypoint x="1220" y="580" />
+        <di:waypoint x="1242" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CA_MFG_T_DEL_di" bpmnElement="Flow_CA_MFG_T_DEL">
+        <di:waypoint x="1372" y="580" />
+        <di:waypoint x="1386" y="580" />
+        <di:waypoint x="1386" y="349" />
+        <di:waypoint x="1408" y="349" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_DEL_S_DEL_di" bpmnElement="Flow_T_DEL_S_DEL">
+        <di:waypoint x="1538" y="349" />
+        <di:waypoint x="1550" y="349" />
+        <di:waypoint x="1550" y="812" />
+        <di:waypoint x="1572" y="812" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_DEL_T_SI_di" bpmnElement="Flow_S_DEL_T_SI">
+        <di:waypoint x="1702" y="812" />
+        <di:waypoint x="1716" y="812" />
+        <di:waypoint x="1716" y="696" />
+        <di:waypoint x="1738" y="696" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_SI_G_EXC_di" bpmnElement="Flow_T_SI_G_EXC">
+        <di:waypoint x="1868" y="696" />
+        <di:waypoint x="1968" y="696" />
+        <di:waypoint x="1968" y="374" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_EXC_T_RRM_di" bpmnElement="Flow_G_EXC_T_RRM">
+        <di:waypoint x="1968" y="374" />
+        <di:waypoint x="1968" y="464" />
+        <di:waypoint x="2068" y="464" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1974" y="448" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_EXC_G_EXM_di" bpmnElement="Flow_G_EXC_G_EXM">
+        <di:waypoint x="1992" y="349" />
+        <di:waypoint x="2272" y="349" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1998" y="333" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_RRM_G_EXM_di" bpmnElement="Flow_T_RRM_G_EXM">
+        <di:waypoint x="2198" y="464" />
+        <di:waypoint x="2298" y="464" />
+        <di:waypoint x="2298" y="374" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_EXM_G_CRET_di" bpmnElement="Flow_G_EXM_G_CRET">
+        <di:waypoint x="2322" y="349" />
+        <di:waypoint x="2438" y="349" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_CRET_T_SRET_di" bpmnElement="Flow_G_CRET_T_SRET">
+        <di:waypoint x="2462" y="374" />
+        <di:waypoint x="2462" y="464" />
+        <di:waypoint x="2562" y="464" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2468" y="448" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_CRET_G_CRM_di" bpmnElement="Flow_G_CRET_G_CRM">
+        <di:waypoint x="2488" y="349" />
+        <di:waypoint x="2768" y="349" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2494" y="333" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_SRET_G_CRM_di" bpmnElement="Flow_T_SRET_G_CRM">
+        <di:waypoint x="2692" y="464" />
+        <di:waypoint x="2792" y="464" />
+        <di:waypoint x="2792" y="374" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_CRM_E_DONE_di" bpmnElement="Flow_G_CRM_E_DONE">
+        <di:waypoint x="2818" y="349" />
+        <di:waypoint x="2940" y="349" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_RCV_DS_SLE_di" bpmnElement="DOA_S_RCV_DS_SLE">
+        <di:waypoint x="1142" y="855" />
+        <di:waypoint x="1142" y="936" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_DEL_DS_SLE_di" bpmnElement="DOA_S_DEL_DS_SLE">
+        <di:waypoint x="1638" y="855" />
+        <di:waypoint x="1168" y="954" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_DEL_DS_GL_di" bpmnElement="DOA_S_DEL_DS_GL">
+        <di:waypoint x="1638" y="855" />
+        <di:waypoint x="1638" y="936" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_cust_S0_di" bpmnElement="Msg_cust_S0">
+        <di:waypoint x="318" y="130" />
+        <di:waypoint x="318" y="215" />
+        <bpmndi:BPMNLabel><dc:Bounds x="324" y="136" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_cust_C_RM_di" bpmnElement="Msg_cust_C_RM">
+        <di:waypoint x="812" y="130" />
+        <di:waypoint x="812" y="331" />
+        <bpmndi:BPMNLabel><dc:Bounds x="818" y="136" width="90" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_T_DEL_cust_di" bpmnElement="Msg_T_DEL_cust">
+        <di:waypoint x="1472" y="306" />
+        <di:waypoint x="1472" y="130" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1478" y="136" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_T_SI_cust_di" bpmnElement="Msg_T_SI_cust">
+        <di:waypoint x="1802" y="653" />
+        <di:waypoint x="1802" y="130" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1808" y="136" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_T_RRM_cust_di" bpmnElement="Msg_T_RRM_cust">
+        <di:waypoint x="2132" y="421" />
+        <di:waypoint x="2132" y="130" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2138" y="136" width="90" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_cust_T_SRET_di" bpmnElement="Msg_cust_T_SRET">
+        <di:waypoint x="2628" y="130" />
+        <di:waypoint x="2628" y="421" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2634" y="136" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -1,0 +1,561 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" id="Definitions_P12" targetNamespace="https://rahparvaz.local/bpmn/erpnext-stock" exporter="rahparvaz bpmn_dsl" exporterVersion="1.0">
+  <bpmn:dataStore id="DataStore_Stock_Ledger_Entry" name="Stock Ledger Entry" />
+  <bpmn:dataStore id="DataStore_Bin__warehouse_quantities" name="Bin (warehouse quantities)" />
+  <bpmn:dataStore id="DataStore_GL_Entry__General_Ledger" name="GL Entry (General Ledger)" />
+  <bpmn:dataStore id="DataStore_Repost_Item_Valuation_queue" name="Repost Item Valuation queue" />
+  <bpmn:dataStore id="DataStore_Stock_Closing_Balance" name="Stock Closing Balance" />
+  <bpmn:collaboration id="Collaboration_P12">
+    <bpmn:documentation>P12 Inventory Valuation, Reposting and Period Closing: Explain how every stock posting is valued, how the stock ledger is linked to the general ledger, how backdated postings and cancellations are re-valued later, and how stock periods are closed.</bpmn:documentation>
+    <bpmn:participant id="Participant_co" name="Company (ERPNext)" processRef="Process_P12_co" />
+    <bpmn:textAnnotation id="N_FREEZE"><bpmn:text>Postings on or before a date are frozen when a Period Closing Voucher exists and a Completed Stock Closing Entry covers it. 'Stock Frozen Up To' is an additional manual freeze.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:textAnnotation id="N_PERP"><bpmn:text>Without perpetual inventory only the Stock Ledger is kept; no stock GL Entry is posted.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="Assoc_N_FREEZE_E_CLOSED" sourceRef="N_FREEZE" targetRef="E_CLOSED" />
+    <bpmn:association id="Assoc_N_PERP_G_PERP" sourceRef="N_PERP" targetRef="G_PERP" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_P12_co" name="Company (ERPNext)" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_co">
+      <bpmn:lane id="Lane_co_whm" name="Inventory control (Stock Manager)">
+        <bpmn:flowNodeRef>T_INV</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_RESTART</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_co_acc" name="Accounting (Accounts Manager)">
+        <bpmn:flowNodeRef>S_PE</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_CMP</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_SCE</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_PCV</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_CLOSED</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_co_sys" name="ERPNext (automatic system actions)">
+        <bpmn:flowNodeRef>S0</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_METH</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_METH</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_FIFO</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_LIFO</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_MA</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_MM</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_SLE</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_PERP</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_GL</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_PM</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_FUT</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_POSTED</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_RIV</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GM_W</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>C_TIMER</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_REPOST</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_RES</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_REPOSTED</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_SCB</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="S0" name="Stock document submitted or cancelled">
+      <bpmn:outgoing>Flow_S0_S_METH</bpmn:outgoing>
+      <bpmn:conditionalEventDefinition id="EvDef_S0" />
+    </bpmn:startEvent>
+    <bpmn:businessRuleTask id="S_METH" name="Resolve valuation method (Item &gt; Company &gt; Stock Settings)">
+      <bpmn:documentation>Source reference: apps/erpnext/erpnext/stock/utils.py:359-368</bpmn:documentation>
+      <bpmn:incoming>Flow_S0_S_METH</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_METH_G_METH</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:exclusiveGateway id="G_METH" name="Valuation method?" default="Flow_G_METH_S_FIFO">
+      <bpmn:incoming>Flow_S_METH_G_METH</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_METH_S_FIFO</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_METH_S_LIFO</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_METH_S_MA</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="S_FIFO" name="FIFO: consume oldest queue layers">
+      <bpmn:documentation>Description: Batch-wise valued batches use their own rate.</bpmn:documentation>
+      <bpmn:incoming>Flow_G_METH_S_FIFO</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_FIFO_G_MM</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="S_LIFO" name="LIFO: consume newest queue layers">
+      <bpmn:incoming>Flow_G_METH_S_LIFO</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_LIFO_G_MM</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="S_MA" name="Moving Average: recompute average rate">
+      <bpmn:incoming>Flow_G_METH_S_MA</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_MA_G_MM</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="G_MM" name="">
+      <bpmn:incoming>Flow_S_FIFO_G_MM</bpmn:incoming>
+      <bpmn:incoming>Flow_S_LIFO_G_MM</bpmn:incoming>
+      <bpmn:incoming>Flow_S_MA_G_MM</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_MM_S_SLE</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="S_SLE" name="Write SLE (qty, rate, stock value difference); update Bin">
+      <bpmn:documentation>ERPNext DocType: Stock Ledger Entry, Bin
+Stock Ledger / Bin: actual qty, qty after transaction, incoming / outgoing rate, valuation rate, stock value difference; Bin.actual_qty, valuation_rate, stock_value</bpmn:documentation>
+      <bpmn:incoming>Flow_G_MM_S_SLE</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_SLE_G_PERP</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_S_SLE_DS_SLE">
+        <bpmn:targetRef>DS_SLE</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+      <bpmn:dataOutputAssociation id="DOA_S_SLE_DS_BIN">
+        <bpmn:targetRef>DS_BIN</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="G_PERP" name="Perpetual inventory enabled?" default="Flow_G_PERP_S_GL">
+      <bpmn:incoming>Flow_S_SLE_G_PERP</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_PERP_S_GL</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_PERP_G_PM</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="S_GL" name="Post GL: warehouse inventory account vs contra account">
+      <bpmn:documentation>ERPNext DocType: GL Entry
+General Ledger: One pair per SLE: Dr/Cr warehouse account by stock value difference; contra = voucher account (SRBNB, COGS, Stock Adjustment, Difference, additional cost ...)</bpmn:documentation>
+      <bpmn:incoming>Flow_G_PERP_S_GL</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_GL_G_PM</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_S_GL_DS_GL">
+        <bpmn:targetRef>DS_GL</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="G_PM" name="">
+      <bpmn:incoming>Flow_G_PERP_G_PM</bpmn:incoming>
+      <bpmn:incoming>Flow_S_GL_G_PM</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_PM_G_FUT</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="G_FUT" name="Backdated, cancelled or queue item repeated?" default="Flow_G_FUT_E_POSTED">
+      <bpmn:incoming>Flow_G_PM_G_FUT</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_FUT_S_RIV</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_FUT_E_POSTED</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="E_POSTED" name="Ledgers posted">
+      <bpmn:incoming>Flow_G_FUT_E_POSTED</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="S_RIV" name="Create Repost Item Valuation (item-based)">
+      <bpmn:documentation>ERPNext DocType: Repost Item Valuation
+Status transition: -&gt; Queued (duplicates -&gt; Skipped)
+Description: Always created on cancellation; on submit only if later SLEs exist or the queue condition applies. Blocked for dates in closed accounting / stock periods.</bpmn:documentation>
+      <bpmn:incoming>Flow_G_FUT_S_RIV</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_RIV_GM_W</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_S_RIV_DS_RIV">
+        <bpmn:targetRef>DS_RIV</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="GM_W" name="">
+      <bpmn:incoming>Flow_S_RIV_GM_W</bpmn:incoming>
+      <bpmn:incoming>Flow_T_RESTART_GM_W</bpmn:incoming>
+      <bpmn:outgoing>Flow_GM_W_C_TIMER</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:intermediateCatchEvent id="C_TIMER" name="Scheduler run within allowed time slot">
+      <bpmn:incoming>Flow_GM_W_C_TIMER</bpmn:incoming>
+      <bpmn:outgoing>Flow_C_TIMER_S_REPOST</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerDef_C_TIMER" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="S_REPOST" name="Repost later SLEs and regenerate their GL">
+      <bpmn:documentation>ERPNext DocType: Repost Item Valuation
+Status transition: Queued -&gt; In Progress -&gt; Completed / Failed
+Stock Ledger / Bin: Valuation of all later SLEs of the item-warehouse recalculated
+General Ledger: GL of affected vouchers regenerated</bpmn:documentation>
+      <bpmn:incoming>Flow_C_TIMER_S_REPOST</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_REPOST_G_RES</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_S_REPOST_DS_SLE2">
+        <bpmn:targetRef>DS_SLE2</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="G_RES" name="Repost result?" default="Flow_G_RES_E_REPOSTED">
+      <bpmn:incoming>Flow_S_REPOST_G_RES</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_RES_E_REPOSTED</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_RES_T_INV</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="E_REPOSTED" name="Later transactions re-valued">
+      <bpmn:incoming>Flow_G_RES_E_REPOSTED</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="T_INV" name="Investigate failure (role notified) and fix data">
+      <bpmn:documentation>ERPNext DocType: Repost Item Valuation
+Action: Read error log
+Configuration: Stock Reposting Settings &gt; Notify Reposting Error to Role</bpmn:documentation>
+      <bpmn:incoming>Flow_G_RES_T_INV</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_INV_T_RESTART</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="T_RESTART" name="Restart reposting">
+      <bpmn:documentation>ERPNext DocType: Repost Item Valuation
+Action: Restart Reposting
+Status transition: Failed -&gt; Queued</bpmn:documentation>
+      <bpmn:incoming>Flow_T_INV_T_RESTART</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_RESTART_GM_W</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:startEvent id="S_PE" name="Period end">
+      <bpmn:outgoing>Flow_S_PE_T_CMP</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerDef_S_PE" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="T_CMP" name="Compare stock value with account balances">
+      <bpmn:documentation>ERPNext DocType: Report: Stock and Account Value Comparison
+Optional: Recommended check</bpmn:documentation>
+      <bpmn:incoming>Flow_S_PE_T_CMP</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_CMP_T_SCE</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="T_SCE" name="Create and submit Stock Closing Entry (date range)">
+      <bpmn:documentation>ERPNext DocType: Stock Closing Entry
+Action: Create, Submit
+Status transition: Draft -&gt; Queued</bpmn:documentation>
+      <bpmn:incoming>Flow_T_CMP_T_SCE</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_SCE_S_SCB</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="S_SCB" name="Build Stock Closing Balance snapshots (background job)">
+      <bpmn:documentation>ERPNext DocType: Stock Closing Entry, Stock Closing Balance
+Status transition: Queued -&gt; In Progress -&gt; Completed / Failed</bpmn:documentation>
+      <bpmn:incoming>Flow_T_SCE_S_SCB</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_SCB_T_PCV</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_S_SCB_DS_SCB">
+        <bpmn:targetRef>DS_SCB</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="T_PCV" name="Submit Period Closing Voucher">
+      <bpmn:documentation>ERPNext DocType: Period Closing Voucher
+Action: Create, Submit
+Module dependency: Accounts</bpmn:documentation>
+      <bpmn:incoming>Flow_S_SCB_T_PCV</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_PCV_E_CLOSED</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="E_CLOSED" name="Stock postings up to the closing date frozen">
+      <bpmn:incoming>Flow_T_PCV_E_CLOSED</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataStoreReference id="DS_SLE" name="Stock Ledger Entry" dataStoreRef="DataStore_Stock_Ledger_Entry" />
+    <bpmn:dataStoreReference id="DS_BIN" name="Bin (warehouse quantities)" dataStoreRef="DataStore_Bin__warehouse_quantities" />
+    <bpmn:dataStoreReference id="DS_GL" name="GL Entry (General Ledger)" dataStoreRef="DataStore_GL_Entry__General_Ledger" />
+    <bpmn:dataStoreReference id="DS_RIV" name="Repost Item Valuation queue" dataStoreRef="DataStore_Repost_Item_Valuation_queue" />
+    <bpmn:dataStoreReference id="DS_SCB" name="Stock Closing Balance" dataStoreRef="DataStore_Stock_Closing_Balance" />
+    <bpmn:dataStoreReference id="DS_SLE2" name="Stock Ledger Entry" dataStoreRef="DataStore_Stock_Ledger_Entry" />
+    <bpmn:sequenceFlow id="Flow_S0_S_METH" sourceRef="S0" targetRef="S_METH" />
+    <bpmn:sequenceFlow id="Flow_S_METH_G_METH" sourceRef="S_METH" targetRef="G_METH" />
+    <bpmn:sequenceFlow id="Flow_G_METH_S_FIFO" name="FIFO" sourceRef="G_METH" targetRef="S_FIFO" />
+    <bpmn:sequenceFlow id="Flow_G_METH_S_LIFO" name="LIFO" sourceRef="G_METH" targetRef="S_LIFO">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">LIFO</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_G_METH_S_MA" name="Moving Average" sourceRef="G_METH" targetRef="S_MA">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Moving Average</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_S_FIFO_G_MM" sourceRef="S_FIFO" targetRef="G_MM" />
+    <bpmn:sequenceFlow id="Flow_S_LIFO_G_MM" sourceRef="S_LIFO" targetRef="G_MM" />
+    <bpmn:sequenceFlow id="Flow_S_MA_G_MM" sourceRef="S_MA" targetRef="G_MM" />
+    <bpmn:sequenceFlow id="Flow_G_MM_S_SLE" sourceRef="G_MM" targetRef="S_SLE" />
+    <bpmn:sequenceFlow id="Flow_S_SLE_G_PERP" sourceRef="S_SLE" targetRef="G_PERP" />
+    <bpmn:sequenceFlow id="Flow_G_PERP_S_GL" name="Yes" sourceRef="G_PERP" targetRef="S_GL" />
+    <bpmn:sequenceFlow id="Flow_G_PERP_G_PM" name="No" sourceRef="G_PERP" targetRef="G_PM">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">No</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_S_GL_G_PM" sourceRef="S_GL" targetRef="G_PM" />
+    <bpmn:sequenceFlow id="Flow_G_PM_G_FUT" sourceRef="G_PM" targetRef="G_FUT" />
+    <bpmn:sequenceFlow id="Flow_G_FUT_S_RIV" name="Yes" sourceRef="G_FUT" targetRef="S_RIV">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Yes</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_G_FUT_E_POSTED" name="No" sourceRef="G_FUT" targetRef="E_POSTED" />
+    <bpmn:sequenceFlow id="Flow_S_RIV_GM_W" sourceRef="S_RIV" targetRef="GM_W" />
+    <bpmn:sequenceFlow id="Flow_GM_W_C_TIMER" sourceRef="GM_W" targetRef="C_TIMER" />
+    <bpmn:sequenceFlow id="Flow_C_TIMER_S_REPOST" sourceRef="C_TIMER" targetRef="S_REPOST" />
+    <bpmn:sequenceFlow id="Flow_S_REPOST_G_RES" sourceRef="S_REPOST" targetRef="G_RES" />
+    <bpmn:sequenceFlow id="Flow_G_RES_E_REPOSTED" name="Completed" sourceRef="G_RES" targetRef="E_REPOSTED" />
+    <bpmn:sequenceFlow id="Flow_G_RES_T_INV" name="Failed" sourceRef="G_RES" targetRef="T_INV">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Failed</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_T_INV_T_RESTART" sourceRef="T_INV" targetRef="T_RESTART" />
+    <bpmn:sequenceFlow id="Flow_T_RESTART_GM_W" sourceRef="T_RESTART" targetRef="GM_W" />
+    <bpmn:sequenceFlow id="Flow_S_PE_T_CMP" sourceRef="S_PE" targetRef="T_CMP" />
+    <bpmn:sequenceFlow id="Flow_T_CMP_T_SCE" sourceRef="T_CMP" targetRef="T_SCE" />
+    <bpmn:sequenceFlow id="Flow_T_SCE_S_SCB" sourceRef="T_SCE" targetRef="S_SCB" />
+    <bpmn:sequenceFlow id="Flow_S_SCB_T_PCV" sourceRef="S_SCB" targetRef="T_PCV" />
+    <bpmn:sequenceFlow id="Flow_T_PCV_E_CLOSED" sourceRef="T_PCV" targetRef="E_CLOSED" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_P12" name="P12 Inventory Valuation, Reposting and Period Closing">
+    <bpmndi:BPMNPlane id="BPMNPlane_P12" bpmnElement="Collaboration_P12">
+      <bpmndi:BPMNShape id="Participant_co_di" bpmnElement="Participant_co" isHorizontal="true"><dc:Bounds x="150" y="60" width="3905" height="579" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_whm_di" bpmnElement="Lane_co_whm" isHorizontal="true"><dc:Bounds x="180" y="60" width="3875" height="116" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_acc_di" bpmnElement="Lane_co_acc" isHorizontal="true"><dc:Bounds x="180" y="176" width="3875" height="116" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_sys_di" bpmnElement="Lane_co_sys" isHorizontal="true"><dc:Bounds x="180" y="292" width="3875" height="347" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S0_di" bpmnElement="S0">
+        <dc:Bounds x="300" y="332" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="262" y="372" width="110" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_METH_di" bpmnElement="S_METH" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="418" y="307" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_METH_di" bpmnElement="G_METH" isMarkerVisible="true">
+        <dc:Bounds x="622" y="325" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="532" y="307" width="110" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_FIFO_di" bpmnElement="S_FIFO" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="748" y="307" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_LIFO_di" bpmnElement="S_LIFO" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="748" y="422" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_MA_di" bpmnElement="S_MA" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="748" y="537" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_MM_di" bpmnElement="G_MM" isMarkerVisible="true">
+        <dc:Bounds x="952" y="325" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_SLE_di" bpmnElement="S_SLE" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="1078" y="307" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_PERP_di" bpmnElement="G_PERP" isMarkerVisible="true">
+        <dc:Bounds x="1282" y="325" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1192" y="279" width="110" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GL_di" bpmnElement="S_GL" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="1408" y="307" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_PM_di" bpmnElement="G_PM" isMarkerVisible="true">
+        <dc:Bounds x="1612" y="440" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_FUT_di" bpmnElement="G_FUT" isMarkerVisible="true">
+        <dc:Bounds x="1778" y="325" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1688" y="265" width="110" height="56" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_POSTED_di" bpmnElement="E_POSTED">
+        <dc:Bounds x="1950" y="447" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1912" y="487" width="110" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_RIV_di" bpmnElement="S_RIV" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="1902" y="307" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GM_W_di" bpmnElement="GM_W" isMarkerVisible="true">
+        <dc:Bounds x="2108" y="325" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="C_TIMER_di" bpmnElement="C_TIMER">
+        <dc:Bounds x="2280" y="332" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2242" y="372" width="110" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_REPOST_di" bpmnElement="S_REPOST" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="2398" y="307" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_RES_di" bpmnElement="G_RES" isMarkerVisible="true">
+        <dc:Bounds x="2602" y="325" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2512" y="307" width="110" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_REPOSTED_di" bpmnElement="E_REPOSTED">
+        <dc:Bounds x="2774" y="332" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2738" y="372" width="110" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_INV_di" bpmnElement="T_INV" bioc:fill="#fee2e2" bioc:stroke="#991b1b" color:background-color="#fee2e2" color:border-color="#991b1b">
+        <dc:Bounds x="2728" y="75" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_RESTART_di" bpmnElement="T_RESTART" bioc:fill="#fee2e2" bioc:stroke="#991b1b" color:background-color="#fee2e2" color:border-color="#991b1b">
+        <dc:Bounds x="2892" y="75" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_PE_di" bpmnElement="S_PE">
+        <dc:Bounds x="3104" y="216" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="3068" y="256" width="110" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_CMP_di" bpmnElement="T_CMP" bioc:fill="#f3f4f6" bioc:stroke="#4b5563" color:background-color="#f3f4f6" color:border-color="#4b5563">
+        <dc:Bounds x="3222" y="191" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_SCE_di" bpmnElement="T_SCE">
+        <dc:Bounds x="3388" y="191" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_SCB_di" bpmnElement="S_SCB" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="3552" y="307" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_PCV_di" bpmnElement="T_PCV">
+        <dc:Bounds x="3718" y="191" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_CLOSED_di" bpmnElement="E_CLOSED">
+        <dc:Bounds x="3930" y="216" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="3892" y="256" width="110" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_SLE_di" bpmnElement="DS_SLE" bioc:fill="#dcfce7" bioc:stroke="#166534" color:background-color="#dcfce7" color:border-color="#166534">
+        <dc:Bounds x="1118" y="555" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1088" y="609" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_BIN_di" bpmnElement="DS_BIN" bioc:fill="#dcfce7" bioc:stroke="#166534" color:background-color="#dcfce7" color:border-color="#166534">
+        <dc:Bounds x="1282" y="555" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1252" y="609" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_GL_di" bpmnElement="DS_GL" bioc:fill="#dcfce7" bioc:stroke="#166534" color:background-color="#dcfce7" color:border-color="#166534">
+        <dc:Bounds x="1497" y="555" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1467" y="609" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_RIV_di" bpmnElement="DS_RIV" bioc:fill="#dcfce7" bioc:stroke="#166534" color:background-color="#dcfce7" color:border-color="#166534">
+        <dc:Bounds x="1942" y="555" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1912" y="609" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_SCB_di" bpmnElement="DS_SCB" bioc:fill="#dcfce7" bioc:stroke="#166534" color:background-color="#dcfce7" color:border-color="#166534">
+        <dc:Bounds x="3592" y="463" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="3562" y="517" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_SLE2_di" bpmnElement="DS_SLE2" bioc:fill="#dcfce7" bioc:stroke="#166534" color:background-color="#dcfce7" color:border-color="#166534">
+        <dc:Bounds x="2438" y="474" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2408" y="528" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="N_FREEZE_di" bpmnElement="N_FREEZE">
+        <dc:Bounds x="3488" y="95" width="260" height="92" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="N_PERP_di" bpmnElement="N_PERP">
+        <dc:Bounds x="1285" y="227" width="210" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_S0_S_METH_di" bpmnElement="Flow_S0_S_METH">
+        <di:waypoint x="336" y="350" />
+        <di:waypoint x="418" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_METH_G_METH_di" bpmnElement="Flow_S_METH_G_METH">
+        <di:waypoint x="548" y="350" />
+        <di:waypoint x="622" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_METH_S_FIFO_di" bpmnElement="Flow_G_METH_S_FIFO">
+        <di:waypoint x="672" y="350" />
+        <di:waypoint x="748" y="350" />
+        <bpmndi:BPMNLabel><dc:Bounds x="678" y="334" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_METH_S_LIFO_di" bpmnElement="Flow_G_METH_S_LIFO">
+        <di:waypoint x="648" y="375" />
+        <di:waypoint x="648" y="465" />
+        <di:waypoint x="748" y="465" />
+        <bpmndi:BPMNLabel><dc:Bounds x="654" y="449" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_METH_S_MA_di" bpmnElement="Flow_G_METH_S_MA">
+        <di:waypoint x="648" y="375" />
+        <di:waypoint x="648" y="580" />
+        <di:waypoint x="748" y="580" />
+        <bpmndi:BPMNLabel><dc:Bounds x="654" y="564" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_FIFO_G_MM_di" bpmnElement="Flow_S_FIFO_G_MM">
+        <di:waypoint x="878" y="350" />
+        <di:waypoint x="952" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_LIFO_G_MM_di" bpmnElement="Flow_S_LIFO_G_MM">
+        <di:waypoint x="878" y="465" />
+        <di:waypoint x="978" y="465" />
+        <di:waypoint x="978" y="375" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_MA_G_MM_di" bpmnElement="Flow_S_MA_G_MM">
+        <di:waypoint x="878" y="580" />
+        <di:waypoint x="978" y="580" />
+        <di:waypoint x="978" y="375" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_MM_S_SLE_di" bpmnElement="Flow_G_MM_S_SLE">
+        <di:waypoint x="1002" y="350" />
+        <di:waypoint x="1078" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_SLE_G_PERP_di" bpmnElement="Flow_S_SLE_G_PERP">
+        <di:waypoint x="1208" y="350" />
+        <di:waypoint x="1282" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_PERP_S_GL_di" bpmnElement="Flow_G_PERP_S_GL">
+        <di:waypoint x="1332" y="350" />
+        <di:waypoint x="1408" y="350" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1338" y="334" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_PERP_G_PM_di" bpmnElement="Flow_G_PERP_G_PM">
+        <di:waypoint x="1308" y="375" />
+        <di:waypoint x="1308" y="465" />
+        <di:waypoint x="1612" y="465" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1314" y="449" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_GL_G_PM_di" bpmnElement="Flow_S_GL_G_PM">
+        <di:waypoint x="1538" y="350" />
+        <di:waypoint x="1638" y="350" />
+        <di:waypoint x="1638" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_PM_G_FUT_di" bpmnElement="Flow_G_PM_G_FUT">
+        <di:waypoint x="1638" y="440" />
+        <di:waypoint x="1638" y="350" />
+        <di:waypoint x="1778" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_FUT_S_RIV_di" bpmnElement="Flow_G_FUT_S_RIV">
+        <di:waypoint x="1828" y="350" />
+        <di:waypoint x="1902" y="350" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1834" y="334" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_FUT_E_POSTED_di" bpmnElement="Flow_G_FUT_E_POSTED">
+        <di:waypoint x="1802" y="375" />
+        <di:waypoint x="1802" y="465" />
+        <di:waypoint x="1950" y="465" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1808" y="449" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_RIV_GM_W_di" bpmnElement="Flow_S_RIV_GM_W">
+        <di:waypoint x="2032" y="350" />
+        <di:waypoint x="2108" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_GM_W_C_TIMER_di" bpmnElement="Flow_GM_W_C_TIMER">
+        <di:waypoint x="2158" y="350" />
+        <di:waypoint x="2280" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_C_TIMER_S_REPOST_di" bpmnElement="Flow_C_TIMER_S_REPOST">
+        <di:waypoint x="2316" y="350" />
+        <di:waypoint x="2398" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_REPOST_G_RES_di" bpmnElement="Flow_S_REPOST_G_RES">
+        <di:waypoint x="2528" y="350" />
+        <di:waypoint x="2602" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_RES_E_REPOSTED_di" bpmnElement="Flow_G_RES_E_REPOSTED">
+        <di:waypoint x="2652" y="350" />
+        <di:waypoint x="2774" y="350" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2658" y="334" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_RES_T_INV_di" bpmnElement="Flow_G_RES_T_INV">
+        <di:waypoint x="2628" y="325" />
+        <di:waypoint x="2628" y="118" />
+        <di:waypoint x="2728" y="118" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2634" y="102" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_INV_T_RESTART_di" bpmnElement="Flow_T_INV_T_RESTART">
+        <di:waypoint x="2858" y="118" />
+        <di:waypoint x="2892" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_RESTART_GM_W_di" bpmnElement="Flow_T_RESTART_GM_W">
+        <di:waypoint x="2958" y="161" />
+        <di:waypoint x="2958" y="243" />
+        <di:waypoint x="2132" y="243" />
+        <di:waypoint x="2132" y="325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_PE_T_CMP_di" bpmnElement="Flow_S_PE_T_CMP">
+        <di:waypoint x="3140" y="234" />
+        <di:waypoint x="3222" y="234" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_CMP_T_SCE_di" bpmnElement="Flow_T_CMP_T_SCE">
+        <di:waypoint x="3352" y="234" />
+        <di:waypoint x="3388" y="234" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_SCE_S_SCB_di" bpmnElement="Flow_T_SCE_S_SCB">
+        <di:waypoint x="3518" y="234" />
+        <di:waypoint x="3530" y="234" />
+        <di:waypoint x="3530" y="350" />
+        <di:waypoint x="3552" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_SCB_T_PCV_di" bpmnElement="Flow_S_SCB_T_PCV">
+        <di:waypoint x="3682" y="350" />
+        <di:waypoint x="3696" y="350" />
+        <di:waypoint x="3696" y="234" />
+        <di:waypoint x="3718" y="234" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_PCV_E_CLOSED_di" bpmnElement="Flow_T_PCV_E_CLOSED">
+        <di:waypoint x="3848" y="234" />
+        <di:waypoint x="3930" y="234" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_SLE_DS_SLE_di" bpmnElement="DOA_S_SLE_DS_SLE">
+        <di:waypoint x="1142" y="393" />
+        <di:waypoint x="1142" y="555" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_SLE_DS_BIN_di" bpmnElement="DOA_S_SLE_DS_BIN">
+        <di:waypoint x="1142" y="393" />
+        <di:waypoint x="1290" y="555" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_GL_DS_GL_di" bpmnElement="DOA_S_GL_DS_GL">
+        <di:waypoint x="1472" y="393" />
+        <di:waypoint x="1517" y="555" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_RIV_DS_RIV_di" bpmnElement="DOA_S_RIV_DS_RIV">
+        <di:waypoint x="1968" y="393" />
+        <di:waypoint x="1968" y="555" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_REPOST_DS_SLE2_di" bpmnElement="DOA_S_REPOST_DS_SLE2">
+        <di:waypoint x="2462" y="393" />
+        <di:waypoint x="2462" y="474" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_SCB_DS_SCB_di" bpmnElement="DOA_S_SCB_DS_SCB">
+        <di:waypoint x="3618" y="393" />
+        <di:waypoint x="3618" y="463" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_N_FREEZE_E_CLOSED_di" bpmnElement="Assoc_N_FREEZE_E_CLOSED">
+        <di:waypoint x="3618" y="187" />
+        <di:waypoint x="3930" y="229" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_N_PERP_G_PERP_di" bpmnElement="Assoc_N_PERP_G_PERP">
+        <di:waypoint x="1390" y="287" />
+        <di:waypoint x="1330" y="325" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

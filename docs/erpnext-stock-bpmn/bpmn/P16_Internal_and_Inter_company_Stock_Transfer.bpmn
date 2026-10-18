@@ -1,0 +1,506 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" id="Definitions_P16" targetNamespace="https://rahparvaz.local/bpmn/erpnext-stock" exporter="rahparvaz bpmn_dsl" exporterVersion="1.0">
+  <bpmn:dataStore id="DataStore_Stock_Ledger_Entry" name="Stock Ledger Entry" />
+  <bpmn:dataStore id="DataStore_GL_Entry__General_Ledger" name="GL Entry (General Ledger)" />
+  <bpmn:collaboration id="Collaboration_P16">
+    <bpmn:documentation>P16 Internal and Inter-company Stock Transfer: Move stock between two companies of the group, or between branches of one company that are set up as internal customer / supplier, using Delivery Note and Purchase Receipt so that each side keeps its own documents.</bpmn:documentation>
+    <bpmn:participant id="Participant_rcv" name="Receiving company / branch (ERPNext)" processRef="Process_P16_rcv" />
+    <bpmn:participant id="Participant_snd" name="Supplying company / branch (ERPNext)" processRef="Process_P16_snd" />
+    <bpmn:messageFlow id="Msg_R_PO_S_S" name="Internal order" sourceRef="R_PO" targetRef="S_S" />
+    <bpmn:messageFlow id="Msg_S_DN_R_C" name="Goods + Delivery Note" sourceRef="S_DN" targetRef="R_C" />
+    <bpmn:messageFlow id="Msg_S_SI_R_PI" name="Internal Sales Invoice" sourceRef="S_SI" targetRef="R_PI" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_P16_rcv" name="Receive internal transfer" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_rcv">
+      <bpmn:lane id="Lane_rcv_pur" name="Purchasing (Purchase User)">
+        <bpmn:flowNodeRef>R_S</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_PO</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_G0</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_GM0</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_rcv_wh" name="Warehouse (Stock User)">
+        <bpmn:flowNodeRef>R_C</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_PR</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_rcv_acc" name="Accounting (Accounts User)">
+        <bpmn:flowNodeRef>R_G</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_PI</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_GM</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_E</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_rcv_sys" name="ERPNext (automatic system actions)">
+        <bpmn:flowNodeRef>R_SLE</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_GL</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="R_S" name="Stock needed from sister company">
+      <bpmn:outgoing>Flow_R_S_R_G0</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="R_PO" name="Create and submit Purchase Order to internal supplier">
+      <bpmn:documentation>ERPNext DocType: Purchase Order
+Action: Create, Submit
+Module dependency: Buying
+Optional: A Purchase Order is optional for internal transfers</bpmn:documentation>
+      <bpmn:incoming>Flow_R_G0_R_PO</bpmn:incoming>
+      <bpmn:outgoing>Flow_R_PO_R_GM0</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="R_G0" name="Order with a Purchase Order?" default="Flow_R_G0_R_GM0">
+      <bpmn:incoming>Flow_R_S_R_G0</bpmn:incoming>
+      <bpmn:outgoing>Flow_R_G0_R_PO</bpmn:outgoing>
+      <bpmn:outgoing>Flow_R_G0_R_GM0</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="R_GM0" name="">
+      <bpmn:incoming>Flow_R_G0_R_GM0</bpmn:incoming>
+      <bpmn:incoming>Flow_R_PO_R_GM0</bpmn:incoming>
+      <bpmn:outgoing>Flow_R_GM0_R_C</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:intermediateCatchEvent id="R_C" name="Goods arrive">
+      <bpmn:incoming>Flow_R_GM0_R_C</bpmn:incoming>
+      <bpmn:outgoing>Flow_R_C_R_PR</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageDef_R_C" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="R_PR" name="Create Purchase Receipt from the Delivery Note">
+      <bpmn:documentation>ERPNext DocType: Purchase Receipt
+Action: Delivery Note &gt; Create &gt; Inter Company / Internal Purchase Receipt (make_inter_company_purchase_receipt); Submit
+Description: DN target warehouse becomes PR From Warehouse; rate = DN incoming rate for same-company transfers.</bpmn:documentation>
+      <bpmn:incoming>Flow_R_C_R_PR</bpmn:incoming>
+      <bpmn:outgoing>Flow_R_PR_R_SLE</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="R_SLE" name="Post SLE: out of transit (same company), into warehouse">
+      <bpmn:documentation>ERPNext DocType: Purchase Receipt
+Stock Ledger / Bin: Same company: out of From Warehouse (transit) and into target at the sender's incoming rate. Different company: normal inward SLE at the purchase rate.</bpmn:documentation>
+      <bpmn:incoming>Flow_R_PR_R_SLE</bpmn:incoming>
+      <bpmn:outgoing>Flow_R_SLE_R_GL</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_R_SLE_R_DS_SLE">
+        <bpmn:targetRef>R_DS_SLE</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="R_GL" name="Post GL: Dr stock, Cr transit account or SRBNB">
+      <bpmn:documentation>ERPNext DocType: GL Entry
+General Ledger: Same company: Dr target warehouse account, Cr From Warehouse (transit) account. Different company: Dr stock, Cr Stock Received But Not Billed.
+Configuration: Only when Company &gt; Enable Perpetual Inventory is on; otherwise no GL Entry is made</bpmn:documentation>
+      <bpmn:incoming>Flow_R_SLE_R_GL</bpmn:incoming>
+      <bpmn:outgoing>Flow_R_GL_R_G</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_R_GL_R_DS_GL">
+        <bpmn:targetRef>R_DS_GL</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="R_G" name="Purchase Invoice needed?" default="Flow_R_G_R_GM">
+      <bpmn:incoming>Flow_R_GL_R_G</bpmn:incoming>
+      <bpmn:outgoing>Flow_R_G_R_PI</bpmn:outgoing>
+      <bpmn:outgoing>Flow_R_G_R_GM</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="R_PI" name="Submit Purchase Invoice from the internal Sales Invoice">
+      <bpmn:documentation>ERPNext DocType: Purchase Invoice
+Action: Sales Invoice &gt; Create &gt; Inter Company Purchase Invoice (make_inter_company_purchase_invoice); Submit
+General Ledger: Different company: Dr SRBNB, Cr Creditors. Same company: no Creditors / expense; taxes to Unrealized Profit / Loss.
+Module dependency: Accounts</bpmn:documentation>
+      <bpmn:incoming>Flow_R_G_R_PI</bpmn:incoming>
+      <bpmn:outgoing>Flow_R_PI_R_GM</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="R_GM" name="">
+      <bpmn:incoming>Flow_R_G_R_GM</bpmn:incoming>
+      <bpmn:incoming>Flow_R_PI_R_GM</bpmn:incoming>
+      <bpmn:outgoing>Flow_R_GM_R_E</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="R_E" name="Stock received">
+      <bpmn:incoming>Flow_R_GM_R_E</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataStoreReference id="R_DS_SLE" name="Stock Ledger Entry" dataStoreRef="DataStore_Stock_Ledger_Entry" />
+    <bpmn:dataStoreReference id="R_DS_GL" name="GL Entry (General Ledger)" dataStoreRef="DataStore_GL_Entry__General_Ledger" />
+    <bpmn:sequenceFlow id="Flow_R_S_R_G0" sourceRef="R_S" targetRef="R_G0" />
+    <bpmn:sequenceFlow id="Flow_R_G0_R_PO" name="Yes" sourceRef="R_G0" targetRef="R_PO">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Yes</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_R_G0_R_GM0" name="No (informal request)" sourceRef="R_G0" targetRef="R_GM0" />
+    <bpmn:sequenceFlow id="Flow_R_PO_R_GM0" sourceRef="R_PO" targetRef="R_GM0" />
+    <bpmn:sequenceFlow id="Flow_R_GM0_R_C" sourceRef="R_GM0" targetRef="R_C" />
+    <bpmn:sequenceFlow id="Flow_R_C_R_PR" sourceRef="R_C" targetRef="R_PR" />
+    <bpmn:sequenceFlow id="Flow_R_PR_R_SLE" sourceRef="R_PR" targetRef="R_SLE" />
+    <bpmn:sequenceFlow id="Flow_R_SLE_R_GL" sourceRef="R_SLE" targetRef="R_GL" />
+    <bpmn:sequenceFlow id="Flow_R_GL_R_G" sourceRef="R_GL" targetRef="R_G" />
+    <bpmn:sequenceFlow id="Flow_R_G_R_PI" name="Yes (always for a different company)" sourceRef="R_G" targetRef="R_PI">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Yes (always for a different company)</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_R_G_R_GM" name="No" sourceRef="R_G" targetRef="R_GM" />
+    <bpmn:sequenceFlow id="Flow_R_PI_R_GM" sourceRef="R_PI" targetRef="R_GM" />
+    <bpmn:sequenceFlow id="Flow_R_GM_R_E" sourceRef="R_GM" targetRef="R_E" />
+  </bpmn:process>
+  <bpmn:process id="Process_P16_snd" name="Supply internal transfer" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_snd">
+      <bpmn:lane id="Lane_snd_sal" name="Sales (Sales User)">
+        <bpmn:flowNodeRef>S_S</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_G</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_SO</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_GM</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_snd_wh" name="Warehouse (Stock User)">
+        <bpmn:flowNodeRef>S_DN</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_snd_acc" name="Accounting (Accounts User)">
+        <bpmn:flowNodeRef>S_G2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_SI</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_GM2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_E</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_snd_sys" name="ERPNext (automatic system actions)">
+        <bpmn:flowNodeRef>S_SLE</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_GL</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="S_S" name="Internal order / transfer request received">
+      <bpmn:outgoing>Flow_S_S_S_G</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageDef_S_S" />
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="S_G" name="Sales Order used?" default="Flow_S_G_S_GM">
+      <bpmn:incoming>Flow_S_S_S_G</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_G_S_SO</bpmn:outgoing>
+      <bpmn:outgoing>Flow_S_G_S_GM</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="S_SO" name="Create and submit Sales Order to internal customer">
+      <bpmn:documentation>ERPNext DocType: Sales Order
+Action: Purchase Order &gt; Create &gt; Inter Company Sales Order (make_inter_company_sales_order), Submit
+Module dependency: Selling
+Optional: Sales Order is optional</bpmn:documentation>
+      <bpmn:incoming>Flow_S_G_S_SO</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_SO_S_GM</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="S_GM" name="">
+      <bpmn:incoming>Flow_S_G_S_GM</bpmn:incoming>
+      <bpmn:incoming>Flow_S_SO_S_GM</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_GM_S_DN</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="S_DN" name="Submit Delivery Note to internal customer">
+      <bpmn:documentation>ERPNext DocType: Delivery Note
+Action: Create (from Sales Order or blank), set Target Warehouse (same company, e.g. transit), Submit
+Description: Rate forced to valuation rate for same-company transfers unless arm's-length pricing is allowed.</bpmn:documentation>
+      <bpmn:incoming>Flow_S_GM_S_DN</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_DN_S_SLE</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="S_SLE" name="Post SLE: out of source (and into target warehouse)">
+      <bpmn:documentation>ERPNext DocType: Delivery Note
+Stock Ledger / Bin: Outward SLE; with a Target Warehouse (same company) a second inward SLE into it at the outgoing rate</bpmn:documentation>
+      <bpmn:incoming>Flow_S_DN_S_SLE</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_SLE_S_GL</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_S_SLE_S_DS_SLE">
+        <bpmn:targetRef>S_DS_SLE</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="S_GL" name="Post GL: Dr target / COGS, Cr source stock">
+      <bpmn:documentation>ERPNext DocType: GL Entry
+General Ledger: Same company with target warehouse: Dr target (transit) account, Cr source account. Different company: Dr COGS, Cr stock.
+Configuration: Only when Company &gt; Enable Perpetual Inventory is on; otherwise no GL Entry is made</bpmn:documentation>
+      <bpmn:incoming>Flow_S_SLE_S_GL</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_GL_S_G2</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_S_GL_S_DS_GL">
+        <bpmn:targetRef>S_DS_GL</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="S_G2" name="Invoice the transfer?" default="Flow_S_G2_S_GM2">
+      <bpmn:incoming>Flow_S_GL_S_G2</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_G2_S_SI</bpmn:outgoing>
+      <bpmn:outgoing>Flow_S_G2_S_GM2</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="S_SI" name="Create and submit Sales Invoice to internal customer">
+      <bpmn:documentation>ERPNext DocType: Sales Invoice
+Action: Delivery Note &gt; Create &gt; Sales Invoice, Submit
+General Ledger: Different company: Dr Debtors, Cr Income. Same company: no Debtors / Income; taxes to Unrealized Profit / Loss.
+Module dependency: Accounts</bpmn:documentation>
+      <bpmn:incoming>Flow_S_G2_S_SI</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_SI_S_GM2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="S_GM2" name="">
+      <bpmn:incoming>Flow_S_G2_S_GM2</bpmn:incoming>
+      <bpmn:incoming>Flow_S_SI_S_GM2</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_GM2_S_E</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="S_E" name="Goods shipped and documented">
+      <bpmn:incoming>Flow_S_GM2_S_E</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataStoreReference id="S_DS_SLE" name="Stock Ledger Entry" dataStoreRef="DataStore_Stock_Ledger_Entry" />
+    <bpmn:dataStoreReference id="S_DS_GL" name="GL Entry (General Ledger)" dataStoreRef="DataStore_GL_Entry__General_Ledger" />
+    <bpmn:sequenceFlow id="Flow_S_S_S_G" sourceRef="S_S" targetRef="S_G" />
+    <bpmn:sequenceFlow id="Flow_S_G_S_SO" name="Yes" sourceRef="S_G" targetRef="S_SO">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Yes</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_S_G_S_GM" name="No" sourceRef="S_G" targetRef="S_GM" />
+    <bpmn:sequenceFlow id="Flow_S_SO_S_GM" sourceRef="S_SO" targetRef="S_GM" />
+    <bpmn:sequenceFlow id="Flow_S_GM_S_DN" sourceRef="S_GM" targetRef="S_DN" />
+    <bpmn:sequenceFlow id="Flow_S_DN_S_SLE" sourceRef="S_DN" targetRef="S_SLE" />
+    <bpmn:sequenceFlow id="Flow_S_SLE_S_GL" sourceRef="S_SLE" targetRef="S_GL" />
+    <bpmn:sequenceFlow id="Flow_S_GL_S_G2" sourceRef="S_GL" targetRef="S_G2" />
+    <bpmn:sequenceFlow id="Flow_S_G2_S_SI" name="Yes (always for a different company)" sourceRef="S_G2" targetRef="S_SI">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Yes (always for a different company)</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_S_G2_S_GM2" name="No" sourceRef="S_G2" targetRef="S_GM2" />
+    <bpmn:sequenceFlow id="Flow_S_SI_S_GM2" sourceRef="S_SI" targetRef="S_GM2" />
+    <bpmn:sequenceFlow id="Flow_S_GM2_S_E" sourceRef="S_GM2" targetRef="S_E" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_P16" name="P16 Internal and Inter-company Stock Transfer">
+    <bpmndi:BPMNPlane id="BPMNPlane_P16" bpmnElement="Collaboration_P16">
+      <bpmndi:BPMNShape id="Participant_rcv_di" bpmnElement="Participant_rcv" isHorizontal="true"><dc:Bounds x="150" y="60" width="2585" height="844" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_rcv_pur_di" bpmnElement="Lane_rcv_pur" isHorizontal="true"><dc:Bounds x="180" y="60" width="2555" height="231" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_rcv_wh_di" bpmnElement="Lane_rcv_wh" isHorizontal="true"><dc:Bounds x="180" y="291" width="2555" height="116" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_rcv_acc_di" bpmnElement="Lane_rcv_acc" isHorizontal="true"><dc:Bounds x="180" y="407" width="2555" height="231" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_rcv_sys_di" bpmnElement="Lane_rcv_sys" isHorizontal="true"><dc:Bounds x="180" y="638" width="2555" height="266" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_snd_di" bpmnElement="Participant_snd" isHorizontal="true"><dc:Bounds x="150" y="950" width="2585" height="844" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_snd_sal_di" bpmnElement="Lane_snd_sal" isHorizontal="true"><dc:Bounds x="180" y="950" width="2555" height="231" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_snd_wh_di" bpmnElement="Lane_snd_wh" isHorizontal="true"><dc:Bounds x="180" y="1180" width="2555" height="116" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_snd_acc_di" bpmnElement="Lane_snd_acc" isHorizontal="true"><dc:Bounds x="180" y="1296" width="2555" height="231" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_snd_sys_di" bpmnElement="Lane_snd_sys" isHorizontal="true"><dc:Bounds x="180" y="1528" width="2555" height="266" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_S_di" bpmnElement="R_S">
+        <dc:Bounds x="300" y="100" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="262" y="140" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_PO_di" bpmnElement="R_PO" bioc:fill="#f3f4f6" bioc:stroke="#4b5563" color:background-color="#f3f4f6" color:border-color="#4b5563">
+        <dc:Bounds x="582" y="190" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_G0_di" bpmnElement="R_G0" isMarkerVisible="true">
+        <dc:Bounds x="458" y="93" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="368" y="61" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_GM0_di" bpmnElement="R_GM0" isMarkerVisible="true">
+        <dc:Bounds x="788" y="93" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_C_di" bpmnElement="R_C">
+        <dc:Bounds x="1454" y="331" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1418" y="371" width="110" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_PR_di" bpmnElement="R_PR">
+        <dc:Bounds x="1572" y="306" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_SLE_di" bpmnElement="R_SLE" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="1738" y="653" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_GL_di" bpmnElement="R_GL" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="1902" y="653" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_G_di" bpmnElement="R_G" isMarkerVisible="true">
+        <dc:Bounds x="2108" y="440" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2018" y="408" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_PI_di" bpmnElement="R_PI">
+        <dc:Bounds x="2232" y="537" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_GM_di" bpmnElement="R_GM" isMarkerVisible="true">
+        <dc:Bounds x="2438" y="440" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_E_di" bpmnElement="R_E">
+        <dc:Bounds x="2610" y="447" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2572" y="487" width="110" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_DS_SLE_di" bpmnElement="R_DS_SLE" bioc:fill="#dcfce7" bioc:stroke="#166534" color:background-color="#dcfce7" color:border-color="#166534">
+        <dc:Bounds x="1778" y="820" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1748" y="874" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_DS_GL_di" bpmnElement="R_DS_GL" bioc:fill="#dcfce7" bioc:stroke="#166534" color:background-color="#dcfce7" color:border-color="#166534">
+        <dc:Bounds x="1992" y="820" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1962" y="874" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_S_di" bpmnElement="S_S">
+        <dc:Bounds x="630" y="990" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="592" y="1030" width="110" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_G_di" bpmnElement="S_G" isMarkerVisible="true">
+        <dc:Bounds x="788" y="982" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="698" y="964" width="110" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_SO_di" bpmnElement="S_SO" bioc:fill="#f3f4f6" bioc:stroke="#4b5563" color:background-color="#f3f4f6" color:border-color="#4b5563">
+        <dc:Bounds x="912" y="1080" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GM_di" bpmnElement="S_GM" isMarkerVisible="true">
+        <dc:Bounds x="1118" y="982" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_DN_di" bpmnElement="S_DN">
+        <dc:Bounds x="1242" y="1196" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_SLE_di" bpmnElement="S_SLE" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="1408" y="1542" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GL_di" bpmnElement="S_GL" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="1572" y="1542" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_G2_di" bpmnElement="S_G2" isMarkerVisible="true">
+        <dc:Bounds x="1778" y="1330" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1688" y="1298" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_SI_di" bpmnElement="S_SI">
+        <dc:Bounds x="1902" y="1426" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GM2_di" bpmnElement="S_GM2" isMarkerVisible="true">
+        <dc:Bounds x="2108" y="1330" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_E_di" bpmnElement="S_E">
+        <dc:Bounds x="2280" y="1336" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2242" y="1376" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_DS_SLE_di" bpmnElement="S_DS_SLE" bioc:fill="#dcfce7" bioc:stroke="#166534" color:background-color="#dcfce7" color:border-color="#166534">
+        <dc:Bounds x="1448" y="1710" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1418" y="1764" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_DS_GL_di" bpmnElement="S_DS_GL" bioc:fill="#dcfce7" bioc:stroke="#166534" color:background-color="#dcfce7" color:border-color="#166534">
+        <dc:Bounds x="1662" y="1710" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1632" y="1764" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_R_S_R_G0_di" bpmnElement="Flow_R_S_R_G0">
+        <di:waypoint x="336" y="118" />
+        <di:waypoint x="458" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R_G0_R_PO_di" bpmnElement="Flow_R_G0_R_PO">
+        <di:waypoint x="482" y="143" />
+        <di:waypoint x="482" y="233" />
+        <di:waypoint x="582" y="233" />
+        <bpmndi:BPMNLabel><dc:Bounds x="488" y="217" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R_G0_R_GM0_di" bpmnElement="Flow_R_G0_R_GM0">
+        <di:waypoint x="508" y="118" />
+        <di:waypoint x="788" y="118" />
+        <bpmndi:BPMNLabel><dc:Bounds x="514" y="88" width="90" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R_PO_R_GM0_di" bpmnElement="Flow_R_PO_R_GM0">
+        <di:waypoint x="712" y="233" />
+        <di:waypoint x="812" y="233" />
+        <di:waypoint x="812" y="143" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R_GM0_R_C_di" bpmnElement="Flow_R_GM0_R_C">
+        <di:waypoint x="838" y="118" />
+        <di:waypoint x="1472" y="118" />
+        <di:waypoint x="1472" y="331" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R_C_R_PR_di" bpmnElement="Flow_R_C_R_PR">
+        <di:waypoint x="1490" y="349" />
+        <di:waypoint x="1572" y="349" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R_PR_R_SLE_di" bpmnElement="Flow_R_PR_R_SLE">
+        <di:waypoint x="1702" y="349" />
+        <di:waypoint x="1716" y="349" />
+        <di:waypoint x="1716" y="696" />
+        <di:waypoint x="1738" y="696" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R_SLE_R_GL_di" bpmnElement="Flow_R_SLE_R_GL">
+        <di:waypoint x="1868" y="696" />
+        <di:waypoint x="1902" y="696" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R_GL_R_G_di" bpmnElement="Flow_R_GL_R_G">
+        <di:waypoint x="2032" y="696" />
+        <di:waypoint x="2132" y="696" />
+        <di:waypoint x="2132" y="490" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R_G_R_PI_di" bpmnElement="Flow_R_G_R_PI">
+        <di:waypoint x="2132" y="490" />
+        <di:waypoint x="2132" y="580" />
+        <di:waypoint x="2232" y="580" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2138" y="522" width="90" height="56" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R_G_R_GM_di" bpmnElement="Flow_R_G_R_GM">
+        <di:waypoint x="2158" y="465" />
+        <di:waypoint x="2438" y="465" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2164" y="449" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R_PI_R_GM_di" bpmnElement="Flow_R_PI_R_GM">
+        <di:waypoint x="2362" y="580" />
+        <di:waypoint x="2462" y="580" />
+        <di:waypoint x="2462" y="490" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R_GM_R_E_di" bpmnElement="Flow_R_GM_R_E">
+        <di:waypoint x="2488" y="465" />
+        <di:waypoint x="2610" y="465" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_R_SLE_R_DS_SLE_di" bpmnElement="DOA_R_SLE_R_DS_SLE">
+        <di:waypoint x="1802" y="739" />
+        <di:waypoint x="1802" y="820" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_R_GL_R_DS_GL_di" bpmnElement="DOA_R_GL_R_DS_GL">
+        <di:waypoint x="1968" y="739" />
+        <di:waypoint x="2009" y="820" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_S_S_G_di" bpmnElement="Flow_S_S_S_G">
+        <di:waypoint x="666" y="1008" />
+        <di:waypoint x="788" y="1008" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_G_S_SO_di" bpmnElement="Flow_S_G_S_SO">
+        <di:waypoint x="812" y="1032" />
+        <di:waypoint x="812" y="1122" />
+        <di:waypoint x="912" y="1122" />
+        <bpmndi:BPMNLabel><dc:Bounds x="818" y="1106" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_G_S_GM_di" bpmnElement="Flow_S_G_S_GM">
+        <di:waypoint x="838" y="1008" />
+        <di:waypoint x="1118" y="1008" />
+        <bpmndi:BPMNLabel><dc:Bounds x="844" y="992" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_SO_S_GM_di" bpmnElement="Flow_S_SO_S_GM">
+        <di:waypoint x="1042" y="1122" />
+        <di:waypoint x="1142" y="1122" />
+        <di:waypoint x="1142" y="1032" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_GM_S_DN_di" bpmnElement="Flow_S_GM_S_DN">
+        <di:waypoint x="1142" y="1032" />
+        <di:waypoint x="1142" y="1238" />
+        <di:waypoint x="1242" y="1238" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_DN_S_SLE_di" bpmnElement="Flow_S_DN_S_SLE">
+        <di:waypoint x="1372" y="1238" />
+        <di:waypoint x="1386" y="1238" />
+        <di:waypoint x="1386" y="1586" />
+        <di:waypoint x="1408" y="1586" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_SLE_S_GL_di" bpmnElement="Flow_S_SLE_S_GL">
+        <di:waypoint x="1538" y="1586" />
+        <di:waypoint x="1572" y="1586" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_GL_S_G2_di" bpmnElement="Flow_S_GL_S_G2">
+        <di:waypoint x="1702" y="1586" />
+        <di:waypoint x="1802" y="1586" />
+        <di:waypoint x="1802" y="1380" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_G2_S_SI_di" bpmnElement="Flow_S_G2_S_SI">
+        <di:waypoint x="1802" y="1380" />
+        <di:waypoint x="1802" y="1470" />
+        <di:waypoint x="1902" y="1470" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1808" y="1412" width="90" height="56" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_G2_S_GM2_di" bpmnElement="Flow_S_G2_S_GM2">
+        <di:waypoint x="1828" y="1354" />
+        <di:waypoint x="2108" y="1354" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1834" y="1338" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_SI_S_GM2_di" bpmnElement="Flow_S_SI_S_GM2">
+        <di:waypoint x="2032" y="1470" />
+        <di:waypoint x="2132" y="1470" />
+        <di:waypoint x="2132" y="1380" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_GM2_S_E_di" bpmnElement="Flow_S_GM2_S_E">
+        <di:waypoint x="2158" y="1354" />
+        <di:waypoint x="2280" y="1354" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_SLE_S_DS_SLE_di" bpmnElement="DOA_S_SLE_S_DS_SLE">
+        <di:waypoint x="1472" y="1628" />
+        <di:waypoint x="1472" y="1710" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_GL_S_DS_GL_di" bpmnElement="DOA_S_GL_S_DS_GL">
+        <di:waypoint x="1638" y="1628" />
+        <di:waypoint x="1679" y="1710" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_R_PO_S_S_di" bpmnElement="Msg_R_PO_S_S">
+        <di:waypoint x="648" y="276" />
+        <di:waypoint x="648" y="990" />
+        <bpmndi:BPMNLabel><dc:Bounds x="654" y="282" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_S_DN_R_C_di" bpmnElement="Msg_S_DN_R_C">
+        <di:waypoint x="1308" y="1196" />
+        <di:waypoint x="1308" y="927" />
+        <di:waypoint x="1472" y="927" />
+        <di:waypoint x="1472" y="367" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1314" y="933" width="90" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_S_SI_R_PI_di" bpmnElement="Msg_S_SI_R_PI">
+        <di:waypoint x="1968" y="1426" />
+        <di:waypoint x="1968" y="927" />
+        <di:waypoint x="2298" y="927" />
+        <di:waypoint x="2298" y="623" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1974" y="933" width="90" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

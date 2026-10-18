@@ -1,0 +1,568 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" id="Definitions_P01" targetNamespace="https://rahparvaz.local/bpmn/erpnext-stock" exporter="rahparvaz bpmn_dsl" exporterVersion="1.0">
+  <bpmn:dataStore id="DataStore_Bin__warehouse_quantities" name="Bin (warehouse quantities)" />
+  <bpmn:collaboration id="Collaboration_P01">
+    <bpmn:documentation>P01 Material Request and Replenishment: Capture an internal requirement for material (manual, automatic re-order or production planning) and route it to the process that fulfils it: purchase, transfer, issue, manufacture, subcontract or receipt of customer-provided material.</bpmn:documentation>
+    <bpmn:participant id="Participant_co" name="Company (ERPNext)" processRef="Process_P01_co" />
+    <bpmn:textAnnotation id="N_BIN"><bpmn:text>Material Request posts no Stock Ledger or GL entry; it only raises Bin.indented_qty, which feeds projected qty and therefore the next re-order check.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="Assoc_N_BIN_T_SUBMIT" sourceRef="N_BIN" targetRef="T_SUBMIT" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_P01_co" name="Company (ERPNext)" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_co">
+      <bpmn:lane id="Lane_co_req" name="Requesting department (Stock User / Purchase User)">
+        <bpmn:flowNodeRef>S_MAN</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_CREATE</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_SUBMIT</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_M</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_M2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_TYPE</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_co_mgr" name="Stock / Purchase Manager">
+        <bpmn:flowNodeRef>T_APPROVE</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_MORE</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_STOP</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_STOP</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_co_ful" name="Fulfilling functions (Purchasing / Warehouse / Production)">
+        <bpmn:flowNodeRef>S_PP</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_PPMR</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CA_PUR</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CA_TRF</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CA_ISS</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CA_MFG</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CA_SUB</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CA_CP</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_J</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_co_sys" name="ERPNext (automatic system actions)">
+        <bpmn:flowNodeRef>S_TIMER</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_REORDER</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_LOW</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_NOREQ</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_AUTO</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_STATUS</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_DONE</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_DONE</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="S_MAN" name="Material need identified">
+      <bpmn:outgoing>Flow_S_MAN_T_CREATE</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="T_CREATE" name="Create Material Request (type, items, date, warehouse)">
+      <bpmn:documentation>ERPNext DocType: Material Request
+Action: Create, Save
+Status transition: -&gt; Draft
+Description: Types: Purchase, Material Transfer, Material Issue, Manufacture, Subcontracting, Customer Provided (Customer is mandatory for Customer Provided).</bpmn:documentation>
+      <bpmn:incoming>Flow_S_MAN_T_CREATE</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_CREATE_T_APPROVE</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="T_APPROVE" name="Approve request (optional Frappe Workflow)">
+      <bpmn:documentation>ERPNext DocType: Material Request
+Action: Workflow transition
+Optional: Not part of standard ERPNext; only if a Workflow is configured</bpmn:documentation>
+      <bpmn:incoming>Flow_T_CREATE_T_APPROVE</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_APPROVE_T_SUBMIT</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="T_SUBMIT" name="Submit Material Request">
+      <bpmn:documentation>ERPNext DocType: Material Request
+Action: Submit
+Status transition: Draft -&gt; Pending
+Stock Ledger / Bin: No SLE; Bin.indented_qty increases (decreases for type Material Issue)
+General Ledger: None
+Source reference: apps/erpnext/erpnext/stock/doctype/material_request/material_request.py:281-287, 429-448</bpmn:documentation>
+      <bpmn:incoming>Flow_T_APPROVE_T_SUBMIT</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_SUBMIT_G_M</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_T_SUBMIT_D_MR">
+        <bpmn:targetRef>D_MR</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:startEvent id="S_TIMER" name="Daily scheduler (Auto Indent enabled)">
+      <bpmn:outgoing>Flow_S_TIMER_S_REORDER</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerDef_S_TIMER" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="S_REORDER" name="Compare projected qty with Item re-order levels per warehouse">
+      <bpmn:documentation>Action: reorder_item() in daily_maintenance
+Configuration: Stock Settings &gt; Auto Indent
+Source reference: apps/erpnext/erpnext/stock/reorder_item.py:21-67; hooks.py daily_maintenance</bpmn:documentation>
+      <bpmn:incoming>Flow_S_TIMER_S_REORDER</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_REORDER_G_LOW</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="G_LOW" name="Projected qty at or below re-order level?" default="Flow_G_LOW_E_NOREQ">
+      <bpmn:incoming>Flow_S_REORDER_G_LOW</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_LOW_S_AUTO</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_LOW_E_NOREQ</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="E_NOREQ" name="No request needed">
+      <bpmn:incoming>Flow_G_LOW_E_NOREQ</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="S_AUTO" name="Auto-create and submit Material Request (optional e-mail)">
+      <bpmn:documentation>ERPNext DocType: Material Request
+Action: Insert + Submit (auto_created_via_reorder = 1)
+Status transition: -&gt; Pending
+Stock Ledger / Bin: Bin.indented_qty increases
+Source reference: apps/erpnext/erpnext/stock/reorder_item.py:236-312
+Description: Qty = max(re-order qty, deficiency). Never creates Subcontracting or Customer Provided requests.</bpmn:documentation>
+      <bpmn:incoming>Flow_G_LOW_S_AUTO</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_AUTO_G_M</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_S_AUTO_DS_BIN">
+        <bpmn:targetRef>DS_BIN</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:startEvent id="S_PP" name="Production Plan requests raw materials (P13)">
+      <bpmn:outgoing>Flow_S_PP_T_PPMR</bpmn:outgoing>
+      <bpmn:conditionalEventDefinition id="EvDef_S_PP" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="T_PPMR" name="Make Material Request from Production Plan">
+      <bpmn:documentation>ERPNext DocType: Material Request
+Action: Created by Production Plan &gt; Make Material Request; submitted only if 'Submit Material Request' is set
+Status transition: -&gt; Draft or Pending
+Module dependency: Manufacturing
+Source reference: apps/erpnext/erpnext/manufacturing/doctype/production_plan/production_plan.py:963-1030</bpmn:documentation>
+      <bpmn:incoming>Flow_S_PP_T_PPMR</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_PPMR_G_M</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="G_M" name="">
+      <bpmn:incoming>Flow_T_SUBMIT_G_M</bpmn:incoming>
+      <bpmn:incoming>Flow_S_AUTO_G_M</bpmn:incoming>
+      <bpmn:incoming>Flow_T_PPMR_G_M</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_M_G_M2</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="G_M2" name="">
+      <bpmn:incoming>Flow_G_M_G_M2</bpmn:incoming>
+      <bpmn:incoming>Flow_G_MORE_G_M2</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_M2_G_TYPE</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="G_TYPE" name="Material Request type?" default="Flow_G_TYPE_CA_PUR">
+      <bpmn:incoming>Flow_G_M2_G_TYPE</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_TYPE_CA_PUR</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_TYPE_CA_TRF</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_TYPE_CA_ISS</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_TYPE_CA_MFG</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_TYPE_CA_SUB</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_TYPE_CA_CP</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:callActivity id="CA_PUR" name="Procure (P02)" calledElement="Process_P02_co">
+      <bpmn:documentation>ERPNext DocType: Purchase Order (also Request for Quotation, Supplier Quotation)
+Status transition: Material Request ordered_qty / received_qty updated by the fulfilling document</bpmn:documentation>
+      <bpmn:incoming>Flow_G_TYPE_CA_PUR</bpmn:incoming>
+      <bpmn:outgoing>Flow_CA_PUR_G_J</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:callActivity id="CA_TRF" name="Transfer (P06)" calledElement="Process_P06_co">
+      <bpmn:documentation>ERPNext DocType: Stock Entry (Material Transfer) / Pick List
+Status transition: Material Request ordered_qty / received_qty updated by the fulfilling document</bpmn:documentation>
+      <bpmn:incoming>Flow_G_TYPE_CA_TRF</bpmn:incoming>
+      <bpmn:outgoing>Flow_CA_TRF_G_J</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:callActivity id="CA_ISS" name="Issue (P07)" calledElement="Process_P07_co">
+      <bpmn:documentation>ERPNext DocType: Stock Entry (Material Issue)
+Status transition: Material Request ordered_qty / received_qty updated by the fulfilling document</bpmn:documentation>
+      <bpmn:incoming>Flow_G_TYPE_CA_ISS</bpmn:incoming>
+      <bpmn:outgoing>Flow_CA_ISS_G_J</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:callActivity id="CA_MFG" name="Manufacture (P13)" calledElement="Process_P13_co">
+      <bpmn:documentation>ERPNext DocType: Work Order (draft, via raise_work_orders) / Production Plan
+Status transition: Material Request ordered_qty / received_qty updated by the fulfilling document</bpmn:documentation>
+      <bpmn:incoming>Flow_G_TYPE_CA_MFG</bpmn:incoming>
+      <bpmn:outgoing>Flow_CA_MFG_G_J</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:callActivity id="CA_SUB" name="Subcontract (P14)" calledElement="Process_P14_co">
+      <bpmn:documentation>ERPNext DocType: Purchase Order (Is Subcontracted)
+Status transition: Material Request ordered_qty / received_qty updated by the fulfilling document</bpmn:documentation>
+      <bpmn:incoming>Flow_G_TYPE_CA_SUB</bpmn:incoming>
+      <bpmn:outgoing>Flow_CA_SUB_G_J</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:callActivity id="CA_CP" name="Receive customer material (P07)" calledElement="Process_P07_co">
+      <bpmn:documentation>ERPNext DocType: Stock Entry (Material Receipt, zero valuation)
+Status transition: Material Request ordered_qty / received_qty updated by the fulfilling document</bpmn:documentation>
+      <bpmn:incoming>Flow_G_TYPE_CA_CP</bpmn:incoming>
+      <bpmn:outgoing>Flow_CA_CP_G_J</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:exclusiveGateway id="G_J" name="">
+      <bpmn:incoming>Flow_CA_PUR_G_J</bpmn:incoming>
+      <bpmn:incoming>Flow_CA_TRF_G_J</bpmn:incoming>
+      <bpmn:incoming>Flow_CA_ISS_G_J</bpmn:incoming>
+      <bpmn:incoming>Flow_CA_MFG_G_J</bpmn:incoming>
+      <bpmn:incoming>Flow_CA_SUB_G_J</bpmn:incoming>
+      <bpmn:incoming>Flow_CA_CP_G_J</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_J_S_STATUS</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="S_STATUS" name="Update ordered / received qty and request status">
+      <bpmn:documentation>ERPNext DocType: Material Request
+Action: update_completed_qty / update_prevdoc_status (on submit of PO, PR, Stock Entry, Work Order)
+Status transition: Pending -&gt; Partially Ordered / Partially Received -&gt; Ordered / Transferred / Issued / Received
+Stock Ledger / Bin: Bin.indented_qty recalculated
+Source reference: apps/erpnext/erpnext/controllers/status_updater.py:115-148</bpmn:documentation>
+      <bpmn:incoming>Flow_G_J_S_STATUS</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_STATUS_G_DONE</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_S_STATUS_DS_BIN">
+        <bpmn:targetRef>DS_BIN</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="G_DONE" name="Request fully fulfilled?" default="Flow_G_DONE_G_MORE">
+      <bpmn:incoming>Flow_S_STATUS_G_DONE</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_DONE_E_DONE</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_DONE_G_MORE</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="E_DONE" name="Request fulfilled (Ordered / Transferred / Issued / Received)">
+      <bpmn:incoming>Flow_G_DONE_E_DONE</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="G_MORE" name="Remaining qty still needed?" default="Flow_G_MORE_G_M2">
+      <bpmn:incoming>Flow_G_DONE_G_MORE</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_MORE_G_M2</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_MORE_T_STOP</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T_STOP" name="Stop Material Request">
+      <bpmn:documentation>ERPNext DocType: Material Request
+Action: Status &gt; Stop (re-open possible)
+Status transition: -&gt; Stopped
+Stock Ledger / Bin: Stopped requests are excluded from Bin.indented_qty</bpmn:documentation>
+      <bpmn:incoming>Flow_G_MORE_T_STOP</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_STOP_E_STOP</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="E_STOP" name="Request stopped">
+      <bpmn:incoming>Flow_T_STOP_E_STOP</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataObject id="DataObject_D_MR" />
+    <bpmn:dataObjectReference id="D_MR" name="Material Request [Pending]" dataObjectRef="DataObject_D_MR" />
+    <bpmn:dataStoreReference id="DS_BIN" name="Bin (warehouse quantities)" dataStoreRef="DataStore_Bin__warehouse_quantities" />
+    <bpmn:sequenceFlow id="Flow_S_MAN_T_CREATE" sourceRef="S_MAN" targetRef="T_CREATE" />
+    <bpmn:sequenceFlow id="Flow_T_CREATE_T_APPROVE" sourceRef="T_CREATE" targetRef="T_APPROVE" />
+    <bpmn:sequenceFlow id="Flow_T_APPROVE_T_SUBMIT" sourceRef="T_APPROVE" targetRef="T_SUBMIT" />
+    <bpmn:sequenceFlow id="Flow_T_SUBMIT_G_M" sourceRef="T_SUBMIT" targetRef="G_M" />
+    <bpmn:sequenceFlow id="Flow_S_TIMER_S_REORDER" sourceRef="S_TIMER" targetRef="S_REORDER" />
+    <bpmn:sequenceFlow id="Flow_S_REORDER_G_LOW" sourceRef="S_REORDER" targetRef="G_LOW" />
+    <bpmn:sequenceFlow id="Flow_G_LOW_S_AUTO" name="Yes" sourceRef="G_LOW" targetRef="S_AUTO">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Yes</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_G_LOW_E_NOREQ" name="No" sourceRef="G_LOW" targetRef="E_NOREQ" />
+    <bpmn:sequenceFlow id="Flow_S_AUTO_G_M" sourceRef="S_AUTO" targetRef="G_M" />
+    <bpmn:sequenceFlow id="Flow_S_PP_T_PPMR" sourceRef="S_PP" targetRef="T_PPMR" />
+    <bpmn:sequenceFlow id="Flow_T_PPMR_G_M" sourceRef="T_PPMR" targetRef="G_M" />
+    <bpmn:sequenceFlow id="Flow_G_M_G_M2" sourceRef="G_M" targetRef="G_M2" />
+    <bpmn:sequenceFlow id="Flow_G_M2_G_TYPE" sourceRef="G_M2" targetRef="G_TYPE" />
+    <bpmn:sequenceFlow id="Flow_G_TYPE_CA_PUR" name="Purchase" sourceRef="G_TYPE" targetRef="CA_PUR" />
+    <bpmn:sequenceFlow id="Flow_CA_PUR_G_J" sourceRef="CA_PUR" targetRef="G_J" />
+    <bpmn:sequenceFlow id="Flow_G_TYPE_CA_TRF" name="Material Transfer" sourceRef="G_TYPE" targetRef="CA_TRF">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Material Transfer</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_CA_TRF_G_J" sourceRef="CA_TRF" targetRef="G_J" />
+    <bpmn:sequenceFlow id="Flow_G_TYPE_CA_ISS" name="Material Issue" sourceRef="G_TYPE" targetRef="CA_ISS">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Material Issue</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_CA_ISS_G_J" sourceRef="CA_ISS" targetRef="G_J" />
+    <bpmn:sequenceFlow id="Flow_G_TYPE_CA_MFG" name="Manufacture" sourceRef="G_TYPE" targetRef="CA_MFG">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Manufacture</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_CA_MFG_G_J" sourceRef="CA_MFG" targetRef="G_J" />
+    <bpmn:sequenceFlow id="Flow_G_TYPE_CA_SUB" name="Subcontracting" sourceRef="G_TYPE" targetRef="CA_SUB">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Subcontracting</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_CA_SUB_G_J" sourceRef="CA_SUB" targetRef="G_J" />
+    <bpmn:sequenceFlow id="Flow_G_TYPE_CA_CP" name="Customer Provided" sourceRef="G_TYPE" targetRef="CA_CP">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Customer Provided</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_CA_CP_G_J" sourceRef="CA_CP" targetRef="G_J" />
+    <bpmn:sequenceFlow id="Flow_G_J_S_STATUS" sourceRef="G_J" targetRef="S_STATUS" />
+    <bpmn:sequenceFlow id="Flow_S_STATUS_G_DONE" sourceRef="S_STATUS" targetRef="G_DONE" />
+    <bpmn:sequenceFlow id="Flow_G_DONE_E_DONE" name="Yes" sourceRef="G_DONE" targetRef="E_DONE">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Yes</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_G_DONE_G_MORE" name="No" sourceRef="G_DONE" targetRef="G_MORE" />
+    <bpmn:sequenceFlow id="Flow_G_MORE_G_M2" name="Yes (next partial fulfilment)" sourceRef="G_MORE" targetRef="G_M2" />
+    <bpmn:sequenceFlow id="Flow_G_MORE_T_STOP" name="No" sourceRef="G_MORE" targetRef="T_STOP">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">No</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_T_STOP_E_STOP" sourceRef="T_STOP" targetRef="E_STOP" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_P01" name="P01 Material Request and Replenishment">
+    <bpmndi:BPMNPlane id="BPMNPlane_P01" bpmnElement="Collaboration_P01">
+      <bpmndi:BPMNShape id="Participant_co_di" bpmnElement="Participant_co" isHorizontal="true"><dc:Bounds x="150" y="60" width="2255" height="1271" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_req_di" bpmnElement="Lane_co_req" isHorizontal="true"><dc:Bounds x="180" y="60" width="2225" height="232" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_mgr_di" bpmnElement="Lane_co_mgr" isHorizontal="true"><dc:Bounds x="180" y="292" width="2225" height="116" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_ful_di" bpmnElement="Lane_co_ful" isHorizontal="true"><dc:Bounds x="180" y="408" width="2225" height="691" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_sys_di" bpmnElement="Lane_co_sys" isHorizontal="true"><dc:Bounds x="180" y="1099" width="2225" height="232" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_MAN_di" bpmnElement="S_MAN">
+        <dc:Bounds x="300" y="100" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="262" y="140" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_CREATE_di" bpmnElement="T_CREATE">
+        <dc:Bounds x="418" y="75" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_APPROVE_di" bpmnElement="T_APPROVE" bioc:fill="#f3f4f6" bioc:stroke="#4b5563" color:background-color="#f3f4f6" color:border-color="#4b5563">
+        <dc:Bounds x="582" y="307" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_SUBMIT_di" bpmnElement="T_SUBMIT">
+        <dc:Bounds x="748" y="75" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_TIMER_di" bpmnElement="S_TIMER">
+        <dc:Bounds x="300" y="1139" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="262" y="1179" width="110" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_REORDER_di" bpmnElement="S_REORDER" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="418" y="1114" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_LOW_di" bpmnElement="G_LOW" isMarkerVisible="true">
+        <dc:Bounds x="622" y="1132" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="532" y="1086" width="110" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_NOREQ_di" bpmnElement="E_NOREQ">
+        <dc:Bounds x="630" y="1254" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="592" y="1294" width="110" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_AUTO_di" bpmnElement="S_AUTO" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="748" y="1114" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_PP_di" bpmnElement="S_PP">
+        <dc:Bounds x="630" y="678" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="592" y="718" width="110" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_PPMR_di" bpmnElement="T_PPMR">
+        <dc:Bounds x="748" y="653" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_M_di" bpmnElement="G_M" isMarkerVisible="true">
+        <dc:Bounds x="952" y="93" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_M2_di" bpmnElement="G_M2" isMarkerVisible="true">
+        <dc:Bounds x="1118" y="93" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_TYPE_di" bpmnElement="G_TYPE" isMarkerVisible="true">
+        <dc:Bounds x="1282" y="93" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1192" y="61" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CA_PUR_di" bpmnElement="CA_PUR" isExpanded="false">
+        <dc:Bounds x="1408" y="423" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CA_TRF_di" bpmnElement="CA_TRF" isExpanded="false">
+        <dc:Bounds x="1408" y="538" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CA_ISS_di" bpmnElement="CA_ISS" isExpanded="false">
+        <dc:Bounds x="1408" y="653" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CA_MFG_di" bpmnElement="CA_MFG" isExpanded="false">
+        <dc:Bounds x="1408" y="768" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CA_SUB_di" bpmnElement="CA_SUB" isExpanded="false">
+        <dc:Bounds x="1408" y="883" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CA_CP_di" bpmnElement="CA_CP" isExpanded="false">
+        <dc:Bounds x="1408" y="998" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_J_di" bpmnElement="G_J" isMarkerVisible="true">
+        <dc:Bounds x="1612" y="441" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_STATUS_di" bpmnElement="S_STATUS" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="1738" y="1114" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_DONE_di" bpmnElement="G_DONE" isMarkerVisible="true">
+        <dc:Bounds x="1942" y="1132" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1852" y="1100" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_DONE_di" bpmnElement="E_DONE">
+        <dc:Bounds x="2114" y="1139" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2078" y="1179" width="110" height="70" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_MORE_di" bpmnElement="G_MORE" isMarkerVisible="true">
+        <dc:Bounds x="1942" y="325" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1852" y="293" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_STOP_di" bpmnElement="T_STOP">
+        <dc:Bounds x="2068" y="307" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_STOP_di" bpmnElement="E_STOP">
+        <dc:Bounds x="2280" y="332" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2242" y="372" width="110" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_MR_di" bpmnElement="D_MR">
+        <dc:Bounds x="794" y="208" width="36" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="758" y="262" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_BIN_di" bpmnElement="DS_BIN" bioc:fill="#dcfce7" bioc:stroke="#166534" color:background-color="#dcfce7" color:border-color="#166534">
+        <dc:Bounds x="952" y="1247" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="922" y="1301" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="N_BIN_di" bpmnElement="N_BIN">
+        <dc:Bounds x="858" y="338" width="240" height="92" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_S_MAN_T_CREATE_di" bpmnElement="Flow_S_MAN_T_CREATE">
+        <di:waypoint x="336" y="118" />
+        <di:waypoint x="418" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_CREATE_T_APPROVE_di" bpmnElement="Flow_T_CREATE_T_APPROVE">
+        <di:waypoint x="548" y="118" />
+        <di:waypoint x="560" y="118" />
+        <di:waypoint x="560" y="350" />
+        <di:waypoint x="582" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_APPROVE_T_SUBMIT_di" bpmnElement="Flow_T_APPROVE_T_SUBMIT">
+        <di:waypoint x="712" y="350" />
+        <di:waypoint x="726" y="350" />
+        <di:waypoint x="726" y="118" />
+        <di:waypoint x="748" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_SUBMIT_G_M_di" bpmnElement="Flow_T_SUBMIT_G_M">
+        <di:waypoint x="878" y="118" />
+        <di:waypoint x="952" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_TIMER_S_REORDER_di" bpmnElement="Flow_S_TIMER_S_REORDER">
+        <di:waypoint x="336" y="1157" />
+        <di:waypoint x="418" y="1157" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_REORDER_G_LOW_di" bpmnElement="Flow_S_REORDER_G_LOW">
+        <di:waypoint x="548" y="1157" />
+        <di:waypoint x="622" y="1157" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_LOW_S_AUTO_di" bpmnElement="Flow_G_LOW_S_AUTO">
+        <di:waypoint x="672" y="1157" />
+        <di:waypoint x="748" y="1157" />
+        <bpmndi:BPMNLabel><dc:Bounds x="678" y="1141" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_LOW_E_NOREQ_di" bpmnElement="Flow_G_LOW_E_NOREQ">
+        <di:waypoint x="648" y="1182" />
+        <di:waypoint x="648" y="1218" />
+        <di:waypoint x="648" y="1218" />
+        <di:waypoint x="648" y="1254" />
+        <bpmndi:BPMNLabel><dc:Bounds x="552" y="1202" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_AUTO_G_M_di" bpmnElement="Flow_S_AUTO_G_M">
+        <di:waypoint x="878" y="1157" />
+        <di:waypoint x="978" y="1157" />
+        <di:waypoint x="978" y="143" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_PP_T_PPMR_di" bpmnElement="Flow_S_PP_T_PPMR">
+        <di:waypoint x="666" y="696" />
+        <di:waypoint x="748" y="696" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_PPMR_G_M_di" bpmnElement="Flow_T_PPMR_G_M">
+        <di:waypoint x="878" y="696" />
+        <di:waypoint x="978" y="696" />
+        <di:waypoint x="978" y="143" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_M_G_M2_di" bpmnElement="Flow_G_M_G_M2">
+        <di:waypoint x="1002" y="118" />
+        <di:waypoint x="1118" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_M2_G_TYPE_di" bpmnElement="Flow_G_M2_G_TYPE">
+        <di:waypoint x="1168" y="118" />
+        <di:waypoint x="1282" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_TYPE_CA_PUR_di" bpmnElement="Flow_G_TYPE_CA_PUR">
+        <di:waypoint x="1308" y="143" />
+        <di:waypoint x="1308" y="466" />
+        <di:waypoint x="1408" y="466" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1314" y="450" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CA_PUR_G_J_di" bpmnElement="Flow_CA_PUR_G_J">
+        <di:waypoint x="1538" y="466" />
+        <di:waypoint x="1612" y="466" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_TYPE_CA_TRF_di" bpmnElement="Flow_G_TYPE_CA_TRF">
+        <di:waypoint x="1308" y="143" />
+        <di:waypoint x="1308" y="581" />
+        <di:waypoint x="1408" y="581" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1314" y="551" width="90" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CA_TRF_G_J_di" bpmnElement="Flow_CA_TRF_G_J">
+        <di:waypoint x="1538" y="581" />
+        <di:waypoint x="1638" y="581" />
+        <di:waypoint x="1638" y="491" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_TYPE_CA_ISS_di" bpmnElement="Flow_G_TYPE_CA_ISS">
+        <di:waypoint x="1308" y="143" />
+        <di:waypoint x="1308" y="696" />
+        <di:waypoint x="1408" y="696" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1314" y="680" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CA_ISS_G_J_di" bpmnElement="Flow_CA_ISS_G_J">
+        <di:waypoint x="1538" y="696" />
+        <di:waypoint x="1638" y="696" />
+        <di:waypoint x="1638" y="491" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_TYPE_CA_MFG_di" bpmnElement="Flow_G_TYPE_CA_MFG">
+        <di:waypoint x="1308" y="143" />
+        <di:waypoint x="1308" y="811" />
+        <di:waypoint x="1408" y="811" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1314" y="795" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CA_MFG_G_J_di" bpmnElement="Flow_CA_MFG_G_J">
+        <di:waypoint x="1538" y="811" />
+        <di:waypoint x="1638" y="811" />
+        <di:waypoint x="1638" y="491" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_TYPE_CA_SUB_di" bpmnElement="Flow_G_TYPE_CA_SUB">
+        <di:waypoint x="1308" y="143" />
+        <di:waypoint x="1308" y="926" />
+        <di:waypoint x="1408" y="926" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1314" y="910" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CA_SUB_G_J_di" bpmnElement="Flow_CA_SUB_G_J">
+        <di:waypoint x="1538" y="926" />
+        <di:waypoint x="1638" y="926" />
+        <di:waypoint x="1638" y="491" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_TYPE_CA_CP_di" bpmnElement="Flow_G_TYPE_CA_CP">
+        <di:waypoint x="1308" y="143" />
+        <di:waypoint x="1308" y="1041" />
+        <di:waypoint x="1408" y="1041" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1314" y="1011" width="90" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CA_CP_G_J_di" bpmnElement="Flow_CA_CP_G_J">
+        <di:waypoint x="1538" y="1041" />
+        <di:waypoint x="1638" y="1041" />
+        <di:waypoint x="1638" y="491" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_J_S_STATUS_di" bpmnElement="Flow_G_J_S_STATUS">
+        <di:waypoint x="1638" y="491" />
+        <di:waypoint x="1638" y="1157" />
+        <di:waypoint x="1738" y="1157" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_STATUS_G_DONE_di" bpmnElement="Flow_S_STATUS_G_DONE">
+        <di:waypoint x="1868" y="1157" />
+        <di:waypoint x="1942" y="1157" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_DONE_E_DONE_di" bpmnElement="Flow_G_DONE_E_DONE">
+        <di:waypoint x="1992" y="1157" />
+        <di:waypoint x="2114" y="1157" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1998" y="1141" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_DONE_G_MORE_di" bpmnElement="Flow_G_DONE_G_MORE">
+        <di:waypoint x="1968" y="1132" />
+        <di:waypoint x="1968" y="754" />
+        <di:waypoint x="1968" y="754" />
+        <di:waypoint x="1968" y="375" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1872" y="738" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_MORE_G_M2_di" bpmnElement="Flow_G_MORE_G_M2">
+        <di:waypoint x="1968" y="325" />
+        <di:waypoint x="1968" y="234" />
+        <di:waypoint x="1142" y="234" />
+        <di:waypoint x="1142" y="143" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1872" y="190" width="90" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_MORE_T_STOP_di" bpmnElement="Flow_G_MORE_T_STOP">
+        <di:waypoint x="1992" y="350" />
+        <di:waypoint x="2068" y="350" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1998" y="334" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_STOP_E_STOP_di" bpmnElement="Flow_T_STOP_E_STOP">
+        <di:waypoint x="2198" y="350" />
+        <di:waypoint x="2280" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_T_SUBMIT_D_MR_di" bpmnElement="DOA_T_SUBMIT_D_MR">
+        <di:waypoint x="812" y="161" />
+        <di:waypoint x="812" y="208" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_AUTO_DS_BIN_di" bpmnElement="DOA_S_AUTO_DS_BIN">
+        <di:waypoint x="812" y="1200" />
+        <di:waypoint x="952" y="1255" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_STATUS_DS_BIN_di" bpmnElement="DOA_S_STATUS_DS_BIN">
+        <di:waypoint x="1802" y="1200" />
+        <di:waypoint x="1002" y="1269" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_N_BIN_T_SUBMIT_di" bpmnElement="Assoc_N_BIN_T_SUBMIT">
+        <di:waypoint x="978" y="338" />
+        <di:waypoint x="839" y="161" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

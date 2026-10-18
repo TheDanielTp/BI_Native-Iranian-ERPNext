@@ -1,0 +1,593 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" id="Definitions_P11" targetNamespace="https://rahparvaz.local/bpmn/erpnext-stock" exporter="rahparvaz bpmn_dsl" exporterVersion="1.0">
+  <bpmn:dataStore id="DataStore_Serial_and_Batch_Bundle" name="Serial and Batch Bundle" />
+  <bpmn:dataStore id="DataStore_Stock_Ledger_Entry" name="Stock Ledger Entry" />
+  <bpmn:collaboration id="Collaboration_P11">
+    <bpmn:documentation>P11 Batch, Serial Number and Expiry Management: Track batch- and serial-controlled items from receipt to consumption: capture numbers, create Batch and Serial No records with expiry, keep retention samples, select and validate batches / serials on outward movements, and handle expired stock.</bpmn:documentation>
+    <bpmn:participant id="Participant_co" name="Company (ERPNext)" processRef="Process_P11_co" />
+    <bpmn:textAnnotation id="N_EXP"><bpmn:text>No background job marks batches expired; expiry is enforced only when a transaction is validated.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="Assoc_N_EXP_S_REV" sourceRef="N_EXP" targetRef="S_REV" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_P11_co" name="Company (ERPNext)" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_co">
+      <bpmn:lane id="Lane_co_wh" name="Warehouse (Stock User)">
+        <bpmn:flowNodeRef>S_IN</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_CAP</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_SBB</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_LEG</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_CM</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_SUBMIT</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_SAMPLE</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_OUT</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_SEL</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_SEL</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_SM</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_OSUB</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_OFIX</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CA_DISP</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_DISP</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_co_whm" name="Inventory control (Stock Manager)">
+        <bpmn:flowNodeRef>G_RET</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_RM</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_IN</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_REV</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_RPT</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_EXP</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_OK</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_co_sys" name="ERPNext (automatic system actions)">
+        <bpmn:flowNodeRef>S_AUTONUM</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_BUNDLE</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_BATCH</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_SER</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_PICK</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_OVAL</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_OVAL</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_OUTB</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_OUT</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="S_IN" name="Inward transaction for batch / serial item">
+      <bpmn:outgoing>Flow_S_IN_G_CAP</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="G_CAP" name="How are numbers captured?" default="Flow_G_CAP_T_SBB">
+      <bpmn:incoming>Flow_S_IN_G_CAP</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_CAP_T_SBB</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_CAP_T_LEG</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_CAP_S_AUTONUM</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T_SBB" name="Enter or scan batches / serials in the bundle selector">
+      <bpmn:documentation>ERPNext DocType: Serial and Batch Bundle
+Action: Create from the row (type Inward), Save
+Status transition: -&gt; Draft, linked to the voucher row</bpmn:documentation>
+      <bpmn:incoming>Flow_G_CAP_T_SBB</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_SBB_G_CM</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="T_LEG" name="Enter Serial No / Batch No fields on the row">
+      <bpmn:documentation>ERPNext DocType: (transaction row)
+Action: Legacy fields; bundle is created on submit
+Configuration: Stock Settings &gt; Use Serial / Batch Fields</bpmn:documentation>
+      <bpmn:incoming>Flow_G_CAP_T_LEG</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_LEG_G_CM</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="S_AUTONUM" name="Generate batch / serial numbers from Item naming series">
+      <bpmn:documentation>ERPNext DocType: Batch, Serial No
+Action: On submit when no numbers were entered
+Configuration: Item &gt; Create New Batch + Batch Number Series; Item &gt; Serial Number Series</bpmn:documentation>
+      <bpmn:incoming>Flow_G_CAP_S_AUTONUM</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_AUTONUM_G_CM</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="G_CM" name="">
+      <bpmn:incoming>Flow_T_SBB_G_CM</bpmn:incoming>
+      <bpmn:incoming>Flow_T_LEG_G_CM</bpmn:incoming>
+      <bpmn:incoming>Flow_S_AUTONUM_G_CM</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_CM_T_SUBMIT</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T_SUBMIT" name="Submit the inward document">
+      <bpmn:documentation>ERPNext DocType: Purchase Receipt / Stock Entry / Stock Reconciliation / ...
+Action: Submit</bpmn:documentation>
+      <bpmn:incoming>Flow_G_CM_T_SUBMIT</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_SUBMIT_S_BUNDLE</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="S_BUNDLE" name="Submit Serial and Batch Bundle (Inward) for the row">
+      <bpmn:documentation>ERPNext DocType: Serial and Batch Bundle
+Status transition: Draft -&gt; Submitted
+Stock Ledger / Bin: SLE row references the bundle; transfers clone the outward bundle into an inward one</bpmn:documentation>
+      <bpmn:incoming>Flow_T_SUBMIT_S_BUNDLE</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_BUNDLE_S_BATCH</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_S_BUNDLE_DS_SBB">
+        <bpmn:targetRef>DS_SBB</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="S_BATCH" name="Create Batch: expiry = manufacturing date + shelf life">
+      <bpmn:documentation>ERPNext DocType: Batch
+Description: Expiry date mandatory when Has Expiry Date; batch-wise valuation set at creation (not for Moving Average with 'Do Not Use Batch-wise Valuation').</bpmn:documentation>
+      <bpmn:incoming>Flow_S_BUNDLE_S_BATCH</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_BATCH_S_SER</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_S_BATCH_D_BATCH">
+        <bpmn:targetRef>D_BATCH</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="S_SER" name="Set Serial No status Active in the receiving warehouse">
+      <bpmn:documentation>ERPNext DocType: Serial No
+Status transition: -&gt; Active</bpmn:documentation>
+      <bpmn:incoming>Flow_S_BATCH_S_SER</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_SER_G_RET</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_S_SER_D_BATCH">
+        <bpmn:targetRef>D_BATCH</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="G_RET" name="Retain sample? (Item &gt; Retain Sample)" default="Flow_G_RET_G_RM">
+      <bpmn:incoming>Flow_S_SER_G_RET</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_RET_T_SAMPLE</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_RET_G_RM</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T_SAMPLE" name="Submit Sample Retention Stock Entry">
+      <bpmn:documentation>ERPNext DocType: Stock Entry (Material Transfer)
+Action: 'Sample Retention Stock Entry' button (after Material Receipt / Manufacture)
+Stock Ledger / Bin: Transfer of sample qty to the Sample Retention Warehouse
+Optional: Only for items with Retain Sample</bpmn:documentation>
+      <bpmn:incoming>Flow_G_RET_T_SAMPLE</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_SAMPLE_G_RM</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="G_RM" name="">
+      <bpmn:incoming>Flow_G_RET_G_RM</bpmn:incoming>
+      <bpmn:incoming>Flow_T_SAMPLE_G_RM</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_RM_E_IN</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="E_IN" name="Batches / serials in stock">
+      <bpmn:incoming>Flow_G_RM_E_IN</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:startEvent id="S_OUT" name="Outward demand for batch / serial item">
+      <bpmn:outgoing>Flow_S_OUT_G_SEL</bpmn:outgoing>
+      <bpmn:conditionalEventDefinition id="EvDef_S_OUT" />
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="G_SEL" name="Selection?" default="Flow_G_SEL_S_PICK">
+      <bpmn:incoming>Flow_S_OUT_G_SEL</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_SEL_S_PICK</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_SEL_T_SEL</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="S_PICK" name="Auto-select batches / serials (FIFO / LIFO / Expiry)">
+      <bpmn:documentation>ERPNext DocType: Serial and Batch Bundle (Outward)
+Configuration: Stock Settings &gt; Auto Create Serial and Batch Bundle for Outward; Pick Serial / Batch Based On
+Description: Batches with an expiry date before today are excluded.</bpmn:documentation>
+      <bpmn:incoming>Flow_G_SEL_S_PICK</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_PICK_G_SM</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="T_SEL" name="Select batches / serials manually in the bundle">
+      <bpmn:documentation>ERPNext DocType: Serial and Batch Bundle (Outward)
+Action: Create from the row, Save</bpmn:documentation>
+      <bpmn:incoming>Flow_G_SEL_T_SEL</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_SEL_G_SM</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="G_SM" name="">
+      <bpmn:incoming>Flow_S_PICK_G_SM</bpmn:incoming>
+      <bpmn:incoming>Flow_T_SEL_G_SM</bpmn:incoming>
+      <bpmn:incoming>Flow_T_OFIX_G_SM</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_SM_T_OSUB</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T_OSUB" name="Submit the outward document">
+      <bpmn:documentation>ERPNext DocType: Delivery Note / Stock Entry / ...
+Action: Submit</bpmn:documentation>
+      <bpmn:incoming>Flow_G_SM_T_OSUB</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_OSUB_S_OVAL</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:businessRuleTask id="S_OVAL" name="Validate expiry, serial status and warehouse, reservations">
+      <bpmn:documentation>Description: Expired batch rejected except for Material Issue / Material Transfer; serial must be Active and in the source warehouse; reserved serials blocked.</bpmn:documentation>
+      <bpmn:incoming>Flow_T_OSUB_S_OVAL</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_OVAL_S_OUTB</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:boundaryEvent id="B_OVAL" name="Validation error" attachedToRef="S_OVAL">
+      <bpmn:outgoing>Flow_B_OVAL_T_OFIX</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="EvDef_B_OVAL" />
+    </bpmn:boundaryEvent>
+    <bpmn:userTask id="T_OFIX" name="Choose other batch / serial">
+      <bpmn:documentation>Action: Edit draft bundle</bpmn:documentation>
+      <bpmn:incoming>Flow_B_OVAL_T_OFIX</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_OFIX_G_SM</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="S_OUTB" name="Post outward bundle; update serial status">
+      <bpmn:documentation>ERPNext DocType: Serial and Batch Bundle, Serial No
+Status transition: Serial No -&gt; Delivered (sales) / Consumed (issue, manufacture, repack) / Inactive
+Stock Ledger / Bin: Outward SLE with bundle reference</bpmn:documentation>
+      <bpmn:incoming>Flow_S_OVAL_S_OUTB</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_OUTB_E_OUT</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_S_OUTB_DS_SBB2">
+        <bpmn:targetRef>DS_SBB2</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+      <bpmn:dataOutputAssociation id="DOA_S_OUTB_DS_SLE">
+        <bpmn:targetRef>DS_SLE</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="E_OUT" name="Batches / serials issued">
+      <bpmn:incoming>Flow_S_OUTB_E_OUT</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:startEvent id="S_REV" name="Periodic expiry review">
+      <bpmn:outgoing>Flow_S_REV_T_RPT</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerDef_S_REV" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="T_RPT" name="Review batch expiry and batch-wise balances">
+      <bpmn:documentation>ERPNext DocType: Reports: Batch-Wise Balance History, Batch Item Expiry Status
+Action: Run reports</bpmn:documentation>
+      <bpmn:incoming>Flow_S_REV_T_RPT</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_RPT_G_EXP</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="G_EXP" name="Expired or near-expiry stock?" default="Flow_G_EXP_E_OK">
+      <bpmn:incoming>Flow_T_RPT_G_EXP</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_EXP_CA_DISP</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_EXP_E_OK</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="E_OK" name="No action">
+      <bpmn:incoming>Flow_G_EXP_E_OK</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:callActivity id="CA_DISP" name="Write off (Material Issue) or quarantine (transfer)" calledElement="Process_P07_co">
+      <bpmn:documentation>ERPNext DocType: Stock Entry (Material Issue with 'Expired Batches' / Material Transfer)</bpmn:documentation>
+      <bpmn:incoming>Flow_G_EXP_CA_DISP</bpmn:incoming>
+      <bpmn:outgoing>Flow_CA_DISP_E_DISP</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:endEvent id="E_DISP" name="Expired stock removed from available stock">
+      <bpmn:incoming>Flow_CA_DISP_E_DISP</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataStoreReference id="DS_SBB" name="Serial and Batch Bundle" dataStoreRef="DataStore_Serial_and_Batch_Bundle" />
+    <bpmn:dataStoreReference id="DS_SBB2" name="Serial and Batch Bundle" dataStoreRef="DataStore_Serial_and_Batch_Bundle" />
+    <bpmn:dataStoreReference id="DS_SLE" name="Stock Ledger Entry" dataStoreRef="DataStore_Stock_Ledger_Entry" />
+    <bpmn:dataObject id="DataObject_D_BATCH" />
+    <bpmn:dataObjectReference id="D_BATCH" name="Batch / Serial No [Active]" dataObjectRef="DataObject_D_BATCH" />
+    <bpmn:sequenceFlow id="Flow_S_IN_G_CAP" sourceRef="S_IN" targetRef="G_CAP" />
+    <bpmn:sequenceFlow id="Flow_G_CAP_T_SBB" name="Bundle selector" sourceRef="G_CAP" targetRef="T_SBB" />
+    <bpmn:sequenceFlow id="Flow_G_CAP_T_LEG" name="Legacy fields" sourceRef="G_CAP" targetRef="T_LEG">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Legacy fields</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_G_CAP_S_AUTONUM" name="Automatic numbering" sourceRef="G_CAP" targetRef="S_AUTONUM">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Automatic numbering</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_T_SBB_G_CM" sourceRef="T_SBB" targetRef="G_CM" />
+    <bpmn:sequenceFlow id="Flow_T_LEG_G_CM" sourceRef="T_LEG" targetRef="G_CM" />
+    <bpmn:sequenceFlow id="Flow_S_AUTONUM_G_CM" sourceRef="S_AUTONUM" targetRef="G_CM" />
+    <bpmn:sequenceFlow id="Flow_G_CM_T_SUBMIT" sourceRef="G_CM" targetRef="T_SUBMIT" />
+    <bpmn:sequenceFlow id="Flow_T_SUBMIT_S_BUNDLE" sourceRef="T_SUBMIT" targetRef="S_BUNDLE" />
+    <bpmn:sequenceFlow id="Flow_S_BUNDLE_S_BATCH" sourceRef="S_BUNDLE" targetRef="S_BATCH" />
+    <bpmn:sequenceFlow id="Flow_S_BATCH_S_SER" sourceRef="S_BATCH" targetRef="S_SER" />
+    <bpmn:sequenceFlow id="Flow_S_SER_G_RET" sourceRef="S_SER" targetRef="G_RET" />
+    <bpmn:sequenceFlow id="Flow_G_RET_T_SAMPLE" name="Yes" sourceRef="G_RET" targetRef="T_SAMPLE">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Yes</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_G_RET_G_RM" name="No" sourceRef="G_RET" targetRef="G_RM" />
+    <bpmn:sequenceFlow id="Flow_T_SAMPLE_G_RM" sourceRef="T_SAMPLE" targetRef="G_RM" />
+    <bpmn:sequenceFlow id="Flow_G_RM_E_IN" sourceRef="G_RM" targetRef="E_IN" />
+    <bpmn:sequenceFlow id="Flow_S_OUT_G_SEL" sourceRef="S_OUT" targetRef="G_SEL" />
+    <bpmn:sequenceFlow id="Flow_G_SEL_S_PICK" name="Automatic" sourceRef="G_SEL" targetRef="S_PICK" />
+    <bpmn:sequenceFlow id="Flow_G_SEL_T_SEL" name="Manual" sourceRef="G_SEL" targetRef="T_SEL">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Manual</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_S_PICK_G_SM" sourceRef="S_PICK" targetRef="G_SM" />
+    <bpmn:sequenceFlow id="Flow_T_SEL_G_SM" sourceRef="T_SEL" targetRef="G_SM" />
+    <bpmn:sequenceFlow id="Flow_G_SM_T_OSUB" sourceRef="G_SM" targetRef="T_OSUB" />
+    <bpmn:sequenceFlow id="Flow_T_OSUB_S_OVAL" sourceRef="T_OSUB" targetRef="S_OVAL" />
+    <bpmn:sequenceFlow id="Flow_S_OVAL_S_OUTB" sourceRef="S_OVAL" targetRef="S_OUTB" />
+    <bpmn:sequenceFlow id="Flow_S_OUTB_E_OUT" sourceRef="S_OUTB" targetRef="E_OUT" />
+    <bpmn:sequenceFlow id="Flow_B_OVAL_T_OFIX" sourceRef="B_OVAL" targetRef="T_OFIX" />
+    <bpmn:sequenceFlow id="Flow_T_OFIX_G_SM" sourceRef="T_OFIX" targetRef="G_SM" />
+    <bpmn:sequenceFlow id="Flow_S_REV_T_RPT" sourceRef="S_REV" targetRef="T_RPT" />
+    <bpmn:sequenceFlow id="Flow_T_RPT_G_EXP" sourceRef="T_RPT" targetRef="G_EXP" />
+    <bpmn:sequenceFlow id="Flow_G_EXP_CA_DISP" name="Yes" sourceRef="G_EXP" targetRef="CA_DISP">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Yes</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_G_EXP_E_OK" name="No" sourceRef="G_EXP" targetRef="E_OK" />
+    <bpmn:sequenceFlow id="Flow_CA_DISP_E_DISP" sourceRef="CA_DISP" targetRef="E_DISP" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_P11" name="P11 Batch, Serial Number and Expiry Management">
+    <bpmndi:BPMNPlane id="BPMNPlane_P11" bpmnElement="Collaboration_P11">
+      <bpmndi:BPMNShape id="Participant_co_di" bpmnElement="Participant_co" isHorizontal="true"><dc:Bounds x="150" y="60" width="4235" height="728" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_wh_di" bpmnElement="Lane_co_wh" isHorizontal="true"><dc:Bounds x="180" y="60" width="4205" height="231" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_whm_di" bpmnElement="Lane_co_whm" isHorizontal="true"><dc:Bounds x="180" y="291" width="4205" height="231" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_sys_di" bpmnElement="Lane_co_sys" isHorizontal="true"><dc:Bounds x="180" y="522" width="4205" height="266" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_IN_di" bpmnElement="S_IN">
+        <dc:Bounds x="300" y="100" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="262" y="140" width="110" height="56" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_CAP_di" bpmnElement="G_CAP" isMarkerVisible="true">
+        <dc:Bounds x="458" y="93" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="368" y="61" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_SBB_di" bpmnElement="T_SBB">
+        <dc:Bounds x="582" y="75" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_LEG_di" bpmnElement="T_LEG">
+        <dc:Bounds x="582" y="190" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_AUTONUM_di" bpmnElement="S_AUTONUM" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="582" y="537" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_CM_di" bpmnElement="G_CM" isMarkerVisible="true">
+        <dc:Bounds x="788" y="93" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_SUBMIT_di" bpmnElement="T_SUBMIT">
+        <dc:Bounds x="912" y="75" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_BUNDLE_di" bpmnElement="S_BUNDLE" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="1078" y="537" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_BATCH_di" bpmnElement="S_BATCH" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="1242" y="537" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_SER_di" bpmnElement="S_SER" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="1408" y="537" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_RET_di" bpmnElement="G_RET" isMarkerVisible="true">
+        <dc:Bounds x="1612" y="324" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1522" y="278" width="110" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_SAMPLE_di" bpmnElement="T_SAMPLE" bioc:fill="#f3f4f6" bioc:stroke="#4b5563" color:background-color="#f3f4f6" color:border-color="#4b5563">
+        <dc:Bounds x="1738" y="75" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_RM_di" bpmnElement="G_RM" isMarkerVisible="true">
+        <dc:Bounds x="1942" y="324" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_IN_di" bpmnElement="E_IN">
+        <dc:Bounds x="2114" y="331" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2078" y="371" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_OUT_di" bpmnElement="S_OUT">
+        <dc:Bounds x="2280" y="100" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2242" y="140" width="110" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_SEL_di" bpmnElement="G_SEL" isMarkerVisible="true">
+        <dc:Bounds x="2438" y="93" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2348" y="75" width="110" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_PICK_di" bpmnElement="S_PICK" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="2562" y="537" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_SEL_di" bpmnElement="T_SEL">
+        <dc:Bounds x="2562" y="190" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_SM_di" bpmnElement="G_SM" isMarkerVisible="true">
+        <dc:Bounds x="2768" y="93" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_OSUB_di" bpmnElement="T_OSUB">
+        <dc:Bounds x="2892" y="75" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_OVAL_di" bpmnElement="S_OVAL" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="3058" y="537" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_OVAL_di" bpmnElement="B_OVAL" bioc:fill="#fee2e2" bioc:stroke="#991b1b" color:background-color="#fee2e2" color:border-color="#991b1b">
+        <dc:Bounds x="3150" y="519" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="3188" y="511" width="110" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_OFIX_di" bpmnElement="T_OFIX" bioc:fill="#fee2e2" bioc:stroke="#991b1b" color:background-color="#fee2e2" color:border-color="#991b1b">
+        <dc:Bounds x="3222" y="190" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_OUTB_di" bpmnElement="S_OUTB" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="3222" y="537" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_OUT_di" bpmnElement="E_OUT">
+        <dc:Bounds x="3434" y="562" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="3398" y="602" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_REV_di" bpmnElement="S_REV">
+        <dc:Bounds x="3600" y="331" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="3562" y="371" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_RPT_di" bpmnElement="T_RPT">
+        <dc:Bounds x="3718" y="306" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_EXP_di" bpmnElement="G_EXP" isMarkerVisible="true">
+        <dc:Bounds x="3922" y="324" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="3832" y="278" width="110" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_OK_di" bpmnElement="E_OK">
+        <dc:Bounds x="4094" y="446" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="4058" y="486" width="110" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CA_DISP_di" bpmnElement="CA_DISP" isExpanded="false">
+        <dc:Bounds x="4048" y="75" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_DISP_di" bpmnElement="E_DISP">
+        <dc:Bounds x="4260" y="100" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="4222" y="140" width="110" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_SBB_di" bpmnElement="DS_SBB" bioc:fill="#dcfce7" bioc:stroke="#166534" color:background-color="#dcfce7" color:border-color="#166534">
+        <dc:Bounds x="1118" y="704" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1088" y="758" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_SBB2_di" bpmnElement="DS_SBB2" bioc:fill="#dcfce7" bioc:stroke="#166534" color:background-color="#dcfce7" color:border-color="#166534">
+        <dc:Bounds x="3262" y="704" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="3232" y="758" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_SLE_di" bpmnElement="DS_SLE" bioc:fill="#dcfce7" bioc:stroke="#166534" color:background-color="#dcfce7" color:border-color="#166534">
+        <dc:Bounds x="3428" y="704" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="3398" y="758" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_BATCH_di" bpmnElement="D_BATCH">
+        <dc:Bounds x="1372" y="704" width="36" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1335" y="758" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="N_EXP_di" bpmnElement="N_EXP">
+        <dc:Bounds x="3585" y="422" width="230" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_S_IN_G_CAP_di" bpmnElement="Flow_S_IN_G_CAP">
+        <di:waypoint x="336" y="118" />
+        <di:waypoint x="458" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_CAP_T_SBB_di" bpmnElement="Flow_G_CAP_T_SBB">
+        <di:waypoint x="508" y="118" />
+        <di:waypoint x="582" y="118" />
+        <bpmndi:BPMNLabel><dc:Bounds x="514" y="88" width="90" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_CAP_T_LEG_di" bpmnElement="Flow_G_CAP_T_LEG">
+        <di:waypoint x="482" y="143" />
+        <di:waypoint x="482" y="233" />
+        <di:waypoint x="582" y="233" />
+        <bpmndi:BPMNLabel><dc:Bounds x="488" y="217" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_CAP_S_AUTONUM_di" bpmnElement="Flow_G_CAP_S_AUTONUM">
+        <di:waypoint x="482" y="143" />
+        <di:waypoint x="482" y="580" />
+        <di:waypoint x="582" y="580" />
+        <bpmndi:BPMNLabel><dc:Bounds x="488" y="550" width="90" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_SBB_G_CM_di" bpmnElement="Flow_T_SBB_G_CM">
+        <di:waypoint x="712" y="118" />
+        <di:waypoint x="788" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_LEG_G_CM_di" bpmnElement="Flow_T_LEG_G_CM">
+        <di:waypoint x="712" y="233" />
+        <di:waypoint x="812" y="233" />
+        <di:waypoint x="812" y="143" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_AUTONUM_G_CM_di" bpmnElement="Flow_S_AUTONUM_G_CM">
+        <di:waypoint x="712" y="580" />
+        <di:waypoint x="812" y="580" />
+        <di:waypoint x="812" y="143" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_CM_T_SUBMIT_di" bpmnElement="Flow_G_CM_T_SUBMIT">
+        <di:waypoint x="838" y="118" />
+        <di:waypoint x="912" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_SUBMIT_S_BUNDLE_di" bpmnElement="Flow_T_SUBMIT_S_BUNDLE">
+        <di:waypoint x="1042" y="118" />
+        <di:waypoint x="1056" y="118" />
+        <di:waypoint x="1056" y="580" />
+        <di:waypoint x="1078" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_BUNDLE_S_BATCH_di" bpmnElement="Flow_S_BUNDLE_S_BATCH">
+        <di:waypoint x="1208" y="580" />
+        <di:waypoint x="1242" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_BATCH_S_SER_di" bpmnElement="Flow_S_BATCH_S_SER">
+        <di:waypoint x="1372" y="580" />
+        <di:waypoint x="1408" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_SER_G_RET_di" bpmnElement="Flow_S_SER_G_RET">
+        <di:waypoint x="1538" y="580" />
+        <di:waypoint x="1638" y="580" />
+        <di:waypoint x="1638" y="374" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_RET_T_SAMPLE_di" bpmnElement="Flow_G_RET_T_SAMPLE">
+        <di:waypoint x="1638" y="324" />
+        <di:waypoint x="1638" y="118" />
+        <di:waypoint x="1738" y="118" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1644" y="102" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_RET_G_RM_di" bpmnElement="Flow_G_RET_G_RM">
+        <di:waypoint x="1662" y="349" />
+        <di:waypoint x="1942" y="349" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1668" y="333" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_SAMPLE_G_RM_di" bpmnElement="Flow_T_SAMPLE_G_RM">
+        <di:waypoint x="1868" y="118" />
+        <di:waypoint x="1968" y="118" />
+        <di:waypoint x="1968" y="324" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_RM_E_IN_di" bpmnElement="Flow_G_RM_E_IN">
+        <di:waypoint x="1992" y="349" />
+        <di:waypoint x="2114" y="349" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_OUT_G_SEL_di" bpmnElement="Flow_S_OUT_G_SEL">
+        <di:waypoint x="2316" y="118" />
+        <di:waypoint x="2438" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_SEL_S_PICK_di" bpmnElement="Flow_G_SEL_S_PICK">
+        <di:waypoint x="2462" y="143" />
+        <di:waypoint x="2462" y="580" />
+        <di:waypoint x="2562" y="580" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2468" y="564" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_SEL_T_SEL_di" bpmnElement="Flow_G_SEL_T_SEL">
+        <di:waypoint x="2462" y="143" />
+        <di:waypoint x="2462" y="233" />
+        <di:waypoint x="2562" y="233" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2468" y="217" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_PICK_G_SM_di" bpmnElement="Flow_S_PICK_G_SM">
+        <di:waypoint x="2692" y="580" />
+        <di:waypoint x="2792" y="580" />
+        <di:waypoint x="2792" y="143" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_SEL_G_SM_di" bpmnElement="Flow_T_SEL_G_SM">
+        <di:waypoint x="2692" y="233" />
+        <di:waypoint x="2792" y="233" />
+        <di:waypoint x="2792" y="143" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_SM_T_OSUB_di" bpmnElement="Flow_G_SM_T_OSUB">
+        <di:waypoint x="2818" y="118" />
+        <di:waypoint x="2892" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_OSUB_S_OVAL_di" bpmnElement="Flow_T_OSUB_S_OVAL">
+        <di:waypoint x="3022" y="118" />
+        <di:waypoint x="3036" y="118" />
+        <di:waypoint x="3036" y="580" />
+        <di:waypoint x="3058" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_OVAL_S_OUTB_di" bpmnElement="Flow_S_OVAL_S_OUTB">
+        <di:waypoint x="3188" y="580" />
+        <di:waypoint x="3222" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_OUTB_E_OUT_di" bpmnElement="Flow_S_OUTB_E_OUT">
+        <di:waypoint x="3352" y="580" />
+        <di:waypoint x="3434" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_B_OVAL_T_OFIX_di" bpmnElement="Flow_B_OVAL_T_OFIX">
+        <di:waypoint x="3168" y="519" />
+        <di:waypoint x="3168" y="233" />
+        <di:waypoint x="3222" y="233" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_OFIX_G_SM_di" bpmnElement="Flow_T_OFIX_G_SM">
+        <di:waypoint x="3288" y="190" />
+        <di:waypoint x="3288" y="166" />
+        <di:waypoint x="2792" y="166" />
+        <di:waypoint x="2792" y="143" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_REV_T_RPT_di" bpmnElement="Flow_S_REV_T_RPT">
+        <di:waypoint x="3636" y="349" />
+        <di:waypoint x="3718" y="349" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_RPT_G_EXP_di" bpmnElement="Flow_T_RPT_G_EXP">
+        <di:waypoint x="3848" y="349" />
+        <di:waypoint x="3922" y="349" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_EXP_CA_DISP_di" bpmnElement="Flow_G_EXP_CA_DISP">
+        <di:waypoint x="3948" y="324" />
+        <di:waypoint x="3948" y="118" />
+        <di:waypoint x="4048" y="118" />
+        <bpmndi:BPMNLabel><dc:Bounds x="3954" y="102" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_EXP_E_OK_di" bpmnElement="Flow_G_EXP_E_OK">
+        <di:waypoint x="3948" y="374" />
+        <di:waypoint x="3948" y="464" />
+        <di:waypoint x="4094" y="464" />
+        <bpmndi:BPMNLabel><dc:Bounds x="3954" y="448" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CA_DISP_E_DISP_di" bpmnElement="Flow_CA_DISP_E_DISP">
+        <di:waypoint x="4178" y="118" />
+        <di:waypoint x="4260" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_BUNDLE_DS_SBB_di" bpmnElement="DOA_S_BUNDLE_DS_SBB">
+        <di:waypoint x="1142" y="623" />
+        <di:waypoint x="1142" y="704" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_OUTB_DS_SBB2_di" bpmnElement="DOA_S_OUTB_DS_SBB2">
+        <di:waypoint x="3288" y="623" />
+        <di:waypoint x="3288" y="704" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_OUTB_DS_SLE_di" bpmnElement="DOA_S_OUTB_DS_SLE">
+        <di:waypoint x="3288" y="623" />
+        <di:waypoint x="3428" y="707" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_BATCH_D_BATCH_di" bpmnElement="DOA_S_BATCH_D_BATCH">
+        <di:waypoint x="1308" y="623" />
+        <di:waypoint x="1376" y="704" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_SER_D_BATCH_di" bpmnElement="DOA_S_SER_D_BATCH">
+        <di:waypoint x="1472" y="623" />
+        <di:waypoint x="1404" y="704" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_N_EXP_S_REV_di" bpmnElement="Assoc_N_EXP_S_REV">
+        <di:waypoint x="3700" y="422" />
+        <di:waypoint x="3632" y="367" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

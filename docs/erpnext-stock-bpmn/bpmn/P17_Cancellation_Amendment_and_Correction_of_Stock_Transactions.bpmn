@@ -1,0 +1,396 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" id="Definitions_P17" targetNamespace="https://rahparvaz.local/bpmn/erpnext-stock" exporter="rahparvaz bpmn_dsl" exporterVersion="1.0">
+  <bpmn:dataStore id="DataStore_Stock_Ledger_Entry" name="Stock Ledger Entry" />
+  <bpmn:dataStore id="DataStore_GL_Entry__General_Ledger" name="GL Entry (General Ledger)" />
+  <bpmn:dataStore id="DataStore_Repost_Item_Valuation_queue" name="Repost Item Valuation queue" />
+  <bpmn:collaboration id="Collaboration_P17">
+    <bpmn:documentation>P17 Cancellation, Amendment and Correction of Stock Transactions: Choose the right correction for a wrong stock transaction and, where the document itself is wrong, cancel it so that ERPNext reverses its stock and accounting effects, then re-issue it by amendment.</bpmn:documentation>
+    <bpmn:participant id="Participant_co" name="Company (ERPNext)" processRef="Process_P17_co" />
+    <bpmn:textAnnotation id="N_LEDGER"><bpmn:text>Stock Ledger and GL entries are never edited or deleted: cancellation adds reversing entries, and the amended document posts new ones.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="Assoc_N_LEDGER_S_REV" sourceRef="N_LEDGER" targetRef="S_REV" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_P17_co" name="Company (ERPNext)" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_co">
+      <bpmn:lane id="Lane_co_own" name="Document owner (Stock / Purchase / Sales / Accounts User)">
+        <bpmn:flowNodeRef>S0</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_KIND</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CA_LCV</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_V</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CA_REC</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Q</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_CLOSE</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_C</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_DEP</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GM</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_CANCEL</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_AMEND</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_AMEND</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_AM</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_REV</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_co_whm" name="Stock Manager / authorised role">
+        <bpmn:flowNodeRef>T_RES</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_co_sys" name="ERPNext (automatic system actions)">
+        <bpmn:flowNodeRef>S_VAL</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_VAL</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_REV</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_GLREV</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_RIV</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="S0" name="Error found in a submitted stock document">
+      <bpmn:outgoing>Flow_S0_G_KIND</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="G_KIND" name="What must be corrected?" default="Flow_G_KIND_T_DEP">
+      <bpmn:incoming>Flow_S0_G_KIND</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_KIND_CA_LCV</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_KIND_CA_REC</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_KIND_T_CLOSE</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_KIND_T_DEP</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:callActivity id="CA_LCV" name="Adjust receipt value only (P05)" calledElement="Process_P05_co">
+      <bpmn:documentation>ERPNext DocType: Landed Cost Voucher / Purchase Invoice rate difference</bpmn:documentation>
+      <bpmn:incoming>Flow_G_KIND_CA_LCV</bpmn:incoming>
+      <bpmn:outgoing>Flow_CA_LCV_E_V</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:endEvent id="E_V" name="Value corrected">
+      <bpmn:incoming>Flow_CA_LCV_E_V</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:callActivity id="CA_REC" name="Reconcile quantity (P10)" calledElement="Process_P10_co">
+      <bpmn:documentation>ERPNext DocType: Stock Reconciliation</bpmn:documentation>
+      <bpmn:incoming>Flow_G_KIND_CA_REC</bpmn:incoming>
+      <bpmn:outgoing>Flow_CA_REC_E_Q</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:endEvent id="E_Q" name="Quantity corrected">
+      <bpmn:incoming>Flow_CA_REC_E_Q</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="T_CLOSE" name="Close / stop the open order or request">
+      <bpmn:documentation>ERPNext DocType: Purchase Order, Sales Order, Material Request, Work Order, Purchase Receipt, Delivery Note
+Action: Status &gt; Close / Stop
+Status transition: -&gt; Closed / Stopped
+Stock Ledger / Bin: No SLE change; open quantities (ordered, reserved, planned, indented) released</bpmn:documentation>
+      <bpmn:incoming>Flow_G_KIND_T_CLOSE</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_CLOSE_E_C</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="E_C" name="Open quantity released">
+      <bpmn:incoming>Flow_T_CLOSE_E_C</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="T_DEP" name="Cancel dependent later documents first">
+      <bpmn:documentation>ERPNext DocType: Sales / Purchase Invoice, return documents, Landed Cost Voucher, ...
+Action: Cancel
+Description: Packing Slips of a Delivery Note are cancelled automatically.</bpmn:documentation>
+      <bpmn:incoming>Flow_G_KIND_T_DEP</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_DEP_GM</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GM" name="">
+      <bpmn:incoming>Flow_T_DEP_GM</bpmn:incoming>
+      <bpmn:incoming>Flow_T_RES_GM</bpmn:incoming>
+      <bpmn:outgoing>Flow_GM_T_CANCEL</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T_CANCEL" name="Cancel the document">
+      <bpmn:documentation>ERPNext DocType: (the stock document)
+Action: Cancel
+Status transition: Submitted -&gt; Cancelled (docstatus 1 -&gt; 2)</bpmn:documentation>
+      <bpmn:incoming>Flow_GM_T_CANCEL</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_CANCEL_S_VAL</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:businessRuleTask id="S_VAL" name="Validate cancellation (links, repost, future stock, periods)">
+      <bpmn:documentation>Description: Blocked by: submitted linked documents; Repost Item Valuation in progress for the voucher; resulting negative stock in later entries; later use of the same serial / batch; frozen stock date, closed accounting period, Period Closing Voucher, Stock Closing Entry; reserved stock (Stock Reconciliation); completed Work Order (consumption entries).</bpmn:documentation>
+      <bpmn:incoming>Flow_T_CANCEL_S_VAL</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_VAL_S_REV</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:boundaryEvent id="B_VAL" name="Cancellation blocked" attachedToRef="S_VAL">
+      <bpmn:outgoing>Flow_B_VAL_T_RES</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="EvDef_B_VAL" />
+    </bpmn:boundaryEvent>
+    <bpmn:userTask id="T_RES" name="Resolve the blocker (cancel later documents, wait, authorise)">
+      <bpmn:documentation>Description: A queued repost for the voucher is skipped automatically; one in progress must finish first.</bpmn:documentation>
+      <bpmn:incoming>Flow_B_VAL_T_RES</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_RES_GM</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="S_REV" name="Reverse SLE, cancel bundles, restore serial status, update Bin">
+      <bpmn:documentation>Stock Ledger / Bin: Original SLEs flagged is_cancelled and reversing SLEs inserted (never deleted); Serial and Batch Bundles cancelled; Serial No status restored; Bin and source-document quantities recalculated</bpmn:documentation>
+      <bpmn:incoming>Flow_S_VAL_S_REV</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_REV_S_GLREV</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_S_REV_DS_SLE">
+        <bpmn:targetRef>DS_SLE</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="S_GLREV" name="Reverse GL entries">
+      <bpmn:documentation>ERPNext DocType: GL Entry
+General Ledger: Original GL entries flagged cancelled and inverse entries posted</bpmn:documentation>
+      <bpmn:incoming>Flow_S_REV_S_GLREV</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_GLREV_S_RIV</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_S_GLREV_DS_GL">
+        <bpmn:targetRef>DS_GL</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="S_RIV" name="Force Repost Item Valuation for affected items (P12)">
+      <bpmn:documentation>ERPNext DocType: Repost Item Valuation
+Status transition: -&gt; Queued</bpmn:documentation>
+      <bpmn:incoming>Flow_S_GLREV_S_RIV</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_RIV_G_AMEND</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_S_RIV_DS_RIV">
+        <bpmn:targetRef>DS_RIV</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="G_AMEND" name="Re-issue a corrected document?" default="Flow_G_AMEND_E_REV">
+      <bpmn:incoming>Flow_S_RIV_G_AMEND</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_AMEND_T_AMEND</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_AMEND_E_REV</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T_AMEND" name="Amend, correct and submit (new &lt;name&gt;-1 document)">
+      <bpmn:documentation>ERPNext DocType: (the stock document)
+Action: Amend -&gt; Save -&gt; Submit
+Status transition: New draft with amended_from -&gt; Submitted
+Stock Ledger / Bin: Posted again through the normal process of that document</bpmn:documentation>
+      <bpmn:incoming>Flow_G_AMEND_T_AMEND</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_AMEND_E_AM</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="E_AM" name="Corrected document posted">
+      <bpmn:incoming>Flow_T_AMEND_E_AM</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="E_REV" name="Transaction reversed">
+      <bpmn:incoming>Flow_G_AMEND_E_REV</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataStoreReference id="DS_SLE" name="Stock Ledger Entry" dataStoreRef="DataStore_Stock_Ledger_Entry" />
+    <bpmn:dataStoreReference id="DS_GL" name="GL Entry (General Ledger)" dataStoreRef="DataStore_GL_Entry__General_Ledger" />
+    <bpmn:dataStoreReference id="DS_RIV" name="Repost Item Valuation queue" dataStoreRef="DataStore_Repost_Item_Valuation_queue" />
+    <bpmn:sequenceFlow id="Flow_S0_G_KIND" sourceRef="S0" targetRef="G_KIND" />
+    <bpmn:sequenceFlow id="Flow_G_KIND_CA_LCV" name="Value only" sourceRef="G_KIND" targetRef="CA_LCV">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Value only</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_G_KIND_CA_REC" name="Count differs, documents right" sourceRef="G_KIND" targetRef="CA_REC">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Count differs, documents right</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_G_KIND_T_CLOSE" name="Open qty not needed" sourceRef="G_KIND" targetRef="T_CLOSE">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Open qty not needed</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_G_KIND_T_DEP" name="Document is wrong" sourceRef="G_KIND" targetRef="T_DEP" />
+    <bpmn:sequenceFlow id="Flow_CA_LCV_E_V" sourceRef="CA_LCV" targetRef="E_V" />
+    <bpmn:sequenceFlow id="Flow_CA_REC_E_Q" sourceRef="CA_REC" targetRef="E_Q" />
+    <bpmn:sequenceFlow id="Flow_T_CLOSE_E_C" sourceRef="T_CLOSE" targetRef="E_C" />
+    <bpmn:sequenceFlow id="Flow_T_DEP_GM" sourceRef="T_DEP" targetRef="GM" />
+    <bpmn:sequenceFlow id="Flow_GM_T_CANCEL" sourceRef="GM" targetRef="T_CANCEL" />
+    <bpmn:sequenceFlow id="Flow_T_CANCEL_S_VAL" sourceRef="T_CANCEL" targetRef="S_VAL" />
+    <bpmn:sequenceFlow id="Flow_S_VAL_S_REV" sourceRef="S_VAL" targetRef="S_REV" />
+    <bpmn:sequenceFlow id="Flow_B_VAL_T_RES" sourceRef="B_VAL" targetRef="T_RES" />
+    <bpmn:sequenceFlow id="Flow_T_RES_GM" sourceRef="T_RES" targetRef="GM" />
+    <bpmn:sequenceFlow id="Flow_S_REV_S_GLREV" sourceRef="S_REV" targetRef="S_GLREV" />
+    <bpmn:sequenceFlow id="Flow_S_GLREV_S_RIV" sourceRef="S_GLREV" targetRef="S_RIV" />
+    <bpmn:sequenceFlow id="Flow_S_RIV_G_AMEND" sourceRef="S_RIV" targetRef="G_AMEND" />
+    <bpmn:sequenceFlow id="Flow_G_AMEND_T_AMEND" name="Yes" sourceRef="G_AMEND" targetRef="T_AMEND">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Yes</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_G_AMEND_E_REV" name="No" sourceRef="G_AMEND" targetRef="E_REV" />
+    <bpmn:sequenceFlow id="Flow_T_AMEND_E_AM" sourceRef="T_AMEND" targetRef="E_AM" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_P17" name="P17 Cancellation, Amendment and Correction of Stock Transactions">
+    <bpmndi:BPMNPlane id="BPMNPlane_P17" bpmnElement="Collaboration_P17">
+      <bpmndi:BPMNShape id="Participant_co_di" bpmnElement="Participant_co" isHorizontal="true"><dc:Bounds x="150" y="60" width="2090" height="844" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_own_di" bpmnElement="Lane_co_own" isHorizontal="true"><dc:Bounds x="180" y="60" width="2060" height="461" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_whm_di" bpmnElement="Lane_co_whm" isHorizontal="true"><dc:Bounds x="180" y="521" width="2060" height="116" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_sys_di" bpmnElement="Lane_co_sys" isHorizontal="true"><dc:Bounds x="180" y="637" width="2060" height="266" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S0_di" bpmnElement="S0">
+        <dc:Bounds x="300" y="445" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="262" y="485" width="110" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_KIND_di" bpmnElement="G_KIND" isMarkerVisible="true">
+        <dc:Bounds x="458" y="438" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="428" y="492" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CA_LCV_di" bpmnElement="CA_LCV" isExpanded="false">
+        <dc:Bounds x="582" y="75" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_V_di" bpmnElement="E_V">
+        <dc:Bounds x="794" y="100" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="758" y="140" width="110" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CA_REC_di" bpmnElement="CA_REC" isExpanded="false">
+        <dc:Bounds x="582" y="190" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Q_di" bpmnElement="E_Q">
+        <dc:Bounds x="794" y="215" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="758" y="255" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_CLOSE_di" bpmnElement="T_CLOSE">
+        <dc:Bounds x="582" y="305" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_C_di" bpmnElement="E_C">
+        <dc:Bounds x="794" y="330" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="758" y="370" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_DEP_di" bpmnElement="T_DEP">
+        <dc:Bounds x="582" y="420" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GM_di" bpmnElement="GM" isMarkerVisible="true">
+        <dc:Bounds x="788" y="438" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_CANCEL_di" bpmnElement="T_CANCEL">
+        <dc:Bounds x="912" y="420" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_VAL_di" bpmnElement="S_VAL" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="1078" y="652" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_VAL_di" bpmnElement="B_VAL" bioc:fill="#fee2e2" bioc:stroke="#991b1b" color:background-color="#fee2e2" color:border-color="#991b1b">
+        <dc:Bounds x="1170" y="634" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1208" y="612" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_RES_di" bpmnElement="T_RES" bioc:fill="#fee2e2" bioc:stroke="#991b1b" color:background-color="#fee2e2" color:border-color="#991b1b">
+        <dc:Bounds x="1242" y="536" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_REV_di" bpmnElement="S_REV" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="1242" y="652" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GLREV_di" bpmnElement="S_GLREV" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="1408" y="652" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_RIV_di" bpmnElement="S_RIV" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="1572" y="652" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_AMEND_di" bpmnElement="G_AMEND" isMarkerVisible="true">
+        <dc:Bounds x="1778" y="438" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1688" y="392" width="110" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_AMEND_di" bpmnElement="T_AMEND">
+        <dc:Bounds x="1902" y="420" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_AM_di" bpmnElement="E_AM">
+        <dc:Bounds x="2114" y="445" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2078" y="485" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_REV_di" bpmnElement="E_REV">
+        <dc:Bounds x="1950" y="330" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1912" y="370" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_SLE_di" bpmnElement="DS_SLE" bioc:fill="#dcfce7" bioc:stroke="#166534" color:background-color="#dcfce7" color:border-color="#166534">
+        <dc:Bounds x="1282" y="820" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1252" y="874" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_GL_di" bpmnElement="DS_GL" bioc:fill="#dcfce7" bioc:stroke="#166534" color:background-color="#dcfce7" color:border-color="#166534">
+        <dc:Bounds x="1497" y="820" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1467" y="874" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_RIV_di" bpmnElement="DS_RIV" bioc:fill="#dcfce7" bioc:stroke="#166534" color:background-color="#dcfce7" color:border-color="#166534">
+        <dc:Bounds x="1712" y="820" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1682" y="874" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="N_LEDGER_di" bpmnElement="N_LEDGER">
+        <dc:Bounds x="1178" y="149" width="260" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_S0_G_KIND_di" bpmnElement="Flow_S0_G_KIND">
+        <di:waypoint x="336" y="463" />
+        <di:waypoint x="458" y="463" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_KIND_CA_LCV_di" bpmnElement="Flow_G_KIND_CA_LCV">
+        <di:waypoint x="482" y="438" />
+        <di:waypoint x="482" y="118" />
+        <di:waypoint x="582" y="118" />
+        <bpmndi:BPMNLabel><dc:Bounds x="488" y="102" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_KIND_CA_REC_di" bpmnElement="Flow_G_KIND_CA_REC">
+        <di:waypoint x="482" y="438" />
+        <di:waypoint x="482" y="233" />
+        <di:waypoint x="582" y="233" />
+        <bpmndi:BPMNLabel><dc:Bounds x="488" y="189" width="90" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_KIND_T_CLOSE_di" bpmnElement="Flow_G_KIND_T_CLOSE">
+        <di:waypoint x="482" y="438" />
+        <di:waypoint x="482" y="348" />
+        <di:waypoint x="582" y="348" />
+        <bpmndi:BPMNLabel><dc:Bounds x="488" y="318" width="90" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_KIND_T_DEP_di" bpmnElement="Flow_G_KIND_T_DEP">
+        <di:waypoint x="508" y="463" />
+        <di:waypoint x="582" y="463" />
+        <bpmndi:BPMNLabel><dc:Bounds x="514" y="433" width="90" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CA_LCV_E_V_di" bpmnElement="Flow_CA_LCV_E_V">
+        <di:waypoint x="712" y="118" />
+        <di:waypoint x="794" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CA_REC_E_Q_di" bpmnElement="Flow_CA_REC_E_Q">
+        <di:waypoint x="712" y="233" />
+        <di:waypoint x="794" y="233" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_CLOSE_E_C_di" bpmnElement="Flow_T_CLOSE_E_C">
+        <di:waypoint x="712" y="348" />
+        <di:waypoint x="794" y="348" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_DEP_GM_di" bpmnElement="Flow_T_DEP_GM">
+        <di:waypoint x="712" y="463" />
+        <di:waypoint x="788" y="463" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_GM_T_CANCEL_di" bpmnElement="Flow_GM_T_CANCEL">
+        <di:waypoint x="838" y="463" />
+        <di:waypoint x="912" y="463" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_CANCEL_S_VAL_di" bpmnElement="Flow_T_CANCEL_S_VAL">
+        <di:waypoint x="1042" y="463" />
+        <di:waypoint x="1056" y="463" />
+        <di:waypoint x="1056" y="695" />
+        <di:waypoint x="1078" y="695" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_VAL_S_REV_di" bpmnElement="Flow_S_VAL_S_REV">
+        <di:waypoint x="1208" y="695" />
+        <di:waypoint x="1242" y="695" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_B_VAL_T_RES_di" bpmnElement="Flow_B_VAL_T_RES">
+        <di:waypoint x="1188" y="634" />
+        <di:waypoint x="1188" y="579" />
+        <di:waypoint x="1242" y="579" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_RES_GM_di" bpmnElement="Flow_T_RES_GM">
+        <di:waypoint x="1308" y="536" />
+        <di:waypoint x="1308" y="512" />
+        <di:waypoint x="812" y="512" />
+        <di:waypoint x="812" y="488" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_REV_S_GLREV_di" bpmnElement="Flow_S_REV_S_GLREV">
+        <di:waypoint x="1372" y="695" />
+        <di:waypoint x="1408" y="695" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_GLREV_S_RIV_di" bpmnElement="Flow_S_GLREV_S_RIV">
+        <di:waypoint x="1538" y="695" />
+        <di:waypoint x="1572" y="695" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_RIV_G_AMEND_di" bpmnElement="Flow_S_RIV_G_AMEND">
+        <di:waypoint x="1702" y="695" />
+        <di:waypoint x="1802" y="695" />
+        <di:waypoint x="1802" y="488" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_AMEND_T_AMEND_di" bpmnElement="Flow_G_AMEND_T_AMEND">
+        <di:waypoint x="1828" y="463" />
+        <di:waypoint x="1902" y="463" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1834" y="447" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_AMEND_E_REV_di" bpmnElement="Flow_G_AMEND_E_REV">
+        <di:waypoint x="1802" y="438" />
+        <di:waypoint x="1802" y="348" />
+        <di:waypoint x="1950" y="348" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1808" y="332" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_AMEND_E_AM_di" bpmnElement="Flow_T_AMEND_E_AM">
+        <di:waypoint x="2032" y="463" />
+        <di:waypoint x="2114" y="463" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_REV_DS_SLE_di" bpmnElement="DOA_S_REV_DS_SLE">
+        <di:waypoint x="1308" y="738" />
+        <di:waypoint x="1308" y="820" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_GLREV_DS_GL_di" bpmnElement="DOA_S_GLREV_DS_GL">
+        <di:waypoint x="1472" y="738" />
+        <di:waypoint x="1514" y="820" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_RIV_DS_RIV_di" bpmnElement="DOA_S_RIV_DS_RIV">
+        <di:waypoint x="1638" y="738" />
+        <di:waypoint x="1720" y="820" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_N_LEDGER_S_REV_di" bpmnElement="Assoc_N_LEDGER_S_REV">
+        <di:waypoint x="1308" y="225" />
+        <di:waypoint x="1308" y="652" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
