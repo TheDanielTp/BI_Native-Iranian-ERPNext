@@ -7,9 +7,7 @@
   "debit",
   "credit",
   "remark",
-  "tafsili_section",
   "tafsili_1",
-  "tafsili_column",
   "tafsili_2",
   "tafsili_3",
   "tafsili_4",
@@ -48,37 +46,32 @@
    "label": "Remark"
   },
   {
-   "fieldname": "tafsili_section",
-   "fieldtype": "Section Break",
-   "label": "Tafsili"
-  },
-  {
    "fieldname": "tafsili_1",
    "fieldtype": "Link",
    "label": "Tafsili 1",
-   "options": "Tafsili Leaf"
-  },
-  {
-   "fieldname": "tafsili_column",
-   "fieldtype": "Column Break"
+   "options": "Tafsili Leaf",
+   "in_list_view": 1
   },
   {
    "fieldname": "tafsili_2",
    "fieldtype": "Link",
    "label": "Tafsili 2",
-   "options": "Tafsili Leaf"
+   "options": "Tafsili Leaf",
+   "in_list_view": 1
   },
   {
    "fieldname": "tafsili_3",
    "fieldtype": "Link",
    "label": "Tafsili 3",
-   "options": "Tafsili Leaf"
+   "options": "Tafsili Leaf",
+   "in_list_view": 1
   },
   {
    "fieldname": "tafsili_4",
    "fieldtype": "Link",
    "label": "Tafsili 4",
-   "options": "Tafsili Leaf"
+   "options": "Tafsili Leaf",
+   "in_list_view": 1
   },
   {
    "fieldname": "source_line_key",

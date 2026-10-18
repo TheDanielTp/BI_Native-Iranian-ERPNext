@@ -1,0 +1,38 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "issingle": 1,
+ "field_order": [
+  "max_layers"
+ ],
+ "fields": [
+  {
+   "default": "4",
+   "description": "How many Tafsili layers (columns) a posting can carry. Raising it adds the columns.",
+   "fieldname": "max_layers",
+   "fieldtype": "Int",
+   "label": "Maximum Tafsili Layers",
+   "reqd": 1
+  }
+ ],
+ "module": "Rah Parvaz",
+ "name": "Tafsili Settings",
+ "permissions": [
+  {
+   "read": 1,
+   "role": "Accounts User"
+  },
+  {
+   "read": 1,
+   "role": "Accounts Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  }
+ ]
+}

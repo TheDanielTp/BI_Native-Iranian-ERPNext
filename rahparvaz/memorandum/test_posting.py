@@ -30,9 +30,7 @@ def _financial_accounts(company, count=2):
 	)
 	accounts = [
 		a for a in accounts
-		if not frappe.db.exists(
-			"Tafsili Layer Rule", {"parenttype": "Account", "parent": a, "parentfield": "tafsili_layer_rules"}
-		)
+		if not frappe.db.exists("Account Tafsili Layer", {"parenttype": "Account", "parent": a})
 	]
 	assert len(accounts) >= count, "Needs two plain Balance Sheet ledger accounts."
 	return accounts[:count]

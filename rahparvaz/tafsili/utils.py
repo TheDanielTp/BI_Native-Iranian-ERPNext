@@ -13,9 +13,5 @@ def clean_code(value: str | None, label: str) -> str:
 	return value
 
 
-def make_full_code(group_code: str, leaf_code: str) -> str:
-	return f"{group_code}{leaf_code}"
-
-
 def natural_layer_sort(value):
 	return int(value or 0)

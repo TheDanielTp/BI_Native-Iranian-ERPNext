@@ -114,3 +114,101 @@ Row {0}: {1} is a memorandum account. Enter it in the Memorandum Accounts sectio
 Account {0} is not a memorandum account.,حساب {0} حساب انتظامی نیست.
 Debit and credit cannot be negative.,بدهکار و بستانکار نمی‌توانند منفی باشند.
 "Memorandum Accounts: debit {0}, credit {1}. The difference of {2} must be zero.","حساب‌های انتظامی: بدهکار {0}، بستانکار {1}. اختلاف {2} باید صفر باشد."
+Tafsili 1,تفصیلی ۱
+Tafsili 2,تفصیلی ۲
+Tafsili 3,تفصیلی ۳
+Tafsili 4,تفصیلی ۴
+Tafsili 5,تفصیلی ۵
+Tafsili 6,تفصیلی ۶
+Tafsili 7,تفصیلی ۷
+Tafsili 8,تفصیلی ۸
+Receivable Tafsili 1,تفصیلی ۱ حساب دریافتنی
+Receivable Tafsili 2,تفصیلی ۲ حساب دریافتنی
+Receivable Tafsili 3,تفصیلی ۳ حساب دریافتنی
+Receivable Tafsili 4,تفصیلی ۴ حساب دریافتنی
+Payable Tafsili 1,تفصیلی ۱ حساب پرداختنی
+Payable Tafsili 2,تفصیلی ۲ حساب پرداختنی
+Payable Tafsili 3,تفصیلی ۳ حساب پرداختنی
+Payable Tafsili 4,تفصیلی ۴ حساب پرداختنی
+Account Tafsili Layer,لایه تفصیلی حساب
+Account Tafsili Target,گروه مجاز لایه تفصیلی
+Account Tafsili Leaf,حساب تفصیلی لایه
+Tafsili Settings,تنظیمات تفصیلی
+Tafsili Leaf Reference,پیوند حساب تفصیلی به اصل
+Maximum Tafsili Layers,بیشینه لایه‌های تفصیلی
+Master Type,نوع اصل
+Linked Masters,اصل‌های پیوندی
+Master,اصل
+Tafsili Layer Targets,گروه‌های مجاز لایه‌ها
+Tafsili Layer Leaves,حساب‌های تفصیلی لایه‌ها
+Allowed Leaves,حساب‌های مجاز
+All Leaves,همه حساب‌ها
+Only Selected,فقط انتخاب‌شده‌ها
+All Except Selected,همه به‌جز انتخاب‌شده‌ها
+Receivable,دریافتنی
+Payable,پرداختنی
+Item row {0},ردیف کالا {0}
+Tax row {0},ردیف مالیات {0}
+Memorandum row {0},ردیف انتظامی {0}
+Row {0},ردیف {0}
+A Tafsili account can be listed only once per layer.,هر حساب تفصیلی در هر لایه فقط یک‌بار می‌تواند بیاید.
+A Tafsili group can be used only once per account: {0}.,هر گروه تفصیلی در هر حساب فقط یک‌بار می‌تواند بیاید: {0}.
+A Tafsili layer number can be used only once.,شمارهٔ هر لایه فقط یک‌بار می‌تواند بیاید.
+Account {0} has no Tafsili layer {1}.,حساب {0} لایهٔ تفصیلی {1} ندارد.
+An account already uses layer {0}; the maximum cannot be lower.,یک حساب لایهٔ {0} را به کار برده است؛ بیشینه نمی‌تواند کمتر باشد.
+Maximum Tafsili Layers must be between 1 and {0}.,بیشینهٔ لایه‌های تفصیلی باید بین ۱ و {0} باشد.
+Disabled Tafsili Group cannot be used.,گروه تفصیلی غیرفعال قابل استفاده نیست.
+Group Code must be unique within the company.,کد گروه باید در شرکت یکتا باشد.
+Group Title is required.,عنوان گروه الزامی است.
+Leaf Code must be unique within its Tafsili Group.,کد حساب تفصیلی باید در گروه خود یکتا باشد.
+Leaf Title is required.,عنوان حساب تفصیلی الزامی است.
+Tafsili Group does not exist.,گروه تفصیلی وجود ندارد.
+Tafsili Group must belong to the same company.,گروه تفصیلی باید به همین شرکت تعلق داشته باشد.
+The master type of a group cannot change once it has Tafsili accounts.,نوع اصلِ گروه پس از ثبت حساب تفصیلی تغییر نمی‌کند.
+Postings of {0} use {1} in layer {2}; it cannot be removed.,ثبت‌های {0} در لایهٔ {2} از {1} استفاده کرده‌اند؛ حذف آن ممکن نیست.
+Row {0}: Tafsili layers are numbered 1 to {1}.,ردیف {0}: لایه‌های تفصیلی از ۱ تا {1} شماره‌گذاری می‌شوند.
+Row {0}: a disabled Tafsili account cannot be added.,ردیف {0}: حساب تفصیلی غیرفعال را نمی‌توان افزود.
+Row {0}: a disabled Tafsili group cannot be added.,ردیف {0}: گروه تفصیلی غیرفعال را نمی‌توان افزود.
+Row {0}: a group with all leaves allowed lists none.,ردیف {0}: گروهی که همهٔ حساب‌هایش مجاز است، فهرست حساب ندارد.
+Row {0}: layer {1} is not defined.,ردیف {0}: لایهٔ {1} تعریف نشده است.
+Row {0}: the Tafsili account is not a leaf of {1}.,ردیف {0}: حساب تفصیلی از {1} نیست.
+Row {0}: the Tafsili group must belong to the account's company.,ردیف {0}: گروه تفصیلی باید به شرکت حساب تعلق داشته باشد.
+Row {0}: the master is listed twice.,ردیف {0}: اصل دوبار آمده است.
+Row {0}: this group takes {1} masters only.,ردیف {0}: این گروه فقط اصل‌های {1} را می‌پذیرد.
+Row {0}: unknown scope {1}.,ردیف {0}: دامنهٔ {1} ناشناخته است.
+Row {0}: {1} is not a group of layer {2}.,ردیف {0}: {1} گروهِ لایهٔ {2} نیست.
+Row {0}: {1} {2} already belongs to the Tafsili account {3}.,ردیف {0}: {1} {2} پیش‌تر به حساب تفصیلی {3} تعلق دارد.
+Row {0}: {1} {2} does not exist.,ردیف {0}: {1} {2} وجود ندارد.
+Select at least one Tafsili account for {0}.,دست‌کم یک حساب تفصیلی برای {0} انتخاب کنید.
+Tafsili account {0} belongs to another company.,حساب تفصیلی {0} به شرکت دیگری تعلق دارد.
+Tafsili account {0} does not exist.,حساب تفصیلی {0} وجود ندارد.
+Tafsili account {0} is disabled.,حساب تفصیلی {0} غیرفعال است.
+Tafsili account {0} is not allowed in layer {1} of account {2}.,حساب تفصیلی {0} در لایهٔ {1} حساب {2} مجاز نیست.
+Tafsili layer {0} is mandatory for account {1}.,لایهٔ تفصیلی {0} برای حساب {1} اجباری است.
+Tafsili layer {0} is used by postings of {1} and cannot be removed.,لایهٔ تفصیلی {0} در ثبت‌های {1} به کار رفته و حذف‌شدنی نیست.
+Tafsili layer {0} needs at least one Tafsili group.,لایهٔ تفصیلی {0} دست‌کم یک گروه تفصیلی لازم دارد.
+Tafsili layers can only be defined for ledger accounts.,لایه‌های تفصیلی فقط برای حساب‌های معین تعریف می‌شوند.
+Tafsili layers,لایه‌های تفصیلی
+Tafsili accounts,حساب‌های تفصیلی
+Add Tafsili group,افزودن گروه تفصیلی
+Add layer,افزودن لایه
+Remove layer,حذف لایه
+All leaves,همهٔ حساب‌ها
+Only selected leaves,فقط حساب‌های انتخاب‌شده
+All leaves except the selected,همهٔ حساب‌ها به‌جز انتخاب‌شده‌ها
+Choose accounts,انتخاب حساب‌ها
+Search code or title,جست‌وجوی کد یا عنوان
+Select all matching,انتخاب همهٔ نتایج
+Clear selection,پاک‌کردن انتخاب
+Show more,نمایش بیشتر
+Layer {0},لایه {0}
+No layers: postings to this account carry no Tafsili.,بدون لایه: ثبت‌های این حساب تفصیلی ندارند.
+Every Tafsili group is already used by this account.,همهٔ گروه‌های تفصیلی در این حساب به کار رفته‌اند.
+Select the company first.,ابتدا شرکت را انتخاب کنید.
+Tafsili layers of {0},لایه‌های تفصیلی {0}
+{0} selected; {1} match the search,{0} انتخاب‌شده؛ {1} مورد با جست‌وجو می‌خواند
+The consolidated statement needs a consolidation module, which is not installed.,صورت تلفیقی به ماژول تلفیق نیاز دارد که نصب نشده است.
+The consolidation module returned an attribution that does not match the statement columns.,تخصیص ارائه‌شده توسط ماژول تلفیق با ستون‌های صورت مطابقت ندارد.
+{0}: owners' and non-controlling shares ({1}) do not add up to the result ({2}).,{0}: جمع سهم مالکان و منافع فاقد حق کنترل ({1}) با نتیجه ({2}) برابر نیست.
+The interim period must be quarter 1 to 4.,دوره میان‌دوره‌ای باید سه‌ماهه ۱ تا ۴ باشد.
+Unknown statement view {0}.,نمایش {0} نامعتبر است.

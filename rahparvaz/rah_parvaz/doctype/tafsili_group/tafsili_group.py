@@ -6,10 +6,6 @@ from rahparvaz.tafsili.utils import clean_code
 
 
 class TafsiliGroup(Document):
-	def autoname(self):
-		self.group_code = clean_code(self.group_code, "Group Code")
-		self.name = f"{self.company}::{self.group_code}"
-
 	def validate(self):
 		self.group_code = clean_code(self.group_code, "Group Code")
 		self.group_title = (self.group_title or "").strip()
@@ -21,3 +17,7 @@ class TafsiliGroup(Document):
 		)
 		if duplicate:
 			frappe.throw(_("Group Code must be unique within the company."))
+		before = self.get_doc_before_save()
+		if before and (before.master_doctype or None) != (self.master_doctype or None):
+			if frappe.db.exists("Tafsili Leaf", {"tafsili_group": self.name}):
+				frappe.throw(_("The master type of a group cannot change once it has Tafsili accounts."))

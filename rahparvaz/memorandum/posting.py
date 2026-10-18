@@ -19,19 +19,27 @@ from frappe.utils import now
 
 LEDGER = "Memorandum Ledger Entry"
 VOUCHER_TYPE = "Journal Entry"
+# The layers the first version of the tables had; the migration of the old model writes these.
 TAFSILI_COLUMNS = tuple(f"tafsili_{layer}" for layer in range(1, 5))
 
 _FIELDS = (
 	"name", "creation", "modified", "modified_by", "owner", "docstatus", "idx",
 	"company", "posting_date", "account", "debit", "credit",
 	"voucher_type", "voucher_no", "voucher_detail_no", "voucher_subtype",
-	"is_opening", "is_cancelled", "remarks", *TAFSILI_COLUMNS,
+	"is_opening", "is_cancelled", "remarks",
 )
+
+
+def _layer_columns():
+	from rahparvaz.tafsili import settings
+
+	return settings.layer_fieldnames()
 
 
 def ledger_values(doc):
 	"""The ledger rows of a Journal Entry as value tuples in ``_FIELDS`` order."""
 	timestamp = now()
+	columns = _layer_columns()
 	user = frappe.session.user
 	subtype = doc.get_voucher_subtype()
 	opening = "Yes" if doc.get("is_opening") == "Yes" else "No"
@@ -42,7 +50,7 @@ def ledger_values(doc):
 			doc.company, doc.posting_date, row.account, row.debit or 0, row.credit or 0,
 			VOUCHER_TYPE, doc.name, row.name, subtype,
 			opening, 0, row.get("remark") or doc.get("user_remark") or doc.get("remark"),
-			*(row.get(column) for column in TAFSILI_COLUMNS),
+			*(row.get(column) for column in columns),
 		))
 	return values
 
@@ -51,7 +59,7 @@ def post(doc):
 	"""Insert the live ledger rows of a submitted Journal Entry. Returns the row count."""
 	values = ledger_values(doc)
 	if values:
-		frappe.db.bulk_insert(LEDGER, list(_FIELDS), values)
+		frappe.db.bulk_insert(LEDGER, [*_FIELDS, *_layer_columns()], values)
 	return len(values)
 
 

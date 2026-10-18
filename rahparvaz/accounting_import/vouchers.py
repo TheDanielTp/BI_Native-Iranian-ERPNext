@@ -10,7 +10,7 @@ from frappe.utils import now_datetime
 from rahparvaz.accounting.document_kinds import ensure_voucher_types
 from rahparvaz.accounting_import.setup import create_import_custom_fields
 from rahparvaz.accounting_import.source_kinds import VERESK_SOURCE_KINDS, voucher_type_for
-from rahparvaz.tafsili.api import get_or_create_allocation
+from rahparvaz.tafsili.settings import layer_fieldnames
 
 
 def voucher_type_for_source_kind(kind):
@@ -111,7 +111,6 @@ def validate_sample(batch_name, voucher_source_keys=None):
 			)
 		finally:
 			frappe.db.rollback(save_point="accounting_import_sample")
-			context["allocation_cache"].clear()
 	return results
 
 
@@ -144,8 +143,9 @@ def reconcile_batch(batch_name):
 		where accounting_import_batch = %s and docstatus = 1""",
 		batch.name,
 	)[0]
+	any_layer = " or ".join(f"jea.`{column}` is not null" for column in layer_fieldnames())
 	je_line_count, je_tafsili_lines = frappe.db.sql(
-		"""select count(*), sum(case when coalesce(jea.tafsili_allocation, '') != '' then 1 else 0 end)
+		f"""select count(*), sum(case when {any_layer} then 1 else 0 end)
 		from `tabJournal Entry Account` jea
 		inner join `tabJournal Entry` je on je.name = jea.parent
 		where je.accounting_import_batch = %s and je.docstatus = 1""",
@@ -265,7 +265,6 @@ def _load_context(batch):
 		"memorandum_keys": _memorandum_keys(records),
 		"leaves": {row.source_key: row.target_name for row in records if row.record_type == "Tafsili Leaf"},
 		"cost_center": frappe.db.get_value("Company", batch.target_company, "cost_center"),
-		"allocation_cache": {},
 	}
 
 
@@ -325,7 +324,6 @@ def _create_journal_entry(batch, voucher_record, context, amended_from=None):
 	for line_record in financial_lines:
 		line = line_record.payload
 		account = context["accounts"][line.get("Acc")]
-		allocation = _get_allocation(batch.target_company, account, line.get("tafsili_keys"), context)
 		doc.append(
 			"accounts",
 			{
@@ -335,7 +333,7 @@ def _create_journal_entry(batch, voucher_record, context, amended_from=None):
 				"exchange_rate": 1,
 				"cost_center": context["cost_center"],
 				"user_remark": line.get("Desc") or description,
-				"tafsili_allocation": allocation,
+				**_tafsili_columns(line.get("tafsili_keys"), context),
 				"accounting_import_source_line_key": line_record.source_key,
 			},
 		)
@@ -352,7 +350,7 @@ def _create_journal_entry(batch, voucher_record, context, amended_from=None):
 				"credit": str(Decimal(line.get("credit") or "0") * scale),
 				"remark": line.get("Desc") or description,
 				"source_line_key": line_record.source_key,
-				**_memorandum_tafsili(line.get("tafsili_keys"), context),
+				**_tafsili_columns(line.get("tafsili_keys"), context),
 			},
 		)
 	doc.insert()
@@ -362,25 +360,13 @@ def _create_journal_entry(batch, voucher_record, context, amended_from=None):
 	return doc
 
 
-def _memorandum_tafsili(source_selections, context):
-	"""{tafsili_<layer>: leaf} for a memorandum line: a layer is a column."""
+def _tafsili_columns(source_selections, context):
+	"""{tafsili_<layer>: leaf} for a posting row: a layer is a column."""
 	return {
 		f"tafsili_{int(layer)}": context["leaves"][source_leaf]
 		for layer, source_leaf in (source_selections or {}).items()
 		if source_leaf
 	}
-
-
-def _get_allocation(company, account, source_selections, context):
-	selections = {
-		int(layer): context["leaves"][source_leaf]
-		for layer, source_leaf in (source_selections or {}).items()
-		if source_leaf
-	}
-	cache_key = (account, tuple(sorted(selections.items())))
-	if cache_key not in context["allocation_cache"]:
-		context["allocation_cache"][cache_key] = get_or_create_allocation(company, account, selections)["name"]
-	return context["allocation_cache"][cache_key]
 
 
 def _reuse_existing_voucher(batch, voucher_record, context):

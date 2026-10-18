@@ -6,8 +6,53 @@ import frappe
 from frappe.utils import getdate, nowdate
 
 from rahparvaz.rah_parvaz.report.iranian_accounting_ledger.iranian_accounting_ledger import execute as execute_report
-from rahparvaz.tafsili.api import get_editor_data, get_or_create_allocation
+from rahparvaz.tafsili import layers as rules
+from rahparvaz.tafsili.convert import set_account_layers
+from rahparvaz.tafsili.leaves import leaf_labels
 from rahparvaz.tafsili.validation import validate_journal_entry
+
+TAFSILI_FIELDS = ["tafsili_1", "tafsili_2", "tafsili_3", "tafsili_4"]
+
+
+class Selection(dict):
+	"""The Tafsili columns of a posting row: {tafsili_<layer>: leaf}. Empty means none."""
+
+	def __hash__(self):
+		return hash(frozenset(self.items()))
+
+
+def get_or_create_allocation(company, account, selections, voucher_doctype=None):
+	"""The scenarios speak of "allocations"; now a selection is just the row's layer columns.
+
+	Raises like a posting would when the selection breaks the account's rules.
+	"""
+	values = {int(layer): leaf for layer, leaf in (selections or {}).items() if leaf}
+	rules.clear_cache(account)
+	problem = rules.check_values(company, account, values)
+	if problem:
+		frappe.throw(problem)
+	return {"name": Selection({f"tafsili_{layer}": leaf for layer, leaf in sorted(values.items())})}
+
+
+def get_editor_data(account, company=None):
+	"""The layers of an account as the scenarios assert on them."""
+	rules.clear_cache(account)
+	return {
+		"rules": [
+			{
+				"layer_number": layer["layer"],
+				"mandatory": layer["mandatory"],
+				"allowed_targets": [{"restriction_type": target["scope"], "tafsili_group": target["group"]} for target in layer["targets"]],
+			}
+			for layer in rules.describe(account)["layers"]
+		]
+	}
+
+
+def _carried(row):
+	"""The Tafsili columns a posting row (document or dict) carries."""
+	return Selection({field: row.get(field) for field in TAFSILI_FIELDS if row.get(field)})
+
 
 COMPANY = "شرکت آزمایشی صندوق"
 COMPANY_ABBR = "آز"
@@ -140,7 +185,7 @@ def verify():
 
 	single_optional = get_editor_data(accounts["single_optional"], company=COMPANY)["rules"]
 	assert len(single_optional) == 1 and single_optional[0]["mandatory"] == 0
-	assert get_or_create_allocation(COMPANY, accounts["single_optional"], {})["name"] is None
+	assert not get_or_create_allocation(COMPANY, accounts["single_optional"], {})["name"]
 
 	multiple_mandatory = get_editor_data(accounts["multiple_mandatory"], company=COMPANY)["rules"]
 	assert len(multiple_mandatory) == 3
@@ -153,8 +198,8 @@ def verify():
 	assert len(alternative) == 1
 	assert len(alternative[0]["allowed_targets"]) == 2
 	assert {target["restriction_type"] for target in alternative[0]["allowed_targets"]} == {
-		"Entire Group",
-		"Specific Leaf",
+		"All Leaves",
+		"Only Selected",
 	}
 	assert get_or_create_allocation(
 		COMPANY, accounts["alternative_restricted"], {"1": leaves["person_b"]}
@@ -171,8 +216,8 @@ def verify():
 		restricted_leaf_rejected = True
 	assert restricted_leaf_rejected
 
-	assert frappe.db.get_value("Tafsili Leaf", leaves["person_a"], "full_code") == "1010"
-	assert frappe.db.get_value("Tafsili Leaf", leaves["contract_a"], "full_code") == "2010"
+	labels = leaf_labels([leaves["person_a"], leaves["contract_a"]])
+	assert labels[leaves["person_a"]].code == "10/10" and labels[leaves["contract_a"]].code == "20/10"
 	assert frappe.db.get_value("Tafsili Group", groups["disabled"], "disabled") == 1
 	assert frappe.db.get_value("Tafsili Leaf", leaves["person_disabled"], "disabled") == 1
 
@@ -227,7 +272,7 @@ def verify():
 					{
 						"account": accounts["multiple_mandatory"],
 						"debit_in_account_currency": 1000,
-						"tafsili_allocation": mandatory_allocation["name"],
+						**mandatory_allocation["name"],
 					},
 					{
 						"account": accounts["none"],
@@ -241,14 +286,14 @@ def verify():
 		gl_rows = frappe.get_all(
 			"GL Entry",
 			filters={"voucher_type": "Journal Entry", "voucher_no": journal_entry.name},
-			fields=["account", "tafsili_allocation", "is_cancelled"],
+			fields=["account", *TAFSILI_FIELDS, "is_cancelled"],
 		)
 		assert any(
 			row.account == accounts["multiple_mandatory"]
-			and row.tafsili_allocation == mandatory_allocation["name"]
+			and _carried(row) == mandatory_allocation["name"]
 			for row in gl_rows
 		)
-		assert any(row.account == accounts["none"] and not row.tafsili_allocation for row in gl_rows)
+		assert any(row.account == accounts["none"] and not _carried(row) for row in gl_rows)
 
 		_, report_rows = execute_report(
 			{
@@ -257,17 +302,17 @@ def verify():
 				"to_date": nowdate(),
 				"tafsili_leaf": leaves["person_a"],
 			}
-		)
+		)[:2]
 		assert any(row["voucher_no"] == journal_entry.name for row in report_rows)
 
 		journal_entry.cancel()
 		cancelled_rows = frappe.get_all(
 			"GL Entry",
 			filters={"voucher_type": "Journal Entry", "voucher_no": journal_entry.name},
-			fields=["tafsili_allocation", "is_cancelled"],
+			fields=[*TAFSILI_FIELDS, "is_cancelled"],
 		)
 		assert any(
-			row.tafsili_allocation == mandatory_allocation["name"] and row.is_cancelled
+			_carried(row) == mandatory_allocation["name"] and row.is_cancelled
 			for row in cancelled_rows
 		)
 	finally:
@@ -327,12 +372,12 @@ def verify_ordinary_manual_entry_types():
 						{
 							"account": accounts["multiple_mixed"],
 							"debit_in_account_currency": 1000 + index,
-							"tafsili_allocation": debit_allocation,
+							**debit_allocation,
 						},
 						{
 							"account": accounts["single_mandatory"],
 							"credit_in_account_currency": 1000 + index,
-							"tafsili_allocation": credit_allocation,
+							**credit_allocation,
 						},
 					],
 				}
@@ -342,18 +387,18 @@ def verify_ordinary_manual_entry_types():
 			gl_rows = frappe.get_all(
 				"GL Entry",
 				filters={"voucher_type": "Journal Entry", "voucher_no": journal_entry.name},
-				fields=["account", "tafsili_allocation", "is_cancelled"],
+				fields=["account", *TAFSILI_FIELDS, "is_cancelled"],
 			)
 			assert len(gl_rows) == 2
 			assert any(
 				row.account == accounts["multiple_mixed"]
-				and row.tafsili_allocation == debit_allocation
+				and _carried(row) == debit_allocation
 				and not row.is_cancelled
 				for row in gl_rows
 			)
 			assert any(
 				row.account == accounts["single_mandatory"]
-				and row.tafsili_allocation == credit_allocation
+				and _carried(row) == credit_allocation
 				and not row.is_cancelled
 				for row in gl_rows
 			)
@@ -362,11 +407,11 @@ def verify_ordinary_manual_entry_types():
 			cancelled_rows = frappe.get_all(
 				"GL Entry",
 				filters={"voucher_type": "Journal Entry", "voucher_no": journal_entry.name},
-				fields=["tafsili_allocation", "is_cancelled"],
+				fields=[*TAFSILI_FIELDS, "is_cancelled"],
 			)
 			assert cancelled_rows
 			assert all(row.is_cancelled for row in cancelled_rows)
-			assert {row.tafsili_allocation for row in cancelled_rows} == {
+			assert {_carried(row) for row in cancelled_rows} == {
 				debit_allocation,
 				credit_allocation,
 			}
@@ -425,7 +470,7 @@ def verify_party_references_and_advances():
 						"party_type": "Customer",
 						"party": masters["customer"],
 						"debit_in_account_currency": 1,
-						"tafsili_allocation": allocations["receivable_a"],
+						**allocations["receivable_a"],
 					},
 					{"account": accounts["cash"], "credit_in_account_currency": 1},
 				],
@@ -434,7 +479,7 @@ def verify_party_references_and_advances():
 		validate_journal_entry(party_change)
 		party_change.accounts[0].party = masters["customer_b"]
 		validate_journal_entry(party_change)
-		assert party_change.accounts[0].tafsili_allocation == allocations["receivable_a"]
+		assert _carried(party_change.accounts[0]) == allocations["receivable_a"]
 
 		sales_invoices = [
 			_create_sample_sales_invoice(masters["customer"], accounts, masters, rate=1000),
@@ -455,7 +500,7 @@ def verify_party_references_and_advances():
 					"credit_in_account_currency": 100,
 					"reference_type": "Sales Invoice",
 					"reference_name": sales_invoices[0].name,
-					"tafsili_allocation": allocations["receivable_a"],
+					**allocations["receivable_a"],
 				},
 				{
 					"account": accounts["receivable"],
@@ -464,7 +509,7 @@ def verify_party_references_and_advances():
 					"credit_in_account_currency": 100,
 					"reference_type": "Sales Invoice",
 					"reference_name": sales_invoices[1].name,
-					"tafsili_allocation": allocations["receivable_b"],
+					**allocations["receivable_b"],
 				},
 			]
 		)
@@ -482,7 +527,7 @@ def verify_party_references_and_advances():
 					"debit_in_account_currency": 100,
 					"reference_type": "Purchase Invoice",
 					"reference_name": purchase_invoice.name,
-					"tafsili_allocation": allocations["payable_a"],
+					**allocations["payable_a"],
 				},
 				{"account": accounts["cash"], "credit_in_account_currency": 100},
 			]
@@ -502,7 +547,7 @@ def verify_party_references_and_advances():
 					"reference_type": "Sales Order",
 					"reference_name": sales_order.name,
 					"is_advance": "Yes",
-					"tafsili_allocation": allocations["receivable_a"],
+					**allocations["receivable_a"],
 				},
 			]
 		)
@@ -516,7 +561,7 @@ def verify_party_references_and_advances():
 					"reference_type": "Purchase Order",
 					"reference_name": purchase_order.name,
 					"is_advance": "Yes",
-					"tafsili_allocation": allocations["payable_b"],
+					**allocations["payable_b"],
 				},
 				{"account": accounts["cash"], "credit_in_account_currency": 100},
 			]
@@ -531,7 +576,7 @@ def verify_party_references_and_advances():
 					"party_type": "Customer",
 					"party": masters["customer"],
 					"debit_in_account_currency": 300,
-					"tafsili_allocation": allocations["receivable_a"],
+					**allocations["receivable_a"],
 				},
 				{"account": accounts["income"], "credit_in_account_currency": 300},
 			]
@@ -546,7 +591,7 @@ def verify_party_references_and_advances():
 					"credit_in_account_currency": 100,
 					"reference_type": "Journal Entry",
 					"reference_name": source_journal.name,
-					"tafsili_allocation": allocations["receivable_b"],
+					**allocations["receivable_b"],
 				},
 			]
 		)
@@ -597,12 +642,12 @@ def verify_multi_currency_journal_entries():
 						"account": accounts["usd"],
 						"debit_in_account_currency": 2,
 						"exchange_rate": 50_000,
-						"tafsili_allocation": allocations["usd_a"],
+						**allocations["usd_a"],
 					},
 					{
 						"account": accounts["local"],
 						"credit_in_account_currency": 100_000,
-						"tafsili_allocation": allocations["local_b"],
+						**allocations["local_b"],
 					},
 				],
 			}
@@ -629,12 +674,12 @@ def verify_multi_currency_journal_entries():
 						"account": accounts["usd"],
 						"debit_in_account_currency": 2,
 						"exchange_rate": 50_000,
-						"tafsili_allocation": allocations["usd_a"],
+						**allocations["usd_a"],
 					},
 					{
 						"account": accounts["local"],
 						"credit_in_account_currency": 100_000,
-						"tafsili_allocation": allocations["local_b"],
+						**allocations["local_b"],
 					},
 				],
 			}
@@ -642,8 +687,8 @@ def verify_multi_currency_journal_entries():
 		foreign_to_base.accounts[0].exchange_rate = 60_000
 		foreign_to_base.accounts[1].credit_in_account_currency = 120_000
 		validate_journal_entry(foreign_to_base)
-		assert foreign_to_base.accounts[0].tafsili_allocation == allocations["usd_a"]
-		assert foreign_to_base.accounts[1].tafsili_allocation == allocations["local_b"]
+		assert _carried(foreign_to_base.accounts[0]) == allocations["usd_a"]
+		assert _carried(foreign_to_base.accounts[1]) == allocations["local_b"]
 		foreign_to_base.insert(
 			ignore_permissions=True,
 			set_name=f"TAFSILI-TEST-MC-BASE-{frappe.generate_hash(length=10)}",
@@ -660,7 +705,7 @@ def verify_multi_currency_journal_entries():
 				"credit",
 				"debit_in_account_currency",
 				"credit_in_account_currency",
-				"tafsili_allocation",
+				*TAFSILI_FIELDS,
 				"is_cancelled",
 			],
 		)
@@ -669,11 +714,11 @@ def verify_multi_currency_journal_entries():
 		assert usd_gl.account_currency == "USD"
 		assert usd_gl.debit_in_account_currency == 2
 		assert usd_gl.debit == 120_000
-		assert usd_gl.tafsili_allocation == allocations["usd_a"]
+		assert _carried(usd_gl) == allocations["usd_a"]
 		assert local_gl.account_currency == "IRR"
 		assert local_gl.credit_in_account_currency == 120_000
 		assert local_gl.credit == 120_000
-		assert local_gl.tafsili_allocation == allocations["local_b"]
+		assert _carried(local_gl) == allocations["local_b"]
 
 		foreign_to_foreign = frappe.get_doc(
 			{
@@ -687,13 +732,13 @@ def verify_multi_currency_journal_entries():
 						"account": accounts["usd"],
 						"debit_in_account_currency": 2,
 						"exchange_rate": 50_000,
-						"tafsili_allocation": allocations["usd_b"],
+						**allocations["usd_b"],
 					},
 					{
 						"account": accounts["eur"],
 						"credit_in_account_currency": 1,
 						"exchange_rate": 100_000,
-						"tafsili_allocation": allocations["eur_b"],
+						**allocations["eur_b"],
 					},
 				],
 			}
@@ -713,7 +758,7 @@ def verify_multi_currency_journal_entries():
 				"credit",
 				"debit_in_account_currency",
 				"credit_in_account_currency",
-				"tafsili_allocation",
+				*TAFSILI_FIELDS,
 				"is_cancelled",
 			],
 		)
@@ -722,21 +767,21 @@ def verify_multi_currency_journal_entries():
 		assert usd_cross_gl.account_currency == "USD"
 		assert usd_cross_gl.debit_in_account_currency == 2
 		assert usd_cross_gl.debit == 100_000
-		assert usd_cross_gl.tafsili_allocation == allocations["usd_b"]
+		assert _carried(usd_cross_gl) == allocations["usd_b"]
 		assert eur_cross_gl.account_currency == "EUR"
 		assert eur_cross_gl.credit_in_account_currency == 1
 		assert eur_cross_gl.credit == 100_000
-		assert eur_cross_gl.tafsili_allocation == allocations["eur_b"]
+		assert _carried(eur_cross_gl) == allocations["eur_b"]
 
 		foreign_to_foreign.cancel()
 		cancelled_cross_gl = frappe.get_all(
 			"GL Entry",
 			filters={"voucher_type": "Journal Entry", "voucher_no": foreign_to_foreign.name},
-			fields=["tafsili_allocation", "is_cancelled"],
+			fields=[*TAFSILI_FIELDS, "is_cancelled"],
 		)
 		assert cancelled_cross_gl
 		assert all(row.is_cancelled for row in cancelled_cross_gl)
-		assert {row.tafsili_allocation for row in cancelled_cross_gl} == {
+		assert {_carried(row) for row in cancelled_cross_gl} == {
 			allocations["usd_b"],
 			allocations["eur_b"],
 		}
@@ -794,12 +839,12 @@ def verify_inter_company_journal_entries():
 					{
 						"account": source_accounts["multiple_mandatory"],
 						"debit_in_account_currency": 1_000,
-						"tafsili_allocation": source_allocations["debit"],
+						**source_allocations["debit"],
 					},
 					{
 						"account": source_accounts["single_mandatory"],
 						"credit_in_account_currency": 1_000,
-						"tafsili_allocation": source_allocations["credit"],
+						**source_allocations["credit"],
 					},
 				],
 			}
@@ -825,7 +870,7 @@ def verify_inter_company_journal_entries():
 			{
 				"account": target["debit_account"],
 				"debit_in_account_currency": 1_000,
-				"tafsili_allocation": source_allocations["debit"],
+				**source_allocations["debit"],
 			},
 		)
 		counterpart.append(
@@ -833,17 +878,22 @@ def verify_inter_company_journal_entries():
 			{
 				"account": target["credit_account"],
 				"credit_in_account_currency": 1_000,
-				"tafsili_allocation": target["credit_allocation"],
+				**target["credit_allocation"],
 			},
 		)
 		cross_company_allocation_rejected = False
+		message = "no error"
 		try:
 			validate_journal_entry(counterpart)
 		except frappe.ValidationError as error:
-			cross_company_allocation_rejected = "does not match the company and account" in str(error)
-		assert cross_company_allocation_rejected
+			message = str(error)
+			# The source account has more layers than the target, and the leaves belong to the
+			# other company: either is enough to refuse the selection.
+			cross_company_allocation_rejected = "another company" in message or "has no Tafsili layer" in message
+		assert cross_company_allocation_rejected, message
 
-		counterpart.accounts[0].tafsili_allocation = target["debit_allocation"]
+		counterpart.accounts[0].update({field: None for field in TAFSILI_FIELDS})
+		counterpart.accounts[0].update(target["debit_allocation"])
 		validate_journal_entry(counterpart)
 		counterpart.insert(
 			ignore_permissions=True,
@@ -858,7 +908,7 @@ def verify_inter_company_journal_entries():
 		source_gl = frappe.get_all(
 			"GL Entry",
 			filters={"voucher_type": "Journal Entry", "voucher_no": source.name, "is_cancelled": 0},
-			fields=["company", "tafsili_allocation"],
+			fields=["company", *TAFSILI_FIELDS],
 		)
 		counterpart_gl = frappe.get_all(
 			"GL Entry",
@@ -867,12 +917,12 @@ def verify_inter_company_journal_entries():
 				"voucher_no": counterpart.name,
 				"is_cancelled": 0,
 			},
-			fields=["company", "tafsili_allocation"],
+			fields=["company", *TAFSILI_FIELDS],
 		)
 		assert source_gl and all(row.company == COMPANY for row in source_gl)
-		assert {row.tafsili_allocation for row in source_gl} == set(source_allocations.values())
+		assert {_carried(row) for row in source_gl} == set(source_allocations.values())
 		assert counterpart_gl and all(row.company == INTER_COMPANY for row in counterpart_gl)
-		assert {row.tafsili_allocation for row in counterpart_gl} == {
+		assert {_carried(row) for row in counterpart_gl} == {
 			target["debit_allocation"],
 			target["credit_allocation"],
 		}
@@ -885,11 +935,11 @@ def verify_inter_company_journal_entries():
 		cancelled_source_gl = frappe.get_all(
 			"GL Entry",
 			filters={"voucher_type": "Journal Entry", "voucher_no": source.name},
-			fields=["tafsili_allocation", "is_cancelled"],
+			fields=[*TAFSILI_FIELDS, "is_cancelled"],
 		)
 		assert cancelled_source_gl
 		assert all(row.is_cancelled for row in cancelled_source_gl)
-		assert {row.tafsili_allocation for row in cancelled_source_gl} == set(source_allocations.values())
+		assert {_carried(row) for row in cancelled_source_gl} == set(source_allocations.values())
 		counterpart.cancel()
 
 		return {
@@ -939,12 +989,12 @@ def verify_journal_entry_lifecycle():
 					{
 						"account": accounts["multiple_mixed"],
 						"debit_in_account_currency": 1_000,
-						"tafsili_allocation": allocations["debit"],
+						**allocations["debit"],
 					},
 					{
 						"account": accounts["single_mandatory"],
 						"credit_in_account_currency": 1_000,
-						"tafsili_allocation": allocations["credit"],
+						**allocations["credit"],
 					},
 				],
 			}
@@ -955,8 +1005,8 @@ def verify_journal_entry_lifecycle():
 		source.submit()
 
 		duplicate = frappe.copy_doc(source)
-		assert duplicate.accounts[0].tafsili_allocation == allocations["debit"]
-		assert duplicate.accounts[1].tafsili_allocation == allocations["credit"]
+		assert _carried(duplicate.accounts[0]) == allocations["debit"]
+		assert _carried(duplicate.accounts[1]) == allocations["credit"]
 		duplicate.insert(
 			ignore_permissions=True,
 			set_name=f"TAFSILI-TEST-LIFE-COPY-{frappe.generate_hash(length=10)}",
@@ -967,10 +1017,10 @@ def verify_journal_entry_lifecycle():
 		reverse = make_reverse_journal_entry(source.name)
 		reverse.posting_date = nowdate()
 		assert reverse.reversal_of == source.name
-		assert reverse.accounts[0].tafsili_allocation == allocations["debit"]
+		assert _carried(reverse.accounts[0]) == allocations["debit"]
 		assert reverse.accounts[0].credit_in_account_currency == 1_000
 		assert not reverse.accounts[0].debit_in_account_currency
-		assert reverse.accounts[1].tafsili_allocation == allocations["credit"]
+		assert _carried(reverse.accounts[1]) == allocations["credit"]
 		assert reverse.accounts[1].debit_in_account_currency == 1_000
 		assert not reverse.accounts[1].credit_in_account_currency
 		reverse.insert(
@@ -982,14 +1032,14 @@ def verify_journal_entry_lifecycle():
 		reverse_gl = frappe.get_all(
 			"GL Entry",
 			filters={"voucher_type": "Journal Entry", "voucher_no": reverse.name, "is_cancelled": 0},
-			fields=["account", "debit", "credit", "tafsili_allocation"],
+			fields=["account", "debit", "credit", *TAFSILI_FIELDS],
 		)
 		reversed_debit = next(row for row in reverse_gl if row.account == accounts["single_mandatory"])
 		reversed_credit = next(row for row in reverse_gl if row.account == accounts["multiple_mixed"])
 		assert reversed_debit.debit == 1_000 and not reversed_debit.credit
-		assert reversed_debit.tafsili_allocation == allocations["credit"]
+		assert _carried(reversed_debit) == allocations["credit"]
 		assert reversed_credit.credit == 1_000 and not reversed_credit.debit
-		assert reversed_credit.tafsili_allocation == allocations["debit"]
+		assert _carried(reversed_credit) == allocations["debit"]
 
 		second_reverse_rejected = False
 		try:
@@ -1002,11 +1052,11 @@ def verify_journal_entry_lifecycle():
 		cancelled_reverse_gl = frappe.get_all(
 			"GL Entry",
 			filters={"voucher_type": "Journal Entry", "voucher_no": reverse.name},
-			fields=["tafsili_allocation", "is_cancelled"],
+			fields=[*TAFSILI_FIELDS, "is_cancelled"],
 		)
 		assert cancelled_reverse_gl
 		assert all(row.is_cancelled for row in cancelled_reverse_gl)
-		assert {row.tafsili_allocation for row in cancelled_reverse_gl} == set(allocations.values())
+		assert {_carried(row) for row in cancelled_reverse_gl} == set(allocations.values())
 
 		duplicate.cancel()
 		source.cancel()
@@ -1016,8 +1066,8 @@ def verify_journal_entry_lifecycle():
 		amended.posting_date = nowdate()
 		amended.accounts[0].debit_in_account_currency = 1_250
 		amended.accounts[1].credit_in_account_currency = 1_250
-		assert amended.accounts[0].tafsili_allocation == allocations["debit"]
-		assert amended.accounts[1].tafsili_allocation == allocations["credit"]
+		assert _carried(amended.accounts[0]) == allocations["debit"]
+		assert _carried(amended.accounts[1]) == allocations["credit"]
 		amended.insert(ignore_permissions=True)
 		amended.submit()
 		assert amended.amended_from == source.name
@@ -1026,14 +1076,14 @@ def verify_journal_entry_lifecycle():
 		amended_gl = frappe.get_all(
 			"GL Entry",
 			filters={"voucher_type": "Journal Entry", "voucher_no": amended.name, "is_cancelled": 0},
-			fields=["account", "debit", "credit", "tafsili_allocation"],
+			fields=["account", "debit", "credit", *TAFSILI_FIELDS],
 		)
 		amended_debit = next(row for row in amended_gl if row.account == accounts["multiple_mixed"])
 		amended_credit = next(row for row in amended_gl if row.account == accounts["single_mandatory"])
 		assert amended_debit.debit == 1_250
-		assert amended_debit.tafsili_allocation == allocations["debit"]
+		assert _carried(amended_debit) == allocations["debit"]
 		assert amended_credit.credit == 1_250
-		assert amended_credit.tafsili_allocation == allocations["credit"]
+		assert _carried(amended_credit) == allocations["credit"]
 		amended.cancel()
 
 		return {
@@ -1063,14 +1113,13 @@ def _submit_reference_journal_entry(accounts):
 
 
 def _assert_gl_allocations(voucher_no, expected_allocations):
-	actual = set(
-		frappe.get_all(
-			"GL Entry",
-			filters={"voucher_type": "Journal Entry", "voucher_no": voucher_no, "is_cancelled": 0},
-			pluck="tafsili_allocation",
-		)
+	rows = frappe.get_all(
+		"GL Entry",
+		filters={"voucher_type": "Journal Entry", "voucher_no": voucher_no, "is_cancelled": 0},
+		fields=TAFSILI_FIELDS,
 	)
-	actual.discard(None)
+	actual = {_carried(row) for row in rows}
+	actual.discard(Selection())
 	assert actual == expected_allocations
 
 
@@ -1086,7 +1135,7 @@ def _create_sample_sales_invoice(customer, accounts, masters, rate, receivable_a
 			"company": COMPANY,
 			"customer": customer,
 			"debit_to": accounts["receivable"],
-			"receivable_tafsili_allocation": receivable_allocation,
+			**{f"receivable_{field}": leaf for field, leaf in (receivable_allocation or {}).items()},
 			"currency": "IRR",
 			"conversion_rate": 1,
 			"posting_date": nowdate(),
@@ -1113,12 +1162,14 @@ def _create_sample_sales_invoice(customer, accounts, masters, rate, receivable_a
 
 
 def _create_sample_purchase_invoice(supplier, accounts, masters):
+	payable = get_or_create_allocation(COMPANY, accounts["payable"], {"1": _leaf_names()["person_a"]})["name"]
 	invoice = frappe.get_doc(
 		{
 			"doctype": "Purchase Invoice",
 			"company": COMPANY,
 			"supplier": supplier,
 			"credit_to": accounts["payable"],
+			**{f"payable_{field}": leaf for field, leaf in payable.items()},
 			"currency": "IRR",
 			"conversion_rate": 1,
 			"posting_date": nowdate(),
@@ -1465,16 +1516,7 @@ def _ensure_inter_company_sample_data():
 
 	for account_name in (debit_account, credit_account):
 		account = frappe.get_doc("Account", account_name)
-		account.set(
-			"tafsili_layer_rules",
-			[
-				{
-					"layer_number": 1,
-					"tafsili_group": group,
-					"mandatory": 1,
-				}
-			],
-		)
+		set_account_layers(account, [{"layer_number": 1, "tafsili_group": group, "mandatory": 1}])
 		account.save(ignore_permissions=True)
 
 	debit_allocation = get_or_create_allocation(company.name, debit_account, {"1": leaves["person_a"]})[
@@ -1624,54 +1666,29 @@ def _ensure_tafsili_leaves(groups):
 def _configure_account_cases(accounts, groups, leaves):
 	for key, case in ACCOUNT_CASES.items():
 		account = frappe.get_doc("Account", accounts[key])
-		account.set("tafsili_layer_rules", [])
 		if key == "alternative_restricted":
-			account.append(
-				"tafsili_layer_rules",
+			set_account_layers(account, [
+				{"layer_number": 1, "mandatory": 1, "restriction_type": "Entire Group", "tafsili_group": groups["people"]},
 				{
-					"layer_number": 1,
-					"mandatory": 1,
-					"restriction_type": "Entire Group",
-					"tafsili_group": groups["people"],
+					"layer_number": 1, "mandatory": 1, "restriction_type": "Specific Leaf",
+					"tafsili_group": groups["contracts"], "tafsili_leaf": leaves["contract_a"],
 				},
-			)
-			account.append(
-				"tafsili_layer_rules",
-				{
-					"layer_number": 1,
-					"mandatory": 1,
-					"restriction_type": "Specific Leaf",
-					"tafsili_group": groups["contracts"],
-					"tafsili_leaf": leaves["contract_a"],
-				},
-			)
-			account.save(ignore_permissions=True)
-			continue
-		for layer_number, (group_key, mandatory) in enumerate(case["rules"], 1):
-			account.append(
-				"tafsili_layer_rules",
-				{
-					"layer_number": layer_number,
-					"tafsili_group": groups[group_key],
-					"mandatory": mandatory,
-				},
-			)
+			])
+		else:
+			set_account_layers(account, [
+				{"layer_number": number, "tafsili_group": groups[group_key], "mandatory": mandatory}
+				for number, (group_key, mandatory) in enumerate(case["rules"], 1)
+			])
 		account.save(ignore_permissions=True)
 
 
 def _configure_transaction_account_rules(accounts, groups):
-	for account_key, rules in TRANSACTION_ACCOUNT_RULES.items():
+	for account_key, account_rules in TRANSACTION_ACCOUNT_RULES.items():
 		account = frappe.get_doc("Account", accounts[account_key])
-		account.set("tafsili_layer_rules", [])
-		for layer_number, (group_key, mandatory) in enumerate(rules, 1):
-			account.append(
-				"tafsili_layer_rules",
-				{
-					"layer_number": layer_number,
-					"tafsili_group": groups[group_key],
-					"mandatory": mandatory,
-				},
-			)
+		set_account_layers(account, [
+			{"layer_number": number, "tafsili_group": groups[group_key], "mandatory": mandatory}
+			for number, (group_key, mandatory) in enumerate(account_rules, 1)
+		])
 		account.save(ignore_permissions=True)
 
 

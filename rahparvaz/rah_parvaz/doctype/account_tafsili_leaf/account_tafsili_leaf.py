@@ -1,5 +1,5 @@
 from frappe.model.document import Document
 
 
-class TafsiliLayerRule(Document):
+class AccountTafsiliLeaf(Document):
 	pass

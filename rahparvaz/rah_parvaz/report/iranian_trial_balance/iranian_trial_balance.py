@@ -11,6 +11,9 @@ from erpnext.accounts.utils import get_zero_cutoff
 from frappe import _
 from frappe.utils import cint, flt, getdate
 
+from rahparvaz.tafsili.leaves import CODE_SQL, ORDER_SQL
+from rahparvaz.tafsili.settings import layer_fieldnames
+
 ACCOUNT_LEVELS = {"Group", "Kol", "Moein"}
 TAFSILI_LEVELS = {"Tafsili Account"}
 COLUMN_FORMATS = {"2", "4", "6", "8"}
@@ -190,17 +193,17 @@ def get_tafsili_level_rows(filters, structure, allowed_accounts):
 	metrics_by_leaf = query_metrics(filters, allowed_accounts, tafsili_group=group.name)
 	currency = erpnext.get_company_currency(filters.company)
 
-	leaves = frappe.get_all(
-		"Tafsili Leaf",
-		filters={"company": filters.company, "tafsili_group": group.name},
-		fields=["name", "full_code", "leaf_title"],
-		order_by="full_code asc, leaf_title asc",
+	leaves = frappe.db.sql(
+		f"""select leaf.name, {CODE_SQL} as code, leaf.leaf_title
+		from `tabTafsili Leaf` leaf inner join `tabTafsili Group` grp on grp.name = leaf.tafsili_group
+		where leaf.company = %s and leaf.tafsili_group = %s order by {ORDER_SQL}, leaf.leaf_title""",  # nosec B608
+		(filters.company, group.name), as_dict=True,
 	)
 	rows = []
 	for leaf in leaves:
 		row = {
 			"tafsili_leaf": leaf.name,
-			"account_code": leaf.full_code,
+			"account_code": leaf.code,
 			"account_title": leaf.leaf_title,
 			"currency": currency,
 		}
@@ -251,14 +254,13 @@ def query_metrics(filters, allowed_accounts, tafsili_group=None):
 	group_field = "gle.account"
 	if tafsili_group:
 		params["tafsili_group"] = tafsili_group
+		# A posting carries its Tafsili accounts in the layer columns; the one of this group is the row.
+		columns = ", ".join(f"gle.`{column}`" for column in layer_fieldnames())
 		join = (
-			" inner join `tabTafsili Allocation Detail` detail"
-			" on detail.parent = gle.tafsili_allocation"
-			" and detail.parenttype = 'Tafsili Allocation'"
-			" and detail.parentfield = 'details'"
-			" and detail.tafsili_group = %(tafsili_group)s"
+			" inner join `tabTafsili Leaf` leaf"
+			f" on leaf.tafsili_group = %(tafsili_group)s and leaf.name in ({columns})"
 		)
-		group_field = "detail.tafsili_leaf"
+		group_field = "leaf.name"
 
 	data = frappe.db.sql(
 		f"""

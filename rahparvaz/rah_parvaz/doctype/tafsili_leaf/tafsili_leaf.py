@@ -2,47 +2,57 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from rahparvaz.tafsili.utils import clean_code, make_full_code
+from rahparvaz.tafsili.utils import clean_code
 
 
 class TafsiliLeaf(Document):
-	def autoname(self):
-		self.set_codes()
-		self.name = f"{self.company}::{self.full_code}"
+	"""A Tafsili account. Its code is unique inside its group; the displayed code is group/leaf."""
 
 	def validate(self):
-		self.set_codes()
+		self.leaf_code = clean_code(self.leaf_code, "Leaf Code")
 		self.leaf_title = (self.leaf_title or "").strip()
 		if not self.leaf_title:
 			frappe.throw(_("Leaf Title is required."))
-		duplicate = frappe.db.exists(
-			"Tafsili Leaf",
-			{
-				"company": self.company,
-				"tafsili_group": self.tafsili_group,
-				"leaf_code": self.leaf_code,
-				"name": ("!=", self.name),
-			},
-		)
-		if duplicate:
-			frappe.throw(_("Leaf Code must be unique within its Tafsili Group."))
-		duplicate_full_code = frappe.db.exists(
-			"Tafsili Leaf",
-			{"company": self.company, "full_code": self.full_code, "name": ("!=", self.name)},
-		)
-		if duplicate_full_code:
-			frappe.throw(_("Full Code must be unique within the company."))
-
-	def set_codes(self):
-		self.leaf_code = clean_code(self.leaf_code, "Leaf Code")
 		group = frappe.db.get_value(
-			"Tafsili Group", self.tafsili_group, ["company", "group_code", "disabled"], as_dict=True
+			"Tafsili Group", self.tafsili_group, ["company", "disabled", "master_doctype"], as_dict=True
 		)
 		if not group:
 			frappe.throw(_("Tafsili Group does not exist."))
-		if group.disabled:
-			frappe.throw(_("Disabled Tafsili Group cannot be used."))
 		if group.company != self.company:
 			frappe.throw(_("Tafsili Group must belong to the same company."))
-		self.group_code = group.group_code
-		self.full_code = make_full_code(group.group_code, self.leaf_code)
+		before = self.get_doc_before_save()
+		if (not before or before.tafsili_group != self.tafsili_group) and group.disabled:
+			frappe.throw(_("Disabled Tafsili Group cannot be used."))
+		if frappe.db.exists(
+			"Tafsili Leaf",
+			{"tafsili_group": self.tafsili_group, "leaf_code": self.leaf_code, "name": ("!=", self.name)},
+		):
+			frappe.throw(_("Leaf Code must be unique within its Tafsili Group."))
+		self.validate_references(group)
+
+	def validate_references(self, group):
+		seen = set()
+		for row in self.get("references") or []:
+			key = (row.reference_doctype, row.reference_name)
+			if key in seen:
+				frappe.throw(_("Row {0}: the master is listed twice.").format(row.idx))
+			seen.add(key)
+			if group.master_doctype and row.reference_doctype != group.master_doctype:
+				frappe.throw(
+					_("Row {0}: this group takes {1} masters only.").format(row.idx, group.master_doctype)
+				)
+			if not frappe.db.exists(row.reference_doctype, row.reference_name):
+				frappe.throw(_("Row {0}: {1} {2} does not exist.").format(row.idx, row.reference_doctype, row.reference_name))
+			other = frappe.db.sql(
+				"""select leaf.name from `tabTafsili Leaf Reference` ref
+				inner join `tabTafsili Leaf` leaf on leaf.name = ref.parent
+				where leaf.tafsili_group = %s and ref.reference_doctype = %s and ref.reference_name = %s
+					and leaf.name != %s limit 1""",
+				(self.tafsili_group, row.reference_doctype, row.reference_name, self.name or ""),
+			)
+			if other:
+				frappe.throw(
+					_("Row {0}: {1} {2} already belongs to the Tafsili account {3}.").format(
+						row.idx, row.reference_doctype, row.reference_name, other[0][0]
+					)
+				)

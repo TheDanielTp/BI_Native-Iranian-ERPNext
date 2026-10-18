@@ -10,7 +10,7 @@ from frappe.utils import getdate
 from rahparvaz.accounting.document_kinds import drop_excluded, excluded_kinds
 from rahparvaz.ledger_reports.columns import TRANSACTION_FIELDS, build_catalog, requested
 from rahparvaz.ledger_reports.core import amount, validate_common_filters
-from rahparvaz.ledger_reports.presentation import add_account_values, load_allocations
+from rahparvaz.ledger_reports.presentation import add_account_values, load_tafsili_columns
 from rahparvaz.tafsili.reporting import add_layer_values, get_max_layers
 
 
@@ -199,7 +199,7 @@ def execute(filters):
 	filters["add_values_in_transaction_currency"] = int(requested("Moein", columns, TRANSACTION_FIELDS))
 	_, rows = stock_general_ledger_within_period(filters)
 	if not consolidated:
-		load_allocations(rows, filters.company)
+		load_tafsili_columns(rows, filters.company)
 		add_layer_values(rows, max_layers, split_code_and_title=True)
 	add_account_values(rows, filters.company)
 	if filters.get("categorize_by") == "Categorize by Voucher":

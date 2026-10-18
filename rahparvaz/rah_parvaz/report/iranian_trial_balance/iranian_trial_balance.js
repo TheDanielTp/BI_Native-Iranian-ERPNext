@@ -200,12 +200,11 @@ frappe.query_reports["Iranian Trial Balance"] = {
 	},
 };
 
-// Tafsili is selected by group/leaf, never by its internal allocation ID.
+// Accounting dimensions are filters of their own; Tafsili is selected by group and account.
 frappe.call({
 	method: "erpnext.accounts.doctype.accounting_dimension.accounting_dimension.get_dimensions",
 	callback: ({ message }) => {
 		for (const dimension of message?.[0] || []) {
-			if (dimension.fieldname === "tafsili_allocation") continue;
 			frappe.query_reports["Iranian Trial Balance"].filters.splice(15, 0, {
 				fieldname: dimension.fieldname,
 				label: __(dimension.label),

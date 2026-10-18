@@ -5,6 +5,8 @@ import frappe
 from frappe import _
 from frappe.utils import cint, now_datetime
 
+from rahparvaz.tafsili.convert import set_account_layers
+
 
 ROOT_TYPES = {
 	"1": "Asset",
@@ -292,6 +294,7 @@ def _apply_tafsili_rules(batch, records, account_map, group_map, leaf_map):
 		by_account[row.parent_source_key].append(row)
 	for account_key, rule_records in by_account.items():
 		account = frappe.get_doc("Account", account_map[account_key])
+		rules = []
 		for row in rule_records:
 			if row.payload.get("redundant"):
 				continue
@@ -301,16 +304,16 @@ def _apply_tafsili_rules(batch, records, account_map, group_map, leaf_map):
 				group_name = frappe.db.get_value("Tafsili Leaf", leaf_name, "tafsili_group")
 			else:
 				group_name = group_map[group_code]
-			account.append(
-				"tafsili_layer_rules",
+			rules.append(
 				{
 					"layer_number": cint(row.payload.get("Level") or 1),
 					"mandatory": cint(row.payload.get("mandatory", True)),
 					"restriction_type": row.payload.get("restriction_type"),
 					"tafsili_group": group_name,
 					"tafsili_leaf": leaf_name,
-				},
+				}
 			)
+		set_account_layers(account, rules)
 		account.save()
 		for row in rule_records:
 			if row.payload.get("redundant"):

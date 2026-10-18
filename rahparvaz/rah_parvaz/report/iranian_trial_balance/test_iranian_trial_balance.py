@@ -9,7 +9,6 @@ def run_smoke_test(company=None):
 	for doctype, title_field in (
 		("Tafsili Group", "group_title"),
 		("Tafsili Leaf", "leaf_title"),
-		("Tafsili Allocation", "display_title"),
 	):
 		meta = frappe.get_meta(doctype)
 		assert meta.title_field == title_field
@@ -186,36 +185,35 @@ def _get_fiscal_year_with_entries(company):
 
 
 def _get_tafsili_group_with_entries(company, from_date, to_date):
+	per_layer = " union all ".join(
+		f"""select leaf.tafsili_group from `tabGL Entry` gle
+		inner join `tabTafsili Leaf` leaf on leaf.name = gle.tafsili_{layer}
+		where gle.company = %(company)s and gle.is_cancelled = 0
+		  and gle.posting_date between %(from_date)s and %(to_date)s
+		  and coalesce(gle.is_opening, 'No') != 'Yes'"""
+		for layer in range(1, 5)
+	)
 	rows = frappe.db.sql(
-		"""
-		select detail.tafsili_group
-		from `tabGL Entry` gle
-		inner join `tabTafsili Allocation Detail` detail on detail.parent = gle.tafsili_allocation
-		where gle.company = %s and gle.is_cancelled = 0
-		  and gle.posting_date between %s and %s
-		  and coalesce(gle.is_opening, 'No') != 'Yes'
-		group by detail.tafsili_group
-		order by count(*) desc
-		limit 1
-		""",
-		(company, from_date, to_date),
+		f"select tafsili_group from ({per_layer}) postings group by tafsili_group order by count(*) desc limit 1",
+		{"company": company, "from_date": from_date, "to_date": to_date},
 	)
 	return rows[0][0] if rows else None
 
 
 def _get_tafsili_period_movement(company, tafsili_group, from_date, to_date):
+	in_group = " or ".join(
+		f"gle.tafsili_{layer} in (select name from `tabTafsili Leaf` where tafsili_group = %(group)s)"
+		for layer in range(1, 5)
+	)
 	return frappe.db.sql(
-		"""
+		f"""
 		select coalesce(sum(gle.debit), 0), coalesce(sum(gle.credit), 0)
 		from `tabGL Entry` gle
-		inner join `tabTafsili Allocation Detail` detail
-		  on detail.parent = gle.tafsili_allocation
-		 and detail.parenttype = 'Tafsili Allocation'
-		 and detail.parentfield = 'details'
-		 and detail.tafsili_group = %s
-		where gle.company = %s and gle.is_cancelled = 0
-		  and gle.posting_date between %s and %s
-		  and coalesce(gle.is_opening, 'No') != 'Yes'
+		where gle.company = %(company)s and gle.is_cancelled = 0
+		  and gle.posting_date between %(from_date)s and %(to_date)s
+		  and coalesce(gle.is_opening, 'No') != 'Yes' and ({in_group})
 		""",
-		(tafsili_group, company, from_date, to_date),
+		{"group": tafsili_group, "company": company, "from_date": from_date, "to_date": to_date},
 	)[0]
+
+

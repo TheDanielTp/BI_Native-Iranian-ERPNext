@@ -16,6 +16,7 @@ from frappe.utils import cint, flt, getdate
 
 from rahparvaz.accounting.document_kinds import excluded_kinds, exclusion_sql
 from rahparvaz.ledger_reports.presentation import add_account_values
+from rahparvaz.tafsili import settings as tafsili_settings
 from rahparvaz.tafsili.reporting import add_layer_values, get_max_layers
 
 
@@ -98,21 +99,8 @@ def get_postings(filters, *, from_date=None, to_date=None, tafsili_leaf=None):
 	query_filters.range_end = getdate(query_filters.to_date)
 	# get_conditions expands account and cost-center subtrees on its own copy.
 	conditions = get_conditions(query_filters)
-	condition_tail = ""
-	if tafsili_leaf or query_filters.get("tafsili_group"):
-		condition_tail = """ and exists (
-			select 1 from `tabTafsili Allocation Detail` detail
-			where detail.parent = `tabGL Entry`.tafsili_allocation
-				and detail.parenttype = 'Tafsili Allocation'
-				and detail.parentfield = 'details'"""
-		if tafsili_leaf:
-			query_filters.selected_tafsili_leaf = tafsili_leaf
-			condition_tail += " and detail.tafsili_leaf = %(selected_tafsili_leaf)s"
-		if query_filters.get("tafsili_group"):
-			condition_tail += " and detail.tafsili_group = %(tafsili_group)s"
-		if query_filters.get("layer_number"):
-			condition_tail += " and detail.layer_number = %(layer_number)s"
-		condition_tail += ")"
+	layer_columns = tafsili_settings.layer_fieldnames()
+	condition_tail = _tafsili_conditions(query_filters, tafsili_leaf, layer_columns)
 
 	condition_tail += _journal_conditions(query_filters)
 	# Opening, closing and account-closing documents the user asked to leave out.
@@ -120,7 +108,9 @@ def get_postings(filters, *, from_date=None, to_date=None, tafsili_leaf=None):
 
 	from rahparvaz.ledger_reports.presentation import get_visible_dimensions
 
-	dimension_fields = ", ".join(dimension.fieldname for dimension in get_visible_dimensions())
+	dimension_fields = ", ".join(
+		[dimension.fieldname for dimension in get_visible_dimensions()] + list(layer_columns)
+	)
 	extra_fields = f", {dimension_fields}" if dimension_fields else ""
 	# Match the stock report's Accounts Settings limit on long remarks.
 	remarks_length = cint(frappe.get_single_value("Accounts Settings", "general_ledger_remarks_length"))
@@ -135,7 +125,7 @@ def get_postings(filters, *, from_date=None, to_date=None, tafsili_leaf=None):
 			credit_in_account_currency, debit_in_transaction_currency,
 			credit_in_transaction_currency, transaction_currency,
 			account_currency, cost_center, project,
-			is_opening, creation, {remarks_field}, tafsili_allocation, is_cancelled,
+			is_opening, creation, {remarks_field}, is_cancelled,
 			(is_cancelled = 1 and remarks = concat('On cancellation of ', voucher_no)) as is_reversal
 			{extra_fields}
 		from `tabGL Entry`
@@ -161,6 +151,30 @@ def get_postings(filters, *, from_date=None, to_date=None, tafsili_leaf=None):
 	for entry in entries:
 		entry["presentation_currency"] = currency["presentation_currency"]
 	return entries
+
+
+def _tafsili_conditions(query_filters, tafsili_leaf, layer_columns):
+	"""Postings carrying the selected Tafsili account, or any account of the selected group.
+
+	A layer is a column of the GL row, so "in layer 2" is a test on that one column; without a
+	layer the test is any of them. The group test goes through the leaf's group.
+	"""
+	if not tafsili_leaf and not query_filters.get("tafsili_group"):
+		return ""
+	columns = layer_columns
+	if query_filters.get("layer_number"):
+		columns = [f"tafsili_{int(query_filters.layer_number)}"]
+		if columns[0] not in layer_columns:
+			return " and 1 = 0"
+	if tafsili_leaf:
+		query_filters.selected_tafsili_leaf = tafsili_leaf
+		tests = [f"`tabGL Entry`.`{column}` = %(selected_tafsili_leaf)s" for column in columns]
+	else:
+		tests = [
+			f"`tabGL Entry`.`{column}` in (select name from `tabTafsili Leaf` where tafsili_group = %(tafsili_group)s)"
+			for column in columns
+		]
+	return " and (" + " or ".join(tests) + ")"
 
 
 def _journal_conditions(query_filters):

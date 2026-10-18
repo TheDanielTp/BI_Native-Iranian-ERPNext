@@ -14,13 +14,17 @@ def get_visible_dimensions():
 		dimension for dimension in get_accounting_dimensions(as_list=False)
 		if not dimension.disabled
 		and dimension.document_type != "Finance Book"
-		and dimension.fieldname not in {"tafsili_allocation", "project", "cost_center"}
+		and dimension.fieldname not in {"project", "cost_center"}
 		and re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", dimension.fieldname)
 		and frappe.get_meta("GL Entry").has_field(dimension.fieldname)
 	]
 
 
-def load_allocations(rows, company):
+def load_tafsili_columns(rows, company):
+	"""Add the ``tafsili_<n>`` columns of the GL entries behind stock report rows."""
+	from rahparvaz.tafsili.settings import layer_fieldnames
+
+	columns = layer_fieldnames()
 	by_entry = {}
 	for row in rows:
 		if row.get("gl_entry"):
@@ -30,10 +34,11 @@ def load_allocations(rows, company):
 		for entry in frappe.get_all(
 			"GL Entry",
 			filters={"name": ("in", entries[start : start + 500]), "company": company},
-			fields=["name", "tafsili_allocation"],
+			fields=["name", *columns],
 		):
 			for row in by_entry[entry.name]:
-				row["tafsili_allocation"] = entry.tafsili_allocation
+				for column in columns:
+					row[column] = entry.get(column)
 
 
 def add_account_values(rows, company):

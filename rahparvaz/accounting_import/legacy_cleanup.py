@@ -54,7 +54,7 @@ def preview(company=VERESK_COMPANY):
 	for doctype in ("GL Entry", "Stock Ledger Entry"):
 		if _has_company_field(doctype):
 			result[doctype] = frappe.db.count(doctype, {"company": company})
-	for doctype in ("Tafsili Allocation", "Tafsili Leaf", "Tafsili Group"):
+	for doctype in ("Tafsili Leaf", "Tafsili Group"):
 		if frappe.db.exists("DocType", doctype):
 			result[doctype] = frappe.db.count(doctype, {"company": company})
 	for doctype, fieldname in LEGACY_KEY_FIELDS.items():
@@ -77,7 +77,6 @@ def delete(company=VERESK_COMPANY):
 			_delete_company_documents(doctype, company, cancel=True)
 
 		_delete_ledger_stragglers(company)
-		_delete_company_documents("Tafsili Allocation", company)
 		_delete_company_documents("Tafsili Leaf", company)
 		_delete_company_documents("Tafsili Group", company)
 

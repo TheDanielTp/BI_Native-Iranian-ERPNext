@@ -15,6 +15,7 @@ from rahparvaz.ledger_reports.core import (
 )
 from rahparvaz.ledger_reports.columns import build_catalog
 from rahparvaz.ledger_reports.presentation import add_account_values
+from rahparvaz.tafsili.leaves import leaf_labels
 from rahparvaz.tafsili.reporting import get_max_layers
 
 
@@ -27,9 +28,9 @@ def execute(filters):
 	entries = get_postings(filters, from_date=opening_start, tafsili_leaf=filters.get("tafsili_leaf"))
 	add_display_values(entries, filters.company)
 	selected_leaf = filters.get("tafsili_leaf")
-	leaf_by_allocation = {} if selected_leaf else _get_group_leaves(entries, filters)
+	group_leaves = None if selected_leaf else _group_leaf_lookup(entries, filters)
 	for entry in entries:
-		entry["selected_tafsili_leaf"] = selected_leaf or leaf_by_allocation.get(entry.tafsili_allocation)
+		entry["selected_tafsili_leaf"] = selected_leaf or _group_leaf(entry, filters, group_leaves)
 		if not entry.selected_tafsili_leaf:
 			frappe.throw(_("A selected Tafsili posting has no matching Tafsili account."))
 	from_date = getdate(filters.from_date)
@@ -50,19 +51,13 @@ def execute(filters):
 		"Account", filters={"company": filters.company},
 		fields=["name", "account_number"], as_list=True, limit_page_length=0,
 	))
-	leaf_ids = {leaf for leaf, _account in by_account}
-	leaves = {
-		leaf.name: leaf for leaf in frappe.get_all(
-			"Tafsili Leaf", filters={"company": filters.company, "name": ("in", list(leaf_ids))},
-			fields=["name", "full_code", "leaf_title"], limit_page_length=0,
-		)
-	} if leaf_ids else {}
+	leaves = leaf_labels({leaf for leaf, _account in by_account})
 	rows = []
 	previous_leaf = None
 	for leaf, account in sorted(
 		by_account,
 		key=lambda key: (
-			(leaves[key[0]].full_code or "") if key[0] in leaves else "",
+			(_code_order(leaves[key[0]]) if key[0] in leaves else ()),
 			account_codes.get(key[1]) or "", key[1],
 		),
 	):
@@ -71,7 +66,7 @@ def execute(filters):
 			rows.append({
 				"ledger_row_type": "tafsili_section",
 				"remarks": "تفصیلی: {0} - {1}".format(
-					identity.full_code or "", identity.leaf_title or ""
+					identity.code or "", identity.title or ""
 				) if identity else "تفصیلی",
 				"selected_tafsili_leaf": leaf,
 			})
@@ -110,25 +105,37 @@ def _summary_row(account, leaf, kind, net, currency):
 	}
 
 
-def _get_group_leaves(entries, filters):
-	"""Resolve one selected-group leaf for each allocation without multiplying GL rows."""
-	allocations = list({entry.tafsili_allocation for entry in entries if entry.tafsili_allocation})
-	by_allocation = defaultdict(set)
-	for start in range(0, len(allocations), 500):
-		conditions = {
-			"parent": ("in", allocations[start : start + 500]),
-			"tafsili_group": filters.tafsili_group,
-		}
-		if filters.get("layer_number"):
-			conditions["layer_number"] = filters.layer_number
-		for detail in frappe.get_all(
-			"Tafsili Allocation Detail", filters=conditions,
-			fields=["parent", "tafsili_leaf"], limit_page_length=0,
-		):
-			by_allocation[detail.parent].add(detail.tafsili_leaf)
-	if any(len(leaves) != 1 for leaves in by_allocation.values()):
+def _code_order(label):
+	"""Group code, then leaf code as a number when it is one."""
+	leaf = label.leaf_code or ""
+	return (label.group_code or "", (0, int(leaf), leaf) if leaf.isdigit() else (1, 0, leaf))
+
+
+def _group_leaf_lookup(entries, filters):
+	"""The leaves of the selected group (inside the selected layer), to tell which one a posting carries."""
+	from rahparvaz.tafsili.settings import layer_fieldnames
+
+	columns = layer_fieldnames()
+	if filters.get("layer_number"):
+		columns = [f"tafsili_{int(filters.layer_number)}"]
+	leaves = {entry.get(column) for entry in entries for column in columns if entry.get(column)}
+	in_group = set()
+	for start in range(0, len(leaves), 500):
+		in_group.update(frappe.get_all(
+			"Tafsili Leaf",
+			filters={"name": ("in", list(leaves)[start : start + 500]), "tafsili_group": filters.tafsili_group},
+			pluck="name", limit_page_length=0,
+		))
+	return columns, in_group
+
+
+def _group_leaf(entry, filters, lookup):
+	"""The one leaf of the selected group (and layer) a posting carries."""
+	columns, in_group = lookup
+	found = {entry.get(column) for column in columns if entry.get(column) in in_group}
+	if len(found) > 1:
 		frappe.throw(_(
 			"Some postings contain multiple Tafsili accounts from this group. "
 			"Select a Tafsili layer or a specific Tafsili account to avoid double counting."
 		))
-	return {allocation: next(iter(leaves)) for allocation, leaves in by_allocation.items()}
+	return next(iter(found)) if found else None

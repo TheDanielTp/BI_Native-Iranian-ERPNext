@@ -30,9 +30,13 @@ def _isolated(function):
 	def wrapper(*args, **kwargs):
 		savepoint = f"memorandum_{function.__name__}"
 		frappe.db.savepoint(savepoint)
+		# The checks look for fragments of the English messages, whatever the site language is.
+		language = frappe.local.lang
+		frappe.local.lang = "en"
 		try:
 			return function(*args, **kwargs)
 		finally:
+			frappe.local.lang = language
 			frappe.db.rollback(save_point=savepoint)
 
 	wrapper.__name__ = function.__name__

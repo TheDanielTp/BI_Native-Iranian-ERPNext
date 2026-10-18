@@ -10,6 +10,8 @@ import frappe
 from frappe.utils import add_days, nowdate
 
 from rahparvaz.memorandum.test_memorandum import _company, _expect_error, _isolated
+from rahparvaz.tafsili import layers as rules
+from rahparvaz.tafsili.test_layers import _set_layers, _world
 from rahparvaz.memorandum.test_posting import _financial_accounts, _journal, _memo_pair
 from rahparvaz.rah_parvaz.report.memorandum_ledger import memorandum_ledger
 
@@ -34,7 +36,10 @@ def run_report_check():
 	company = _company()
 	guarantee, contra = _memo_pair(company, "report")
 	yesterday = add_days(nowdate(), -1)
-	leaf = frappe.get_all("Tafsili Leaf", filters={"company": company, "disabled": 0}, pluck="name", limit=1)
+	# A Tafsili layer on the guarantee account, so a line can carry a Tafsili account.
+	groups, leaves = _world(company)
+	_set_layers(guarantee, {1: (0, [(groups["x"], rules.ALL, [])])})
+	leaf = [leaves["n"]]
 
 	_post(company, [(guarantee, 100, 0), (contra, 0, 100)], date=yesterday)
 	today = _journal(company, memo=[(guarantee, 40, 0), (contra, 0, 40)])
@@ -126,7 +131,12 @@ def run_isolation_check():
 
 	# Nothing but the memorandum package, its report and the importers reads the table.
 	root = Path(frappe.get_app_path("rahparvaz"))
-	allowed = {"memorandum", "accounting_import", "rah_parvaz/doctype", "rah_parvaz/report/memorandum_ledger", "patches"}
+	# The Tafsili layer rules also need to know whether a memorandum account already has postings
+	# (to protect a layer in use) and which doctypes get layer columns; no report is among them.
+	allowed = {
+		"memorandum", "accounting_import", "rah_parvaz/doctype", "rah_parvaz/report/memorandum_ledger", "patches",
+		"tafsili/layers.py", "tafsili/settings.py", "tafsili/test_layers.py", "tafsili/migration.py",
+	}
 	offenders = []
 	for path in root.rglob("*.py"):
 		relative = path.relative_to(root).as_posix()

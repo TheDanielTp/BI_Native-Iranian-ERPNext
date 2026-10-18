@@ -1,8 +1,8 @@
 # Tafsili (تفصیلی) design
 
-Status: agreed, not yet implemented. This replaces the Tafsili Allocation architecture.
+Status: **implemented** (see "As built" at the end). This replaced the Tafsili Allocation architecture.
 
-**Sequencing: the انتظامی (memorandum) revision comes first.** Memorandum accounts and
+**Sequencing (done): the انتظامی (memorandum) revision came first.** Memorandum accounts and
 lines use Tafsili today (3 layer rules, 74 allocated lines, 2 allocations). Rather than
 migrating them twice, the انتظامی model is redesigned before the Tafsili work starts,
 and the new Tafsili tables and columns are built to serve whatever account model
@@ -118,3 +118,37 @@ left stale copies, orphan records, a hash name, report joins and a hidden
 
 Each slice ends with its own checks against direct SQL and the existing reconciliation
 suites.
+
+## As built
+
+* **Schema:** `Tafsili Settings.max_layers` (4); `tafsili_1..N` Link columns on GL Entry,
+  Journal Entry Account, the memorandum section and ledger, Sales Invoice Item and Sales Taxes
+  and Charges; header columns `receivable_tafsili_n` (Sales Invoice) and `payable_tafsili_n`
+  (Purchase Invoice) for the row the header posts. The three Account tables
+  (`Account Tafsili Layer / Target / Leaf`) hold the setup; `tafsili/layers.py` is the single
+  rule (`leaf_allowed`) behind validation, the link search and the editor.
+* **Masters:** Tafsili Group and Leaf are named by series for new records (`TFG-`, `TFL-`;
+  existing names kept). `full_code` and the copied `group_code` are gone; the code shown is
+  `group/leaf`, computed. A group has `master_doctype` and a leaf `references`
+  (unique per group, only the group's master type); creating leaves from masters and posting
+  derivation (decisions 13 to 15) are **not** built, only the fields and their rules.
+* **Validation:** the Journal Entry (rows and memorandum section), Sales Invoice and Purchase
+  Invoice headers give row-level messages; the GL Entry hook is authoritative for every voucher
+  type and skips cancellation reversals and accounting-ledger reposts. **Consequence:** a
+  voucher type without a Tafsili screen (Payment Entry, invoice item rows of other types,
+  stock, payroll) is refused when it posts to an account with a mandatory layer, instead of
+  posting without Tafsili as before. Rows that carry a layer are never merged by ERPNext.
+* **Screens:** one shared script (`tafsili_entry.js`): inline layer columns filtered by the
+  row's account, read-only for layers the account lacks, mandatory marked, a layer with one
+  possible value fills itself, only the layers the voucher uses are shown. The Account form has
+  a layer editor dialog (layers, groups with their scope, a searchable checklist with
+  "select all matching" and a count). A user's own grid column setup is respected, so a user who
+  configured columns adds the layer columns through "Configure columns".
+* **Reports:** the ledgers, the Tafsili book and the trial balance read the columns (a layer
+  filter tests one column, a group filter goes through the leaf's group).
+* **Migration (`patches/v1_0/migrate_tafsili_to_layers`):** rules became layers and targets
+  without loss (checked per account), 73 258 GL and 71 552 journal rows got their columns
+  (amounts per account and leaf checked before and after), then the allocation doctypes, the
+  Accounting Dimension, its 52 custom fields and their columns were removed. Importers write
+  leaves per layer; the sample data and its scenarios (`tafsili/sample_data.py`) and
+  `tafsili/test_layers.py` replaced the old smoke test.

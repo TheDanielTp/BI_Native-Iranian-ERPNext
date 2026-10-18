@@ -283,14 +283,13 @@ frappe.query_reports["Iranian Accounting Ledger"] = {
 		return default_formatter(value, row, column, data);
 	},
 };
-// The allocation is an implementation detail, not a user-selectable dimension.
+// Accounting dimensions are filters of their own; Tafsili is selected by group and account.
 frappe.call({
 	method: "erpnext.accounts.doctype.accounting_dimension.accounting_dimension.get_dimensions",
 	callback: (response) => {
 		let position = selection_filters.length;
 		for (const dimension of response.message?.[0] || []) {
-			if (dimension.fieldname === "tafsili_allocation" ||
-				ordered_filters.some((filter) => filter.fieldname === dimension.fieldname)) continue;
+			if (ordered_filters.some((filter) => filter.fieldname === dimension.fieldname)) continue;
 			ordered_filters.splice(position++, 0, {
 				fieldname: dimension.fieldname,
 				label: __(dimension.label),

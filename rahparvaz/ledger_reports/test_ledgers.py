@@ -73,15 +73,15 @@ def _sample_selections():
 		"Account", {"company": SAMPLE_COMPANY, "account_number": "110104"}, "name"
 	)
 	parent = frappe.db.get_value("Account", account, "parent_account")
-	allocation = frappe.db.get_value(
-		"GL Entry", {"company": SAMPLE_COMPANY, "account": account,
-			"tafsili_allocation": ("is", "set")}, "tafsili_allocation"
+	leaf = frappe.db.get_value(
+		"GL Entry", {"company": SAMPLE_COMPANY, "account": account, "tafsili_1": ("is", "set")}, "tafsili_1"
 	)
-	detail = frappe.db.get_value(
-		"Tafsili Allocation Detail", {"parent": allocation},
-		["tafsili_leaf", "tafsili_group", "layer_number"], as_dict=True,
+	assert account and parent and leaf
+	# Layer 1 of the sample account: its leaf, the leaf's group.
+	detail = frappe._dict(
+		tafsili_leaf=leaf, layer_number=1,
+		tafsili_group=frappe.db.get_value("Tafsili Leaf", leaf, "tafsili_group"),
 	)
-	assert account and parent and allocation and detail
 	return account, parent, detail
 
 
@@ -173,9 +173,7 @@ def run_smoke_test():
 	]
 	selected = [row for row in tafsili_rows if row.get("gl_entry")]
 	assert selected
-	assert all(frappe.db.exists("Tafsili Allocation Detail", {
-		"parent": row.tafsili_allocation, "tafsili_leaf": detail.tafsili_leaf,
-	}) for row in selected)
+	assert all(detail.tafsili_leaf in {row.get(f"tafsili_{layer}") for layer in range(1, 5)} for row in selected)
 	_, intersection = accounting_ledger({
 		**base, "account": [account], "tafsili_leaf": detail.tafsili_leaf,
 		"tafsili_group": detail.tafsili_group, "layer_number": detail.layer_number,
@@ -306,16 +304,17 @@ def run_group_leaf_reconciliation():
 	)
 	assert company
 	start, end = "2026-03-21", "2027-03-20"
+	per_layer = " union all ".join(
+		f"""select leaf.tafsili_group, gle.tafsili_{layer} as tafsili_leaf from `tabGL Entry` gle
+		join `tabTafsili Leaf` leaf on leaf.name = gle.tafsili_{layer}
+		where gle.company = %(company)s and gle.posting_date between %(start)s and %(end)s and gle.is_cancelled = 0"""
+		for layer in range(1, 5)
+	)
 	candidates = frappe.db.sql(
-		"""select detail.tafsili_group, count(distinct detail.tafsili_leaf) as leaf_count
-		from `tabGL Entry` gle
-		join `tabTafsili Allocation Detail` detail on detail.parent = gle.tafsili_allocation
-		where gle.company = %s and gle.posting_date between %s and %s
-			and gle.is_cancelled = 0
-		group by detail.tafsili_group
-		having count(distinct detail.tafsili_leaf) > 1
+		f"""select tafsili_group, count(distinct tafsili_leaf) as leaf_count from ({per_layer}) postings
+		group by tafsili_group having count(distinct tafsili_leaf) > 1
 		order by leaf_count desc limit 1""",
-		(company, start, end), as_dict=True,
+		{"company": company, "start": start, "end": end}, as_dict=True,
 	)
 	assert candidates, "No imported Tafsili group with multiple posted leaves was found."
 	group = candidates[0].tafsili_group
@@ -330,14 +329,17 @@ def run_group_leaf_reconciliation():
 	assert all(row.get("remarks", "").startswith("تفصیلی:") for row in rows
 		if row.get("ledger_row_type") == "tafsili_section")
 	assert {row.get("selected_tafsili_leaf") for row in postings} <= set(sections)
+	in_group = " or ".join(
+		f"gle.tafsili_{layer} in (select name from `tabTafsili Leaf` where tafsili_group = %(group)s)"
+		for layer in range(1, 5)
+	)
 	direct = frappe.db.sql(
-		"""select distinct gle.name, gle.debit, gle.credit
+		f"""select distinct gle.name, gle.debit, gle.credit
 		from `tabGL Entry` gle
-		join `tabTafsili Allocation Detail` detail on detail.parent = gle.tafsili_allocation
-		where gle.company = %s and gle.posting_date between %s and %s
+		where gle.company = %(company)s and gle.posting_date between %(start)s and %(end)s
 			and gle.is_cancelled = 0 and coalesce(gle.is_opening, 'No') != 'Yes'
-			and detail.tafsili_group = %s""",
-		(company, start, end, group), as_dict=True,
+			and ({in_group})""",
+		{"company": company, "start": start, "end": end, "group": group}, as_dict=True,
 	)
 	actual_ids = Counter(row.gl_entry for row in postings)
 	expected_ids = Counter(row.name for row in direct)
@@ -632,9 +634,13 @@ def run_filter_consistency_smoke_test():
 	_, group_rows = accounting_ledger(group_filters)[:2]
 	group_postings = [row for row in group_rows if row.get("gl_entry")]
 	assert group_postings
-	assert all(frappe.db.exists("Tafsili Allocation Detail", {
-		"parent": row.tafsili_allocation, "tafsili_group": detail.tafsili_group,
-	}) for row in group_postings)
+	assert all(
+		any(
+			frappe.db.get_value("Tafsili Leaf", row.get(f"tafsili_{layer}"), "tafsili_group") == detail.tafsili_group
+			for layer in range(1, 5) if row.get(f"tafsili_{layer}")
+		)
+		for row in group_postings
+	)
 	_, intersection = accounting_ledger({**group_filters, "account": [account]})[:2]
 	assert all(row.account == account for row in intersection if row.get("gl_entry"))
 

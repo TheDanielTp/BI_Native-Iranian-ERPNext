@@ -1,0 +1,31 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "layer_number",
+  "mandatory"
+ ],
+ "fields": [
+  {
+   "fieldname": "layer_number",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Layer Number",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "mandatory",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Layer Mandatory"
+  }
+ ],
+ "istable": 1,
+ "module": "Rah Parvaz",
+ "name": "Account Tafsili Layer",
+ "permissions": []
+}

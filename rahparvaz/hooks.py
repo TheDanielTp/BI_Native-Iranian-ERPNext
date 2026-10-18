@@ -33,6 +33,7 @@ app_include_css = [
 ]
 app_include_js = [
 	"/assets/rahparvaz/js/account_tree_label.js",
+	"/assets/rahparvaz/js/tafsili_entry.js?v=20261018-1",
 	"/assets/rahparvaz/js/ledger_navigation.js",
 	"/assets/rahparvaz/js/persian_digits.js?v=20261006-4",
 	"/assets/rahparvaz/js/report_tables.js?v=20261008-2",
@@ -44,7 +45,12 @@ app_include_js = [
 # The original Report documents, filters, permissions, chart and exports remain intact.
 extend_doctype_class = {
 	"Report": ["rahparvaz.localization.report_extension.JalaliReportExtension"],
-	"Journal Entry": ["rahparvaz.memorandum.journal_entry.JournalEntryMemorandumExtension"],
+	"Journal Entry": [
+		"rahparvaz.memorandum.journal_entry.JournalEntryMemorandumExtension",
+		"rahparvaz.tafsili.posting.TafsiliPostingExtension",
+	],
+	"Sales Invoice": ["rahparvaz.tafsili.sales_invoice.TafsiliSalesInvoiceExtension"],
+	"Purchase Invoice": ["rahparvaz.tafsili.purchase_invoice.TafsiliPurchaseInvoiceExtension"],
 }
 
 # include js, css files in header of web template
@@ -65,6 +71,8 @@ web_include_js = "/assets/rahparvaz/js/persian_digits.js?v=20261006-4"
 doctype_js = {
 	"Account": ["public/js/tafsili_account.js", "public/js/memorandum_account.js"],
 	"Journal Entry": ["public/js/tafsili_journal_entry.js", "public/js/memorandum_journal_entry.js"],
+	"Sales Invoice": "public/js/tafsili_sales_invoice.js",
+	"Purchase Invoice": "public/js/tafsili_purchase_invoice.js",
 }
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
@@ -163,8 +171,8 @@ doctype_js = {
 doc_events = {
 	"Account": {
 		"validate": [
-			"rahparvaz.tafsili.validation.validate_account",
 			"rahparvaz.memorandum.accounts.validate_account",
+			"rahparvaz.tafsili.account_layers.validate_account",
 		],
 		"on_update": "rahparvaz.memorandum.accounts.propagate_flag",
 	},
@@ -177,14 +185,23 @@ doc_events = {
 		"on_cancel": "rahparvaz.memorandum.journal_entry.on_cancel",
 		"on_trash": "rahparvaz.memorandum.journal_entry.on_trash",
 	},
+	"Sales Invoice": {
+		"validate": "rahparvaz.tafsili.validation.validate_sales_invoice",
+	},
+	"Purchase Invoice": {
+		"validate": "rahparvaz.tafsili.validation.validate_purchase_invoice",
+	},
 	"GL Entry": {
-		"validate": "rahparvaz.memorandum.accounts.block_gl_entry",
+		"validate": [
+			"rahparvaz.memorandum.accounts.block_gl_entry",
+			"rahparvaz.tafsili.validation.validate_gl_entry",
+		],
 	},
 }
 
 after_migrate = [
 	"rahparvaz.accounting.document_kinds.after_migrate",
-	"rahparvaz.tafsili.setup.after_migrate",
+	"rahparvaz.tafsili.schema.after_migrate",
 	"rahparvaz.memorandum.setup.after_migrate",
 	"rahparvaz.accounting_import.rial_capacity.ensure_accounting_capacity",
 ]

@@ -15,6 +15,7 @@ from frappe.utils import getdate
 
 from rahparvaz.accounting.document_kinds import excluded_kinds, exclusion_sql
 from rahparvaz.ledger_reports.extras import balance_side
+from rahparvaz.tafsili.leaves import leaf_labels
 
 LEDGER = "Memorandum Ledger Entry"
 LAYERS = 4
@@ -124,18 +125,12 @@ def add_tafsili_values(rows, layers):
 	leaves = {row.get(f"tafsili_{layer}") for row in rows for layer in layers} - {None}
 	if not leaves:
 		return
-	info = {
-		leaf.name: leaf
-		for leaf in frappe.get_all(
-			"Tafsili Leaf", filters={"name": ["in", list(leaves)]}, fields=["name", "full_code", "leaf_title"],
-			limit_page_length=0,
-		)
-	}
+	info = leaf_labels(leaves)
 	for row in rows:
 		for layer in layers:
 			leaf = info.get(row.get(f"tafsili_{layer}"))
-			row[f"tafsili_code_{layer}"] = leaf.full_code if leaf else ""
-			row[f"tafsili_title_{layer}"] = leaf.leaf_title if leaf else ""
+			row[f"tafsili_code_{layer}"] = leaf.code if leaf else ""
+			row[f"tafsili_title_{layer}"] = leaf.title if leaf else ""
 
 
 def build_rows(accounts, openings, movements):
