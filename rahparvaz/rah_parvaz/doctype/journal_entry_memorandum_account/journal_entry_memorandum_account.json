@@ -50,28 +50,32 @@
    "fieldtype": "Link",
    "label": "Tafsili 1",
    "options": "Tafsili Leaf",
-   "in_list_view": 1
+   "in_list_view": 1,
+   "columns": 2
   },
   {
    "fieldname": "tafsili_2",
    "fieldtype": "Link",
    "label": "Tafsili 2",
    "options": "Tafsili Leaf",
-   "in_list_view": 1
+   "in_list_view": 1,
+   "columns": 2
   },
   {
    "fieldname": "tafsili_3",
    "fieldtype": "Link",
    "label": "Tafsili 3",
    "options": "Tafsili Leaf",
-   "in_list_view": 1
+   "in_list_view": 1,
+   "columns": 2
   },
   {
    "fieldname": "tafsili_4",
    "fieldtype": "Link",
    "label": "Tafsili 4",
    "options": "Tafsili Leaf",
-   "in_list_view": 1
+   "in_list_view": 1,
+   "columns": 2
   },
   {
    "fieldname": "source_line_key",

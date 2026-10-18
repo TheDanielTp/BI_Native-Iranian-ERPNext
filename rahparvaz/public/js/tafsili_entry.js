@@ -24,7 +24,16 @@ frappe.provide("rahparvaz.tafsili");
 		}
 		return cache[account];
 	};
+	const company_cache = {};
+	// Layers any ledger account of a company defines.
+	tafsili.company_layers = (company) => {
+		if (!company_cache[company]) {
+			company_cache[company] = frappe.xcall("rahparvaz.tafsili.api.get_company_layers", { company }).catch(() => 0);
+		}
+		return company_cache[company];
+	};
 	tafsili.forget_layers = (account) => {
+		if (!account) Object.keys(company_cache).forEach((key) => delete company_cache[key]);
 		if (account) delete cache[account];
 		else Object.keys(cache).forEach((key) => delete cache[key]);
 	};
@@ -46,11 +55,26 @@ frappe.provide("rahparvaz.tafsili");
 				});
 			},
 
-			async apply_row(row, { account_changed = false } = {}) {
+			// Lock the layers the row's account lacks and mark the mandatory ones. Frappe keeps these
+			// flags on the cells of an open row only, so they are applied when a row is opened too.
+			async apply_flags(row) {
 				const info = await tafsili.get_layers(account_of(row));
 				const by_layer = {};
 				(info.layers || []).forEach((layer) => (by_layer[layer.layer] = layer));
 				const grid_row = grid() && grid().get_row(row.name);
+				if (!grid_row) return;
+				columns().forEach((fieldname, index) => {
+					const layer = by_layer[index + 1];
+					grid_row.toggle_editable(fieldname, Boolean(layer) && !frm.doc.docstatus);
+					grid_row.toggle_reqd(fieldname, Boolean(layer && layer.mandatory));
+				});
+			},
+
+			// Clear what the account does not take, fill a layer that has a single possible value.
+			async apply_row(row, { account_changed = false } = {}) {
+				const info = await tafsili.get_layers(account_of(row));
+				const by_layer = {};
+				(info.layers || []).forEach((layer) => (by_layer[layer.layer] = layer));
 				for (const [index, fieldname] of columns().entries()) {
 					const layer = by_layer[index + 1];
 					if (!layer && row[fieldname]) {
@@ -58,27 +82,33 @@ frappe.provide("rahparvaz.tafsili");
 					} else if (layer && layer.single_leaf && !row[fieldname] && account_changed) {
 						await frappe.model.set_value(row.doctype, row.name, fieldname, layer.single_leaf);
 					}
-					if (grid_row) {
-						grid_row.toggle_editable(fieldname, Boolean(layer) && !frm.doc.docstatus);
-						grid_row.toggle_reqd(fieldname, Boolean(layer && layer.mandatory));
-					}
 				}
+				await api.apply_flags(row);
 			},
 
-			// Show only the layer columns the voucher accounts use (or rows already carry).
+			// Apply the flags when a row opens for editing (the cells exist only from then on).
+			bind_rows() {
+				if (!grid() || api.bound) return;
+				api.bound = true;
+				grid().wrapper.on("click focusin", ".grid-row", (event) => {
+					const name = $(event.currentTarget).attr("data-name");
+					const row = (frm.doc[table] || []).find((item) => item.name === name);
+					if (row) setTimeout(() => api.apply_flags(row), 100);
+				});
+			},
+
+			// Show the layer columns the company uses (and any a row already carries), and only those.
+			// The layout is applied once per company: rebuilding rows while someone types would lose
+			// their place, and rows created under another layout keep its hidden columns.
 			async refresh_columns() {
 				if (!grid()) return;
 				const fieldnames = columns();
-				let used = 0;
+				let used = frm.doc.company ? await tafsili.company_layers(frm.doc.company) : 0;
 				for (const row of frm.doc[table] || []) {
-					const info = await tafsili.get_layers(account_of(row));
-					(info.layers || []).forEach((layer) => (used = Math.max(used, layer.layer)));
 					fieldnames.forEach((fieldname, index) => {
 						if (row[fieldname]) used = Math.max(used, index + 1);
 					});
 				}
-				// The grid-local override rebuilds the visible columns (set_column_disp would only
-				// flip the shared docfield and leave the cached column set as it was).
 				const shown = fieldnames.filter((_name, index) => index < used);
 				const hidden = fieldnames.filter((_name, index) => index >= used);
 				const key = `${shown.join()}|${hidden.join()}`;
@@ -86,7 +116,11 @@ frappe.provide("rahparvaz.tafsili");
 					api.layout = key;
 					if (hidden.length) grid().set_column_disp_in_list_view(hidden, false);
 					if (shown.length) grid().set_column_disp_in_list_view(shown, true);
+					// The grid forgets its rows but not its row objects; drop those too so every
+					// row is built again under the new layout.
+					grid().grid_rows_by_docname = {};
 				}
+				api.bind_rows();
 				for (const row of frm.doc[table] || []) await api.apply_row(row);
 			},
 

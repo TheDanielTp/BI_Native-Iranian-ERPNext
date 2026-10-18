@@ -24,6 +24,15 @@ def get_account_layers(account):
 
 
 @frappe.whitelist()
+def get_company_layers(company):
+	"""How many layers any ledger account of the company defines: the columns a voucher shows."""
+	from rahparvaz.tafsili.reporting import get_max_layers
+
+	frappe.get_doc("Company", company).check_permission("read")
+	return get_max_layers(company)
+
+
+@frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
 def search_allowed_leaves(doctype, txt, searchfield, start, page_len, filters):
 	"""Link search for a posting row's ``tafsili_<n>`` column: the leaves layer n of the account takes."""

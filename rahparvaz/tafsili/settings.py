@@ -78,6 +78,6 @@ def _column(doctype, layer):
 		field["insert_after"] = field["insert_after"] or "project"
 	elif doctype in ("Journal Entry Account", "Sales Invoice Item", "Sales Taxes and Charges"):
 		field["in_list_view"] = 1
-		field["columns"] = 1
+		field["columns"] = 2
 	field = {key: value for key, value in field.items() if value is not None}
 	return field
