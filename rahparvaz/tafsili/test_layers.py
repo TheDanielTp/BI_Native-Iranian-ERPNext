@@ -66,6 +66,17 @@ def _plain_account(company, name):
 	return _account(company, _root_group(company), name).name
 
 
+def link_validates(account, layer, leaf):
+	"""What the Link control's validation (frappe.client.validate_link_and_fetch) concludes."""
+	from frappe.desk.search import search_widget
+
+	result = frappe.call(
+		search_widget, doctype="Tafsili Leaf", query="rahparvaz.tafsili.api.search_allowed_leaves",
+		filters={"account": account, "layer": layer}, as_dict=False, page_length=10, txt=leaf, for_link_validation=True,
+	)
+	return any(row[0] == leaf for row in result or [])
+
+
 # --- Checks ---------------------------------------------------------------------------------
 
 def run_schema_check():
@@ -148,6 +159,24 @@ def run_search_check():
 	assert [row[0] for row in rules.search_leaves(b, 1, "9102/1")] == [leaves["q"]]
 	assert [row[0] for row in rules.search_leaves(b, 1, "q")] == [leaves["q"]]
 	assert rules.search_leaves(b, 3) == []
+
+	# Frappe validates a chosen link by running the custom query with the document name as the
+	# text and looking for that name in the first column. A pick that fails this is erased.
+	assert link_validates(b, 1, leaves["n"]) and link_validates(b, 1, leaves["q"])
+	assert not link_validates(b, 1, leaves["m"]), "m of x is not selected for the layer"
+	assert not link_validates(b, 1, leaves["p2"]), "z belongs to layer 2"
+	assert link_validates(b, 2, leaves["p2"]) and not link_validates(b, 2, leaves["p"])
+
+	# What a person types in the cell stands for an account: the code (also in Persian digits,
+	# also with the title), the name, or a text that matches exactly one accepted account.
+	assert rules.resolve_leaf(b, 1, "9101/1") == leaves["n"]
+	assert rules.resolve_leaf(b, 1, "۹۱۰۱/۱") == leaves["n"], "Persian digits"
+	assert rules.resolve_leaf(b, 1, "9102/1 - q") == leaves["q"]
+	assert rules.resolve_leaf(b, 1, leaves["q"]) == leaves["q"]
+	assert rules.resolve_leaf(b, 1, "q") == leaves["q"], "one match"
+	assert rules.resolve_leaf(b, 1, "9101/2") is None, "m is not selected"
+	assert rules.resolve_leaf(b, 1, "91") is None, "ambiguous"
+	assert rules.resolve_leaf(b, 2, "9103/2") == leaves["p2"] and rules.resolve_leaf(b, 2, "9103/1") is None
 
 	description = rules.describe(b)
 	by_layer = {row["layer"]: row for row in description["layers"]}

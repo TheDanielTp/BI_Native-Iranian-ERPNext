@@ -135,7 +135,7 @@ def run_isolation_check():
 	# (to protect a layer in use) and which doctypes get layer columns; no report is among them.
 	allowed = {
 		"memorandum", "accounting_import", "rah_parvaz/doctype", "rah_parvaz/report/memorandum_ledger", "patches",
-		"tafsili/layers.py", "tafsili/settings.py", "tafsili/test_layers.py", "tafsili/migration.py",
+		"tafsili/layers.py", "tafsili/settings.py", "tafsili/test_layers.py", "tafsili/migration.py", "tafsili/test_entries.py",
 	}
 	offenders = []
 	for path in root.rglob("*.py"):

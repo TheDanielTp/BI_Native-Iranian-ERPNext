@@ -182,6 +182,15 @@ def validate_row(company, account, row, *, label=None):
 
 # --- The link search and the client description -------------------------------------------
 
+_DIGITS = {ord(persian): str(index) for index, persian in enumerate("۰۱۲۳۴۵۶۷۸۹")}
+_DIGITS.update({ord(arabic): str(index) for index, arabic in enumerate("٠١٢٣٤٥٦٧٨٩")})
+
+
+def normalize_digits(text):
+	"""Persian and Arabic-Indic digits as ASCII, so a code typed on a Persian keyboard still matches."""
+	return (text or "").translate(_DIGITS)
+
+
 def search_leaves(account, layer_number, txt="", start=0, page_len=20):
 	"""[(leaf, "group/leaf - title")] a layer accepts, best matches first.
 
@@ -206,12 +215,16 @@ def search_leaves(account, layer_number, txt="", start=0, page_len=20):
 		clauses.append(f"({clause})")
 	if not clauses:
 		return []
-	text = (txt or "").strip()
+	text = normalize_digits(txt).strip()
 	conditions = ""
 	if text:
 		values["like"] = f"%{text}%"
 		values["code_like"] = f"{text.replace('/', '%')}%"
-		conditions = """ and (leaf.leaf_code like %(like)s or leaf.leaf_title like %(like)s
+		# The exact name matters: after a pick, Frappe validates the link by running this same
+		# search with the document name as the text and expects that row back. Without it the
+		# chosen Tafsili account was refused and the cell emptied as soon as it lost focus.
+		values["exact"] = text
+		conditions = """ and (leaf.name = %(exact)s or leaf.leaf_code like %(like)s or leaf.leaf_title like %(like)s
 			or grp.group_code like %(like)s or concat(grp.group_code, '/', leaf.leaf_code) like %(code_like)s)"""
 	values.update(start=cint(start), page_len=cint(page_len) or 20)
 	return frappe.db.sql(
@@ -223,6 +236,24 @@ def search_leaves(account, layer_number, txt="", start=0, page_len=20):
 		limit %(start)s, %(page_len)s""",  # nosec B608 - fixed text, values bound
 		values,
 	)
+
+
+def resolve_leaf(account, layer_number, text):
+	"""The leaf name a typed text stands for in a layer, or None.
+
+	The cell accepts what a person types: the document name, the code ("10/10", also in Persian
+	digits, with or without " - title"), or a text that matches exactly one accepted account.
+	"""
+	text = normalize_digits(text).strip()
+	if not text:
+		return None
+	# A label read back from the list ("10/10 - title") is searched by its code.
+	code = text.split(" - ", 1)[0].strip() if " - " in text and "::" not in text else text
+	found = search_leaves(account, layer_number, code, 0, 8)
+	for name, label in found:
+		if name == text or label == text or label.split(" - ", 1)[0] == code:
+			return name
+	return found[0][0] if len(found) == 1 else None
 
 
 def describe(account):

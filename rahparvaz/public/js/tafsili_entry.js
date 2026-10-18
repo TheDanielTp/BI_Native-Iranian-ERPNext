@@ -38,10 +38,33 @@ frappe.provide("rahparvaz.tafsili");
 		else Object.keys(cache).forEach((key) => delete cache[key]);
 	};
 
+	// A Tafsili cell accepts what a person types (the code, in any digits, or part of the title),
+	// not only a pick from the list: before Frappe validates the link, the text is resolved to the
+	// account it stands for. Validation itself runs the same search as the list, so a value that is
+	// not allowed for the row's account and layer is still refused and the cell is emptied.
+	tafsili.patch_link_control = () => {
+		const proto = frappe.ui.form.ControlLink && frappe.ui.form.ControlLink.prototype;
+		if (!proto || proto._rahparvaz_tafsili) return;
+		const original = proto.validate_link_and_fetch;
+		proto.validate_link_and_fetch = function (value) {
+			const field = (this.df && this.df.fieldname) || "";
+			if (this.df.options !== "Tafsili Leaf" || !/tafsili_\d+$/.test(field) || !value || !this.get_search_args) {
+				return original.call(this, value);
+			}
+			const args = this.get_search_args(value);
+			if (!args) return original.call(this, value);
+			return frappe
+				.xcall("rahparvaz.tafsili.api.resolve_leaf", { text: value, filters: args.filters })
+				.then((name) => original.call(this, name || value));
+		};
+		proto._rahparvaz_tafsili = true;
+	};
+
 	const present = (docfields, fieldnames) => fieldnames.filter((name) => docfields.some((df) => df.fieldname === name));
 
 	// A table of postings: `account_of(row)` is the ledger account the row posts to.
 	tafsili.table = (frm, table, account_of) => {
+		tafsili.patch_link_control();
 		const grid = () => frm.fields_dict[table] && frm.fields_dict[table].grid;
 		const columns = () => (grid() ? present(grid().docfields, tafsili.layer_fields()) : []);
 
@@ -98,9 +121,13 @@ frappe.provide("rahparvaz.tafsili");
 			},
 
 			// Show the layer columns the company uses (and any a row already carries), and only those.
-			// The layout is applied once per company: rebuilding rows while someone types would lose
-			// their place, and rows created under another layout keep its hidden columns.
-			async refresh_columns() {
+			// Calls run one after another: two overlapping calls could apply layouts out of order.
+			refresh_columns() {
+				api.queue = (api.queue || Promise.resolve()).then(() => api.apply_layout()).catch(() => {});
+				return api.queue;
+			},
+
+			async apply_layout() {
 				if (!grid()) return;
 				const fieldnames = columns();
 				let used = frm.doc.company ? await tafsili.company_layers(frm.doc.company) : 0;
@@ -116,10 +143,15 @@ frappe.provide("rahparvaz.tafsili");
 					api.layout = key;
 					if (hidden.length) grid().set_column_disp_in_list_view(hidden, false);
 					if (shown.length) grid().set_column_disp_in_list_view(shown, true);
-					// The grid forgets its rows but not its row objects; drop those too so every
-					// row is built again under the new layout.
 					grid().grid_rows_by_docname = {};
 				}
+				// Rows keep their own copy of the column definitions, made when they were built; bring
+				// every existing row in line, or a column shows in the header but not in the cell.
+				(grid().grid_rows || []).forEach((grid_row) => {
+					(grid_row.docfields || []).forEach((df) => {
+						if (fieldnames.includes(df.fieldname)) df.hidden = shown.includes(df.fieldname) ? 0 : 1;
+					});
+				});
 				api.bind_rows();
 				for (const row of frm.doc[table] || []) await api.apply_row(row);
 			},
@@ -141,6 +173,7 @@ frappe.provide("rahparvaz.tafsili");
 
 	// The header of a voucher can hold the layers of its own posting row (the receivable of an invoice).
 	tafsili.header = (frm, account_field, prefix) => {
+		tafsili.patch_link_control();
 		const fieldnames = () => tafsili.layer_fields(prefix).filter((name) => frm.fields_dict[name]);
 		const api = {
 			setup() {

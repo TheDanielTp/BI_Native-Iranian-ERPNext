@@ -20,7 +20,10 @@
 		},
 		company(frm) {
 			tafsili.forget_layers();
-			tables.forEach(([table]) => table_for(frm, table).clear_all());
+			tables.forEach(([table]) => {
+				table_for(frm, table).clear_all();
+				table_for(frm, table).refresh_columns();
+			});
 		},
 	});
 

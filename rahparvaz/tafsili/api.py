@@ -44,6 +44,17 @@ def search_allowed_leaves(doctype, txt, searchfield, start, page_len, filters):
 	return rules.search_leaves(account, layer, txt, start, page_len)
 
 
+@frappe.whitelist()
+def resolve_leaf(text, filters):
+	"""The Tafsili account a typed text stands for in a cell (see layers.resolve_leaf)."""
+	filters = frappe.parse_json(filters) or {}
+	account, layer = filters.get("account"), cint(filters.get("layer"))
+	if not account or not layer or not text:
+		return None
+	_readable_account(account)
+	return rules.resolve_leaf(account, layer, text)
+
+
 # --- The account editor ---------------------------------------------------------------------
 
 @frappe.whitelist()

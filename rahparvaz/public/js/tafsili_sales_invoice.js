@@ -27,7 +27,10 @@
 		company(frm) {
 			tafsili.forget_layers();
 			receivable(frm).clear();
-			["items", "taxes"].forEach((table) => table_for(frm, table).clear_all());
+			["items", "taxes"].forEach((table) => {
+				table_for(frm, table).clear_all();
+				table_for(frm, table).refresh_columns();
+			});
 		},
 		debit_to(frm) {
 			receivable(frm)
