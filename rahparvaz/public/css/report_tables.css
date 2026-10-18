@@ -23,22 +23,23 @@
 	white-space: nowrap;
 }
 
-/* Alternate ledger rows without affecting headers, filters, or selected cells. */
+/* Alternate ledger rows without affecting headers, filters, or selected cells.
+ * Desk themes set --rp-row-alt / --rp-row-total / --rp-row-grand; stock themes keep grey. */
 .report-wrapper.iranian-accounting-ledger-report .datatable .dt-scrollable > .dt-row.rahparvaz-ledger-alt-row:not(.dt-row--highlight) > .dt-cell:not(.dt-cell--highlight):not(.dt-cell--dragging) {
-	background-color: color-mix(in srgb, var(--bg-color) 96%, var(--text-color) 4%);
+	background-color: var(--rp-row-alt, color-mix(in srgb, var(--bg-color) 96%, var(--text-color) 4%));
 }
 
 /* Voucher totals and Tafsili opening/closing rows stand out from striped postings. */
 .report-wrapper.iranian-accounting-ledger-report .datatable .dt-scrollable > .dt-row[data-row-index]:has(.rahparvaz-voucher-total-marker, .rahparvaz-tafsili-summary-marker):not(.dt-row--highlight) > .dt-cell:not(.dt-cell--highlight):not(.dt-cell--dragging) {
-	background-color: color-mix(in srgb, var(--bg-color) 88%, var(--text-color) 12%);
+	background-color: var(--rp-row-total, color-mix(in srgb, var(--bg-color) 88%, var(--text-color) 12%));
 }
 
 .report-wrapper.iranian-accounting-ledger-report .datatable .dt-scrollable > .dt-row[data-row-index]:has(.rahparvaz-ledger-grand-total-marker):not(.dt-row--highlight) > .dt-cell:not(.dt-cell--highlight):not(.dt-cell--dragging) {
-	background-color: color-mix(in srgb, var(--bg-color) 82%, var(--text-color) 18%);
+	background-color: var(--rp-row-grand, color-mix(in srgb, var(--bg-color) 82%, var(--text-color) 18%));
 }
 
 .report-wrapper.iranian-accounting-ledger-report .datatable .dt-scrollable > .dt-row[data-row-index]:has(.rahparvaz-tafsili-section-marker):not(.dt-row--highlight) > .dt-cell:not(.dt-cell--highlight):not(.dt-cell--dragging) {
-	background-color: color-mix(in srgb, var(--bg-color) 88%, var(--text-color) 12%);
+	background-color: var(--rp-row-total, color-mix(in srgb, var(--bg-color) 88%, var(--text-color) 12%));
 }
 
 /* A Tafsili section is a heading, not an accounting entry. */

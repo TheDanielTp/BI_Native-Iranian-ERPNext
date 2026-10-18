@@ -1,0 +1,342 @@
+/* Firuzeh desk theme: Isfahan tilework colours (turquoise, lapis, saffron, terracotta)
+ * on sand, with a deep turquoise sidebar under an eight-point star tile and a girih
+ * lattice on the page. Only colours and ornaments live here; desk_themes.css applies
+ * them to the desk for every Rahparvaz theme.
+ */
+
+/* --- Shared by light and night --------------------------------------------------- */
+
+[data-rp-theme="firuzeh"] {
+	--rp-firuzeh-50: #edf8f7;
+	--rp-firuzeh-100: #d3efec;
+	--rp-firuzeh-200: #a8ddd8;
+	--rp-firuzeh-300: #72c5bf;
+	--rp-firuzeh-400: #3aa9a3;
+	--rp-firuzeh-500: #0e8c88;
+	--rp-firuzeh-600: #0c807c;
+	--rp-firuzeh-700: #0a6b68;
+	--rp-firuzeh-800: #084a48;
+	--rp-firuzeh-900: #063735;
+
+	/* Tile companions: report summaries cycle turquoise, lapis, saffron, terracotta. */
+	--rp-tile-2: #2f5d9e;
+	--rp-tile-3: #c8963e;
+	--rp-tile-4: #c0563b;
+
+	/* Sidebar: eight-point star (khatam) tile, drawn as two crossed squares. */
+	--rp-sidebar-text: #e7f5f3;
+	--rp-sidebar-muted: #a9d3ce;
+	--rp-sidebar-light: #93c3be;
+	--rp-sidebar-faint: #7fb3ad;
+	--rp-sidebar-soft: #b9dcd8;
+	--rp-sidebar-softer: #cfe8e5;
+	--rp-sidebar-icon: #bfe3df;
+	--rp-sidebar-toggle: #0b4a47;
+	--rp-sidebar-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.08'%3E%3Cpath d='M17 17h22v22H17z'/%3E%3Cpath d='M28 12.4 43.6 28 28 43.6 12.4 28z'/%3E%3Cpath d='M0 6 6 0M50 0l6 6M56 50l-6 6M6 56 0 50'/%3E%3C/g%3E%3C/svg%3E");
+
+	/* App icons: shift Frappe's blue to turquoise. */
+	--rp-icon-filter: hue-rotate(-32deg) saturate(0.8) brightness(0.92);
+	--rp-icon-shadow: 0 6px 14px -6px rgba(8, 74, 72, 0.45);
+	--rp-letter-tile: #56706c;
+}
+
+/* --- Firuzeh Light --------------------------------------------------------------- */
+
+/* Menus that open inside the sidebar get the page palette back, not the sidebar's. */
+[data-rp-theme="firuzeh"][data-theme="light"],
+[data-rp-theme="firuzeh"][data-theme="light"] .body-sidebar .dropdown-menu,
+[data-rp-theme="firuzeh"][data-theme="light"] .body-sidebar .dropdown-notifications {
+	/* Warm gray ramp: every gray-derived token in Frappe picks this up. */
+	--gray-50: #faf7f2;
+	--gray-100: #f3eee6;
+	--gray-200: #ebe4d8;
+	--gray-300: #ded5c7;
+	--gray-400: #c4b9a8;
+	--gray-500: #9a9183;
+	--gray-600: #7a7266;
+	--gray-700: #554f47;
+	--gray-800: #383532;
+	--gray-900: #1f2421;
+
+	--rp-accent: #c8963e;
+	--rp-accent-soft: rgba(200, 150, 62, 0.24);
+	--rp-ink: #0a4f4c;
+	/* Girih lattice: diamonds joined by fine lines, saffron dots where they meet. */
+	--rp-canvas-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%230e8c88' stroke-opacity='0.075'%3E%3Cpath d='M24 0v8M24 40v8M0 24h8M40 24h8'/%3E%3Cpath d='M24 14l10 10-10 10-10-10z'/%3E%3C/g%3E%3Cg fill='%23c8963e' fill-opacity='0.32'%3E%3Ccircle cx='0' cy='0' r='1.4'/%3E%3Ccircle cx='48' cy='0' r='1.4'/%3E%3Ccircle cx='0' cy='48' r='1.4'/%3E%3Ccircle cx='48' cy='48' r='1.4'/%3E%3C/g%3E%3C/svg%3E");
+	/* Page header: turquoise wash. */
+	--rp-head-from: #d4ebe6;
+	--rp-head-to: #e8f3ef;
+	--rp-head-border: #c5e1db;
+	--rp-head-btn-bg: #c4e4de;
+	--rp-head-btn-hover: #b1dad3;
+	--rp-head-btn-text: #0a4f4c;
+	--rp-sidebar-bg: linear-gradient(180deg, #0f5f5b 0%, #0b4a47 48%, #083a39 100%);
+	--rp-canvas-glow: radial-gradient(1100px 520px at 100% -8%, rgba(14, 140, 136, 0.13), transparent 62%),
+		radial-gradient(900px 480px at 0% 108%, rgba(200, 150, 62, 0.12), transparent 60%);
+
+	/* Brand: #0c807c keeps white button text above 4.5:1. */
+	--rp-btn-from: #0d8682;
+	--rp-btn-to: #096a66;
+	--rp-btn-hover-from: #0b7773;
+	--rp-btn-hover-to: #085c59;
+	--rp-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(8, 74, 72, 0.3);
+	--primary: var(--rp-firuzeh-600);
+	--primary-color: var(--rp-firuzeh-600);
+	--brand-color: var(--rp-firuzeh-500);
+	--btn-primary: var(--rp-firuzeh-600);
+	--border-primary: var(--rp-firuzeh-500);
+	--progress-bar-bg: var(--rp-firuzeh-500);
+	--checkbox-color: var(--rp-firuzeh-600);
+	--checkbox-focus-shadow: 0 0 0 2px var(--rp-firuzeh-200);
+	--focus-default: 0 0 0 2px var(--rp-firuzeh-200);
+	--focus-blue: 0 0 0 2px var(--rp-firuzeh-200);
+	--switch-bg: var(--gray-400);
+	--date-active-bg: var(--rp-firuzeh-600);
+	--date-active-text: #ffffff;
+	--date-range-bg: var(--rp-firuzeh-50);
+	--highlight-shadow: 1px 1px 10px var(--rp-firuzeh-50), 0 0 4px var(--rp-firuzeh-500);
+	--icon-stroke: var(--gray-800);
+
+	/* Surfaces: sand canvas, white cards, turquoise-tinted hover. */
+	--bg-color: #f5efe4;
+	--fg-color: #ffffff;
+	--card-bg: #ffffff;
+	--modal-bg: #ffffff;
+	--popover-bg: #ffffff;
+	--subtle-accent: #efe8dc;
+	--subtle-fg: var(--gray-100);
+	--fg-hover-color: #f1ece3;
+	--control-bg: #f4efe7;
+	--control-bg-on-gray: var(--gray-200);
+	--highlight-color: #eaf5f3;
+	--yellow-highlight-color: #fbf1dc;
+	--btn-default-bg: #efe8dc;
+	--btn-default-hover-bg: #e5dccc;
+	--btn-ghost-hover-bg: #ece5d9;
+
+	--text-color: #2a2c29;
+	--heading-color: #1f2421;
+	--text-neutral: #1f2421;
+	--text-muted: #5f5850;
+	--text-light: #7a7266;
+
+	--border-color: #e9e1d4;
+	--dark-border-color: #dacfbf;
+	--table-border-color: #ece5d9;
+	--btn-group-border-color: #ded5c7;
+
+	--sidebar-hover-color: #ebe4d9;
+	--sidebar-active-color: #ffffff;
+	--sidebar-border-color: #e3dacb;
+	--divider-color: #e3dacb;
+
+	/* Frappe UI (espresso) semantic tokens, hard-coded in core, so repeated here. */
+	--surface-white: #ffffff;
+	--surface-menu-bar: #efe8dc;
+	--surface-modal: #ffffff;
+	--surface-gray-1: #f8f4ee;
+	--surface-gray-2: #f2ede4;
+	--surface-gray-3: #ebe4d8;
+	--surface-gray-4: #ded5c7;
+	--surface-gray-5: #554f47;
+	--surface-gray-6: #383532;
+	--surface-gray-7: #1f2421;
+	--ink-gray-1: #ebe4d8;
+	--ink-gray-2: #ded5c7;
+	--ink-gray-3: #c4b9a8;
+	--ink-gray-4: #9a9183;
+	--ink-gray-5: #7a7266;
+	--ink-gray-6: #5f5850;
+	--ink-gray-7: #554f47;
+	--ink-gray-8: #383532;
+	--ink-gray-9: #1f2421;
+	--outline-gray-1: #ebe4d8;
+	--outline-gray-2: #ded5c7;
+	--outline-gray-3: #c4b9a8;
+	--outline-gray-4: #9a9183;
+	--outline-gray-5: #ebe4d8;
+	--outline-gray-modals: #ebe4d8;
+
+	/* Soft, warm-tinted shadows. */
+	--shadow-xs: 0 0.5px 0 rgba(60, 45, 20, 0.04), 0 0 0 1px rgba(60, 45, 20, 0.07),
+		0 2px 4px rgba(60, 45, 20, 0.04);
+	--shadow-sm: 0 1px 2px rgba(60, 45, 20, 0.07), 0 1px 1px rgba(60, 45, 20, 0.04);
+	--shadow-base: 0 0 1px rgba(60, 45, 20, 0.3), 0 1px 3px rgba(60, 45, 20, 0.08);
+	--shadow-md: 0 0 1px rgba(60, 45, 20, 0.12), 0 1px 3px rgba(60, 45, 20, 0.08),
+		0 4px 10px -2px rgba(60, 45, 20, 0.08);
+	--shadow-lg: 0 0 1px rgba(60, 45, 20, 0.25), 0 8px 16px -6px rgba(60, 45, 20, 0.12);
+	--shadow-xl: 0 0 1px rgba(60, 45, 20, 0.16), 0 2px 4px rgba(60, 45, 20, 0.05),
+		0 10px 20px -6px rgba(60, 45, 20, 0.12);
+	--shadow-2xl: 0 0 1px rgba(60, 45, 20, 0.18), 0 2px 4px rgba(60, 45, 20, 0.05),
+		0 14px 28px -6px rgba(60, 45, 20, 0.14);
+	--card-shadow: var(--shadow-sm);
+	--modal-shadow: var(--shadow-xl);
+	--rp-card-shadow: 0 0 0 1px rgba(60, 45, 20, 0.06), 0 1px 2px rgba(60, 45, 20, 0.05),
+		0 6px 18px -8px rgba(60, 45, 20, 0.14);
+
+	/* Table chrome. */
+	--rp-table-head-bg: #e6f2ef;
+	--rp-table-head-text: #0a4f4c;
+	--rp-row-tint: var(--rp-firuzeh-500);
+	/* Ledger rows: stripes stay in the sand family; totals step into turquoise.
+	 * (A sand/teal mix turns olive, so these are chosen, not blended.) */
+	--rp-row-alt: #f7f3ec;
+	--rp-row-total: #e2efeb;
+	--rp-row-grand: #cde5df;
+
+	/* "Submitted"-style blue pills use the palette's lapis instead of Frappe's sky blue. */
+	--bg-blue: #e6edf7;
+	--bg-light-blue: #eef3fa;
+	--text-on-blue: #2f5d9e;
+	--text-on-light-blue: #2f5d9e;
+
+	--scrollbar-thumb-color: #cfc4b2;
+	--scrollbar-track-color: transparent;
+}
+
+/* --- Firuzeh Night --------------------------------------------------------------- */
+
+[data-rp-theme="firuzeh"][data-theme="dark"],
+[data-rp-theme="firuzeh"][data-theme="dark"] .body-sidebar .dropdown-menu,
+[data-rp-theme="firuzeh"][data-theme="dark"] .body-sidebar .dropdown-notifications {
+	/* Teal-tinted ramp; Frappe's dark theme maps text to 50-400 and surfaces to 700-900. */
+	--gray-50: #eef3f2;
+	--gray-100: #e1e8e7;
+	--gray-200: #c9d3d1;
+	--gray-300: #adb9b7;
+	--gray-400: #8f9d9a;
+	--gray-500: #6e7c79;
+	--gray-600: #4e5b59;
+	--gray-700: #2a3433;
+	--gray-800: #1d2625;
+	--gray-900: #151d1c;
+
+	--rp-accent: #ddb468;
+	--rp-accent-soft: rgba(221, 180, 104, 0.28);
+	--rp-ink: #8fe0d8;
+	--rp-canvas-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%232bb3ad' stroke-opacity='0.07'%3E%3Cpath d='M24 0v8M24 40v8M0 24h8M40 24h8'/%3E%3Cpath d='M24 14l10 10-10 10-10-10z'/%3E%3C/g%3E%3Cg fill='%23ddb468' fill-opacity='0.26'%3E%3Ccircle cx='0' cy='0' r='1.4'/%3E%3Ccircle cx='48' cy='0' r='1.4'/%3E%3Ccircle cx='0' cy='48' r='1.4'/%3E%3Ccircle cx='48' cy='48' r='1.4'/%3E%3C/g%3E%3C/svg%3E");
+	--rp-head-from: #123532;
+	--rp-head-to: #0f2523;
+	--rp-head-border: #1d3f3c;
+	--rp-head-btn-bg: #1c4945;
+	--rp-head-btn-hover: #245853;
+	--rp-head-btn-text: #c3eee8;
+	--rp-sidebar-bg: linear-gradient(180deg, #0c2f2d 0%, #092322 52%, #071a19 100%);
+	--rp-canvas-glow: radial-gradient(1100px 520px at 100% -8%, rgba(43, 179, 173, 0.12), transparent 62%),
+		radial-gradient(900px 480px at 0% 108%, rgba(221, 180, 104, 0.07), transparent 60%);
+	--rp-tile-2: #6f9be0;
+	--rp-tile-3: #ddb468;
+	--rp-tile-4: #e2856b;
+
+	/* Night buttons carry dark text (Frappe sets --neutral to black), so a bright turquoise reads well. */
+	--rp-btn-from: #35c2bb;
+	--rp-btn-to: #24a19b;
+	--rp-btn-hover-from: #4fd0c9;
+	--rp-btn-hover-to: #2bb3ad;
+	--rp-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+	--primary: #2bb3ad;
+	--primary-color: #2bb3ad;
+	--brand-color: #2bb3ad;
+	--btn-primary: #2bb3ad;
+	--border-primary: #2bb3ad;
+	--progress-bar-bg: #2bb3ad;
+	--checkbox-focus-shadow: 0 0 0 2px var(--rp-firuzeh-800);
+	--focus-default: 0 0 0 2px var(--rp-firuzeh-800);
+	--focus-blue: 0 0 0 2px var(--rp-firuzeh-800);
+	--date-active-bg: #2bb3ad;
+	--date-active-text: #0f1514;
+	--highlight-shadow: 1px 1px 10px var(--rp-firuzeh-900), 0 0 4px var(--rp-firuzeh-400);
+	--icon-stroke: var(--gray-300);
+
+	--bg-color: #0d1514;
+	--fg-color: #141c1b;
+	--card-bg: #141c1b;
+	--modal-bg: #172120;
+	--popover-bg: #172120;
+	--subtle-accent: #19221f;
+	--subtle-fg: #212b2a;
+	--fg-hover-color: #1c2625;
+	--control-bg: #1c2625;
+	--control-bg-on-gray: #212b2a;
+	--awesomplete-hover-bg: #212b2a;
+	--highlight-color: #12302d;
+	--btn-default-bg: #1f2a29;
+	--btn-default-hover-bg: #283534;
+	--btn-ghost-hover-bg: #1f2a29;
+
+	--border-color: #222c2b;
+	--dark-border-color: #34403f;
+	--table-border-color: #222c2b;
+	--btn-group-border-color: #2a3433;
+
+	--sidebar-hover-color: #1a2322;
+	--sidebar-active-color: #233030;
+	--sidebar-border-color: #1a2221;
+	--divider-color: #24302f;
+
+	--surface-white: #0d1514;
+	--surface-menu-bar: #111b1a;
+	--surface-cards: #141c1b;
+	--surface-modal: #172120;
+	--surface-selected: #2f3b3a;
+	--surface-gray-1: #172120;
+	--surface-gray-2: #1e2827;
+	--surface-gray-3: #253030;
+	--surface-gray-4: #2f3b3a;
+	--surface-gray-5: #a9b6b4;
+	--surface-gray-6: #cfd8d6;
+	--surface-gray-7: #eef3f2;
+	--ink-white: #0d1514;
+	--ink-gray-1: #172120;
+	--ink-gray-2: #2f3b3a;
+	--ink-gray-3: #63716e;
+	--ink-gray-4: #6e7c79;
+	--ink-gray-5: #7e8c89;
+	--ink-gray-6: #93a19e;
+	--ink-gray-7: #aab7b4;
+	--ink-gray-8: #cfd8d6;
+	--ink-gray-9: #eef3f2;
+	--outline-white: #141c1b;
+	--outline-gray-1: #1e2827;
+	--outline-gray-2: #2a3534;
+	--outline-gray-3: #364241;
+	--outline-gray-4: #7a8885;
+	--outline-gray-modals: #2a3534;
+
+	--shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+	--shadow-base: 0 0 1px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.3);
+	--shadow-md: 0 0 1px rgba(0, 0, 0, 0.5), 0 4px 10px -2px rgba(0, 0, 0, 0.4);
+	--shadow-lg: 0 0 1px rgba(0, 0, 0, 0.6), 0 8px 16px -6px rgba(0, 0, 0, 0.5);
+	--shadow-xl: 0 0 1px rgba(0, 0, 0, 0.6), 0 10px 20px -6px rgba(0, 0, 0, 0.5);
+	--shadow-2xl: 0 0 1px rgba(0, 0, 0, 0.6), 0 14px 28px -6px rgba(0, 0, 0, 0.55);
+	--rp-card-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 8px 20px -10px rgba(0, 0, 0, 0.6);
+
+	--rp-table-head-bg: #122b29;
+	--rp-table-head-text: #8fe0d8;
+	--rp-row-tint: #2bb3ad;
+	--rp-row-alt: #172120;
+	--rp-row-total: #16302e;
+	--rp-row-grand: #1a3e3b;
+
+	--bg-blue: #15253d;
+	--bg-light-blue: #15253d;
+	--text-on-blue: #8fb3e8;
+	--text-on-light-blue: #8fb3e8;
+
+	--scrollbar-thumb-color: #2f3b3a;
+	--scrollbar-track-color: transparent;
+}
+
+/* Before desk_themes.js runs, <html> still carries the stored value
+ * (e.g. data-theme="firuzeh dark"), so paint the splash in the right tone. */
+html[data-theme="firuzeh light"] body {
+	background: #f5efe4;
+}
+html[data-theme="firuzeh dark"] body {
+	background: #0d1514;
+}
+@media (prefers-color-scheme: dark) {
+	html[data-theme="firuzeh automatic"] body {
+		background: #0d1514;
+	}
+}

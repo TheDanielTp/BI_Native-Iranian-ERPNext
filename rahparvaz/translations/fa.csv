@@ -98,6 +98,20 @@ Source Voucher Key,شناسه سند مبدأ
 Source Voucher Line Key,شناسه ردیف سند مبدأ
 Closing Entry,سند اختتامیه
 Account Closing Entry,سند بستن حساب‌ها
+Firuzeh Light,فیروزه روشن
+Firuzeh Night,فیروزه شب
+Firuzeh Dark,فیروزه شب
+Firuzeh Automatic,فیروزه خودکار
+Turquoise on warm light surfaces,فیروزه‌ای روی زمینهٔ روشن و گرم
+Turquoise on deep teal surfaces,فیروزه‌ای روی زمینهٔ تیره
+Switches between Firuzeh Light and Firuzeh Night with the system theme,همراه با پوستهٔ سیستم بین فیروزه روشن و فیروزه شب جابه‌جا می‌شود
+Lajevard Light,لاجورد روشن
+Lajevard Night,لاجورد شب
+Lajevard Dark,لاجورد شب
+Lajevard Automatic,لاجورد خودکار
+Lapis and gold on ivory paper,لاجوردی و طلایی روی کاغذ عاجی
+Lapis and gold on midnight blue,لاجوردی و طلایی روی آبی شب
+Switches between Lajevard Light and Lajevard Night with the system theme,همراه با پوستهٔ سیستم بین لاجورد روشن و لاجورد شب جابه‌جا می‌شود
 Memorandum Ledger Entry,ردیف دفتر انتظامی
 Journal Entry Memorandum Account,حساب انتظامی سند
 Memorandum Accounts,حساب‌های انتظامی

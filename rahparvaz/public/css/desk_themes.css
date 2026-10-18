@@ -1,0 +1,349 @@
+/* Shared layer for the Rahparvaz desk themes (Firuzeh, Lajevard, ...).
+ *
+ * A theme is chosen per user from the Switch Theme dialog (see desk_themes.js). Its
+ * modes keep data-theme="light" / "dark", so Frappe's own light and dark styles still
+ * apply, and add data-rp-theme="<family>". This file styles the desk for any family
+ * from variables; each <family>_theme.css only sets those variables and its ornaments.
+ *
+ * Variables a theme provides, per mode:
+ *   --rp-ink                titles, active tabs, section heads
+ *   --rp-accent(-soft)      ornament colour (marks, rules, selection)
+ *   --rp-canvas-glow        radial washes over the page
+ *   --rp-canvas-pattern     repeating tile over the page
+ *   --rp-sidebar-bg         sidebar gradient; --rp-sidebar-tile its ornament
+ *   --rp-sidebar-text, -muted, -light, -faint, -soft, -softer, -icon, -toggle
+ *   --rp-head-from/-to/-border, --rp-head-btn-bg/-hover/-text   page header
+ *   --rp-btn-from/-to, --rp-btn-hover-from/-to, --rp-btn-shadow      primary button
+ *   --rp-table-head-bg/-text, --rp-row-tint
+ *   --rp-row-alt, --rp-row-total, --rp-row-grand   ledger stripes and total rows
+ *   --rp-tile-2/-3/-4       report summary colours after --primary
+ *   --rp-card-shadow, --rp-icon-filter, --rp-icon-shadow
+ *   --rp-letter-tile        desktop tile for apps without an icon
+ */
+@font-face {
+	font-family: "Vazirmatn";
+	src: url("/assets/rahparvaz/fonts/vazirmatn.woff2") format("woff2");
+	font-style: normal;
+	font-weight: 100 900;
+	font-display: swap;
+}
+
+[data-rp-theme] {
+	--font-stack: "Vazirmatn", "InterVariable", "Inter", "-apple-system", "BlinkMacSystemFont",
+		"Segoe UI", "Roboto", "Helvetica Neue", sans-serif;
+
+	--border-radius-sm: 8px;
+	--border-radius: 10px;
+	--border-radius-md: 12px;
+	--border-radius-lg: 14px;
+	--border-radius-xl: 18px;
+	--border-radius-2xl: 22px;
+}
+
+/* --- Canvas ---------------------------------------------------------------------- */
+
+[data-rp-theme] body {
+	background-color: var(--bg-color);
+	background-image: var(--rp-canvas-glow), var(--rp-canvas-pattern);
+	background-attachment: fixed;
+}
+/* Frappe paints each page container with the canvas colour, hiding the glow. */
+[data-rp-theme] .page-container {
+	background: transparent;
+}
+
+/* Report and list filters sit on a card, faintly washed with the primary colour. */
+[data-rp-theme] .layout-main-section > .page-form {
+	margin: 14px 0 4px;
+	border-radius: var(--border-radius-lg);
+	background-image: linear-gradient(180deg, color-mix(in srgb, var(--primary) 5%, var(--card-bg)), var(--card-bg) 70%);
+	box-shadow: var(--rp-card-shadow);
+}
+/* Some pages keep a filter area whose only fields are hidden (the Chart of Accounts
+ * tree holds just its hidden Root Company field). Don't draw an empty card there. */
+[data-rp-theme] .layout-main-section > .page-form:not(:has(> :not(.hide-control))) {
+	display: none;
+}
+
+/* --- Page header ----------------------------------------------------------------- */
+
+/* The page header (and the desktop top bar) gets its own wash, strongest next to the
+ * sidebar, with a primary-to-accent rule under it. */
+[data-rp-theme] .page-head,
+[data-rp-theme] .desktop-navbar {
+	background: linear-gradient(to right, var(--rp-head-from), var(--rp-head-to) 55%);
+	border-bottom: 1px solid var(--rp-head-border);
+}
+[data-rp-theme][dir="rtl"] .page-head,
+[data-rp-theme][dir="rtl"] .desktop-navbar {
+	background: linear-gradient(to left, var(--rp-head-from), var(--rp-head-to) 55%);
+}
+/* Fields in the header (e.g. the company selector on tree pages) match its buttons. */
+[data-rp-theme] .page-head {
+	--control-bg: var(--rp-head-btn-bg);
+}
+[data-rp-theme] .page-head .form-control {
+	color: var(--rp-head-btn-text);
+	--icon-stroke: var(--rp-head-btn-text);
+}
+[data-rp-theme] .page-head .form-control:hover,
+[data-rp-theme] .page-head .form-control:focus {
+	background-color: var(--rp-head-btn-hover);
+}
+/* Secondary buttons take a deeper shade of the header's wash. */
+[data-rp-theme] .page-head .btn-default,
+[data-rp-theme] .page-head .btn-secondary {
+	background-color: var(--rp-head-btn-bg);
+	color: var(--rp-head-btn-text);
+	--icon-stroke: var(--rp-head-btn-text);
+	box-shadow: none;
+}
+[data-rp-theme] .page-head .btn-default:hover,
+[data-rp-theme] .page-head .btn-secondary:hover,
+[data-rp-theme] .page-head .btn-default[aria-expanded="true"],
+[data-rp-theme] .page-head .btn-secondary[aria-expanded="true"] {
+	background-color: var(--rp-head-btn-hover);
+	color: var(--rp-head-btn-text);
+}
+[data-rp-theme] .page-head::after {
+	content: "";
+	position: absolute;
+	inset-inline: 0;
+	bottom: -1px;
+	height: 2px;
+	background: linear-gradient(to right, var(--primary), var(--rp-accent) 45%, transparent 85%);
+	opacity: 0.55;
+	pointer-events: none;
+}
+[data-rp-theme][dir="rtl"] .page-head::after {
+	background: linear-gradient(to left, var(--primary), var(--rp-accent) 45%, transparent 85%);
+}
+[data-rp-theme] .page-head .title-text {
+	color: var(--rp-ink);
+}
+
+/* --- Sidebar --------------------------------------------------------------------- */
+
+[data-rp-theme] .body-sidebar {
+	background: var(--rp-sidebar-tile), var(--rp-sidebar-bg);
+	background-color: var(--rp-sidebar-toggle);
+	border-inline-end: 0;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+	--sidebar-hover-color: rgba(255, 255, 255, 0.08);
+	--sidebar-active-color: rgba(255, 255, 255, 0.15);
+	--sidebar-border-color: rgba(255, 255, 255, 0.12);
+	--divider-color: rgba(255, 255, 255, 0.12);
+	--border-color: rgba(255, 255, 255, 0.12);
+	--control-bg: rgba(255, 255, 255, 0.08);
+	--surface-gray-3: rgba(255, 255, 255, 0.12);
+	--text-color: var(--rp-sidebar-text);
+	--text-neutral: #ffffff;
+	--heading-color: #ffffff;
+	--text-muted: var(--rp-sidebar-muted);
+	--text-light: var(--rp-sidebar-light);
+	--ink-gray-4: var(--rp-sidebar-faint);
+	--ink-gray-5: var(--rp-sidebar-light);
+	--ink-gray-6: var(--rp-sidebar-soft);
+	--ink-gray-7: var(--rp-sidebar-softer);
+	--ink-gray-8: var(--rp-sidebar-text);
+	--ink-gray-9: #ffffff;
+	--icon-stroke: var(--rp-sidebar-icon);
+	--shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+/* Workspaces without an icon get a letter tile whose grey Frappe writes inline. */
+[data-rp-theme] .body-sidebar .header-logo .icon-container {
+	background-color: rgba(255, 255, 255, 0.16) !important;
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+[data-rp-theme] .body-sidebar .sidebar-toggle-btn {
+	background: var(--rp-sidebar-toggle);
+	--icon-stroke: var(--rp-sidebar-text);
+}
+
+/* Active entry: brighter label and an accent mark on the reading-start edge. */
+[data-rp-theme] .active-sidebar {
+	box-shadow: inset 3px 0 0 var(--rp-accent);
+}
+[data-rp-theme][dir="rtl"] .active-sidebar {
+	box-shadow: inset -3px 0 0 var(--rp-accent);
+}
+[data-rp-theme] .active-sidebar .sidebar-item-label,
+[data-rp-theme] .active-sidebar .sidebar-item-icon {
+	color: #ffffff;
+	--icon-stroke: #ffffff;
+}
+
+/* --- Buttons --------------------------------------------------------------------- */
+
+[data-rp-theme] .btn.btn-primary {
+	background-image: linear-gradient(180deg, var(--rp-btn-from), var(--rp-btn-to));
+	box-shadow: var(--rp-btn-shadow);
+}
+[data-rp-theme] .btn.btn-primary:hover {
+	background-image: linear-gradient(180deg, var(--rp-btn-hover-from), var(--rp-btn-hover-to));
+}
+
+/* --- Forms ----------------------------------------------------------------------- */
+
+[data-rp-theme] .form-layout > .form-page {
+	margin-top: 12px;
+	border-radius: var(--border-radius-lg);
+	box-shadow: var(--rp-card-shadow);
+}
+[data-rp-theme] .form-tabs-list {
+	border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
+	background-image: linear-gradient(180deg, color-mix(in srgb, var(--primary) 6%, var(--card-bg)), var(--card-bg));
+}
+[data-rp-theme] .form-tabs-list .form-tabs .nav-item .nav-link {
+	background-color: transparent;
+}
+[data-rp-theme] .form-tabs-list .form-tabs .nav-item .nav-link.active {
+	color: var(--rp-ink);
+	font-weight: 600;
+	border-bottom: 2px solid var(--rp-accent);
+	padding-bottom: 8px;
+}
+[data-rp-theme] .form-section .section-head,
+[data-rp-theme] .form-section .form-section-heading {
+	color: var(--rp-ink);
+	font-weight: 600;
+}
+/* A small accent lozenge before each section title. */
+[data-rp-theme] .form-section .section-head::before {
+	content: "";
+	display: inline-block;
+	width: 6px;
+	height: 6px;
+	margin-inline-end: 10px;
+	vertical-align: middle;
+	transform: rotate(45deg);
+	background: var(--rp-accent);
+	border-radius: 1px;
+}
+
+/* Child-table headers in forms match list and report headers. */
+[data-rp-theme] .grid-heading-row {
+	--subtle-fg: var(--rp-table-head-bg);
+	--text-color: var(--rp-table-head-text);
+	--text-muted: var(--rp-table-head-text);
+	font-weight: 600;
+}
+
+/* --- Trees (Chart of Accounts, Cost Centers, ...) -------------------------------- */
+
+/* The tree sits straight on the page background instead of a white card. */
+[data-rp-theme] .page-container.treeview .layout-main-section.frappe-card {
+	background: transparent;
+	box-shadow: none;
+	border-color: transparent;
+}
+
+/* --- Lists ----------------------------------------------------------------------- */
+
+[data-rp-theme] .frappe-list .result-container {
+	margin-top: 10px;
+	padding: 6px;
+	border-radius: var(--border-radius-lg);
+	background: var(--card-bg);
+	box-shadow: var(--rp-card-shadow);
+}
+[data-rp-theme] .frappe-list .list-row-head {
+	background: var(--rp-table-head-bg);
+	color: var(--rp-table-head-text);
+	border-radius: var(--border-radius);
+}
+[data-rp-theme] .frappe-list .list-row-head .list-subject,
+[data-rp-theme] .frappe-list .list-row-head .list-row-col {
+	color: var(--rp-table-head-text);
+	font-weight: 600;
+}
+
+/* --- Reports --------------------------------------------------------------------- */
+
+/* Summary totals become tinted tiles, cycling through four theme colours. */
+[data-rp-theme] .report-summary {
+	background: transparent;
+	border-bottom: 0;
+	gap: 14px;
+}
+[data-rp-theme] .report-summary .summary-item {
+	--rp-tile: var(--primary);
+	height: auto;
+	margin: 0;
+	padding: 14px 18px;
+	border-radius: var(--border-radius-lg);
+	background: linear-gradient(135deg, color-mix(in srgb, var(--rp-tile) 13%, var(--card-bg)), color-mix(in srgb, var(--rp-tile) 4%, var(--card-bg)));
+	border-inline-start: 3px solid var(--rp-tile);
+	box-shadow: var(--rp-card-shadow);
+}
+[data-rp-theme] .report-summary .summary-item:nth-child(4n + 2) {
+	--rp-tile: var(--rp-tile-2);
+}
+[data-rp-theme] .report-summary .summary-item:nth-child(4n + 3) {
+	--rp-tile: var(--rp-tile-3);
+}
+[data-rp-theme] .report-summary .summary-item:nth-child(4n + 4) {
+	--rp-tile: var(--rp-tile-4);
+}
+[data-rp-theme] .report-summary .summary-label {
+	color: color-mix(in srgb, var(--rp-tile) 70%, var(--text-color));
+	font-weight: 600;
+}
+
+/* Report and grid tables: tinted header, tinted hover. */
+[data-rp-theme] .datatable {
+	--dt-header-cell-bg: var(--rp-table-head-bg);
+	--dt-selection-highlight-color: var(--highlight-color);
+}
+[data-rp-theme] .datatable .dt-cell--header .dt-cell__content {
+	color: var(--rp-table-head-text);
+	font-weight: 600;
+}
+[data-rp-theme] .datatable .dt-scrollable .dt-row:hover > .dt-cell {
+	background-color: var(--highlight-color);
+}
+/* Report charts get a card so the background pattern doesn't run through the gridlines. */
+[data-rp-theme] .layout-main-section .chart-wrapper {
+	margin: 0 1rem 1rem;
+	padding: 8px 4px;
+	border-radius: var(--border-radius-lg);
+	background: var(--card-bg);
+	box-shadow: var(--rp-card-shadow);
+}
+[data-rp-theme] .report-wrapper {
+	border-radius: var(--border-radius-lg);
+	box-shadow: var(--rp-card-shadow);
+}
+
+/* Frappe turns on tabular figures ("tnum") in report cells and summaries. Vazirmatn's
+ * tabular Persian digits are all as wide as its widest digit (۱ grows from 5.8px to
+ * 13.2px at 20px), which leaves visible gaps inside amounts. Keep proportional digits;
+ * these values are right-aligned, so columns still line up on the last digit. */
+[data-rp-theme] .summary-value,
+[data-rp-theme] .dt-cell__content,
+[data-rp-theme] .progress-message {
+	font-feature-settings: normal !important;
+}
+
+/* --- Small accents --------------------------------------------------------------- */
+
+[data-rp-theme] ::selection {
+	color: inherit;
+	background: var(--rp-accent-soft);
+}
+
+/* App icons are SVG files with Frappe's blue baked in; each theme shifts that blue. */
+[data-rp-theme] img.app-icon,
+[data-rp-theme] img[src*="/desktop_icons/"] {
+	filter: var(--rp-icon-filter);
+}
+/* Apps without an icon get a letter tile in Frappe's grey, written inline; use the
+ * theme's muted ink instead. */
+[data-rp-theme] .desktop-icon .icon-container[style*="rgb(123, 128, 138)"] {
+	background-color: var(--rp-letter-tile) !important;
+}
+[data-rp-theme] .desktop-icon .icon-container {
+	border-radius: 14px;
+	box-shadow: var(--rp-icon-shadow);
+}

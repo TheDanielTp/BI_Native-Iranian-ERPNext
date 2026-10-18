@@ -27,9 +27,12 @@ app_license = "mit"
 # include js, css files in header of desk.html
 app_include_css = [
 	"/assets/rahparvaz/css/jalali.css",
-	"/assets/rahparvaz/css/report_tables.css?v=20261008-6",
+	"/assets/rahparvaz/css/report_tables.css?v=20261018-1",
 	"/assets/rahparvaz/css/ledger_columns.css?v=20261011-1",
 	"/assets/rahparvaz/css/persian_input_digits.css?v=20261006-2",
+	"/assets/rahparvaz/css/desk_themes.css?v=20261018-3",
+	"/assets/rahparvaz/css/firuzeh_theme.css?v=20261018-3",
+	"/assets/rahparvaz/css/lajevard_theme.css?v=20261018-4",
 ]
 app_include_js = [
 	"/assets/rahparvaz/js/account_tree_label.js",
@@ -41,6 +44,7 @@ app_include_js = [
 	"/assets/rahparvaz/js/report_tables.js?v=20261008-2",
 	"/assets/rahparvaz/js/ledger_columns.js?v=20261011-1",
 	"jalali.bundle.js",
+	"/assets/rahparvaz/js/desk_themes.js?v=20261018-1",
 ]
 
 # Route selected standard report calculations through app-owned Jalali adapters.
@@ -243,6 +247,7 @@ after_migrate = [
 	"rahparvaz.party_identity.setup.ensure_identity_fields",
 	"rahparvaz.memorandum.setup.after_migrate",
 	"rahparvaz.accounting_import.rial_capacity.ensure_accounting_capacity",
+	"rahparvaz.localization.desk_theme.after_migrate",
 ]
 
 # Scheduled Tasks
@@ -289,6 +294,7 @@ override_whitelisted_methods = {
 	"frappe.desk.query_report.export_query": "rahparvaz.localization.report_export.export_query",
 	"frappe.desk.reportview.export_query": "rahparvaz.localization.list_export.export_query",
 	"erpnext.accounts.dashboard_chart_source.account_balance_timeline.account_balance_timeline.get": "rahparvaz.localization.account_balance_timeline.get",
+	"frappe.core.doctype.user.user.switch_theme": "rahparvaz.localization.desk_theme.switch_theme",
 }
 pdf_body_html = "rahparvaz.localization.print_dates.pdf_body_html"
 jinja = {
