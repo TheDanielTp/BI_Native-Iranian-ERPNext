@@ -1,8 +1,10 @@
 """Carrying a voucher row's Tafsili values into the GL Entry it posts."""
 
 import frappe
+from frappe.utils import cint
 
-from rahparvaz.tafsili import settings
+from rahparvaz.tafsili import completion, settings
+from rahparvaz.tafsili import layers as rules
 
 # The account fields of a posting row. ERPNext builds several GL rows from one child row (an invoice
 # item also posts inventory, cost of sales, discount and asset-disposal rows, all passed ``item=row``),
@@ -36,11 +38,29 @@ class TafsiliPostingExtension:
 		source = item if item is not None and item is not self else None
 		if source is not None and not row_posts_to(source, entry.get("account")):
 			source = None
-		carried = False
-		for column in settings.layer_fieldnames():
+		stored = {}
+		for number, column in enumerate(settings.layer_fieldnames(), start=1):
 			value = args.get(column) or (source.get(column) if source is not None else None) or None
-			entry[column] = value
-			carried = carried or bool(value)
+			if value:
+				stored[number] = value
+		# Stage B: a stored value goes to the GL row only where that row's account has the layer and accepts it
+		# (an invoice item also posts inventory, cost-of-sales and discount rows).
+		carried = (
+			completion.carry(
+				completion.DbDirectory(), entry.get("company") or self.get("company"),
+				rules.get_layers(entry.get("account")), stored,
+			)
+			if stored else {}
+		)
+		for number, column in enumerate(settings.layer_fieldnames(), start=1):
+			entry[column] = carried.get(number)
 		if carried:
 			entry["_skip_merge"] = 1
+			bits = cint(args.get("_tafsili_auto_in")) or cint(source.get("tafsili_auto") if source is not None else 0)
+			entry["_tafsili_auto"] = bits & completion.auto_bits(carried)
+			# The keys the automatic cells were derived from: stage C recomputes them only if these change
+			# (a cost-center allocation part, an offsetting copy).
+			from rahparvaz.tafsili.stages import gl_keys
+
+			entry["_tafsili_keys"] = gl_keys(entry)
 		return entry

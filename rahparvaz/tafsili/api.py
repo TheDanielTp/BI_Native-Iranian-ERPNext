@@ -121,3 +121,27 @@ def get_leaf_labels(leaves):
 	frappe.has_permission("Tafsili Leaf", "read", throw=True)
 	names = frappe.parse_json(leaves) or []
 	return {name: f"{label.code} - {label.title}" for name, label in leaf_labels(names).items()}
+
+
+@frappe.whitelist()
+def complete_row(company, account, values=None, context=None, auto=0, posting_date=None):
+	"""Completion of one voucher row for the entry screens (design 4.2).
+
+	A convenience: the cell shows what saving would store. The server completes again when the voucher is saved,
+	so nothing here is trusted. ``bits`` is the new automatic marker of the row.
+	"""
+	from rahparvaz.tafsili import completion
+
+	_readable_account(account)
+	frappe.has_permission("Tafsili Leaf", "read", throw=True)
+	values = {cint(layer): leaf for layer, leaf in (frappe.parse_json(values) or {}).items() if leaf}
+	context = dict(frappe.parse_json(context) or {})
+	if context.get("cost_center") and completion.has_active_allocation(company, posting_date or frappe.utils.nowdate(), context["cost_center"]):
+		context["will_split"] = True
+	result = completion.complete_row(company, account, values, context, completion.STAGE_A, cint(auto))
+	return {
+		"values": result.values,
+		"bits": completion.auto_bits(result.filled),
+		"deferred": result.deferred,
+		"problem": result.problem.message if result.problem else None,
+	}

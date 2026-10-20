@@ -38,6 +38,8 @@ def _isolated(function):
 		finally:
 			frappe.local.lang = language
 			frappe.db.rollback(save_point=savepoint)
+			# Refusals the check provoked queue a log write for the next full rollback; the check is over.
+			frappe.db.after_rollback.reset()
 
 	wrapper.__name__ = function.__name__
 	return wrapper

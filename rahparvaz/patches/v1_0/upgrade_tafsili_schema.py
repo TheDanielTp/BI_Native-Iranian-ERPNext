@@ -6,7 +6,7 @@ Idempotent. Runs after the doctypes are synced, so the new columns and the uniqu
 import frappe
 
 from rahparvaz.tafsili.schema import after_migrate as ensure_schema
-from rahparvaz.tafsili.types import ensure_shipped_types, general_type
+from rahparvaz.tafsili.type_templates import ensure_shipped_types, general_type
 
 
 def execute():

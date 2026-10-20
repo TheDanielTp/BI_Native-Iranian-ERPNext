@@ -16,6 +16,7 @@ class TafsiliSalesInvoiceExtension(TafsiliPostingExtension):
 			for column in settings.layer_fieldnames():
 				if not args.get(column):
 					args[column] = self.get(f"receivable_{column}") or None
+			args["_tafsili_auto_in"] = self.get("receivable_tafsili_auto")
 		return super().get_gl_dict(args, account_currency=account_currency, item=item)
 
 

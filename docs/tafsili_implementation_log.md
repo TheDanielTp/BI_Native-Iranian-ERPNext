@@ -113,3 +113,74 @@ parallel with another database probe.
 | When a Tafsili is required and nothing identifies it, the system stops with "تفصیلی الزامی است". | Same, with the reason ("nothing can fill it") and the person's way out (create/connect). |
 | Many offices keep a "سایر / متفرقه" default Tafsili for stray postings. | The optional default leaf of a layer, used only when the layer's setting says so. |
 | Packages usually do not link a Tafsili to a master record at all; it is typed. | Connection is optional per group; a manual group behaves as in those packages (typed or the only possible leaf). |
+
+
+---
+
+## A3 — Hooks: completion at the voucher, the GL dict and the GL Entry (2026-10-20)
+
+### Built
+
+* `tafsili/stages.py`. **Stage C** (GL Entry `before_validate`): fills what is empty from the GL row's own party,
+  cost center and project; recomputes an automatic cell only when the row's keys differ from the snapshot stage B
+  stored; drops a value in a layer the account lacks; at a repost it fills and never refuses. **The check**
+  (GL Entry `validate`, unchanged authority) now skips cancellation mirrors (also the immutable-ledger ones, found
+  by their remark) and all three repost flags. **Stage A** (`validate`): Journal Entry rows and memorandum rows,
+  the receivable header, item rows and tax rows of a Sales Invoice, the payable header of a Purchase Invoice;
+  values are stored on the row with their automatic bit; an allocated cost center defers its layer to stage C.
+  **Update after submit**: a changed cost center or project recomputes the automatic cells of a submitted
+  Journal Entry (written straight to the database so Frappe's update-after-submit check, which compares with the
+  database, still guards typed edits) and refuses a typed cell that now contradicts the row.
+* **Stage B** (`posting.py`): a stored value goes to the GL row only where that row's account has the layer and
+  accepts the leaf, with its automatic bits and a snapshot of the keys; rows carrying a layer are never merged.
+* **Edited means typed**: a cell whose value differs from the last saved one is treated as typed whatever its bit
+  says (an API or the browser may not have cleared it).
+* `tafsili/refusals.py` and the doctype **Tafsili Refusal Log**: every refusal is queued and written after the
+  failed transaction rolled back (Frappe's `after_rollback`), committed on its own, so a refusal inside a job that
+  catches the error leaves a row. A refusal in a transaction that is later committed leaves none.
+* **Browser**: the journal entry and the invoices derive the cells when the account, party, cost center, project
+  or bank account changes (`api.complete_row`, the same function the server runs); typed cells are kept and a
+  reason is shown as an alert, nothing is cleared; typing in a cell makes it the person's.
+
+### Defect found and fixed while testing
+
+A Payment Entry (and any voucher that rebuilds its ledger from the document when it is cancelled) produced
+cancellation rows **without** the Tafsili its original rows carried, because the document holds nothing the person
+typed: the reversal would not cancel the original per Tafsili account. Cancellation rows now copy the Tafsili of
+the row they mirror (`mirror_original`). The invariant is asserted in `sample_v2` for a manual voucher and a receipt:
+after cancellation every Tafsili account nets to zero.
+
+### Tested
+
+* `test_stages.run_all` (7 checks): GL Entry stage C (fill, typed kept, both contradictions, refused with the way
+  out and queued for the log, repost fills without refusing, mirror rows untouched, immutable-ledger mirror
+  recognised, automatic bit with unchanged and changed keys, a layer the account lacks dropped); Journal Entry
+  (derive, store, carry, copy recomputes, typed vs automatic, row-level messages, mandatory with nothing to fill
+  it, default leaf); Sales and Purchase Invoice (header derived, GL, cancellation, copy, refusals); submitted
+  Journal Entry edited (recomputed and reposted, typed cell refused both ways); cost-center allocation (stage A
+  defers, each part derived from its own cost center, a leaf typed for the pool refused); Payment Entry with no
+  Tafsili columns; the durable log with a real rollback.
+* The 14 earlier checks all pass with the hooks active (including the 6 sample-data scenario suites and the ledger
+  reconciliation), so no existing behaviour changed.
+* Browser (the built-in browser on the dev site): the account's layer editor shows the new settings and the group
+  order arrows; in a new Journal Entry the person and cost-center cells fill from the party and cost center, a typed
+  cell is kept with a Persian explanation, and typing clears the automatic bit.
+* `sample_v2.verify` now also builds a layered receivable account (110291) in the test company with connected
+  customers, suppliers and cost center, and checks a voucher and a receipt.
+
+### Compared with Iranian practice
+
+| Practice | This system |
+|---|---|
+| The sales module and the treasury module generate their vouchers with the customer's/payer's Tafsili already filled. | Invoices and receipts derive it from the party (or typed value on the voucher); no retyping. |
+| A deleted/cancelled voucher leaves no balance on any Tafsili account. | Mirror rows carry the original's Tafsili; asserted per account for a manual voucher and a receipt. |
+| Posted ("قطعی") vouchers are not edited; a correction is a controlled operation. | A typed Tafsili on a submitted voucher cannot be edited; the cost center and project may be, and automatic Tafsili follow them; the correction document is slice B4. |
+| Systems stop a voucher whose mandatory Tafsili is empty and say which row. | Same, with the reason and the way out, row by row; the refusal is also logged durably (scheduled and batch jobs). |
+| Cost allocation between centers is a separate step; the Tafsili follows the center that receives the amount. | Each allocated part is derived from its own center; a Tafsili typed for the pooled center is refused. |
+
+### Notes for the design (to fold into design 4.3 at the next revision)
+
+* "Edited means typed" replaces relying on the browser to clear the bit; the browser still does it.
+* The update-after-submit hook writes the recomputed cells to the database because those columns are not allowed
+  on submit; the check that blocks a typed edit stays Frappe's own.
+* The mirror copy is a stage-C duty for every reversal row without values, not only a Payment Entry concern.

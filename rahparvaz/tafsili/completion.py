@@ -372,7 +372,7 @@ def auto_bits(numbers):
 
 def has_active_allocation(company, posting_date, cost_center):
 	"""Whether ERPNext will split a posting to this cost center (a Cost Center Allocation applies)."""
-	if not cost_center or not frappe.db.exists("DocType", "Cost Center Allocation"):
+	if not cost_center or "erpnext" not in frappe.get_installed_apps():
 		return False
 	from erpnext.accounts.general_ledger import get_cost_center_allocation_data
 

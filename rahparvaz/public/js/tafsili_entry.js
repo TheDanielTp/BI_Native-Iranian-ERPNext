@@ -62,8 +62,14 @@ frappe.provide("rahparvaz.tafsili");
 
 	const present = (docfields, fieldnames) => fieldnames.filter((name) => docfields.some((df) => df.fieldname === name));
 
-	// A table of postings: `account_of(row)` is the ledger account the row posts to.
-	tafsili.table = (frm, table, account_of) => {
+	// Completion in the browser: the cell shows what saving would store (the server completes again on save).
+	// `bits` is the row's automatic marker: bit n set means layer n was filled by completion, so it follows the
+	// row's party, cost center and project; a cell the person types is theirs and its bit is cleared.
+	const bit = (layer) => 1 << (layer - 1);
+
+	// A table of postings: `account_of(row)` is the ledger account the row posts to, `context_of(row)` what the
+	// row knows (party_type, party, cost_center, project, bank_account).
+	tafsili.table = (frm, table, account_of, context_of = () => ({})) => {
 		tafsili.patch_link_control();
 		const grid = () => frm.fields_dict[table] && frm.fields_dict[table].grid;
 		const columns = () => (grid() ? present(grid().docfields, tafsili.layer_fields()) : []);
@@ -107,6 +113,55 @@ frappe.provide("rahparvaz.tafsili");
 					}
 				}
 				await api.apply_flags(row);
+			},
+
+			// Fill the row's Tafsili cells from what the row names (party, cost center, project, bank account).
+			// Typed cells are kept; automatic ones follow the row. Returns the reason when a layer cannot be filled.
+			async derive(row) {
+				const account = account_of(row);
+				if (!account || !frm.doc.company) return null;
+				const info = await tafsili.get_layers(account);
+				if (!(info.layers || []).length) return null;
+				const fieldnames = columns();
+				const values = {};
+				fieldnames.forEach((fieldname, index) => {
+					if (row[fieldname]) values[index + 1] = row[fieldname];
+				});
+				const result = await frappe.xcall("rahparvaz.tafsili.api.complete_row", {
+					company: frm.doc.company,
+					account,
+					values,
+					context: context_of(row),
+					auto: row.tafsili_auto || 0,
+					posting_date: frm.doc.posting_date,
+				});
+				if (result.problem) {
+					// Nothing is changed: the person decides, and saving explains again.
+					frappe.show_alert({ message: `${__("Row {0}", [row.idx])}: ${result.problem}`, indicator: "orange" }, 8);
+					return result.problem;
+				}
+				api.deriving = true;
+				try {
+					for (const [index, fieldname] of fieldnames.entries()) {
+						const next = (result.values || {})[index + 1] || null;
+						if ((row[fieldname] || null) !== next) {
+							await frappe.model.set_value(row.doctype, row.name, fieldname, next);
+						}
+					}
+					if ((row.tafsili_auto || 0) !== result.bits && frappe.meta.has_field(row.doctype, "tafsili_auto")) {
+						await frappe.model.set_value(row.doctype, row.name, "tafsili_auto", result.bits);
+					}
+				} finally {
+					api.deriving = false;
+				}
+				return result.problem;
+			},
+
+			// A person typed in a cell: it is theirs from now on.
+			typed(row, layer) {
+				if (api.deriving || !frappe.meta.has_field(row.doctype, "tafsili_auto")) return;
+				const bits = (row.tafsili_auto || 0) & ~bit(layer);
+				if (bits !== (row.tafsili_auto || 0)) frappe.model.set_value(row.doctype, row.name, "tafsili_auto", bits);
 			},
 
 			// Apply the flags when a row opens for editing (the cells exist only from then on).
@@ -194,10 +249,54 @@ frappe.provide("rahparvaz.tafsili");
 	};
 
 	// The header of a voucher can hold the layers of its own posting row (the receivable of an invoice).
-	tafsili.header = (frm, account_field, prefix) => {
+	tafsili.header = (frm, account_field, prefix, context_of = () => ({})) => {
 		tafsili.patch_link_control();
 		const fieldnames = () => tafsili.layer_fields(prefix).filter((name) => frm.fields_dict[name]);
+		const marker = `${prefix}tafsili_auto`;
 		const api = {
+			// The same completion as a row's, for the header's own posting row (the receivable or payable).
+			async derive() {
+				const account = frm.doc[account_field];
+				if (!account || !frm.doc.company) return null;
+				const info = await tafsili.get_layers(account);
+				if (!(info.layers || []).length) return null;
+				const names = fieldnames();
+				const values = {};
+				names.forEach((fieldname, index) => {
+					if (frm.doc[fieldname]) values[index + 1] = frm.doc[fieldname];
+				});
+				const result = await frappe.xcall("rahparvaz.tafsili.api.complete_row", {
+					company: frm.doc.company,
+					account,
+					values,
+					context: context_of(),
+					auto: frm.doc[marker] || 0,
+					posting_date: frm.doc.posting_date,
+				});
+				if (result.problem) {
+					frappe.show_alert({ message: result.problem, indicator: "orange" }, 8);
+					return result.problem;
+				}
+				api.deriving = true;
+				try {
+					for (const [index, fieldname] of names.entries()) {
+						const next = (result.values || {})[index + 1] || null;
+						if ((frm.doc[fieldname] || null) !== next) await frm.set_value(fieldname, next);
+					}
+					if ((frm.doc[marker] || 0) !== result.bits && frm.fields_dict[marker] !== undefined) {
+						await frm.set_value(marker, result.bits);
+					} else if ((frm.doc[marker] || 0) !== result.bits) {
+						frm.doc[marker] = result.bits;
+					}
+				} finally {
+					api.deriving = false;
+				}
+				return result.problem;
+			},
+			typed(layer) {
+				if (api.deriving) return;
+				frm.doc[marker] = (frm.doc[marker] || 0) & ~bit(layer);
+			},
 			setup() {
 				tafsili.layer_fields(prefix).forEach((fieldname, index) => {
 					frm.set_query(fieldname, () => ({

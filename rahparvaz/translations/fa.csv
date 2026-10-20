@@ -290,3 +290,8 @@ Set,تنظیم
 "{0} {1} has the Tafsili account {2} in this group, not {3}.",{0} {1} در این گروه حساب تفصیلی {2} را دارد، نه {3}.
 {0} has no usable Tafsili account for layer {1} of account {2}: create or connect one.,{0} برای لایهٔ {1} حساب {2} حساب تفصیلیِ قابل‌استفاده ندارد: یکی بسازید یا وصل کنید.
 Tafsili layer {0} is mandatory for account {1} and nothing can fill it.,لایهٔ تفصیلی {0} برای حساب {1} الزامی است و چیزی نمی‌تواند آن را پر کند.
+Tafsili Refusal Log,سابقهٔ ردّ تفصیلی
+Reason Code,کد دلیل
+Job,کار پس‌زمینه
+Tafsili Layer,لایهٔ تفصیلی
+"The background job that was running, if any.",کار پس‌زمینه‌ای که در حال اجرا بود، در صورت وجود.

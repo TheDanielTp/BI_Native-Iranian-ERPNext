@@ -50,7 +50,7 @@ class TafsiliGroup(Document):
 	def set_type(self, before):
 		"""The type is a label and a template: a new group copies the type's masters, nothing is forced after."""
 		if not self.tafsili_type:
-			from rahparvaz.tafsili.types import general_type
+			from rahparvaz.tafsili.type_templates import general_type
 
 			self.tafsili_type = general_type()
 		if before or self.flags.keep_masters or self.get("masters"):

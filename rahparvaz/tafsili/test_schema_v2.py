@@ -10,7 +10,7 @@ from rahparvaz.memorandum.test_memorandum import _company, _expect_error, _isola
 from rahparvaz.tafsili import layers as rules
 from rahparvaz.tafsili import numbering, settings
 from rahparvaz.tafsili.test_layers import _group, _leaf, _plain_account, _set_layers
-from rahparvaz.tafsili.types import SHIPPED, ensure_shipped_types, general_type
+from rahparvaz.tafsili.type_templates import SHIPPED, ensure_shipped_types, general_type
 
 
 def run_all():
