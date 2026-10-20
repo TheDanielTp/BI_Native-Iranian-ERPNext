@@ -825,3 +825,15 @@ Balance-sheet rows,ردیف‌های ترازنامه
 net,خالص
 Draft journal entries in the year,اسناد روزنامهٔ پیش‌نویس در سال
 Rows the Tafsili rules refuse,ردیف‌هایی که قواعد تفصیلی نمی‌پذیرند
+Person Card,کارت شخص
+Roles,نقش‌ها
+Identity,هویت
+Balances by Account,مانده به تفکیک حساب
+Open Invoices,فاکتورهای باز
+Open Cheques,چک‌های باز
+Tafsili Accounts,حساب‌های تفصیلی
+Section,بخش
+Reference,مرجع
+Balance,مانده
+{0} days overdue,{0} روز تأخیر
+Choose the person: a Tafsili account or a party.,شخص را انتخاب کنید: یک حساب تفصیلی یا یک طرف حساب.

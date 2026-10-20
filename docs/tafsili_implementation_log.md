@@ -1068,3 +1068,44 @@ refuses to create accounts in a child company (the Veresk company is a child of 
 
 H3: the foreign-currency revaluation step before step 1 (ERPNext's Exchange Rate Revaluation), the memorandum balances carried by
 their own opening, and the option of ERPNext's Period Closing Voucher as an alternative.
+
+
+---
+
+# Phase J — Reports
+
+## J2a — The person card (2026-10-21)
+
+### Built
+
+**Person Card** (script report, `person_card/card.py`): choose a Tafsili account (a leaf of a person group) or a party and a date,
+and the card shows everything the books know about that person across their roles — **Tafsili accounts** (every leaf connected to
+the person), **Roles** (the customer, supplier, employee and shareholder records connected to the leaf, plus any other party that
+carries the same national code or legal entity ID, so a customer who is also a supplier appears once), **Identity** (the
+national code, legal entity ID, economic, registration and postal codes of each role), **Balances by Account** (the person's
+ledger postings by account — the Moein level — with a total), **Open Invoices** (outstanding sales and purchase invoices with the days
+overdue) and **Open Cheques** (received and issued, in hand, in collection, returned or issued). From either side the card
+finds the other: the party masters of a leaf, the leaves of a party, the roles sharing an identity number.
+
+### Tested
+
+`person_card.test_card` (1 check with many assertions): a customer and a supplier with the same national code, a sales invoice, a
+purchase invoice and a received cheque — from the customer's Tafsili account the card shows both roles and the national code, the
+receivable (1,000 less the 300 cheque), the payable and the notes account for the person, the totals consistent, both open
+invoices and the open cheque; from the supplier the same person; a person with no identity number is just their own party; the
+date leaves later postings out; a missing person is refused; the report wrapper adds the section headers and columns.
+
+The slice adds a read-only report and changes no existing code, so the full suite was not repeated; the new check and the report
+wrapper were run.
+
+### Compared with Iranian practice
+
+| Practice | This system |
+|---|---|
+| The accountant opens a person's «کارت حساب» to see what is owed, what is due and which cheques are out. | One card per person across receivable, payable, employee and shareholder roles, with the cheques. |
+| A person who is both customer and supplier is netted in the settlement. | The roles share one national code and one card; the net is the sum of the account balances. |
+
+### Left in J2
+
+Aging by person including cheques, the Tafsili trial balance by level and the layer × layer pivots, cost-center and project
+results, bank balances per bank leaf, balance-confirmation letters and the Iranian cash-flow statement.
