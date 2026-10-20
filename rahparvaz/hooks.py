@@ -36,6 +36,7 @@ app_include_js = [
 	"/assets/rahparvaz/js/tafsili_entry.js?v=20261020-4",
 	"/assets/rahparvaz/js/tafsili_masters.js?v=20261020-3",
 	"/assets/rahparvaz/js/ledger_navigation.js",
+	"/assets/rahparvaz/js/voucher_register.js?v=20261020-1",
 	"/assets/rahparvaz/js/persian_digits.js?v=20261006-4",
 	"/assets/rahparvaz/js/report_tables.js?v=20261008-2",
 	"/assets/rahparvaz/js/ledger_columns.js?v=20261011-1",
@@ -210,6 +211,8 @@ doc_events = {
 		"after_insert": "rahparvaz.register.core.on_gl_entry",
 	},
 	"*": {
+		"before_cancel": "rahparvaz.register.status.before_cancel",
+		"before_update_after_submit": "rahparvaz.register.status.before_update_after_submit",
 		"on_cancel": "rahparvaz.register.core.on_cancel",
 	},
 }

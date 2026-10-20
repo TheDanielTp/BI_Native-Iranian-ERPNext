@@ -700,3 +700,41 @@ Nothing to number.,چیزی برای شماره‌گذاری نیست.
 "Number {0} of {1} belongs to {2} {3}, which has no ledger rows.",شمارهٔ {0} از {1} به {2} {3} تعلق دارد که ردیفی در دفتر ندارد.
 {0}: the counter says {1} but the highest number is {2}.,{0}: شمارنده {1} را نشان می‌دهد ولی بالاترین شماره {2} است.
 Only the first {0} documents are shown: narrow the filters.,فقط {0} سند نخست نمایش داده شد؛ فیلترها را محدودتر کنید.
+Document number {0} of {1},شمارهٔ سند {0} از {1}
+Register,دفتر شماره‌گذاری
+Cancel with a Reason,ابطال با ذکر دلیل
+This voucher is {0},این سند «{0}» است
+Make Permanent,دائم کردن
+Close the Fiscal Year,بستن سال مالی (قطعی)
+Reopen,بازگشایی
+Renumber,مرتب‌سازی شماره‌ها
+Period,دوره
+Up to Date,تا تاریخ
+To,تا
+Make documents permanent up to a date,دائم کردن اسناد تا یک تاریخ
+Make every document of the year final,قطعی کردن همهٔ اسناد سال
+Move documents back,بازگرداندن اسناد به وضعیت قبل
+Renumber by posting date,مرتب‌سازی بر اساس تاریخ ثبت
+Renumber the temporary documents,مرتب‌سازی اسناد موقت
+The temporary documents already follow the posting dates.,اسناد موقت از قبل به ترتیب تاریخ ثبت هستند.
+{0} documents will change number.,شمارهٔ {0} سند تغییر می‌کند.
+{0} documents renumbered.,{0} سند دوباره شماره‌گذاری شد.
+"Company, fiscal year and date are required.",شرکت، سال مالی و تاریخ لازم است.
+Only {0} can make documents permanent.,فقط {0} می‌تواند اسناد را دائم کند.
+There is nothing temporary up to that date.,تا آن تاریخ سند موقتی وجود ندارد.
+"The books do not balance up to {0}: debit {1}, credit {2}.",دفاتر تا {0} متعادل نیست: بدهکار {1}، بستانکار {2}.
+Only {0} can close a fiscal year.,فقط {0} می‌تواند سال مالی را ببندد.
+{0} documents of {1} are still temporary: make them permanent first.,{0} سند از {1} هنوز موقت است؛ ابتدا آن‌ها را دائم کنید.
+Only a System Manager can reopen documents.,فقط مدیر سیستم می‌تواند اسناد را بازگشایی کند.
+Choose Temporary or Permanent and give a reason.,موقت یا دائم را انتخاب کنید و دلیل بنویسید.
+reopened to {0}: {1},بازگشایی به {0}: {1}
+{0} {1} is document number {2} of {3} and is {4}.,{0} {1} شمارهٔ سند {2} از {3} است و «{4}» است.
+The fiscal year is closed: a System Manager must reopen it first.,سال مالی بسته شده است؛ ابتدا مدیر سیستم باید آن را بازگشایی کند.
+Only {0} can change it.,فقط {0} می‌تواند آن را تغییر دهد.
+Use the reasoned change on the voucher (it asks for the reason and writes it to the register).,از «ابطال با ذکر دلیل» روی خود سند استفاده کنید (دلیل را می‌پرسد و در دفتر ثبت می‌کند).
+Give the reason.,دلیل را بنویسید.
+Only {0} can renumber documents.,فقط {0} می‌تواند اسناد را دوباره شماره‌گذاری کند.
+renumbered {0} -> {1}: {2},شماره از {0} به {1} تغییر کرد: {2}
+Tafsili correction {0}: {1},اصلاح تفصیلی {0}: {1}
+update after submit,ویرایش پس از ثبت نهایی
+cancel,ابطال

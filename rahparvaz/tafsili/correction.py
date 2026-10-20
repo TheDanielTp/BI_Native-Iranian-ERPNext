@@ -129,7 +129,14 @@ def problem_of(doc, line):
 		return _("Account {0} has no Tafsili layer {1}.").format(line.account, line.layer)
 	if not allowed_after(doc, layer, target.tafsili_group):
 		return _("Layer {0} of account {1} does not accept the new Tafsili account.").format(line.layer, line.account)
-	return period_problem(doc.company, line.posting_date)
+	return period_problem(doc.company, line.posting_date) or register_problem(line.voucher_type, line.voucher_no)
+
+
+def register_problem(voucher_type, voucher_no):
+	"""A voucher the register has made permanent changes only through the changer role; a final one not at all."""
+	from rahparvaz.register import status
+
+	return status.correction_problem(voucher_type, voucher_no)
 
 
 def allowed_after(doc, layer, target_group):
@@ -263,8 +270,11 @@ def apply(doc):
 	if {key: value for key, value in after_figures.items()} != expected:
 		frappe.throw(_("The ledger does not match what the correction promised: it was stopped."))
 	doc.db_set("tie_out", json.dumps({"before": before_figures, "after": after_figures}), update_modified=False)
+	from rahparvaz.register import status
+
 	for key, voucher_lines in vouchers.items():
 		_comment(doc, key[0], key[1], _("Tafsili account {0} replaced by {1} (correction {2}: {3})").format(doc.from_leaf, doc.to_leaf, doc.name, doc.reason))
+		status.note_correction(key[0], key[1], _("Tafsili correction {0}: {1}").format(doc.name, doc.reason))
 	rules.clear_cache()
 
 

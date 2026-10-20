@@ -895,3 +895,48 @@ fund company 7,088 vouchers in its two July fiscal years (3,837 and 3,251) — a
 T1b status actions and the guards on cancel, update after submit and the Tafsili Correction, with the changer role and reason;
 T1c renumbering with a preview; T1d the journal and ledger columns, the «سند حسابداری» print, and a settings option for the
 source voucher number as the reference.
+
+## T1b + T1c — Status, the guards, renumbering (2026-10-20)
+
+### Built
+
+* **Status** (`register/status.py`): *Make permanent* over a fiscal year up to a date — a preview (documents, first and last
+  number, whether the company's books balance up to that date) and a refusal when they do not; *close the fiscal year* makes
+  every Permanent document Final (refused while any is temporary); *reopen* moves a range back, System Manager only, with a
+  reason written to each entry's trail. Forward moves need the changer role (Accounts Manager unless the settings name another;
+  System Manager always).
+* **Guards.** `before_cancel` and `before_update_after_submit` on every document refuse a voucher that is no longer Temporary,
+  naming its document number, fiscal year and status: a Final one always ("the fiscal year is closed: a System Manager must reopen
+  it"), a Permanent one unless the user holds the changer role **and** gives a reason — the voucher form's "Cancel with a
+  Reason" button (the register's trail records it; the entry keeps its number, marked cancelled). Imports, patches and
+  migrations are not blocked. The **Tafsili Correction** checks the same rule per line (a changer for permanent, nobody for
+  final) and writes a trail line on each permanent voucher it changes.
+* **Renumbering** (`register/renumber.py`, مرتب‌سازی): the temporary documents above the last permanent number are given the *same
+  set of numbers* in (posting date, creation, voucher) order — so no gap can appear — after a preview of how many change; permanent
+  and final documents, and temporary ones below them, keep their numbers; the daily numbers of the affected dates follow; each
+  change is in the trail with its reason. Two phases inside one transaction so a number is never held twice.
+* **UI**: every submitted voucher shows "Document number N of <year> · status" on its form; the settings form has Period actions
+  (make permanent, close the year, reopen, renumber with preview).
+
+### Tested
+
+`register.test_status.run_all` (5 checks): a period made permanent with its preview, a permanent voucher refused with its number
+and the "reasoned change" hint, a manager who is not the changer refused naming the role, the reasoned cancel writing the reason to
+the trail and keeping the number, a missing reason refused; the fiscal year closed (refused while temporary), a final voucher
+refused even with a reason, only a System Manager reopens and only the chosen range; renumbering four back-dated vouchers into
+posting-date order with the same numbers, daily numbers, trail, a second preview of zero, the gap check clean, permanent numbers
+untouched and the changer role required; the Tafsili Correction free over a temporary voucher, allowed for a System Manager over a
+permanent one, blocked for a non-changer, blocked for a final one even for the System Manager until reopened, and trailed; an
+allowed-on-submit field edit free while temporary, refused once permanent and accepted with a reason.
+
+### Compared with Iranian practice
+
+| Practice | This system |
+|---|---|
+| Documents are temporary (موقت) until the accountant makes them permanent (دائم); a permanent document is changed only by a supervising accountant, with a trace. | Same states; the changer role and the reason are enforced and kept in the trail. |
+| After the year-end close the year is final (قطعی). | Final: nothing changes, not even by the changer, until a System Manager reopens with a reason. |
+| Document numbers follow the dates (مرتب‌سازی اسناد) before they are made permanent. | Renumbering of the temporary tail in date order with no gap, preview and trail. |
+
+### Left in T1
+
+T1d: the journal and ledger columns for the register number, the «سند حسابداری» print, and the source-number-as-reference option.
