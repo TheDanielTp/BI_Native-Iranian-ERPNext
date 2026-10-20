@@ -332,6 +332,13 @@ def _change_voucher(doc, voucher_type, voucher_no, lines, forward):
 		elif voucher_type == "Purchase Invoice":
 			if frappe.db.get_value(voucher_type, voucher_no, "credit_to") == account:
 				changed += _update_header(voucher_type, voucher_no, f"payable_{column}", "payable_tafsili_auto", old, new, bit)
+		elif voucher_type == "Payment Entry":
+			sides = frappe.db.get_value(voucher_type, voucher_no, ["paid_from", "paid_to"], as_dict=True) or {}
+			for prefix, field in (("paid_from_", "paid_from"), ("paid_to_", "paid_to")):
+				if sides.get(field) == account:
+					changed += _update_header(voucher_type, voucher_no, f"{prefix}{column}", f"{prefix}tafsili_auto", old, new, bit)
+			changed += _update_rows("Payment Entry Deduction", voucher_no, "account", account, column, old, new, bit)
+			changed += _update_rows("Advance Taxes and Charges", voucher_no, "account_head", account, column, old, new, bit)
 	return changed
 
 

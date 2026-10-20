@@ -13,6 +13,8 @@ ROW_ACCOUNTS = {
 	"Journal Entry Account": ("account",),
 	"Sales Invoice Item": ("income_account", "deferred_revenue_account"),
 	"Sales Taxes and Charges": ("account_head",),
+	"Payment Entry Deduction": ("account",),
+	"Advance Taxes and Charges": ("account_head",),
 }
 
 

@@ -565,3 +565,46 @@ Connection engine, screens, bulk tools, the correction document, Excel by code a
 tested (the whole suite, 20+ checks, stays green with the master hooks on every customer, supplier and cost center save).
 Left of the roadmap's Phase B: the Party Link and identity-field proposals (they wait for the T2 party-identity track) and
 automatic creation of a leaf when a master is created (B7, opt-in, later by decision).
+
+
+---
+
+# Phase D — Payment Entry
+
+## D1 — Payment Entry columns (2026-10-20)
+
+### Built
+
+Before this slice a Payment Entry already posted correctly on layered accounts — the ledger stage derived the party's
+person from the party row — but nothing could be **typed** (a bank leaf, a cheque), and a repost could not reproduce a typed
+value. Now a Payment Entry stores the Tafsili of **both sides** in header fields `paid_from_tafsili_<n>` and
+`paid_to_tafsili_<n>` (with automatic markers), of every **deduction** row and every **advance tax** row in their own
+columns; one posting extension copies the side a ledger row belongs to by its account (`tafsili/payment_entry.py`).
+Stage A completes each side exactly as the ledger would: the party's side from the party (and cost center and project), the
+other side from the entry's company bank account (strong) or the account's single Bank Account (weak), deductions and taxes
+from their own cost center; the messages name the side ("Paid To: ... nothing can fill it"). The header-column table in
+`tafsili/settings.py` now allows several headers per document type. The Tafsili Correction updates a payment's two sides and
+its rows. The form (`public/js/tafsili_payment_entry.js`) shows both sides and derives them as the party, accounts, cost
+center, project or bank account change; a typed cell is the person's.
+
+### Tested
+
+`test_payment_entry.run_all` (5 checks): a receipt whose bank side is mandatory (refused naming the side; typed value kept
+and not automatic; party side derived; ledger; cancellation nets to zero; a copy for another customer recomputes the party
+side and keeps the typed bank); the bank side derived from the company Bank Account (weak from the account, strong from the
+entry, a different bank typed against the strong source refused); an internal transfer with both sides typed or one missing;
+a receipt with a deduction row derived from its cost center; a repost keeping a typed bank side, and a correction replacing it
+(ledger and header) that a repost also keeps. In the browser: a new receipt for a customer filled the person on the paid-from
+side as soon as the account was chosen, and hid the paid-to side (a cash account with no layers). The earlier matrix cases for
+Payment Entry still pass.
+Left for D2/D3 and later: the Payment Request and Payment Reconciliation screens (they post through the same entry and ledger,
+so they need no code of their own until a user finds a gap), Mode of Payment defaults (a default leaf on the account's layer
+already does the job), and the stale `tafsili_account` column the old model left on three tables (harmless, to be dropped by a
+cleanup patch).
+
+### Compared with Iranian practice
+
+| Practice | This system |
+|---|---|
+| A treasury receipt names the person and the bank (or the cheque) as تفصیلی; the accountant must be able to choose them. | Both sides are on the entry, derived where a master identifies them and typed where it does not. |
+| A receipt can be corrected later (the wrong bank was chosen). | The correction document changes the ledger and the entry together; a repost keeps it. |

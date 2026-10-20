@@ -237,6 +237,37 @@ def voucher_rows(doc):
 			"party_type": "Supplier", "party": doc.get("supplier"),
 			"cost_center": doc.get("cost_center"), "project": doc.get("project"),
 		}, "payable_", _previous(doc, None, doc))
+	elif doc.doctype == "Payment Entry":
+		party_account = payment_party_account(doc)
+		for prefix, field, label in (("paid_from_", "paid_from", _("Paid From")), ("paid_to_", "paid_to", _("Paid To"))):
+			account = doc.get(field)
+			common = {"cost_center": doc.get("cost_center"), "project": doc.get("project")}
+			if account and account == party_account:
+				context = {**common, "party_type": doc.get("party_type"), "party": doc.get("party")}
+			else:
+				context = {**common, "bank_account": doc.get("bank_account")}
+			yield PostingRow(label, account, doc, context, prefix, _previous(doc, None, doc))
+		for row in doc.get("deductions") or []:
+			yield PostingRow(
+				_("Deduction row {0}").format(row.idx), row.get("account"), row,
+				{"cost_center": row.get("cost_center"), "project": doc.get("project")}, previous=_previous(doc, "deductions", row),
+			)
+		for row in doc.get("taxes") or []:
+			yield PostingRow(
+				_("Tax row {0}").format(row.idx), row.get("account_head"), row,
+				{"cost_center": row.get("cost_center"), "project": doc.get("project")}, previous=_previous(doc, "taxes", row),
+			)
+
+
+def payment_party_account(doc):
+	"""The side of a payment that is the party's account (the receivable or payable), None for an internal transfer."""
+	if doc.get("party_account"):
+		return doc.party_account
+	if doc.get("payment_type") == "Receive":
+		return doc.get("paid_from")
+	if doc.get("payment_type") == "Pay":
+		return doc.get("paid_to")
+	return None
 
 
 def complete_voucher(doc, method=None):

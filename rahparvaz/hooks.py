@@ -52,6 +52,7 @@ extend_doctype_class = {
 	],
 	"Sales Invoice": ["rahparvaz.tafsili.sales_invoice.TafsiliSalesInvoiceExtension"],
 	"Purchase Invoice": ["rahparvaz.tafsili.purchase_invoice.TafsiliPurchaseInvoiceExtension"],
+	"Payment Entry": ["rahparvaz.tafsili.payment_entry.TafsiliPaymentEntryExtension"],
 }
 
 # include js, css files in header of web template
@@ -74,6 +75,7 @@ doctype_js = {
 	"Journal Entry": ["public/js/tafsili_journal_entry.js", "public/js/memorandum_journal_entry.js"],
 	"Sales Invoice": "public/js/tafsili_sales_invoice.js",
 	"Purchase Invoice": "public/js/tafsili_purchase_invoice.js",
+	"Payment Entry": "public/js/tafsili_payment_entry.js",
 }
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
@@ -193,6 +195,9 @@ doc_events = {
 		"validate": "rahparvaz.tafsili.stages.complete_voucher",
 	},
 	"Purchase Invoice": {
+		"validate": "rahparvaz.tafsili.stages.complete_voucher",
+	},
+	"Payment Entry": {
 		"validate": "rahparvaz.tafsili.stages.complete_voucher",
 	},
 	"GL Entry": {

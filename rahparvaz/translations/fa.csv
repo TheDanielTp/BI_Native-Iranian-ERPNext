@@ -494,3 +494,14 @@ Add every group of a type,افزودن همهٔ گروه‌های یک نوع
 Every group of this type is already used by this account.,همهٔ گروه‌های این نوع پیش‌تر در این حساب به کار رفته‌اند.
 Add,افزودن
 New Accounts Inherit the Layers of Their Siblings,حساب‌های تازه لایه‌های هم‌ردیفانشان را به ارث ببرند
+Paid From Tafsili 1,تفصیلی ۱ حساب پرداخت‌کننده
+Paid To Tafsili 1,تفصیلی ۱ حساب دریافت‌کننده
+Paid From Tafsili 2,تفصیلی ۲ حساب پرداخت‌کننده
+Paid To Tafsili 2,تفصیلی ۲ حساب دریافت‌کننده
+Paid From Tafsili 3,تفصیلی ۳ حساب پرداخت‌کننده
+Paid To Tafsili 3,تفصیلی ۳ حساب دریافت‌کننده
+Paid From Tafsili 4,تفصیلی ۴ حساب پرداخت‌کننده
+Paid To Tafsili 4,تفصیلی ۴ حساب دریافت‌کننده
+Deduction row {0},ردیف کسر {0}
+Paid From,حساب پرداخت‌کننده
+Paid To,حساب دریافت‌کننده

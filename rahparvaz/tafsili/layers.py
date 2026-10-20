@@ -462,7 +462,8 @@ def leaf_in_use(leaf):
 		(*settings.CUSTOM_COLUMN_DOCTYPES, *settings.OWN_COLUMN_DOCTYPES)]
 	places += [
 		(doctype, [f"{prefix}tafsili_{n}" for n in range(1, count + 1)])
-		for doctype, (prefix, _after, _caption) in settings.HEADER_COLUMN_DOCTYPES.items()
+		for doctype, headers in settings.HEADER_COLUMN_DOCTYPES.items()
+		for prefix, _after, _caption in headers
 	]
 	places.append(("Account Tafsili Leaf", ["tafsili_leaf"]))
 	places.append(("Account Tafsili Layer", ["default_leaf"]))
