@@ -824,3 +824,15 @@ correction replacing it (row and ledger) that a repost keeps, and a debit note n
 E1 for the purchase advance rows, E2 (Sales Invoice discount, write-off, round-off, POS payments, loyalty; returns copying the
 original), E3 (POS closing, subscriptions, Opening Invoice tool, Invoice Discounting, Dunning, Journal Entry Template), E4
 (deferred release), and the stock-account rows of a purchase invoice that updates stock.
+
+## D2/E2 — More native flows on layered accounts, tests only (2026-10-20)
+
+No code was needed: the ledger stage already completes these postings. `test_native_flows2.run_all` (3 checks) records it:
+a POS Sales Invoice with a write-off (the write-off account's row derives its cost center's Tafsili account, the invoice
+settles to zero, cancellation nets to zero per Tafsili account); **Payment Reconciliation** of an unallocated receipt against an
+invoice (the invoice is settled and the ledger of both vouchers is identical before and after, then the receipt cancels to
+zero); a **credit note for a partly paid invoice** (person and cost center on every row). The Payment Request screen needs a
+payment gateway and posts through the same Payment Entry, so it adds nothing beyond D1; Mode of Payment defaults are already
+covered by an account's default leaf (D3 is therefore closed without code). Found on the way: the site's Cash mode of payment
+has account rows pointing at other companies' accounts, so the parent document cannot be saved (the test inserts its row
+directly); a company-setup cleanup is worth offering in C2.
