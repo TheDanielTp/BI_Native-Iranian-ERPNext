@@ -63,6 +63,12 @@ class TafsiliLeaf(Document):
 		):
 			frappe.throw(_("Leaf Code must be unique within its Tafsili Group (01 and 1 are the same number)."))
 
+	def on_update(self):
+		_forget_caches()
+
+	def on_trash(self):
+		_forget_caches()
+
 	def check_not_a_default(self):
 		"""A leaf that a layer names as its default cannot be switched off underneath that setup."""
 		account = frappe.db.get_value("Account Tafsili Layer", {"default_leaf": self.name, "parenttype": "Account"}, "parent")
@@ -151,3 +157,10 @@ class TafsiliLeaf(Document):
 
 def on_doctype_update():
 	frappe.db.add_unique("Tafsili Leaf", ["tafsili_group", "code_number"], constraint_name="unique_tafsili_leaf_code")
+
+
+def _forget_caches():
+	"""The request's cached view of leaves and connections is stale once one changes (bulk jobs, tests)."""
+	from rahparvaz.tafsili.layers import clear_cache
+
+	clear_cache()

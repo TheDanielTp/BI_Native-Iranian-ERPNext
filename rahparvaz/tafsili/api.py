@@ -61,14 +61,24 @@ def resolve_leaf(text, filters):
 def get_editor_groups(company):
 	"""The company's enabled Tafsili groups, with their leaf counts, for the layer editor."""
 	frappe.get_doc("Company", company).check_permission("read")
-	return frappe.db.sql(
-		"""select grp.name, grp.group_code, grp.group_title, count(leaf.name) as leaf_count
+	groups = frappe.db.sql(
+		"""select grp.name, grp.group_code, grp.group_title, grp.tafsili_type, count(leaf.name) as leaf_count
 		from `tabTafsili Group` grp
 		left join `tabTafsili Leaf` leaf on leaf.tafsili_group = grp.name and leaf.disabled = 0
 		where grp.company = %s and grp.disabled = 0
 		group by grp.name order by grp.group_code""",
 		company, as_dict=True,
 	)
+	# A manual group has no master row, or only Off ones: the layer option "fill the only possible leaf" is for those.
+	behaviours = {}
+	for row in frappe.get_all(
+		"Tafsili Group Master", filters={"parent": ["in", [group.name for group in groups] or [""]]},
+		fields=["parent", "voucher_behavior"], limit_page_length=0,
+	):
+		behaviours.setdefault(row.parent, []).append(row.voucher_behavior)
+	for group in groups:
+		group["manual"] = int(all(behaviour == "Off" for behaviour in behaviours.get(group.name, [])))
+	return groups
 
 
 @frappe.whitelist()
@@ -101,3 +111,13 @@ def match_group_leaves(company, group, txt=""):
 	if txt:
 		or_filters = {"leaf_code": ["like", f"%{txt}%"], "leaf_title": ["like", f"%{txt}%"]}
 	return frappe.get_all("Tafsili Leaf", filters=filters, or_filters=or_filters, pluck="name", limit_page_length=0)
+
+
+@frappe.whitelist()
+def get_leaf_labels(leaves):
+	"""{leaf: "group/leaf - title"} for the editor's default-leaf display."""
+	from rahparvaz.tafsili.leaves import leaf_labels
+
+	frappe.has_permission("Tafsili Leaf", "read", throw=True)
+	names = frappe.parse_json(leaves) or []
+	return {name: f"{label.code} - {label.title}" for name, label in leaf_labels(names).items()}

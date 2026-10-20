@@ -31,6 +31,11 @@ class TafsiliGroup(Document):
 		self.set_type(before)
 		self.validate_masters(before)
 
+	def on_update(self):
+		from rahparvaz.tafsili.layers import clear_cache
+
+		clear_cache()
+
 	def validate_numbering(self):
 		self.code_mode = self.code_mode or "Auto number"
 		if self.code_mode not in CODE_MODES:

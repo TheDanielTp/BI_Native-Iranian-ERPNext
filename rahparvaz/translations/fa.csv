@@ -272,3 +272,21 @@ Row {0}: unknown setting {1}.,ردیف {0}: تنظیم {1} ناشناخته اس
 Layer {0}: the default leaf must be a Tafsili account of the account's company.,لایهٔ {0}: حساب تفصیلیِ پیش‌فرض باید از شرکتِ حساب باشد.
 Layer {0}: the default leaf is disabled.,لایهٔ {0}: حساب تفصیلیِ پیش‌فرض غیرفعال است.
 Layer {0}: the default leaf {1} is not one the layer accepts.,لایهٔ {0}: حساب تفصیلیِ پیش‌فرض {1} از حساب‌هایی نیست که لایه می‌پذیرد.
+Refuse and say what to create,نپذیر و بگو چه چیزی باید ساخته شود
+Use the default Tafsili account,حساب تفصیلیِ پیش‌فرض را بگذار
+Leave the cell empty,خانه خالی بماند
+Refuse (the default for a mandatory layer),نپذیر (پیش‌فرضِ لایهٔ الزامی)
+Leave empty (the default for an optional layer),خالی بماند (پیش‌فرضِ لایهٔ اختیاری)
+none,هیچ
+Fill the only possible Tafsili account,تنها حساب تفصیلیِ ممکن را بگذار
+When the voucher row does not name a Tafsili account,وقتی ردیف سند حساب تفصیلی را مشخص نکرده است
+Default Tafsili account,حساب تفصیلیِ پیش‌فرض
+Choose,انتخاب
+If the master has no Tafsili account,اگر اصل، حساب تفصیلی ندارد
+Earlier: tried first when a master is in several groups,جلوتر: وقتی اصل در چند گروه است، نخست آزموده می‌شود
+Later,بعداً
+Set,تنظیم
+"Tafsili account {0} belongs to {1} {2}, but the row is for {1} {3}.",حساب تفصیلی {0} به {1} {2} تعلق دارد، اما ردیف برای {1} {3} است.
+"{0} {1} has the Tafsili account {2} in this group, not {3}.",{0} {1} در این گروه حساب تفصیلی {2} را دارد، نه {3}.
+{0} has no usable Tafsili account for layer {1} of account {2}: create or connect one.,{0} برای لایهٔ {1} حساب {2} حساب تفصیلیِ قابل‌استفاده ندارد: یکی بسازید یا وصل کنید.
+Tafsili layer {0} is mandatory for account {1} and nothing can fill it.,لایهٔ تفصیلی {0} برای حساب {1} الزامی است و چیزی نمی‌تواند آن را پر کند.

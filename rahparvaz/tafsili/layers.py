@@ -35,11 +35,28 @@ class Target:
 		self.group, self.scope, self.leaves = group, scope, frozenset(leaves)
 
 
-class Layer:
-	__slots__ = ("number", "mandatory", "targets")
+REFUSE = "Refuse"
+USE_DEFAULT = "Use the default leaf"
+LEAVE_EMPTY = "Leave empty"
 
-	def __init__(self, number, mandatory, targets):
+
+class Layer:
+	"""One layer of an account: its targets in the account's order, and what completion does for it.
+
+	``default_leaf``, ``if_no_leaf`` (what to do when the row's master has no Tafsili account) and
+	``auto_single`` (fill the only possible leaf of a layer whose groups are all manual) are the
+	settings of design 2.2; ``policy`` resolves the blank ``if_no_leaf``.
+	"""
+
+	__slots__ = ("number", "mandatory", "targets", "default_leaf", "if_no_leaf", "auto_single")
+
+	def __init__(self, number, mandatory, targets, default_leaf=None, if_no_leaf=None, auto_single=True):
 		self.number, self.mandatory, self.targets = number, bool(mandatory), targets
+		self.default_leaf, self.if_no_leaf = default_leaf or None, if_no_leaf or None
+		self.auto_single = True if auto_single is None else bool(cint(auto_single))
+
+	def policy(self):
+		return self.if_no_leaf or (REFUSE if self.mandatory else LEAVE_EMPTY)
 
 	def allows(self, group, leaf):
 		return leaf_allowed(self, group, leaf)
@@ -72,6 +89,7 @@ def clear_cache(account=None):
 	else:
 		cache["layers"].clear()
 	cache["leaves"].clear()
+	cache.pop("directory", None)
 
 
 def get_layers(account):
@@ -86,7 +104,8 @@ def load_layers(parenttype, parent):
 	filters = {"parenttype": parenttype, "parent": parent}
 	layers = frappe.get_all(
 		"Account Tafsili Layer", filters={**filters, "parentfield": "tafsili_layers"},
-		fields=["layer_number", "mandatory"], order_by="layer_number", limit_page_length=0,
+		fields=["layer_number", "mandatory", "default_leaf", "if_master_has_no_leaf", "auto_fill_single"],
+		order_by="layer_number", limit_page_length=0,
 	)
 	if not layers:
 		return {}
@@ -108,7 +127,7 @@ def load_layers(parenttype, parent):
 				target.tafsili_group, target.leaf_scope or ALL, listed.get((number, target.tafsili_group), ())
 			)
 			for target in targets if cint(target.layer_number) == number
-		})
+		}, layer.default_leaf, layer.if_master_has_no_leaf, layer.auto_fill_single)
 	return result
 
 
@@ -125,7 +144,7 @@ def layers_from_document(doc):
 				target.tafsili_group, target.leaf_scope or ALL, listed.get((number, target.tafsili_group), ())
 			)
 			for target in doc.get("tafsili_targets") or [] if cint(target.layer_number) == number
-		})
+		}, layer.get("default_leaf"), layer.get("if_master_has_no_leaf"), layer.get("auto_fill_single", 1))
 	return result
 
 
@@ -270,7 +289,10 @@ def resolve_leaf(account, layer_number, text):
 
 def describe(account):
 	"""What the entry screens need to know about an account's layers, in one call."""
+	from rahparvaz.tafsili import completion
+
 	company = frappe.db.get_value("Account", account, "company")
+	directory = completion.DbDirectory()
 	layers = []
 	for number, layer in sorted(get_layers(account).items()):
 		groups = {
@@ -279,7 +301,11 @@ def describe(account):
 				fields=["name", "group_code", "group_title"], limit_page_length=0,
 			)
 		}
-		single = _single_leaf(company, layer)
+		# The screens fill the same cells the server does (design 4.2 step 5): the only possible leaf of a
+		# mandatory layer whose groups are all manual, unless the layer switches that off.
+		single = None
+		if layer.mandatory and layer.auto_single and completion._all_manual(directory, layer):
+			single = single_leaf(company, layer)
 		layers.append({
 			"layer": number,
 			"mandatory": int(layer.mandatory),
@@ -289,11 +315,12 @@ def describe(account):
 				for group, target in layer.targets.items()
 			],
 			"single_leaf": single,
+			"default_leaf": layer.default_leaf,
 		})
 	return {"account": account, "company": company, "layers": layers}
 
 
-def _single_leaf(company, layer):
+def single_leaf(company, layer):
 	"""The leaf a layer would take if it can take exactly one."""
 	count = 0
 	found = None

@@ -13,10 +13,24 @@ frappe.provide("rahparvaz.tafsili.editor");
 		["All Except Selected", __("All leaves except the selected")],
 	];
 
+	// What completion does when the row's master (a customer, a cost center ...) has no Tafsili account.
+	const NO_LEAF_CHOICES = [
+		["Refuse", __("Refuse and say what to create")],
+		["Use the default leaf", __("Use the default Tafsili account")],
+		["Leave empty", __("Leave the cell empty")],
+	];
+
 	const read_state = (frm) => {
 		const layers = {};
 		(frm.doc.tafsili_layers || []).forEach((row) => {
-			layers[row.layer_number] = { layer: row.layer_number, mandatory: row.mandatory ? 1 : 0, targets: [] };
+			layers[row.layer_number] = {
+				layer: row.layer_number,
+				mandatory: row.mandatory ? 1 : 0,
+				default_leaf: row.default_leaf || "",
+				if_no_leaf: row.if_master_has_no_leaf || "",
+				auto_single: row.auto_fill_single === 0 ? 0 : 1,
+				targets: [],
+			};
 		});
 		(frm.doc.tafsili_targets || []).forEach((row) => {
 			if (layers[row.layer_number]) {
@@ -36,7 +50,13 @@ frappe.provide("rahparvaz.tafsili.editor");
 		frm.clear_table("tafsili_targets");
 		frm.clear_table("tafsili_leaves");
 		layers.forEach((layer) => {
-			frm.add_child("tafsili_layers", { layer_number: layer.layer, mandatory: layer.mandatory });
+			frm.add_child("tafsili_layers", {
+				layer_number: layer.layer,
+				mandatory: layer.mandatory,
+				default_leaf: layer.default_leaf || null,
+				if_master_has_no_leaf: layer.if_no_leaf || null,
+				auto_fill_single: layer.auto_single ? 1 : 0,
+			});
 			layer.targets.forEach((target) => {
 				frm.add_child("tafsili_targets", { layer_number: layer.layer, tafsili_group: target.group, leaf_scope: target.scope });
 				if (target.scope !== "All Leaves") {
@@ -144,6 +164,18 @@ frappe.provide("rahparvaz.tafsili.editor");
 		};
 		const max_layers = (await frappe.db.get_single_value("Tafsili Settings", "max_layers")) || 4;
 		let layers = read_state(frm);
+		const manual = (name) => {
+			const group = groups.find((item) => item.name === name);
+			return !!(group && group.manual);
+		};
+		let leaf_labels = {};
+		const load_labels = async () => {
+			const names = layers.map((layer) => layer.default_leaf).filter(Boolean);
+			if (names.length) {
+				leaf_labels = { ...leaf_labels, ...(await frappe.xcall("rahparvaz.tafsili.api.get_leaf_labels", { leaves: names })) };
+			}
+		};
+		await load_labels();
 
 		const dialog = new frappe.ui.Dialog({
 			title: __("Tafsili layers of {0}", [frm.doc.name || frm.doc.account_name]),
@@ -155,6 +187,30 @@ frappe.provide("rahparvaz.tafsili.editor");
 				dialog.hide();
 			},
 		});
+		const settings = (layer, layer_index) => {
+			const all_manual = layer.targets.length > 0 && layer.targets.every((target) => manual(target.group));
+			const choices = NO_LEAF_CHOICES.filter(([value]) => !(layer.mandatory && value === "Leave empty"))
+				.map(([value, text]) => `<option value="${value}" ${value === layer.if_no_leaf ? "selected" : ""}>${text}</option>`)
+				.join("");
+			const blank = layer.mandatory ? __("Refuse (the default for a mandatory layer)") : __("Leave empty (the default for an optional layer)");
+			const default_label = layer.default_leaf
+				? frappe.utils.escape_html(leaf_labels[layer.default_leaf] || layer.default_leaf)
+				: `<span class="text-muted">${__("none")}</span>`;
+			const single =
+				all_manual && layer.mandatory
+					? `<div class="checkbox"><label><input type="checkbox" class="auto-single" data-layer="${layer_index}" ${layer.auto_single ? "checked" : ""}>
+						${__("Fill the only possible Tafsili account")}</label></div>`
+					: "";
+			return `<div class="text-muted small" style="margin-top:8px">${__("When the voucher row does not name a Tafsili account")}</div>
+				<div class="form-inline" style="gap:8px;margin:4px 0">
+					<span>${__("Default Tafsili account")}: ${default_label}</span>
+					<a href="#" class="choose-default" data-layer="${layer_index}">${__("Choose")}</a>
+					${layer.default_leaf ? `<a href="#" class="clear-default text-danger" data-layer="${layer_index}">&times;</a>` : ""}</div>
+				<div class="form-inline" style="gap:8px;margin:4px 0">
+					<span>${__("If the master has no Tafsili account")}:</span>
+					<select class="form-control input-sm no-leaf" data-layer="${layer_index}"><option value="">${blank}</option>${choices}</select></div>
+				${single}`;
+		};
 		const render = () => {
 			const used_groups = new Set(layers.flatMap((layer) => layer.targets.map((target) => target.group)));
 			const cards = layers
@@ -174,6 +230,11 @@ frappe.provide("rahparvaz.tafsili.editor");
 								<select class="form-control input-sm group" data-layer="${layer_index}" data-target="${target_index}">${options}</select>
 								<select class="form-control input-sm scope" data-layer="${layer_index}" data-target="${target_index}">${scopes}</select>
 								${choose}
+								${layer.targets.length > 1
+									? `<a href="#" class="move-target" data-dir="-1" data-layer="${layer_index}" data-target="${target_index}"
+										title="${__("Earlier: tried first when a master is in several groups")}">&uarr;</a>
+									<a href="#" class="move-target" data-dir="1" data-layer="${layer_index}" data-target="${target_index}" title="${__("Later")}">&darr;</a>`
+									: ""}
 								<a href="#" class="remove-target text-danger" data-layer="${layer_index}" data-target="${target_index}">&times;</a></div>`;
 						})
 						.join("");
@@ -184,7 +245,8 @@ frappe.provide("rahparvaz.tafsili.editor");
 							<a href="#" class="remove-layer text-danger" data-layer="${layer_index}">${__("Remove layer")}</a>
 						</div>
 						${targets}
-						<a href="#" class="add-target" data-layer="${layer_index}">+ ${__("Add Tafsili group")}</a></div>`;
+						<a href="#" class="add-target" data-layer="${layer_index}">+ ${__("Add Tafsili group")}</a>
+						${settings(layer, layer_index)}</div>`;
 				})
 				.join("");
 			const can_add = layers.length < max_layers;
@@ -210,7 +272,7 @@ frappe.provide("rahparvaz.tafsili.editor");
 			event.preventDefault();
 			const group = first_unused_group();
 			if (!group) return frappe.msgprint(__("Every Tafsili group is already used by this account."));
-			layers.push({ layer: first_free(), mandatory: 0, targets: [{ group: group.name, scope: "All Leaves", leaves: new Set() }] });
+			layers.push({ layer: first_free(), mandatory: 0, default_leaf: "", if_no_leaf: "", auto_single: 1, targets: [{ group: group.name, scope: "All Leaves", leaves: new Set() }] });
 			layers.sort((a, b) => a.layer - b.layer);
 			render();
 		});
@@ -232,7 +294,55 @@ frappe.provide("rahparvaz.tafsili.editor");
 			render();
 		});
 		$body.on("change", ".mandatory", (event) => {
-			layers[event.currentTarget.dataset.layer].mandatory = event.currentTarget.checked ? 1 : 0;
+			const layer = layers[event.currentTarget.dataset.layer];
+			layer.mandatory = event.currentTarget.checked ? 1 : 0;
+			if (layer.mandatory && layer.if_no_leaf === "Leave empty") layer.if_no_leaf = "";
+			render();
+		});
+		$body.on("change", ".no-leaf", (event) => {
+			layers[event.currentTarget.dataset.layer].if_no_leaf = event.currentTarget.value;
+		});
+		$body.on("change", ".auto-single", (event) => {
+			layers[event.currentTarget.dataset.layer].auto_single = event.currentTarget.checked ? 1 : 0;
+		});
+		$body.on("click", ".move-target", (event) => {
+			const [layer, target] = pick(event);
+			const from = layer.targets.indexOf(target);
+			const to = from + Number(event.currentTarget.dataset.dir);
+			if (to >= 0 && to < layer.targets.length) {
+				layer.targets.splice(to, 0, layer.targets.splice(from, 1)[0]);
+				render();
+			}
+		});
+		$body.on("click", ".choose-default", (event) => {
+			event.preventDefault();
+			const layer = layers[event.currentTarget.dataset.layer];
+			frappe.prompt(
+				{
+					fieldname: "leaf",
+					fieldtype: "Link",
+					options: "Tafsili Leaf",
+					label: __("Default Tafsili account"),
+					reqd: 1,
+					get_query: () => ({
+						filters: { company: frm.doc.company, disabled: 0, tafsili_group: ["in", layer.targets.map((target) => target.group)] },
+					}),
+				},
+				async (values) => {
+					layer.default_leaf = values.leaf;
+					await load_labels();
+					render();
+				},
+				__("Default Tafsili account"),
+				__("Set")
+			);
+		});
+		$body.on("click", ".clear-default", (event) => {
+			event.preventDefault();
+			const layer = layers[event.currentTarget.dataset.layer];
+			layer.default_leaf = "";
+			if (layer.if_no_leaf === "Use the default leaf") layer.if_no_leaf = "";
+			render();
 		});
 		$body.on("change", ".group", (event) => {
 			const [, target] = pick(event);

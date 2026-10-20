@@ -28,6 +28,15 @@ def _type(key):
 	return frappe.db.get_value("Tafsili Type", {"type_key": key}, "name")
 
 
+def _clear_defaults(company):
+	"""The test company keeps persistent sample groups (sample_v2) that already hold default boxes: start from
+	none (the savepoint of the check rolls this back)."""
+	frappe.db.sql(
+		"""update `tabTafsili Group Master` master join `tabTafsili Group` grp on grp.name = master.parent
+		set master.default_for_company = 0, master.default_key = null where grp.company = %s""", company
+	)
+
+
 def _db_rejects(sql, values=()):
 	"""Run a statement that the database itself must refuse (a constraint), without losing the transaction."""
 	frappe.db.savepoint("db_rejects")
@@ -65,6 +74,7 @@ def run_type_check():
 @_isolated
 def run_group_check():
 	company = _company()
+	_clear_defaults(company)
 	# A group made from a type copies the type's masters; the type stays a label and a template.
 	first = _group(company, "9301", "persons", tafsili_type=_type("person"))
 	assert {row.master_doctype for row in first.masters} == {"Customer", "Supplier", "Employee", "Shareholder"}
@@ -158,6 +168,7 @@ def run_leaf_code_check():
 @_isolated
 def run_constraint_check():
 	company = _company()
+	_clear_defaults(company)
 	group = _group(company, "9321", "constraints", tafsili_type=_type("person"))
 	leaf = _leaf(company, group.name, "1", "one")
 	assert "unique_tafsili_group_code" in _db_rejects(

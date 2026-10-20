@@ -63,3 +63,53 @@ parallel with another database probe.
 | A deactivated group or account takes no new vouchers but keeps its history. | Same. |
 | Some systems let a Tafsili group have sub-groups (گروه‌بندی چندسطحی). | Not modelled: one level. Noted as an open observation, not needed for the standard. |
 | Systems cap code length per group. | `code_width` pads; 15 digits maximum. |
+
+
+---
+
+## A2 — The completion engine (2026-10-20)
+
+### Built
+
+* `tafsili/completion.py`: the algorithm of design 4.2 as one pure function over a `Directory` (groups,
+  leaves, connections, the account's bank account). `DbDirectory` answers from the database with a per-request
+  cache that the leaf, group and layer saves clear; the model's in-memory world answers the unit tests. Resolvers:
+  the four party doctypes (by `party_type`), Cost Center, Project, and Bank Account (strong from the voucher,
+  weak from the account's single company Bank Account). Any other connectable doctype is never derived (yet).
+* Per layer: typed value kept unless it contradicts a strong source of a "Fill and check" group (the typed leaf
+  belongs to another master of the same doctype, or the group already has another leaf for this master); the
+  first candidate the layer allows; when a master resolved but has no usable leaf the layer setting decides
+  (refuse by default for a mandatory layer / use the default leaf / leave empty); with no master, the default
+  leaf, then the only possible leaf of a mandatory layer whose groups are all manual (`auto_fill_single`).
+* Stage handling: a value in a layer the account lacks is refused at stage A and dropped at stage C; an
+  allocated cost center defers the layer at stage A; a repost with unchanged keys keeps a stored automatic leaf;
+  `carry` for stage B; the `tafsili_auto` bit helpers.
+* `Layer` now carries `default_leaf`, `if_no_leaf`, `auto_single`; `describe()` (what the entry screens are told)
+  uses the same fill rule as the server (a connected group is never auto-filled by the screen).
+* The account layer editor: default Tafsili account per layer, "if the master has no Tafsili account", "fill the
+  only possible account" (only for all-manual mandatory layers), and up/down ordering of the groups of a layer
+  (the order decides which group is tried first for a master that is in several).
+
+### Tested
+
+* `test_completion.run_all`: the 68 cases of `docs/tafsili_completion_model.py` run through the real engine
+  (the model file is the contract; the test loads it), then the same questions against real groups, leaves,
+  connections and layers of the test company (derive, shared leaf, master without a leaf under each setting,
+  contradictions (a) and (b), automatic-bit recompute, repost keep, default and single-leaf fill, disabled leaf
+  and group, other company, stage A/C for a missing layer, `carry`, cache invalidation within one request, the
+  weak bank source with a real Bank Account), and the editor's data (`describe`, `get_editor_groups`,
+  `get_leaf_labels`).
+* Not covered here (A3 builds the hooks): the engine is not yet called by any voucher; nothing in posting changes.
+* Found while testing: the A1 checks assumed no default group existed in the test company; the persistent sample
+  groups (`sample_v2`) hold the defaults, so the checks now start from none inside their savepoint.
+
+### Compared with Iranian practice
+
+| Practice | This system |
+|---|---|
+| A receivable/payable Moein row for a person gets that person's Tafsili from the invoice or the voucher's party; the accountant does not retype it. | Derived from the party through the connection; a typed other person is refused for a "Fill and check" group (the company may choose "Fill only" or "Off"). |
+| A cost-center Tafsili follows the row's cost center. | Same, per connected group; an allocation is split first and each part derived. |
+| Bank Tafsili comes from the bank account selected in a receipt/payment. | Strong from the voucher's bank account; weak (never contradicts) from the Moein's single Bank Account. |
+| When a Tafsili is required and nothing identifies it, the system stops with "تفصیلی الزامی است". | Same, with the reason ("nothing can fill it") and the person's way out (create/connect). |
+| Many offices keep a "سایر / متفرقه" default Tafsili for stray postings. | The optional default leaf of a layer, used only when the layer's setting says so. |
+| Packages usually do not link a Tafsili to a master record at all; it is typed. | Connection is optional per group; a manual group behaves as in those packages (typed or the only possible leaf). |
