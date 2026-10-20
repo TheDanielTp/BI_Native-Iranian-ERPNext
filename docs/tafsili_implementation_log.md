@@ -312,3 +312,46 @@ after cancellation every Tafsili account nets to zero.
 | The accountant reconciles the Tafsili listing to the Moein balance and chases the difference. | The remainder row is that difference, shown in the report itself. |
 | Auditors look for debtors with a credit balance, unusual or dormant accounts, and duplicate persons. | The same lists, on demand, per company. |
 | Cheque, loan and party codes drift from the master records over the years. | The party/leaf and master/leaf checks list where they have. |
+
+
+---
+
+## A7 — The native-flow matrix (2026-10-20)
+
+### Built
+
+`tafsili/test_matrix.py`: ERPNext's own documents, built the way an accountant would, on accounts that carry layers
+(a receivable with a mandatory person layer and an optional cost-center layer, a payable, an income and an expense
+account with a mandatory cost-center layer), taken through their lifecycle. Every case asserts the same invariants:
+a live row never lacks a mandatory layer; the person and the cost center a row carries are the ones its party and cost
+center are connected to; a cancelled or reversed voucher nets to zero on every Tafsili account; a repost rebuilds the
+same rows. New document types add a case here as their phase delivers them.
+
+| Case | Covers |
+|---|---|
+| sales_invoice_lifecycle | submit, cancel, amend (person and cost center on the receivable, cost center on income) |
+| sales_return | credit note against an invoice nets to zero with it |
+| purchase_invoice_lifecycle | invoice, debit note, cancellation (item rows have no Tafsili columns yet: derived at the ledger) |
+| receipt_against_invoice | a receipt allocated to an invoice, outstanding amounts, cancel and unreconcile |
+| payment_to_supplier_and_advance | a payment against a purchase invoice, an advance with nothing allocated |
+| journal_entries | party rows, the reversal ERPNext builds, a copy for another party |
+| repost_reproduces_the_ledger | Repost Accounting Ledger over an invoice, a receipt and a voucher: identical rows afterwards |
+| invoice_with_taxes_and_two_cost_centers | item rows on two cost centers, a tax row with its own cost center |
+| payment_with_deduction_and_transfer | a deduction row on a layered account, an internal transfer touching no layer |
+| invoice_on_an_allocated_cost_center | an allocation splits the invoice; each part derives its leaf and cancels per leaf |
+| large_journal_entry | 120 rows (ERPNext submits it in a background job): completed at validate, posted by the job's own call |
+
+### Result
+
+All eleven pass on the first run of the finished code, including the repost and the tax and deduction rows. The
+defects the matrix would have found were met earlier by their own tests (the Payment Entry mirror rows in A3). Left
+for the phases that build the screens: Payment Entry header columns for each side (D1), advances through the
+Payment Reconciliation tool (D2), Purchase Invoice item and tax columns (E1), stock, asset and payroll documents
+(F, G).
+
+### Compared with Iranian practice
+
+| Practice | This system |
+|---|---|
+| The standard test of any Iranian accounting package: register, reverse, and show that the تفصیلی trial balance still ties. | The matrix does exactly that for every document type it covers, on every run. |
+| A document deleted or reversed must leave every Tafsili account at zero. | Asserted per Tafsili account, per case. |
