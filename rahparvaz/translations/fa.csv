@@ -744,3 +744,25 @@ Account Number,کد حساب
 Prepared by,تنظیم‌کننده
 Reviewed by,رسیدگی‌کننده
 Financial Manager,مدیر مالی
+Iranian Identity,مشخصات هویتی
+Identity Type,نوع هویت
+Iranian Individual,حقیقی ایرانی
+Legal Entity,حقوقی
+Foreign National,تبعهٔ خارجی
+National Code,کد ملی
+Legal Entity ID,شناسهٔ ملی
+Economic Code,کد اقتصادی
+Registration Number,شمارهٔ ثبت
+Postal Code,کد پستی
+Party Identity Check,کنترل هویت اشخاص
+The National Code is not valid: ten digits with a correct check digit.,کد ملی معتبر نیست: ده رقم با رقم کنترل درست.
+The Legal Entity ID is not valid: eleven digits with a correct check digit.,شناسهٔ ملی معتبر نیست: یازده رقم با رقم کنترل درست.
+The Economic Code must have twelve or fourteen digits.,کد اقتصادی باید دوازده یا چهارده رقم باشد.
+The Registration Number must be digits only.,شمارهٔ ثبت باید فقط رقم باشد.
+"The Postal Code is not valid: ten digits, not beginning with zero.",کد پستی معتبر نیست: ده رقم که با صفر شروع نشود.
+{0} is for a legal entity: this party is an individual.,{0} مخصوص شخص حقوقی است؛ این طرف حساب حقیقی است.
+The National Code is for an individual: this party is a legal entity.,کد ملی مخصوص شخص حقیقی است؛ این طرف حساب حقوقی است.
+No national code or legal entity ID.,کد ملی یا شناسهٔ ملی ندارد.
+A legal entity without a legal entity ID.,شخص حقوقی بدون شناسهٔ ملی.
+The same {0} {1} is on {2} {3} records: {4}.,{0} یکسان {1} روی {2} رکورد {3} است: {4}.
+The same National Code {0} is on: {1}. Probably one person with several roles.,کد ملی یکسان {0} روی این‌ها است: {1}. احتمالاً یک شخص با چند نقش.

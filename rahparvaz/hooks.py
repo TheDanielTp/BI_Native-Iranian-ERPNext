@@ -230,12 +230,17 @@ for _master in (
 		"on_trash": "rahparvaz.tafsili.connection.master_on_trash",
 	})
 
+# The identity numbers of the parties are validated on save (national code, legal id, economic, registration and postal code).
+for _party in ("Customer", "Supplier", "Employee", "Shareholder"):
+	doc_events.setdefault(_party, {})["validate"] = "rahparvaz.party_identity.validation.validate"
+
 # A connection must not stop its master from being deleted: the connection is removed with it.
 ignore_links_on_delete = ["Tafsili Leaf Reference"]
 
 after_migrate = [
 	"rahparvaz.accounting.document_kinds.after_migrate",
 	"rahparvaz.tafsili.schema.after_migrate",
+	"rahparvaz.party_identity.setup.ensure_identity_fields",
 	"rahparvaz.memorandum.setup.after_migrate",
 	"rahparvaz.accounting_import.rial_capacity.ensure_accounting_capacity",
 ]

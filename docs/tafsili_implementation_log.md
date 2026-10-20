@@ -965,3 +965,43 @@ invoice (number, Jalali date, Tafsili codes and titles, totals, words).
 
 The register number as a column of the journal and ledger reports: those reports are being changed in the working tree by the
 owner, so the column waits for that work to land; the Voucher Register report and the print already show it.
+
+---
+
+# Track T2 — Party identity
+
+## T2 — National code, legal entity ID, economic code, registration and postal code (2026-10-21)
+
+### Built
+
+`rahparvaz/party_identity/`: an "Iranian Identity" section on **Customer, Supplier, Employee and Shareholder** (an employee has no
+legal fields) with the identity type (Iranian individual / legal entity / foreign national), the **national code** (کد ملی),
+the **legal entity ID** (شناسه ملی), the **economic code** (کد اقتصادی), the **registration number** (شماره ثبت) and the **postal
+code** (کد پستی). Each is validated on save by its own rule — the national code by its check digit (and never ten equal digits),
+the legal entity ID by its check digit, the economic code by length (12 or 14, there is no public check digit), the postal code by
+the format rules, the registration number as digits — and Persian digits and separators are read as plain digits. The type decides
+what belongs to the party (an individual has no legal entity ID, a legal entity no national code, a foreign national nothing is
+checked). The **Party Identity Check** report lists what is missing (information), invalid (error: a value that arrived without
+the check), duplicated within a type (warning) and shared across types — a person who is both a customer and a supplier
+(information, the hint for connecting the same Tafsili person).
+
+### Tested
+
+`test_checks` (pure, no database): known valid national codes (0084575948, 1234567891, 0499370899) in Latin and Persian digits and
+with separators, invalid and all-equal codes, generated codes that validate and a changed digit that does not, generated legal
+entity IDs, economic, postal and registration rules. `test_identity` (3 checks): the fields on all four doctypes, the
+validation (valid, Persian digits, bad check digit, bad postal and economic codes, the type rules, foreign national, a supplier with
+the same code as a customer), and the report (duplicates, missing, invalid, same person across doctypes, narrowing by type).
+
+### Compared with Iranian practice
+
+| Practice | This system |
+|---|---|
+| Tax filings need the buyer's national code or legal entity ID, and a wrong one is rejected by the tax system. | The check digit is verified when the party is saved. |
+| The same person is often a customer, supplier and employee. | The report shows the shared national code, the hint the Tafsili connection dialog will use. |
+| Foreign nationals and passports have other identifiers. | The type switches the national rules off. |
+
+### Left
+
+The Party Link between the person's customer, supplier and employee records and their one Tafsili account (B3's proposal) can now
+use the shared national code; completeness gates on invoices above a threshold; the address postal code.
