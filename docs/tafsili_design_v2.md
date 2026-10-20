@@ -152,7 +152,7 @@ A **manual group** is one with no master rows, or whose rows are all Off.
 | Field | Meaning | Default |
 |---|---|---|
 | `master_doctype` | | from the type |
-| `default_for_company` | this group is where **New** goes for masters of the doctype; at most one group per company and doctype (hidden `default_key = company|doctype` when ticked, NULL otherwise, unique; a test asserts that Frappe stores NULL and not an empty string for an unset Data field, otherwise a small `Tafsili Master Default` table with a plain unique key takes its place); the box is ticked on a new group for each doctype of its type that has no default group in the company yet, and can be unticked | see left |
+| `default_for_company` | this group is where **New** goes for masters of the doctype; at most one group per company and doctype (hidden `default_key` (the company and the doctype joined with a slash) when ticked, NULL otherwise, unique; a test asserts that Frappe stores NULL and not an empty string for an unset Data field, otherwise a small `Tafsili Master Default` table with a plain unique key takes its place); the box is ticked on a new group for each doctype of its type that has no default group in the company yet, and can be unticked | see left |
 | `title_follows` | the leaf title follows the master's title when that changes, if the leaf has exactly one reference | on |
 | `voucher_behavior` | **Fill and check** (fill an empty cell, refuse a contradiction), **Fill only** (fill an empty cell, accept what is typed), **Off** (this connection is ignored: the group behaves as a manual one); shown only for doctypes that have a resolver | Fill and check |
 
