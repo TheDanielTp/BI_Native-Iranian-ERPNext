@@ -1,7 +1,7 @@
 # Tafsili completion roadmap
 
 Status: **decisions settled 2026-10-20, design consolidated and reviewed twice in `tafsili_design_v2.md`
-(version 2.1), implementation not started.** Sections 1 to 3 describe what was found; section 4 states the
+(version 2.2), implementation not started.** Sections 1 to 3 describe what was found; section 4 states the
 architecture's shape; sections 5 to 9 are the plan. Companion to `tafsili_design.md` (what is built; its
 decisions 13 to 15 are superseded) and `memorandum_design.md`.
 
@@ -38,9 +38,10 @@ check that the tools work; no step maps one company's chart or data.
    `test_entries.run_invoice_check` and a unit check.
 4. **A group that had leaves could change company** (b8d456b): its leaves stayed behind and the account layers
    listing it pointed across companies. The company of a group is now fixed.
+5. **An account merge passed with no Tafsili check** and left a posting outside the survivor's rules (verified by a
+   rolled-back run); a `before_rename` guard now refuses it (7472649).
 
-Found and designed, not yet fixed: an account merge passes with no Tafsili check and leaves a posting outside
-the survivor's rules (verified by a rolled-back run); code and reference uniqueness is validation only; the leaf
+Found and designed, not yet fixed: code and reference uniqueness is validation only; the leaf
 search costs 70 to 120 ms per keystroke at 100,000 leaves; the Tafsili of a posted voucher can only be fixed by
 cancel and amend. See `tafsili_design_v2.md` section 12.
 
@@ -186,17 +187,17 @@ Correction** document replaces, merges and moves leaves on posted vouchers with 
 
 Sizes are relative: S about one working session, M two to three, L four to six, XL more. Every slice ends
 with its own tests (SQL cross-checks, the native-flow matrix, the existing reconciliation suites, and for the
-completion rules the 53-case model in `tafsili_completion_model.py`) and a commit; no slice leaves the suite
+completion rules the 66-case model in `tafsili_completion_model.py`) and a commit; no slice leaves the suite
 red.
 
 ### Phase A — Foundations (L), prerequisite for everything
 
 | Slice | Content | Size |
 |---|---|---|
-| A1 | Schema v2 and migration: Tafsili Type (template) with the shipped types in the site's language, group fields and master rows, leaf `code_number`, reference denormalisation, the unique constraints and indexes of design 2.3, drop the stale column, default role permissions, every existing group becomes type General; idempotent patch | M |
-| A2 | The completion engine: resolvers (strong and weak), the per-layer settings, default leaf, single-leaf rule; the account layer editor fields; the 53-case model as unit tests | M |
-| A3 | Hooks: GL Entry `before_validate` (stage C, also on repost), the voucher stage A (Journal Entry `before_validate`, invoice headers, memorandum rows), the generalised posting extension, the allocation deferral, the repost flags, imports not skipping the check | M |
-| A4 | Guards: account merge guard, default-leaf validation, a disabled group unusable, messages that carry an action; the ERPNext contract tests of design 9 | M |
+| A1 | Schema v2 and migration: Tafsili Type (template) with the shipped types in the site's language, group fields and master rows, leaf `code_number`, random names for new leaves, reference denormalisation (mandatory, normalised), the automatic-marker columns, the unique constraints and indexes of design 2.3 created in `on_doctype_update` after a `pre_model_sync` duplicate scan, both stale columns dropped, numbering continuing from each group's highest code, default role permissions, every existing group becomes type General; rehearsed on a restored copy | M |
+| A2 | The completion engine: resolvers (strong and weak), the automatic marker, the per-layer settings, default leaf, single-leaf rule; the account layer editor fields; the 66-case model as unit tests | M |
+| A3 | Hooks: GL Entry `before_validate` (stage C: recompute on changed keys, never refuses at a repost), the voucher stage A in `validate` and `before_update_after_submit` (Journal Entry rows, invoice headers, memorandum rows), the generalised posting extension (carry only where the row's account has the layer), the allocation deferral, the three repost flags, immutable-ledger reversals recognised, imports not skipping the check, the Tafsili Refusal Log written after the rollback | M |
+| A4 | Guards: the account merge guard (**built**, 7472649), default-leaf validation, a disabled group unusable, savepoint hygiene (validation errors only, clear the last message, purge caches), messages that carry an action, a pre-flight warning when a layer becomes mandatory on a system account; the ERPNext contract tests of design 9 | M |
 | A5 | Search and code typing: indexed `code_number`, codes with or without the slash, shared Persian normalisation, the benchmark | S |
 | A6 | Health checks and audit reports (advisory); the remainder row in the Tafsili trial balance | S |
 | A7 | The native-flow matrix skeleton and the walkthroughs of design 10 that exist so far | S |
@@ -220,7 +221,7 @@ red.
 | C1 | Iranian standard chart template (generic coding with levels, account types and roles, group 9 for انتظامی; Tafsili layer templates are optional offers, never applied by default) | L |
 | C2 | Account-roles tool: map any chart to ERPNext's required types and company defaults, with a native-flow readiness checklist | M |
 | C3 | Company wizard: chart, roles, Jalali fiscal year per company, cost centers, optional Tafsili groups the company chooses to connect, accounting settings | M |
-| C4 | **Onboarding kit**: opening balances from Excel (account, the tuple of layers, debit/credit, codes as text, party rows for party-typed accounts), large entries split (ERPNext queues a Journal Entry of more than 100 rows), a mid-year vehicle (the opening balance-sheet entry plus year-to-date profit and loss as ordinary documents of kind opening, because ERPNext refuses profit and loss in an opening entry), open cheques, tie-out to the old trial balance by account and leaf | L |
+| C4 | **Onboarding kit**: opening balances from Excel (account, the tuple of layers, debit/credit, codes as text, party rows for party-typed accounts), large entries split (ERPNext queues a Journal Entry of more than 100 rows), a mid-year vehicle (the opening balance-sheet entry plus year-to-date profit and loss as ordinary documents of kind opening, because ERPNext refuses profit and loss in an opening entry), open cheques, tie-out to the old trial balance by account and leaf; adapters for the export formats of other Iranian packages follow the existing Nosa and Behandish importers when a company needs one | L |
 | C5 | Run the generic tools on the existing companies (no company-specific code) | S |
 
 ### Tracks around Tafsili (own designs; each is needed to go live)
@@ -348,10 +349,12 @@ a real office.
 * **ERPNext upgrades.** Documented hooks only where possible; the unavoidable internals (Process PCV function,
   stock `get_gl_entries`, the cost-center allocation order) are isolated and pinned by contract tests; the
   minor version is pinned per release.
-* **Silent failures** in scheduled jobs: every programmatic path gets a test that fails loudly; the health
-  check lists what the jobs logged.
-* **Scale.** The check runs once per GL row (0.005 ms warm); search at 100,000 leaves needs the indexed code
-  (A5); bulk connection runs in background batches.
+* **Silent failures** in ERPNext's own scheduled and batch jobs (they catch, roll back and log): prevention
+  first (derivation, default leaves, a pre-flight check), then the durable Tafsili Refusal Log the health check
+  lists; every programmatic path gets a test.
+* **Scale and concurrency.** The check runs once per GL row (0.005 ms warm); search at 100,000 leaves needs the
+  indexed code (A5); bulk connection runs in background batches; numbering uses no locks and new leaves get
+  random names, because the server's snapshot isolation fails locking reads of rows committed after the read.
 * **Scope.** Treasury (I), stock (G) and the voucher register (T1) are each larger than everything before them;
   they are separate phases and tracks so they can be scheduled or cut without touching the core.
 * **Data safety.** The correction document and the merge tools rewrite ledger rows; they run behind a

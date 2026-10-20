@@ -5,7 +5,11 @@ one is picked (no dead ends); a source is strong (a field of the row) or weak (l
 and only strong sources contradict a typed value; what to do when the row's master has no Tafsili account is
 a per-layer setting (refuse / use the default leaf / leave empty); the only-possible-leaf fill exists only for
 layers whose groups are all manual and is a layer option; the server fills empty cells only; an active
-cost-center allocation defers the cost-center layer from step A to step C.
+cost-center allocation defers the cost-center layer from step A to step C. From the technical review: a value
+filled by completion carries an automatic marker and is recomputed (never compared) when the row is saved
+again, copied, amended or split; at step C a value in a layer the row's own account lacks is dropped (a copy
+made by ERPNext), at step A it is refused (a user error); a stored value is carried to a GL row only where that
+row's account has the layer and accepts the leaf.
 
 Run: python complete_model.py   -> prints every case and exits non-zero on an unexpected outcome.
 """
@@ -88,8 +92,10 @@ def resolve(doctype, ctx, account, world):
     return None
 
 
-def complete_layer(world, company, account, layer, explicit, ctx, stage="C"):
-    """Returns (value or None, problem or None, deferred)."""
+def complete_layer(world, company, account, layer, explicit, ctx, stage="C", auto=False):
+    """Returns (value or None, problem or None, deferred, filled by completion)."""
+    if auto:
+        explicit = None  # an automatic value is recomputed, never compared
     cands = []
     deferred = False
     for group, _scope, _listed in layer.targets:
@@ -109,15 +115,15 @@ def complete_layer(world, company, account, layer, explicit, ctx, stage="C"):
     if explicit:
         typed = world.leaves.get(explicit)
         if typed is None:
-            return None, "unknown leaf", False
+            return None, "unknown leaf", False, False
         for group, doctype, master, strength, leaf, behavior in cands:
             if behavior != CHECK or strength != STRONG:
                 continue
             same_doctype = {name for (d, name) in typed.refs if d == doctype}
             if same_doctype and master not in same_doctype:
-                return None, f"contradiction (a): {explicit} belongs to {sorted(same_doctype)}, the row has {doctype} {master}", False
+                return None, f"contradiction (a): {explicit} belongs to {sorted(same_doctype)}, the row has {doctype} {master}", False, False
             if typed.group == group and leaf and leaf != explicit:
-                return None, f"contradiction (b): {master} has {leaf} in {group}, typed {explicit}", False
+                return None, f"contradiction (b): {master} has {leaf} in {group}, typed {explicit}", False, False
         value = explicit
     else:
         value = None
@@ -133,11 +139,11 @@ def complete_layer(world, company, account, layer, explicit, ctx, stage="C"):
                 if policy == "default" and layer.default_leaf:
                     value = layer.default_leaf
                 elif policy == "empty" and not layer.mandatory:
-                    return None, None, deferred
+                    return None, None, deferred, False
                 else:
-                    return None, f"no usable Tafsili account for {names} (create or connect it)", deferred
+                    return None, f"no usable Tafsili account for {names} (create or connect it)", deferred, False
             elif deferred:
-                return None, None, True
+                return None, None, True, False
             else:
                 if layer.default_leaf:
                     value = layer.default_leaf
@@ -147,36 +153,57 @@ def complete_layer(world, company, account, layer, explicit, ctx, stage="C"):
                         value = possible[0]
                 if value is None:
                     if layer.mandatory:
-                        return None, "mandatory and no source can fill it", False
-                    return None, None, False
+                        return None, "mandatory and no source can fill it", False, False
+                    return None, None, False, False
 
+    filled = not explicit
     leaf = world.leaves[value]
     if leaf.company != company:
-        return None, "leaf of another company", False
+        return None, "leaf of another company", False, False
     if leaf.disabled:
-        return None, "leaf disabled", False
+        return None, "leaf disabled", False, False
     if world.groups[leaf.group].disabled:
-        return None, "group disabled", False
+        return None, "group disabled", False, False
     if not world.allows(layer, value):
-        return None, "leaf not allowed by the layer", False
-    return value, None, False
+        return None, "leaf not allowed by the layer", False, False
+    return value, None, False, filled
 
 
-def complete(world, company, account, layers, explicit, ctx, stage="C"):
-    values, deferred_layers = {}, []
+def complete(world, company, account, layers, explicit, ctx, stage="C", auto=frozenset()):
+    """explicit: {layer: leaf}; auto: the layers whose explicit value was filled by an earlier completion.
+    Returns (values, problem, deferred layers, layers filled by completion)."""
+    values, deferred_layers, filled_layers = {}, [], []
     numbers = {l.number for l in layers}
-    for number in explicit:
+    explicit = dict(explicit)
+    for number in list(explicit):
         if number not in numbers:
-            return {}, f"account has no layer {number}", []
+            if stage == "A":
+                return {}, f"account has no layer {number}", [], []
+            explicit.pop(number)  # step C: a copy made by ERPNext (offsetting, split): the row's account does not take it
     for layer in sorted(layers, key=lambda l: l.number):
-        value, problem, deferred = complete_layer(world, company, account, layer, explicit.get(layer.number), ctx, stage)
+        value, problem, deferred, filled = complete_layer(
+            world, company, account, layer, explicit.get(layer.number), ctx, stage, auto=layer.number in auto
+        )
         if problem:
-            return values, problem, deferred_layers
+            return values, problem, deferred_layers, filled_layers
         if deferred:
             deferred_layers.append(layer.number)
         if value:
             values[layer.number] = value
-    return values, None, deferred_layers
+            if filled:
+                filled_layers.append(layer.number)
+    return values, None, deferred_layers, filled_layers
+
+
+def carry(world, company, account, layers, stored):
+    """Step B: a stored value goes to a GL row only where that row's account has the layer and accepts the leaf."""
+    by_number = {l.number: l for l in layers}
+    out = {}
+    for number, leaf in stored.items():
+        layer = by_number.get(number)
+        if layer and world.leaves[leaf].company == company and world.allows(layer, leaf):
+            out[number] = leaf
+    return out
 
 
 # ---------------------------------------------------------------- the world of the cases
@@ -216,8 +243,8 @@ def build():
 CASES = []
 
 
-def case(name, layers, explicit, ctx, values=None, problem=None, account="ACC", company="C1", stage="C", deferred=None):
-    CASES.append((name, layers, explicit, ctx, values, problem, account, company, stage, deferred))
+def case(name, layers, explicit, ctx, values=None, problem=None, account="ACC", company="C1", stage="C", deferred=None, auto=(), filled=None):
+    CASES.append((name, layers, explicit, ctx, values, problem, account, company, stage, deferred, frozenset(auto), filled))
 
 
 P = ("G_PERSONS", ALL, ())
@@ -270,7 +297,7 @@ case("34 allocation, step C on a part: derived from the part's own cost center",
 case("35 allocation, a typed leaf of the pooled center reaches a part: contradiction at C", [Layer(1, True, [CC])], {1: "L_CC_POOL"}, {"cost_center": "North"}, None, "contradiction (a)")
 # two layers
 case("36 two layers: person from the party, cost center from the row", [Layer(1, True, [P]), Layer(2, True, [CC])], {}, {**ALI, "cost_center": "Main"}, {1: "L_ALI", 2: "L_CC1"})
-case("37 a typed value in a layer the account lacks", [Layer(1, True, [P])], {2: "L_CC1"}, {}, None, "no layer 2")
+case("37 step A: a typed value in a layer the account lacks is refused", [Layer(1, True, [P])], {2: "L_CC1"}, {}, None, "no layer 2", stage="A")
 # validity
 case("38 derived leaf disabled: refuse", [Layer(1, True, [P])], {}, {"party_type": "Customer", "party": "Old"}, None, "leaf disabled")
 case("39 typed leaf of another company", [Layer(1, True, [P])], {1: "L_OTHERCO"}, {}, None, "another company")
@@ -292,21 +319,51 @@ case("52 memorandum row: empty context, optional layer", [Layer(1, False, [P])],
 case("53 memorandum row: empty context, mandatory layer: the user must type it", [Layer(1, True, [P])], {}, {}, None, "mandatory and no source")
 
 
+CARRY_CASES = []
+
+
+def carry_case(name, account_layers, stored, expected):
+    CARRY_CASES.append((name, account_layers, stored, expected))
+
+
+# copies, amendments, splits (the automatic marker)
+case("54 a copied row: the automatic leaf of the old party is recomputed for the new party", [Layer(1, True, [P])], {1: "L_ALI"}, {"party_type": "Supplier", "party": "Mohammad"}, {1: "L_MOH"}, auto=[1], filled=[1])
+case("55 the same copy with a typed leaf (no marker): contradiction", [Layer(1, True, [P])], {1: "L_ALI"}, {"party_type": "Customer", "party": "Sepehr"}, None, "contradiction")
+case("56 automatic value, the party is gone, optional layer: dropped", [Layer(1, False, [P])], {1: "L_ALI"}, {}, {}, auto=[1])
+case("57 automatic value, the party is gone, mandatory layer: refuse", [Layer(1, True, [P])], {1: "L_ALI"}, {}, None, "mandatory and no source", auto=[1])
+case("58 step C: a value in a layer the row's account lacks is dropped (an offsetting copy)", [Layer(1, True, [P])], {1: "L_ALI", 2: "L_CC1"}, ALI, {1: "L_ALI"}, stage="C")
+case("59 step A: the same value is refused (a user error)", [Layer(1, True, [P])], {1: "L_ALI", 2: "L_CC1"}, ALI, None, "no layer 2", stage="A")
+case("60 allocation, step C: the split copy of an automatic pooled leaf is recomputed from the part", [Layer(1, True, [CC])], {1: "L_CC_POOL"}, {"cost_center": "North"}, {1: "L_CC2"}, auto=[1], filled=[1])
+case("61 allocation, step A: a stale automatic value is not kept for an allocated cost center", [Layer(1, True, [CC])], {1: "L_CC_POOL"}, {"cost_center": "Pool", "will_split": True}, {}, stage="A", deferred=[1], auto=[1])
+case("62 a typed layer next to an automatic one still contradicts the row's cost center", [Layer(1, True, [P]), Layer(2, True, [CC])], {1: "L_ALI", 2: "L_CC1"}, {**ALI, "cost_center": "North"}, None, "contradiction", auto=[1])
+
+carry_case("B1 an income row's leaf goes to the income row", [Layer(1, True, [P])], {1: "L_ALI"}, {1: "L_ALI"})
+carry_case("B2 a deferral pair: the other account has no such layer: nothing is carried", [], {1: "L_ALI"}, {})
+carry_case("B3 the other account accepts only other groups: nothing is carried", [Layer(1, True, [CC])], {1: "L_ALI"}, {})
+carry_case("B4 the other account has the same layer: carried", [Layer(1, False, [P, GEN])], {1: "L_ALI"}, {1: "L_ALI"})
+
+
 def main():
     world = build()
     failures = 0
-    for name, layers, explicit, ctx, ev, ep, account, company, stage, edef in CASES:
-        values, problem, deferred = complete(world, company, account, layers, explicit, ctx, stage)
+    for name, layers, explicit, ctx, ev, ep, account, company, stage, edef, auto, efilled in CASES:
+        values, problem, deferred, filled = complete(world, company, account, layers, explicit, ctx, stage, auto)
         ok = (ep is None and problem is None and values == (ev or {})) or (ep is not None and problem and ep in problem)
         if edef is not None and deferred != edef:
             ok = False
-        if ok and ep is None and ev is not None and values != ev:
+        if ok and ep is None and efilled is not None and sorted(filled) != sorted(efilled):
             ok = False
         if not ok:
             failures += 1
-        shown = f"REFUSED: {problem}" if problem else f"{values}" + (f" deferred={deferred}" if deferred else "")
+        shown = f"REFUSED: {problem}" if problem else f"{values}" + (f" deferred={deferred}" if deferred else "") + (f" auto={filled}" if filled else "")
         print(f"{'ok  ' if ok else 'FAIL'} {name:<100} -> {shown}")
-    print(f"\n{len(CASES)} cases, {failures} unexpected")
+    for name, layers, stored, expected in CARRY_CASES:
+        got = carry(world, "C1", "ACC", layers, stored)
+        ok = got == expected
+        if not ok:
+            failures += 1
+        print(f"{'ok  ' if ok else 'FAIL'} {name:<100} -> {got}")
+    print(f"\n{len(CASES) + len(CARRY_CASES)} cases, {failures} unexpected")
     return failures
 
 

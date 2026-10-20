@@ -1,15 +1,17 @@
-# Tafsili design v2.1 (consolidated, reviewed)
+# Tafsili design v2.2 (consolidated, reviewed)
 
 Status: **design reviewed twice, implementation not started** (2026-10-20). This is the single source of
 truth for what is built and what will be built. It supersedes decisions 13 to 15 of `tafsili_design.md` and
 section 4.3 of `tafsili_roadmap.md` (the roadmap keeps the phase plan). What exists today stays valid; what
 changes is marked **new** or **changed**. The completion rules of section 4 are also written as an
-executable model, `tafsili_completion_model.py` (53 cases, all passing), which becomes the unit-test seed.
+executable model, `tafsili_completion_model.py` (66 cases, all passing), which becomes the unit-test seed.
 
 How it was reviewed: my own first pass (code probes, benchmarks, a hand-walk of every flow), a second pass by
-three independent reviewers who had not seen the reasoning (an ERPNext/Frappe red team, an Iranian
-accounting-practice reviewer, a logic-and-consistency reviewer), and an executable model of the central
-algorithm. Section 12 lists what they found and what changed.
+three independent reviewers who had not seen the reasoning (an ERPNext/Frappe red team that also queried the
+live database, an Iranian accounting-practice reviewer, a logic-and-consistency reviewer), and an executable
+model of the central algorithm. Section 12 lists what they found and what changed; 2.2 incorporates the
+technical review (an automatic marker on stored values, numbering without locks, a durable refusal log,
+safer constraints, post-submit edits, immutable-ledger reversals).
 
 ## 0. Mind map
 
@@ -40,8 +42,9 @@ TAFSILI
 │
 ├─ C. POSTING
 │   ├─ rule engine (built): leaf_allowed · check_values
-│   ├─ completion (new): typed value kept (contradiction checked) → derived from the row's master →
-│   │     per-layer rule for a master with no account → default leaf → refuse with an action
+│   ├─ completion (new): typed value kept (contradiction checked) → derived from the row's master (an
+│   │     automatic marker lets copies, amendments and splits recompute) → per-layer rule for a master with
+│   │     no account → default leaf → refuse with an action
 │   ├─ sources: party · cost center · project · bank account (strong from the voucher, weak from the account)
 │   ├─ where: A voucher validate (store) → B get_gl_dict (copy) → C GL Entry before_validate (system rows,
 │   │     also on repost) → validate (check; skipped for reversals and reposts)
@@ -88,8 +91,14 @@ TAFSILI
 6. **Integrity lives in the database as well as in code**: unique constraints, optimistic numbering with a
    retry, savepoints around side effects.
 7. **Never block unrelated work.** A failure to create or update a leaf never fails the save of a customer,
-   an employee or a voucher that does not need it.
-8. **Failures are loud.** A refusal reaches a screen or a worklist; scheduled and batch jobs never swallow it.
+   an employee or a voucher that does not need it (validation-type failures only: a deadlock or a lock timeout
+   still fails the save, because the database has already rolled the transaction back).
+8. **Failures are visible where they can be and prevented where they cannot.** An interactive refusal reaches
+   the screen with an action. ERPNext's scheduled and batch jobs (deferred accounting, depreciation, POS closing,
+   subscriptions, payment reconciliation, payroll) catch errors, roll back and log, and our hook cannot change
+   that: for system documents the answer is prevention (derivation, default leaves, a pre-flight check when a
+   layer becomes mandatory) plus a durable `Tafsili Refusal Log` written after the rollback and listed by the
+   health check.
 9. **Stay on documented hooks**, and pin every ERPNext internal we rely on with a contract test.
 
 ## 2. Data model
@@ -143,23 +152,33 @@ A **manual group** is one with no master rows, or whose rows are all Off.
 | Field | Meaning | Default |
 |---|---|---|
 | `master_doctype` | | from the type |
-| `default_for_company` | this group is where **New** goes for masters of the doctype; at most one group per company and doctype (hidden `default_key = company|doctype` when ticked, NULL otherwise, unique); the box is ticked on a new group for each doctype of its type that has no default group in the company yet, and can be unticked | see left |
+| `default_for_company` | this group is where **New** goes for masters of the doctype; at most one group per company and doctype (hidden `default_key = company|doctype` when ticked, NULL otherwise, unique; a test asserts that Frappe stores NULL and not an empty string for an unset Data field, otherwise a small `Tafsili Master Default` table with a plain unique key takes its place); the box is ticked on a new group for each doctype of its type that has no default group in the company yet, and can be unticked | see left |
 | `title_follows` | the leaf title follows the master's title when that changes, if the leaf has exactly one reference | on |
 | `voucher_behavior` | **Fill and check** (fill an empty cell, refuse a contradiction), **Fill only** (fill an empty cell, accept what is typed), **Off** (this connection is ignored: the group behaves as a manual one); shown only for doctypes that have a resolver | Fill and check |
 
 Disabling a group clears its default boxes (with a notice), takes it out of the dialogs, and makes its leaves
-unusable for new postings (like ERPNext's disabled cost center); history stays.
+unusable for new postings (what a "disabled" flag is expected to mean; today only the leaf's own flag is
+checked); history stays.
 
 **`Tafsili Leaf`** (changed)
 
 * `leaf_code` is not mandatory on the form: in Auto number mode it is allocated on insert (the next number
-  after the group's highest `code_number`, with one retry if another user took it); a code the user types is
+  after the group's highest `code_number`, read without a lock, inserted under a savepoint and retried with the
+  next number when the unique index refuses it; the legacy groups on this site go up to 1,100,428 and simply
+  continue from their highest); a code the user types is
   kept. Codes stay text (leading zeros are real: 3 leaves and 4 groups on this site have them).
+* A code (leaf or group) can be changed after use: reports read it live, printed vouchers keep the text they
+  were printed with, the change asks for confirmation and is audited (`track_changes`).
 * New hidden `code_number` (the code as an integer; at most 15 digits) with index `(tafsili_group,
   code_number)`: ordering and prefix search without casting every code.
 * `references` rows carry a hidden `tafsili_group` (maintained from the leaf) so that uniqueness and the
   derivation lookup are one index.
-* The stale `full_code` column and its index (left from the old model) are dropped.
+* The stale `full_code` and `group_code` columns and their indexes (left from the old model) are dropped.
+* New leaves are **named at random**, not by the `TFL-` series: the series row is read for update and held to
+  the end of the transaction, which serialises every master save and every bulk batch that creates a leaf
+  (and fails under MariaDB's snapshot isolation when another user committed the series after our read). Names
+  that exist stay. Codes are what people read.
+* The `tafsili_group` of a reference is mandatory and normalised (an empty string becomes NULL).
 
 **`Account Tafsili Layer`** (changed): `default_leaf`; `if_master_has_no_leaf` (Refuse, Use the default
 leaf, Leave empty; blank = Refuse for a mandatory layer, Leave empty for an optional one); `auto_fill_single`
@@ -167,11 +186,23 @@ leaf, Leave empty; blank = Refuse for a mandatory layer, Leave empty for an opti
 validated (allowed by the layer, enabled, of the account's company) and is counted by `leaf_in_use`: it
 cannot be disabled or moved while some layer names it.
 
+**The automatic marker** (new): the posting rows of vouchers that carry Tafsili (Journal Entry Account, Sales
+Invoice Item, Sales Taxes and Charges, later the others) and the invoice headers get a hidden integer
+`tafsili_auto` (bit n set = layer n was filled by completion). It is **not** `no_copy`: a copy or an amendment
+carries it, and completion then recomputes the automatic cells instead of mistaking them for typed ones.
+Typing in a cell clears its bit. GL Entry gets no column: the bits and a snapshot of the keys travel in the
+GL dict only (4.3).
+
 **`Tafsili Connection Skip`** (new): (company, master doctype, master name, user) written when someone
 chooses **None** in the dialog, so "connect many" and the health check do not list that master again. Esc
 writes nothing ("later").
 
 **`Tafsili Sync Log`** (later, with automatic creation).
+
+**`Tafsili Refusal Log`** (new, system-written): one row per Tafsili refusal at the GL (company, voucher type
+and name, account, layer, message, user, time, the job if any), written **after the rollback** by a callback
+(`frappe.db.after_rollback`) or a separate connection, so that a refusal inside a scheduled or batch job leaves
+a record the health check lists.
 
 ### 2.3 Database constraints and indexes (new)
 
@@ -183,8 +214,14 @@ writes nothing ("later").
 | index `Tafsili Leaf Reference (reference_doctype, reference_name)` | the derivation lookup |
 | unique `Tafsili Group Master (default_key)` | one default group per company and doctype (NULLs allowed) |
 
-Checked on the live data: no duplicate group or leaf code, also numerically, so they can be added safely. The
-code catches the database error and shows the friendly message the validation gives.
+Checked on the live data: no duplicate group or leaf code, also numerically, so they can be added safely.
+The constraints are created in the doctype modules' `on_doctype_update` (the way ERPNext creates the unique
+key of `tabBin`; composite indexes survive `bench migrate`), after a duplicate scan in a `pre_model_sync`
+patch that fails the migration with a list instead of half-applying (`add_unique` commits first and stops on a
+duplicate); `after_migrate` is not used for them, because an exception there skips the later hooks. A NULL
+part bypasses a unique key and an empty string collides, so the columns involved are mandatory or normalised.
+Frappe's own duplicate message names only the first column of a composite index, so our code throws its own
+message and clears the last one.
 
 ### 2.4 Registry of masters the app knows
 
@@ -202,6 +239,10 @@ mirrors ERPNext's own rules for what can be posted to.
 | Bank Account | `company` | account_name | `is_company_account` = 1 | — | `bank_account`; the account's Bank Account (weak) |
 | Item, Warehouse, Asset, Department | per ERPNext (Item global, the others per company) | item_name, warehouse_name, asset_name, department_name | non-group, non-template | — | none yet (connectable; derive in the stock/asset phases) |
 
+Hooks: explicit `doc_events` for the registry doctypes; custom doctypes in types go through one cached lookup
+per request, and any `"*"` handler returns before any I/O (ERPNext's own `"*"` handler already costs a Redis
+read per validate).
+
 A global master is connectable in every company that has a connectable group; a per-company master only in
 its own company. Resolvers look for the master's leaf in the **posting company's** groups whatever the
 master's own company is (a settlement posted in the old company after a transfer still finds its leaf).
@@ -210,8 +251,10 @@ master's own company is (a settlement posted in the old company after a transfer
 
 ### 3.1 Master to leaf: the dialog
 
-After a new master is saved for the first time (the full form; the quick-entry dialog through its after-insert
-callback; and when a per-company master's company changes, for the new company) the user sees one dialog with
+After a new master is saved for the first time (the full form, where `frm.is_new()` is remembered in `before_save`; the quick-entry dialog through
+`process_after_insert`, because the branch for a master created from a link field skips the after-insert
+callback and Customer and Supplier share one quick-entry class; and when a per-company master's company
+changes, for the new company) the user sees one dialog with
 one block per company that has an enabled group connecting the master's doctype (a customer is global, so
 two companies give two blocks). A company without such a group gets no block.
 
@@ -226,7 +269,7 @@ two companies give two blocks). A company without such a group gets no block.
 
 The preselection is New when the company has a default group, otherwise None. **Esc means later**. A user
 without create permission on Tafsili Leaf sees None and Existing only. A button "Tafsili account" on the
-master form opens the same dialog later, shows the current connection, and changes it (3.4). A master started
+master form opens the same dialog later, shows the current connection, and changes it (3.3). A master started
 from a leaf (3.2) is connected when first saved and does not show this dialog.
 
 ### 3.2 Leaf to master: the mirror dialog
@@ -237,7 +280,8 @@ record; a master already linked to another leaf of the group is refused with a p
 **Create a master** (the doctype among the group's rows):
 
 * if all the master's mandatory fields are satisfied by its own defaults plus the leaf title (a customer or
-  supplier: name and type; group and territory come from the selling and buying settings), it is **created
+  supplier: name and type; group and territory are optional and come from the global defaults of the selling and
+  buying settings, which may be empty), it is **created
   at once**, with the checkbox "open the form afterwards" (off; the user's choice is remembered);
 * otherwise (an employee needs gender, birth and joining dates; a cost center a parent; a bank account a bank;
   an item a group and a unit; …) the master's **own form opens** (Frappe's quick entry when the doctype has
@@ -252,7 +296,7 @@ anything is created, never matched silently. The same actions are available late
 | Event | Behavior |
 |---|---|
 | Linking a master to a leaf | changes no title and no state; "follow" acts on later changes |
-| Master renamed (document name) | Frappe updates the dynamic link in the references |
+| Master renamed (document name) | Frappe updates the dynamic link in the references (`rename_dynamic_links`, which uses a doctype list cached for 12 hours: the first reference of a new doctype clears that cache); an `after_rename` hook re-titles the leaf when the master is named by its title (a customer named by Customer Name: every rename is a title change). Changes ERPNext writes with `db_set` fire no hook; the health check lists leaves whose title is stale |
 | Master's title changes | the leaf title follows if `title_follows` and the leaf has exactly one reference; a title edited by hand is overwritten at the next master change |
 | Master disabled or enabled | nothing (ERPNext itself refuses postings to a disabled customer or supplier); the health check lists leaf/master mismatches |
 | Master deleted | its reference goes; the leaf stays (listed as a leaf with no master) |
@@ -298,7 +342,14 @@ Tightening a rule never invalidates postings.
 ### 4.2 Completion (new)
 
 `complete(company, account, explicit, context, stage)`; `context` is what the row knows: `party_type`, `party`,
-`cost_center`, `project`, `bank_account`, and later `item`, `warehouse`, `asset`. Per layer, in order:
+`cost_center`, `project`, `bank_account`, and later `item`, `warehouse`, `asset`. A cell is **typed** (entered
+by a person or a program) or **automatic** (filled by an earlier completion: its bit in `tafsili_auto`). Per
+layer, in order:
+
+0. **Automatic values are recomputed.** An automatic cell is treated as empty (a copy, an amendment, a relink
+   or a split changed what it was derived from) and the steps below run; if nothing fills it, it is emptied.
+   A value in a layer the row's own account lacks is **refused at stage A** (a user error) and **dropped at
+   stage C** (a copy made by ERPNext, for example an offsetting row).
 
 1. **Candidates.** For each target group of the layer, in the account's target order, and each master doctype
    the group connects (behavior not Off): the doctype's **resolver** reads the context. A **strong** source is
@@ -306,7 +357,7 @@ Tightening a rule never invalidates postings.
    from the account (the account's single company Bank Account: `Bank Account.account` is unique in ERPNext).
    The candidate is the master's leaf in that group, or none. At stage A a cost center that has an active
    allocation is skipped (the allocation splits the row later), and stage C derives each part.
-2. **Typed value**: kept, unless it contradicts the row, for a group whose behavior is Fill and check and a
+2. **Typed value** (a cell without the automatic bit): kept, unless it contradicts the row, for a group whose behavior is Fill and check and a
    **strong** candidate: (a) the typed leaf is connected to a master of the candidate's doctype and none of
    those references is the row's master, or (b) the typed leaf is in the candidate's group and the candidate
    has a different leaf. A weak source never contradicts.
@@ -322,18 +373,20 @@ Tightening a rule never invalidates postings.
    fill it"), an optional one stays empty.
 6. The values go through `check_values`.
 
-The server **fills empty cells only**; it never overwrites a value (the browser clears an automatic cell when
-the party, cost center or project changes). Reverse help (the user picks a person leaf on a Receivable row and
-the grid proposes the party) is a browser convenience, not a server rule.
+The server **fills empty and automatic cells** and sets their automatic bit; it never overwrites a typed value
+(typing in a cell clears its bit; the browser also re-derives an automatic cell at once when the party, cost
+center or project changes). Reverse help (the user picks a person leaf on a Receivable row and the grid
+proposes the party) is a browser convenience, not a server rule; if a server-side fill is ever added it must run
+in `before_validate`, because ERPNext's Journal Entry validates the party first.
 
 ### 4.3 Where it runs
 
 | Step | Where | What |
 |---|---|---|
-| A. Voucher | `before_validate` for Journal Entry (before ERPNext checks the party); `validate` after the controller for the others. Every voucher with Tafsili columns: Journal Entry rows and memorandum rows, invoice headers, item and tax rows, later Payment Entry sides and deductions, expense claims, … | `complete` at stage A for each row, values **stored on the voucher**; a friendly row-level message. Memorandum rows (no party, cost center or project): typed or default only |
-| B. `get_gl_dict` | every posting doctype through `extend_doctype_class` | copies the stored values to the GL row, only to a GL row that posts to one of the row's own accounts; later, row-context derivation (stock ledger entry, asset) |
-| C. GL Entry `before_validate` | every GL row (also on submit and repost) | `complete` at stage C with the keys on the GL row, filling what is still empty: round-off, offsetting, exchange, closing rows, vouchers without columns. Skipped for a cancellation reversal (it copies the original) |
-| check | GL Entry `validate` | `check_values` (built). Skipped for reversals and for the flags ERPNext's reposts set (`through_repost_accounting_ledger`, `through_repost_item_valuation`, `from_repost`); **not** skipped by an import: only our own importers may set `skip_tafsili_validation` |
+| A. Voucher | `validate`, after the controller's own validation, for every voucher with Tafsili columns (the reverse party fill, the only reason to run before ERPNext's party check, is browser-only): Journal Entry rows and memorandum rows, invoice headers, item and tax rows, later Payment Entry sides and deductions, expense claims, … | `complete` at stage A for each row, values **stored on the voucher** with their automatic bits; a friendly row-level message. Memorandum rows (no party, cost center or project): typed or default only |
+| B. `get_gl_dict` | every posting doctype through `extend_doctype_class` | copies the stored values to the GL row only where that row's account **has the layer and accepts the leaf** (an invoice item's inventory and cost-of-sales rows, the two rows of a deferral release), with the automatic bits and a snapshot of the keys they were derived from (party, cost center, project, account) in the GL dict, not persisted; later, row-context derivation (stock ledger entry, asset) |
+| C. GL Entry `before_validate` | every GL row (also on submit and repost) | `complete` at stage C with the keys on the GL row: fills what is still empty (round-off, offsetting, exchange, closing rows, vouchers without columns), **recomputes the automatic cells only when the GL row's keys differ from the snapshot** (a cost-center allocation part, an offsetting row), and drops a value in a layer the row's account lacks. At a repost it fills and **never refuses** (a stock repost has no per-voucher error handling, so an exception would abort the whole repost). Skipped for a cancellation reversal |
+| check | GL Entry `validate` | `check_values` (built); a refusal writes the Tafsili Refusal Log after the rollback. Skipped for reversals (`is_cancelled`, and in the immutable-ledger mode the ordinary rows whose remarks start "On cancellation of", which the ledger report already recognises) and for the three flags ERPNext's reposts set (`through_repost_accounting_ledger`, `through_repost_item_valuation`, `gle.flags.from_repost`); **not** skipped by an import (Data Import does not set our flag): only our own importers may set `skip_tafsili_validation` |
 
 A Journal Entry of more than 100 rows is submitted by ERPNext in a background job (`queue_submission`), so a
 refusal found only at the GL would appear as a failed job: step A therefore runs the same `complete` as step C
@@ -344,11 +397,20 @@ on every row at validate time.
 * **Merge key**: Tafsili is not part of it. A row that carries a layer is kept apart (`_skip_merge`).
   Derivation from party, cost center and project (all in the key) can be completed on the final GL row; item,
   asset and warehouse cannot, so they are derived while the row is built.
-* **Cost-center allocation** deep-copies the voucher's rows after it built them: stage A defers a derived
-  cost-center layer for an allocated cost center, stage C derives each part from its own cost center. A leaf
-  typed for the pooled center reaches every part and is refused at C as a contradiction.
-* **Repost**: stage C runs again and fills what is empty; only the check is skipped. Stored values are
-  reproduced; derived-at-posting rows follow the current connections (3.3).
+* **Cost-center allocation** deep-copies the voucher's rows after it built them: stage A skips an allocated
+  cost center (the layer stays for stage C); the copies carry the automatic bit and the key snapshot, so stage C
+  recomputes each part from its own cost center. A leaf typed for the pooled center reaches every part and is
+  refused at C as a contradiction.
+* **Offsetting rows** (an Accounting Dimension that posts balancing entries copies the row and swaps the
+  account): stage C drops values in layers the new account lacks and recomputes the automatic ones.
+* **Repost**: stage C runs again and fills what is empty; a stored value stays while the keys are unchanged;
+  the check is skipped and never refuses. Rows derived at posting follow the current connections (3.3).
+* **Post-submit edits**: cost center and project are editable on a submitted Journal Entry and trigger a
+  repost, but `validate` does not run. A `before_update_after_submit` hook runs stage A on the rows (recomputes
+  automatic cells, refuses a contradiction) before ERPNext reposts; a typed Tafsili is changed through the
+  correction document (section 7), because ERPNext does not repost on a change to those columns.
+* **Deferred revenue and expense** release builds both its rows from the item row: step B carries the item's
+  leaf only to the row whose account has the layer and accepts the leaf, and stage C completes the other.
 * **Payment Ledger / outstanding**: keyed by party; the person leaf is derived from the party and the party
   is never changed after the ledger map is built.
 * **Period Closing Voucher**: groups by cost center, project and dimensions. Until it is made Tafsili-aware
@@ -429,17 +491,31 @@ See section 7: a Tafsili Correction document, not an edit of the voucher.
 
 ## 6. Integrity, concurrency, failures
 
-* **Numbering** is optimistic: the next number after the group's highest `code_number`, inserted under a
-  savepoint, retried once on the unique violation. No lock is held across the surrounding save, so there is
-  no lock to deadlock on.
-* **Savepoints**: leaf creation inside another document's save is wrapped; a failure rolls back only the
-  leaf, is logged and the save continues (principle 7). A database deadlock rolls back the whole transaction
-  whatever we do; avoiding long locks is the mitigation.
-* **Guards (new)**: **account merge** (`merge_account` is `rename_doc(merge=1)`; verified to pass today with a
-  posting left outside the survivor's rules): refused when a leaf used by the merged-away account's postings
+* **Numbering** is optimistic and holds no lock: the next number after the group's highest `code_number` (a
+  plain read), inserted under a savepoint, retried with the next number when the unique index refuses it. The
+  server runs MariaDB with repeatable read and snapshot isolation, where a locking read of a row another user
+  committed after our read fails (error 1020) and a retry in the same transaction cannot succeed, which is why
+  the design avoids locking reads and the `TFL-` series (random names for new leaves).
+* **Savepoints**: leaf creation inside another document's save is wrapped. Only validation-type errors
+  (`ValidationError`, `UniqueValidationError`) are caught; a deadlock or a lock timeout propagates (the database
+  has already rolled the whole transaction back, so a later `ROLLBACK TO SAVEPOINT` would fail). After a caught
+  failure the code clears the last message (`frappe.clear_last_message`, so no red dialog follows a successful
+  save and no `message_log.pop()` consumer such as POS or payroll shows our text), purges the request caches (a
+  rolled-back leaf must not stay valid in them) and relies on idempotent jobs (an `enqueue_after_commit` job
+  survives the rollback of what it was queued for).
+* **Guards (new)**: **account merge** (`merge_account` is `rename_doc(merge=1)`; it passed with a posting left
+  outside the survivor's rules, **fixed in 7472649**): refused when a leaf used by the merged-away account's postings
   is not allowed by the same layer number of the surviving account; **master merge** (3.3); **default leaf**
   (2.2); leaf moves, group company, layer in use (built).
 * **Large documents**: see 4.3.
+* **Migrations** (the schema of 2.2 and 2.3 on companies that already hold years of postings): every patch is
+  idempotent, is rehearsed on a restored copy of a populated site, checks counts before and after (groups,
+  leaves, references, GL rows, amounts per account and leaf) and is followed by the reconciliation suite; the
+  unique constraints are added only after a duplicate scan; a backup is taken first. The live data here: 23
+groups, 1,446 leaves, 4 companies, no reference rows yet, leaf names of the legacy `company::code` form, one
+group whose codes reach 1,100,428, three codes with a leading zero, and the stale `full_code` and `group_code`
+columns (no index on the group column): the patch sets the numbering to continue from each group's highest
+code, checks numeric duplicates, drops both stale columns and adds the leading-column index.
 * **Permissions**: the dialogs and tools check the user's rights on Tafsili Leaf; where a user cannot create
   leaves the refusal says whom to ask and "connect many" is the remedy.
 
@@ -460,6 +536,9 @@ cancel-and-amend. A **Tafsili Correction** document (submittable, with a role-ba
   correction; the Tafsili Correction keeps the before and after of every row, so it can be reversed by a
   second one. A tie-out (per account, layer and leaf, before and after) is part of the document.
 * The leaf merge, the move of a wrongly grouped leaf, and the duplicate person tools all use it.
+* If the company has turned on ERPNext's **immutable ledger** (GL rows must not be edited), the document
+  posts a reversing and a new row for each changed posting instead of updating it; the audit and tie-out are
+  the same.
 
 ## 8. Reports, invariants, health checks
 
@@ -497,8 +576,10 @@ dormant leaves with a balance; accounts whose layers list a group of another com
   merge-key list and `_skip_merge`; `make_entry` going through `submit` (`before_validate` runs for save and
   submit); controller `validate` running before `doc_events`; `merge_account` and `rename_dynamic_links`;
   Bank Account uniqueness; the Journal Entry background-submit threshold; the cost-center allocation deep
-  copy and its position in `process_gl_map`; the Period Closing grouping; the repost flags; `frappe.throw`
-  with `primary_action`; `frappe.db.add_unique`. The ERPNext minor version is pinned per release.
+  copy and its position in `process_gl_map`; the offsetting-row copy; the Period Closing grouping; the three
+  repost flags and the repost's missing per-voucher error handling; reversal rows in the immutable-ledger
+  mode; `update_after_submit` skipping `validate`; `frappe.throw` with `primary_action`; `frappe.db.add_unique`
+  and composite indexes surviving a migrate; the Customer and Supplier `db_set` paths. The ERPNext minor version is pinned per release.
 
 ## 10. Walkthroughs (the design's tests; the phase that delivers each is named)
 
@@ -532,9 +613,20 @@ dormant leaves with a balance; accounts whose layers list a group of another com
   `before_validate` runs for save **and submit**, even when validation is ignored; controller `validate` runs
   before `doc_events`.
 * A Journal Entry of more than 100 rows is submitted in a background job (`queue_submission`).
+* Frappe saves a parent's child rows by deleting the rows that are gone first and then inserting or updating
+  the rest, so a unique index on the references is safe inside one parent's save; moving a reference from one
+  leaf to another must save the losing leaf first (our code controls the order).
 * The quick-entry dialog has an after-insert callback we can wrap; on a form `after_save` cannot tell a first
   save from a later one, but `frm.is_new()` stashed in `before_save` can (tried in the browser on a throwaway
   customer, deleted again).
+* Frappe's quick entry is on for Customer, Supplier, Item and Project and off for Employee, Cost Center, Bank
+  Account, Department, Warehouse, Asset and Shareholder (the full form opens for those).
+* The technical review ran read-only queries on the live database: MariaDB 11.8 with repeatable read and
+  snapshot isolation; customers are named by Customer Name here; automatic deferred accounting and
+  depreciation are on; the immutable ledger is off; the data is small (23 groups, 1,446 leaves) and only
+  Journal Entries have posted, so no native flow has run on it.
+* ERPNext refuses a posting to a disabled customer or supplier, only alerts for an inactive employee, and
+  refuses profit and loss accounts in an opening entry (`check_pl_account`).
 * A customer needs a name and a type (default Company); a supplier the same; the group and territory come from
   the selling and buying settings. An employee needs six fields; a cost center a parent; a bank account a
   bank; an item a group and a unit. Project, Shareholder, Asset and Department require a company.
@@ -552,7 +644,7 @@ dormant leaves with a balance; accounts whose layers list a group of another com
 | 2 | A used leaf could move to another group | fixed (983757c) |
 | 3 | An item row's Tafsili leaked onto system rows (stock-moving Sales Invoice refused) | fixed (26bc25a) |
 | 4 | A group could change company while it had leaves | fixed (b8d456b) |
-| 5 | Account merge bypasses the "layer in use" invariant | designed (6) |
+| 5 | Account merge bypasses the "layer in use" invariant | fixed (7472649), test `run_merge_check` |
 | 6 | Code and reference uniqueness is validation only; no index for the reference lookup; a stale column | designed (2.3) |
 | 7 | Accounts User cannot create a leaf | designed (9) |
 | 8 | The Tafsili level of the trial balance has no remainder row | designed (8) |
@@ -566,7 +658,7 @@ Contradictions removed: repost (stage C now also runs on repost; only the check 
 re-hire (the picker shows connected leaves with a confirmation), whose policy applies (no automatic policy in the
 first delivery), cost-center allocation (stage A defers), bank (weak source never contradicts), typed leaves
 (accepted unless contradicting), default leaf (a per-layer rule instead of a fixed exclusion), the default
-tick, hook order (`before_validate` for Journal Entry), memorandum rows (step A only), automatic deletion of
+tick, hook order (the reverse party fill became browser-only, so no hook has to run before ERPNext's party check), memorandum rows (step A only), automatic deletion of
 leaves (removed), shared leaves and follow rules (title only with one reference; disable-follow dropped),
 type coupling (a type is now a template), registry company fields. Rules that forced a choice the company
 should make became settings or were dropped: the default-leaf exclusion, the only-possible-leaf fill, the reverse
@@ -585,9 +677,34 @@ books, extended person-centred reports and auditor checks, a Moein is currency-h
 per account), classification tags for notes, templates and summary vouchers, holding-group copy tools. The Persian
 term for a layer is «سطح» (the app says «لایه»): changed with the first UI slice.
 
-### 12.4 Technical review
+### 12.4 Technical review (an ERPNext/Frappe red team that also queried the live database)
 
-Pending at the time of writing; findings are added to this log and to the contract-test list.
+No critical finding. The three high ones and the main medium ones, and what changed:
+
+| Finding | Change |
+|---|---|
+| Persisted derived values plus the typed-vs-candidate rule break a cost-center allocation (the deep copy keeps the leaf) and offsetting rows | the automatic marker, the key snapshot and the recompute rule at stage C; values in layers the row's account lacks are dropped at C (2.2, 4.2, 4.3, 4.4) |
+| Lock-based numbering and the shared `TFL-` series row are unsafe under snapshot isolation; savepoint-swallow misbehaves on deadlocks | optimistic numbering without locks, random names for new leaves, only validation errors are caught (6) |
+| Principle 8 cannot be enforced inside ERPNext's own jobs | principle 8 restated as prevention plus a durable refusal log written after the rollback (1, 2.2) |
+| The reverse party fill in `validate` is too late | it is browser-only; a server fill would need `before_validate` (4.2) |
+| Typed-vs-automatic recomputed from the previous version breaks amend, duplicate and relink | the marker travels with the row; no previous-version memory (2.2, 4.2) |
+| Immutable ledger: reversals are ordinary rows | reversals recognised by their remarks; a contract test covers both modes (4.3, 9) |
+| Three repost signals, not one; a stock repost has no per-voucher error handling | one predicate for all three; stage C never refuses at a repost (4.3, 4.4) |
+| Update-after-submit never runs `validate` | `before_update_after_submit` runs stage A; typed edits go through the correction document (4.4) |
+| Title sync misses `db_set` and rename (12-hour dynamic-link cache) | `after_rename`, cache clearing, a stale-title health check (3.3) |
+| The unique-index plan: `add_unique` commits and fails on duplicates, `after_migrate` aborts later hooks, NULL and empty strings | `on_doctype_update` plus a `pre_model_sync` scan, mandatory or normalised columns, our own message (2.3) |
+| Migration defaults: legacy numbering would restart, stale `group_code`, no leading-column index | numbering continues from each group's highest code; both stale columns dropped; index added (6) |
+| Deferred release copies the item's leaf to both rows | step B carries a leaf only where the row's account has the layer and accepts it (4.3, 4.4) |
+| Quick entry: the link-created branch skips the callback; `is_new()` is false in `after_save` | patch `process_after_insert`; remember `is_new()` in `before_save` (3.1) |
+| Smaller: a `"*"` handler must not do I/O; Data Import commits per row; the selling defaults may be empty | 2.4, 4.3 and 3.2 say so |
+
+Verified correct by the reviewer: Bank Account uniqueness; `before_validate` reaching every GL row (the only
+`new_doc("GL Entry")` is `make_entry`); extension stacking over HRMS's Payment Entry override; account merge
+being `rename_doc(merge=1)` with no guard of ours and a feasible `before_rename`; `primary_action`, `add_unique`
+and `"*"` events; the header-only app hook; ERPNext refusing disabled customers and suppliers; `on_trash`
+running before link checks; composite indexes surviving a migrate; child rows deleted before they are
+inserted; the required-field lists; no duplicate or non-digit codes. Not exercised by the reviewer: Payment
+Entry, payroll and stock builders, two-session races, a dry-run migration, the browser code.
 
 ## 13. Open points
 
@@ -595,3 +712,21 @@ Pending at the time of writing; findings are added to this log and to the contra
   purchase documents; the roadmap proposes it and asks the owner to confirm.
 * The first delivery has no automatic creation of leaves (3.5); confirm that this is acceptable until a
   company needs it.
+
+## 14. Acceptance questions (a chief accountant's ten) and where the plan answers them
+
+The domain review phrased what a seasoned Iranian chief accountant would ask. They are the acceptance
+checklist for going live.
+
+| # | Question | Answer in the plan |
+|---|---|---|
+| 1 | Where do I correct Ali's national code, and what stops a second Ali? | One person record per role with validated identity fields (track T2); the dialogs show similar and identically identified persons before anything is created; the unique constraints stop a second leaf for the same master in a group |
+| 2 | One code like `100123` or `01/15`? Can I change a code after use? | Both typed forms work (5.1); a code can change after use with a confirmation and an audit (2.2) |
+| 3 | A posted voucher has the wrong person: clicks, approver, what the auditor sees, what if it is قطعی; merging duplicates with three years of history | The Tafsili Correction document (7): preview, approval role, version entry on each voucher, tie-out, reversible; the voucher register's status decides what needs special permission (T1) |
+| 4 | Where is my سند register, numbering, موقت/دائم, renumbering; do temporary vouchers show in Tafsili balances? | Track T1 (its own design, started now); the Tafsili books read GL like the other books |
+| 5 | Five cheques: endorse two, deposit two, one bounces: statement, statuses, due calendar | Phase I-core (cheque documents, lifecycle, due calendar), proposed right after the Payment Entry |
+| 6 | An error after closing: delete the اختتامیه, fix, close again, refresh the next افتتاحیه | H2: re-runnable and reversible, carrying the full tuple of leaves with a per-layer choice |
+| 7 | Loading coding, persons, trial balance by Tafsili, open cheques, a mid-year start | C4 (the onboarding kit) and adapters for other packages' exports |
+| 8 | 400 Moein: how fast can I set the rules; what happens to system rows on a mandatory layer | B6 (copy, apply to a subtree, inherit on create) and the per-layer default leaf / "if the row's master has no Tafsili account" setting |
+| 9 | What does the tax office get; who validates the IDs | Adjacent tracks (tax lists); the identity fields and their validation come from T2 |
+| 10 | Who sees employee and shareholder balances; branch accountants limited to their cost centers; the auditor's lists | K (permissions), A6 and J1 (auditor checks, contrary-nature balances, dormant leaves) |
