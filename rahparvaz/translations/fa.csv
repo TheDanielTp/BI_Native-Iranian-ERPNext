@@ -533,3 +533,108 @@ Rows,ردیف‌ها
 The sheet is complete and balanced.,جدول کامل و متعادل است.
 {0} Journal Entries will be made.,{0} سند روزنامه ایجاد می‌شود.
 Post the opening balances,ثبت تراز افتتاحیه
+Cheque,چک
+Cheque History,تاریخچهٔ چک
+Cheque Invoice,فاکتور چک
+Cheque Settings,تنظیمات چک
+Cheque Settings Account,حساب تنظیمات چک
+Cheque Accounts,حساب‌های چک
+Cheque Number,شماره چک
+Sayad ID,شناسه صیاد
+Registered On,تاریخ ثبت
+Drawer Account Number,شمارهٔ حساب صادرکننده
+History,تاریخچه
+Person and Bank,شخص و بانک
+Settled Invoices,فاکتورهای تسویه‌شده
+Company Bank Account,حساب بانکی شرکت
+Allocated Amount,مبلغ تخصیص‌یافته
+Undone,برگشت داده شد
+Date and Time,تاریخ و زمان
+"Sixteen digits, as printed on the cheque.",شانزده رقم، همان‌طور که روی چک چاپ شده است.
+The date the cheque was received or issued: the date of its first voucher.,تاریخ دریافت یا صدور چک؛ تاریخ نخستین سند آن.
+"The account an issued cheque is drawn on; for a received cheque, the account that collects it.",حسابی که چک صادرشده روی آن کشیده شده؛ برای چک دریافتی، حسابی که چک را وصول می‌کند.
+The ledger account of each role in a company. A company that leaves a role out cannot do the step that needs it.,حساب معین هر نقش در شرکت. شرکتی که نقشی را خالی بگذارد نمی‌تواند مرحله‌ای را که به آن نیاز دارد انجام دهد.
+Notes Receivable,اسناد دریافتنی
+Notes In Collection,اسناد در جریان وصول
+Returned Cheques,اسناد برگشتی
+Notes Payable,اسناد پرداختنی
+In Hand,نزد صندوق
+In Collection,در جریان وصول
+Collected,وصول شده
+Returned,برگشت‌خورده
+Endorsed,خرج‌شده
+Given Back,مسترد شده
+Cleared,پاس شده
+Received,دریافتنی
+Deposit,واگذاری به بانک
+Collect,وصول
+Bounce,برگشت
+Endorse,خرج چک
+Give Back,استرداد
+Clear,پاس شدن
+Return Issued,برگشت چک صادرشده
+Hand to Bank,واگذاری به بانک
+Bounced,برگشت خورد
+Give Back to Drawer,استرداد به صادرکننده
+Cleared by Bank,پاس شده توسط بانک
+Returned Unpaid,برگشت بدون پرداخت
+Step,مرحله
+Undo Last Step,برگرداندن آخرین مرحله
+Cancel the voucher of the last step and put the cheque back?,سند آخرین مرحله باطل شود و چک به وضعیت قبل برگردد؟
+Endorsed To,خرج شده به
+{0} posted,{0} ثبت شد
+The Sayad ID must be exactly sixteen digits.,شناسه صیاد باید دقیقاً شانزده رقم باشد.
+The amount must be positive.,مبلغ باید مثبت باشد.
+The due date cannot be before the issue date.,تاریخ سررسید نمی‌تواند پیش از تاریخ صدور باشد.
+A {0} cheque cannot be for a {1}.,چک {0} نمی‌تواند برای {1} باشد.
+{0} is not a bank account of {1}.,{0} حساب بانکی {1} نیست.
+Settled invoices of an issued cheque are for a supplier.,فاکتورهای تسویه‌شده با چک صادرشده مربوط به تأمین‌کننده است.
+Row {0}: {1} {2} is not a submitted invoice.,ردیف {0}: {1} {2} فاکتور ثبت‌شده نیست.
+Row {0}: {1} is not an invoice of {2} in {3}.,ردیف {0}: {1} فاکتور {2} در {3} نیست.
+"The invoices take {0}, more than the cheque's {1}.",فاکتورها {0} می‌گیرند که بیش از مبلغ چک ({1}) است.
+Sayad ID {0} is already on cheque {1}.,شناسه صیاد {0} قبلاً روی چک {1} ثبت شده است.
+Cheque {0} of this bank and account is already registered as {1}.,چک {0} این بانک و حساب قبلاً با شمارهٔ {1} ثبت شده است.
+Undo the later steps of this cheque first: it can be cancelled only while it is {0}.,ابتدا مراحل بعدی این چک را برگردانید؛ چک فقط وقتی «{0}» است قابل ابطال است.
+Submit the cheque first.,ابتدا چک را ثبت نهایی کنید.
+Unknown step {0}.,مرحلهٔ {0} شناخته نیست.
+A {0} cheque cannot be given that step.,این مرحله برای چک {0} ممکن نیست.
+A cheque that is {0} cannot be given this step.,چکی که «{0}» است این مرحله را نمی‌پذیرد.
+There is no later step to undo; cancel the cheque instead.,مرحلهٔ بعدی برای برگرداندن وجود ندارد؛ در صورت نیاز خود چک را ابطال کنید.
+Undone: {0},برگشت داده شد: {0}
+Set the {0} account of {1} in Cheque Settings.,حساب {0} شرکت {1} را در تنظیمات چک مشخص کنید.
+A cheque that is {0} is not held in any account.,چکی که «{0}» است در هیچ حسابی نگهداری نمی‌شود.
+{0} {1} has no account in {2}.,{0} {1} در {2} حساب ندارد.
+Choose the company bank account of this cheque.,حساب بانکی شرکت برای این چک را انتخاب کنید.
+Bank Account {0} has no ledger account.,حساب بانکی {0} حساب معین ندارد.
+Cheque {0},چک {0}
+Cheque {0}: {1},چک {0}: {1}
+Choose the supplier the cheque is endorsed to.,تأمین‌کننده‌ای را که چک به او خرج می‌شود انتخاب کنید.
+Row {0}: {1} is already set for {2}.,ردیف {0}: {1} برای {2} قبلاً تعیین شده است.
+Row {0}: {1} does not belong to {2}.,ردیف {0}: {1} متعلق به {2} نیست.
+Row {0}: {1} must be a ledger account that carries balances.,ردیف {0}: {1} باید حساب معینی باشد که مانده می‌گیرد.
+Row {0}: {1} must be an {2} account.,ردیف {0}: {1} باید حساب {2} باشد.
+Cheque Statement,صورت چک‌ها
+Cheque Cash Forecast,پیش‌بینی نقدینگی چک‌ها
+Cheque Voucher,برگ چک
+Days to Due,روز تا سررسید
+Overdue,سررسید گذشته
+Expected In,دریافتی مورد انتظار
+Due Out,پرداختی سررسیدشده
+Running Balance,مانده تجمعی
+Period Starting,شروع دوره
+Group By,گروه‌بندی بر اساس
+Due From,سررسید از
+Due To,سررسید تا
+As On,تا تاریخ
+Pay To,در وجه
+Received From,دریافت از
+Rial,ریال
+Drawer,صادرکننده
+Accountant,حسابدار
+Manager,مدیر
+Cheques,چک‌ها
+Net,خالص
+Day,روز
+Week,هفته
+Month,ماه
+Issued,صادر شده

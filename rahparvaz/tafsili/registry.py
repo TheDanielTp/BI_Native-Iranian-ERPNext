@@ -26,6 +26,7 @@ MASTERS = {
 	"Warehouse": {"company_field": "company", "title_field": "warehouse_name", "eligible": {"is_group": 0}},
 	"Asset": {"company_field": "company", "title_field": "asset_name", "eligible": {}},
 	"Department": {"company_field": "company", "title_field": "department_name", "eligible": {"is_group": 0}},
+	"Cheque": {"company_field": "company", "title_field": "title", "eligible": {}},
 }
 
 

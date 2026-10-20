@@ -14,6 +14,9 @@ def after_migrate():
 	from rahparvaz.accounting_import.setup import create_import_custom_fields
 
 	create_import_custom_fields()
+	from rahparvaz.cheque.setup import ensure_cheque_fields
+
+	ensure_cheque_fields()
 
 
 def create_account_layer_fields():

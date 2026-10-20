@@ -201,14 +201,27 @@ def _previous(doc, table, row):
 	return next((old for old in before.get(table) or [] if old.name == row.name), None)
 
 
+def _with_cheque(context, cheque):
+	"""A row that names a cheque also carries the cheque as a master, and the cheque's person when the row has none (a
+	notes account takes no party row, but its person layer can still follow the cheque)."""
+	if not cheque:
+		return context
+	out = {**context, "cheque": cheque}
+	if not out.get("party"):
+		values = frappe.db.get_value("Cheque", cheque, ["party_type", "party"], as_dict=True)
+		if values:
+			out["party_type"], out["party"] = values.party_type, values.party
+	return out
+
+
 def voucher_rows(doc):
 	"""The PostingRows of a voucher, by doctype. Rows without Tafsili columns are left out by the caller."""
 	if doc.doctype == "Journal Entry":
 		for row in doc.get("accounts") or []:
-			yield PostingRow(_("Row {0}").format(row.idx), row.account, row, {
+			yield PostingRow(_("Row {0}").format(row.idx), row.account, row, _with_cheque({
 				"party_type": row.get("party_type"), "party": row.get("party"), "cost_center": row.get("cost_center"),
 				"project": row.get("project"), "bank_account": row.get("bank_account"),
-			}, previous=_previous(doc, "accounts", row))
+			}, row.get("cheque")), previous=_previous(doc, "accounts", row))
 		for row in doc.get("memorandum_accounts") or []:
 			yield PostingRow(
 				_("Memorandum row {0}").format(row.idx), row.account, row, {},
@@ -246,7 +259,7 @@ def voucher_rows(doc):
 				context = {**common, "party_type": doc.get("party_type"), "party": doc.get("party")}
 			else:
 				context = {**common, "bank_account": doc.get("bank_account")}
-			yield PostingRow(label, account, doc, context, prefix, _previous(doc, None, doc))
+			yield PostingRow(label, account, doc, _with_cheque(context, doc.get("cheque")), prefix, _previous(doc, None, doc))
 		for row in doc.get("deductions") or []:
 			yield PostingRow(
 				_("Deduction row {0}").format(row.idx), row.get("account"), row,

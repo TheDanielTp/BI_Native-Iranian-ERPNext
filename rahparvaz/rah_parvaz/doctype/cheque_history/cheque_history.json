@@ -1,0 +1,77 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "moved_on",
+  "from_status",
+  "to_status",
+  "voucher_type",
+  "voucher_no",
+  "note",
+  "moved_by",
+  "undone"
+ ],
+ "fields": [
+  {
+   "fieldname": "moved_on",
+   "fieldtype": "Datetime",
+   "label": "Date and Time",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "from_status",
+   "fieldtype": "Data",
+   "label": "From",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "to_status",
+   "fieldtype": "Data",
+   "label": "To",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "voucher_type",
+   "fieldtype": "Link",
+   "label": "Voucher Type",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "voucher_no",
+   "fieldtype": "Dynamic Link",
+   "label": "Voucher",
+   "options": "voucher_type",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note",
+   "read_only": 1
+  },
+  {
+   "fieldname": "moved_by",
+   "fieldtype": "Link",
+   "label": "By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "undone",
+   "fieldtype": "Check",
+   "label": "Undone",
+   "read_only": 1,
+   "default": "0"
+  }
+ ],
+ "module": "Rah Parvaz",
+ "name": "Cheque History",
+ "istable": 1,
+ "permissions": []
+}

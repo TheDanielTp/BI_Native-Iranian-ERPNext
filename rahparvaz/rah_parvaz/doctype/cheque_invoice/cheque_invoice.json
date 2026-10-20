@@ -1,0 +1,40 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "reference_doctype",
+  "reference_name",
+  "allocated_amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "reference_doctype",
+   "fieldtype": "Select",
+   "label": "Document Type",
+   "options": "Sales Invoice\nPurchase Invoice",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "reference_name",
+   "fieldtype": "Dynamic Link",
+   "label": "Document",
+   "options": "reference_doctype",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "allocated_amount",
+   "fieldtype": "Currency",
+   "label": "Allocated Amount",
+   "in_list_view": 1,
+   "reqd": 1
+  }
+ ],
+ "module": "Rah Parvaz",
+ "name": "Cheque Invoice",
+ "istable": 1,
+ "editable_grid": 1,
+ "permissions": []
+}

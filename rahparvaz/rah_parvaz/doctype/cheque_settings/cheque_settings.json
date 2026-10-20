@@ -1,0 +1,37 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "accounts"
+ ],
+ "fields": [
+  {
+   "fieldname": "accounts",
+   "fieldtype": "Table",
+   "label": "Cheque Accounts",
+   "options": "Cheque Settings Account",
+   "description": "The ledger account of each role in a company. A company that leaves a role out cannot do the step that needs it."
+  }
+ ],
+ "module": "Rah Parvaz",
+ "name": "Cheque Settings",
+ "issingle": 1,
+ "permissions": [
+  {
+   "read": 1,
+   "role": "Accounts User"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "role": "Accounts Manager"
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "write": 1,
+   "role": "System Manager"
+  }
+ ]
+}

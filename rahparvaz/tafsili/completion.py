@@ -186,6 +186,8 @@ def resolve(doctype, context, account, directory):
 		return (context["cost_center"], STRONG) if context.get("cost_center") else None
 	if doctype == "Project":
 		return (context["project"], STRONG) if context.get("project") else None
+	if doctype == "Cheque":
+		return (context["cheque"], STRONG) if context.get("cheque") else None
 	if doctype == "Bank Account":
 		if context.get("bank_account"):
 			return context["bank_account"], STRONG

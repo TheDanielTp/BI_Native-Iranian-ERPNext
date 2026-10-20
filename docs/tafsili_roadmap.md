@@ -189,8 +189,12 @@ Correction** document replaces, merges and moves leaves on posted vouchers with 
 Iranian practice in `tafsili_implementation_log.md`: **Phase A complete** (A1 schema v2, A2 completion engine, A3 hooks and
 refusal log, A4 guards and contract tests, A5 search, A6 health checks and the remainder row, A7 the native-flow matrix)
 and **Phase B** (B1 connection engine, B2 screens and dialogs, B3 bulk tools, B4 Tafsili Correction, B5 Excel by code,
-B6 account tools). Not started: B7 (automatic creation, opt-in, later by decision), the Party Link and identity-field
-proposals of B3 (they wait for T2), phases C to K and tracks T1 to T3.
+B6 account tools), then **D1** (Payment Entry: both sides, deductions, taxes), **C4** (opening balances from Excel with
+tie-out) and **I-core** (cheques: I1 the instrument and its Tafsili account, I2 every lifecycle step through ordinary
+vouchers, I3 statement, cash forecast, calendar, I4 the print with the amount in Persian words; design in
+`cheque_design.md`). Not started: B7 (automatic creation, opt-in, later by decision), the Party Link and identity-field
+proposals of B3 (they wait for T2), D2/D3, C1 to C3 (chart template, account roles, company wizard), phases E to K and
+tracks T1 to T3.
 
 Sizes are relative: S about one working session, M two to three, L four to six, XL more. Every slice ends
 with its own tests (SQL cross-checks, the native-flow matrix, the existing reconciliation suites, and for the

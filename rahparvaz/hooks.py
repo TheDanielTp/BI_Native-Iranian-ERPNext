@@ -34,7 +34,7 @@ app_include_css = [
 app_include_js = [
 	"/assets/rahparvaz/js/account_tree_label.js",
 	"/assets/rahparvaz/js/tafsili_entry.js?v=20261020-4",
-	"/assets/rahparvaz/js/tafsili_masters.js?v=20261020-2",
+	"/assets/rahparvaz/js/tafsili_masters.js?v=20261020-3",
 	"/assets/rahparvaz/js/ledger_navigation.js",
 	"/assets/rahparvaz/js/persian_digits.js?v=20261006-4",
 	"/assets/rahparvaz/js/report_tables.js?v=20261008-2",
@@ -214,7 +214,7 @@ doc_events = {
 # checked, a deleted master drops its connections (the registry of masters is rahparvaz.tafsili.registry).
 for _master in (
 	"Customer", "Supplier", "Shareholder", "Employee", "Cost Center", "Project", "Bank Account", "Item", "Warehouse",
-	"Asset", "Department",
+	"Asset", "Department", "Cheque",
 ):
 	doc_events.setdefault(_master, {}).update({
 		"on_update": "rahparvaz.tafsili.connection.master_on_update",
@@ -283,6 +283,8 @@ jinja = {
 	"methods": [
 		"rahparvaz.localization.export_dates.date_for_display",
 		"rahparvaz.localization.export_dates.datetime_for_display",
+		"rahparvaz.localization.number_words.amount_in_words",
+		"rahparvaz.localization.display_digits.to_persian",
 	],
 }
 #

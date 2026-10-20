@@ -19,6 +19,7 @@ SHIPPED = (
 	("warehouse", "Warehouse", "انبار", "Warehouses.", ("Warehouse",)),
 	("asset", "Asset", "دارایی", "Assets.", ("Asset",)),
 	("department", "Department", "دپارتمان", "Departments.", ("Department",)),
+	("cheque", "Cheque", "چک", "Received and issued cheques.", ("Cheque",)),
 )
 GENERAL = "general"
 

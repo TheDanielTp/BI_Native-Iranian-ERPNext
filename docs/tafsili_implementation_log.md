@@ -650,3 +650,105 @@ the sheet did not name; it now compares per account and per Tafsili account.
 | It is checked against the closing trial balance of the old system, account by account and تفصیلی by تفصیلی. | The tie-out compares the sheet to the ledger per account and per Tafsili account, and the trial balance at the Tafsili level shows the same figures. |
 | Profit and loss accounts have no opening balance (they are closed to retained earnings). | Refused with a message; a company starting mid-year uses the closing/opening tools of phase H. |
 | Receivable and payable accounts carry the person. | A party account row needs its party; the person is derived as for any voucher. |
+
+
+---
+
+# Phase I-core — Cheques
+
+Design: `docs/cheque_design.md`.
+
+## I1 + I2 — The cheque, its first voucher and every step (2026-10-20)
+
+### Built
+
+* **Cheque** (submittable, `CHQ-.#####`): company, type (Received / Issued), cheque number, Sayad ID (sixteen digits, Persian
+  digits read), amount, issue date, due date, registered-on date, bank/branch/drawer account, party (Customer, Supplier,
+  Employee, Shareholder), the company bank account, the invoices it settles (table), status and history. Refusals: a Sayad ID
+  that is not sixteen digits or is already on another cheque, the same number on the same bank and drawer account, an amount
+  that is not positive, a due date before the issue date, a party of the wrong kind, invoices of another party or company, more
+  allocated than the cheque's amount.
+* **Cheque Settings** (single): the ledger account of each role per company — Notes Receivable, Notes In Collection, Returned
+  Cheques (optional), Notes Payable — checked to be ledger accounts of the right root type of that company. A company that
+  leaves a role out is told which one when it needs it.
+* **Submitting** posts the first voucher: a **Payment Entry** (so ERPNext's own allocation settles the invoices): receive =
+  Dr notes receivable / Cr the customer's receivable; issue = Dr the supplier's payable / Cr notes payable. Later steps are
+  Journal Entries, each one voucher and one history row: hand to bank, collected, bounced (back to the returned account or the
+  notes account), endorse to a supplier, give back to the drawer; issued: cleared by the bank, returned unpaid. "Undo last step"
+  cancels the latest voucher and restores the status; a cheque is cancelled only while it has no live step. Every transition is
+  a table (`cheque/__init__.py`) checked on the server and mirrored by the form's buttons.
+* **Tafsili.** Cheque is a registry master (a shipped type «چک» offers its group); a new context key `cheque` resolves to the
+  cheque's Tafsili account, and a `cheque` field on Journal Entry rows and on Payment Entry carries it, so the ordinary engine
+  derives it, checks it and keeps it through repost. A row that names a cheque also gives its person to the layers that follow
+  the party (notes accounts take no party row). The bank on rows of the in-collection account comes from the cheque's company
+  bank account. Whether person, cheque and bank are layers of the notes accounts is the company's choice; a company with none is
+  unaffected. Nothing creates a Tafsili account: a cheque without one is refused with the usual "create or connect" message.
+
+### Tested
+
+`cheque.test_cheque.run_all` (8 checks): the instrument's refusals; settings and cheque-account refusals (rolled back as a
+request would be); a received cheque settling an invoice, person × cheque on the notes account, bank × cheque on the in-collection
+account, collected into the bank leaf, every notes account netting to zero for the cheque and the history in order; bounce and
+deposit again through the returned account, endorsement debiting the supplier's payable, giving back reinstating the
+receivable; step refusals (before submission, from the wrong status, wrong type, no supplier, twice), undo of the endorsement
+(voucher cancelled, back in hand) and cancellation of the cheque; an issued cheque settling a purchase invoice, cleared into the
+bank and a second one returned unpaid; accounts with no layers (no cheque account needed); a repost of the payment and of a
+step reproducing person, bank and cheque.
+
+### Compared with Iranian practice
+
+| Practice | This system |
+|---|---|
+| Received cheques sit in اسناد دریافتنی with the person and the cheque as تفصیلی; handing to the bank moves them to اسناد در جریان وصول with the bank; collection debits the bank. | The same three accounts and entries, layers decided by the company; the bank and cheque travel with each step. |
+| A bounced cheque goes to اسناد برگشتی (or back to the receivable) and can be deposited again or endorsed. | The returned account is optional; a returned cheque can be deposited again, endorsed or given back. |
+| Endorsing (خرج چک) debits the supplier and credits the notes account. | One Journal Entry; the supplier's row carries the person and cheque. |
+| An issued cheque credits اسناد پرداختنی and debits the supplier; passing debits the notes account and credits the bank. | Payment Entry for the issue (settles the invoice), Journal Entry to clear or to return. |
+| Each cheque's balance must be zero in the notes accounts once it has passed or returned. | Tested per cheque leaf across the whole cycle. |
+
+### Left for I3/I4
+
+Reports (statement by status, due-date list and Jalali calendar, cash forecast, aging including cheques, person card), list
+indicators, the cheque print (Persian words, Jalali date), opening open cheques from Excel (extends C4), partial settlement and
+a cheque covering several parties, bank reconciliation matching of cheque vouchers.
+
+
+## I3 + I4 — Cheque reports, calendar, list indicators and the print (2026-10-20)
+
+### Built
+
+* **Cheque Statement** (script report): the submitted cheques of a company by type, status, party, bank and due-date window,
+  oldest due date first; days to due and an overdue mark (an open cheque — in hand, issued, returned — past its due date) as of a
+  chosen date; headline totals by status.
+* **Cheque Cash Forecast**: expected receipts (received cheques in hand or in collection) and payments due (issued cheques not
+  yet cleared) grouped by day, week (starting Saturday, the Iranian week) or month, with net and running balance; open cheques
+  already past due form the first "Overdue" row; a returned cheque is not expected money. Filters: window and the company bank
+  account.
+* **Calendar view** of cheques on their due dates, coloured by status; **list indicators** (status colour, red "Overdue").
+* **Print** "Cheque Voucher": the cheque with the Jalali issue and due dates, the amount in digits and in Persian words
+  (`localization/number_words.py`, "یک" written before every scale including thousand, as cheque-writing practice asks), Sayad
+  ID, bank and drawer account, signature lines. Persian digits throughout. `amount_in_words` and `to_persian` are available to
+  every print format through the jinja hook.
+
+### Tested
+
+`cheque.test_reports.run_all` (4 checks): the Saturday-based week and month buckets on known dates; the statement over a world
+of seven cheques in every status (no draft or cancelled one, order, overdue only for open cheques, filters by status / type /
+window / party, totals by status); the forecast (overdue row, collected and returned excluded, issued owed, running balance,
+month and day buckets, horizon, bank filter); the calendar's events and colours. `localization.test_number_words` (23 cases:
+teens, hundreds, thousands, millions, billions, a twelve-billion number, negative, rounding, too large). The print format was
+rendered for a real cheque (Jalali dates and the words checked).
+
+### Compared with Iranian practice
+
+| Practice | This system |
+|---|---|
+| The treasurer's daily question is "what falls due this week, and is the money there?" | Cash forecast by Saturday-based week with the running balance; the statement lists the cheques behind each number. |
+| Cheque amounts are written in words, with a digit before every scale so nothing can be added. | `یک هزار`, `یک میلیون`…; tested on twenty-three amounts. |
+| Dates on cheques are Jalali. | The print and every date column go through the existing Jalali display. |
+| A returned cheque is no longer expected cash. | Left out of the forecast until it is deposited again. |
+
+### Left
+
+Aging by person including cheques and the person card (J2), cheque-book sheets, bank-specific cheque-leaf print positions
+(each bank's paper differs: the print is a voucher, not a pre-printed-paper overlay), opening open cheques from Excel (extends
+C4), bank reconciliation matching of cheque vouchers, partial settlement.

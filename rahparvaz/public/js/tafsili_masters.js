@@ -12,7 +12,7 @@ frappe.provide("rahparvaz.tafsili");
 	const T = rahparvaz.tafsili;
 	const MASTERS = [
 		"Customer", "Supplier", "Shareholder", "Employee", "Cost Center", "Project", "Bank Account", "Item", "Warehouse",
-		"Asset", "Department",
+		"Asset", "Department", "Cheque",
 	];
 	const esc = (text) => frappe.utils.escape_html(text == null ? "" : String(text));
 	const remembered = (key, value) => {
