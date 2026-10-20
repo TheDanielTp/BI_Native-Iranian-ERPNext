@@ -84,6 +84,21 @@ def validate_account(doc, method=None):
 	_check_layer_settings(doc, layer_rows, groups, leaf_rows, before)
 	_check_removed(doc, before, {row.layer_number for row in layer_rows}, groups)
 	rules.clear_cache(doc.name)
+	_advise_system_account(doc, before)
+
+
+def _advise_system_account(doc, before):
+	"""Say (never block) when the setup would refuse the rows ERPNext builds for a system account."""
+	from rahparvaz.tafsili import preflight
+
+	if not doc.name or doc.is_new():
+		return
+	now = preflight.layer_risks(doc.name, rules.layers_from_document(doc))
+	if not now:
+		return
+	if before and preflight.layer_risks(doc.name, rules.layers_from_document(before)) == now:
+		return  # said already
+	frappe.msgprint(" ".join(now), title=_("Tafsili layers on a system account"), indicator="orange")
 
 
 def _check_layer_settings(doc, layer_rows, groups, leaf_rows, before):

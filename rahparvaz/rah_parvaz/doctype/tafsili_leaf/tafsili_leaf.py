@@ -5,6 +5,7 @@ from frappe.utils import cint
 
 from rahparvaz.tafsili import numbering
 from rahparvaz.tafsili.registry import master_info
+from rahparvaz.tafsili.text import title_key
 from rahparvaz.tafsili.utils import clean_code
 
 SAVEPOINT = "tafsili_leaf_code"
@@ -20,6 +21,7 @@ class TafsiliLeaf(Document):
 		self.leaf_title = (self.leaf_title or "").strip()
 		if not self.leaf_title:
 			frappe.throw(_("Leaf Title is required."))
+		self.title_key = title_key(self.leaf_title)
 		group = frappe.db.get_value(
 			"Tafsili Group", self.tafsili_group,
 			["company", "disabled", "code_mode", "code_start", "code_width"], as_dict=True,
@@ -157,6 +159,8 @@ class TafsiliLeaf(Document):
 
 def on_doctype_update():
 	frappe.db.add_unique("Tafsili Leaf", ["tafsili_group", "code_number"], constraint_name="unique_tafsili_leaf_code")
+	# A word inside a title, found without scanning the table (the search uses it above 20,000 leaves).
+	frappe.db.sql_ddl("alter table `tabTafsili Leaf` add fulltext index if not exists tafsili_leaf_title_ft (title_key)")
 
 
 def _forget_caches():

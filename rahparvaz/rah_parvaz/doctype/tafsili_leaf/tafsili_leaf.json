@@ -10,6 +10,7 @@
   "leaf_code",
   "code_number",
   "leaf_title",
+  "title_key",
   "disabled",
   "references"
  ],
@@ -55,6 +56,15 @@
    "in_list_view": 1,
    "label": "Leaf Title",
    "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "title_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Search Key",
+   "no_copy": 1,
+   "read_only": 1,
    "search_index": 1
   },
   {

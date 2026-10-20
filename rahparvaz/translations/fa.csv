@@ -295,3 +295,6 @@ Reason Code,کد دلیل
 Job,کار پس‌زمینه
 Tafsili Layer,لایهٔ تفصیلی
 "The background job that was running, if any.",کار پس‌زمینه‌ای که در حال اجرا بود، در صورت وجود.
+Tafsili layers on a system account,لایه‌های تفصیلی روی حساب سیستمی
+"{0} is the company's {1}: rows ERPNext builds for it carry no party, so mandatory layer {2} would refuse the document unless the layer has a default Tafsili account (with the setting to use it) or is optional.",{0} «{1}» شرکت است: ردیف‌هایی که ERPNext برای آن می‌سازد طرف‌حساب ندارند، پس لایهٔ الزامیِ {2} سند را رد می‌کند، مگر اینکه لایه حساب تفصیلیِ پیش‌فرض (با تنظیم استفاده از آن) داشته باشد یا اختیاری شود.
+Search Key,کلید جستجو

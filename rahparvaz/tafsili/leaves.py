@@ -26,4 +26,4 @@ def leaf_labels(names):
 
 # SQL fragments for reports that join the leaf and group tables themselves.
 CODE_SQL = "concat(grp.group_code, '/', leaf.leaf_code)"
-ORDER_SQL = "grp.group_code, cast(leaf.leaf_code as unsigned), leaf.leaf_code"
+ORDER_SQL = "grp.group_code, leaf.code_number"

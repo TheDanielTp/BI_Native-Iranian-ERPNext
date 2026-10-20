@@ -14,6 +14,7 @@ account, so a leaf in a posting is never ambiguous.
 so they cannot disagree.
 """
 
+import re
 from collections import defaultdict
 
 import frappe
@@ -90,6 +91,7 @@ def clear_cache(account=None):
 		cache["layers"].clear()
 	cache["leaves"].clear()
 	cache.pop("directory", None)
+	cache.pop("large", None)
 
 
 def get_layers(account):
@@ -213,13 +215,89 @@ def validate_row(company, account, row, *, label=None):
 
 # --- The link search and the client description -------------------------------------------
 
-_DIGITS = {ord(persian): str(index) for index, persian in enumerate("۰۱۲۳۴۵۶۷۸۹")}
-_DIGITS.update({ord(arabic): str(index) for index, arabic in enumerate("٠١٢٣٤٥٦٧٨٩")})
-
-
 def normalize_digits(text):
 	"""Persian and Arabic-Indic digits as ASCII, so a code typed on a Persian keyboard still matches."""
-	return (text or "").translate(_DIGITS)
+	from rahparvaz.tafsili.text import normalize_digits as digits
+
+	return digits(text)
+
+
+def _prefix_ranges(digits):
+	"""Numeric ranges of every code number that starts with ``digits`` (no leading zero), up to 15 digits."""
+	base = int(digits)
+	return [(base * 10**extra, (base + 1) * 10**extra - 1) for extra in range(0, 16 - len(digits))]
+
+
+FULLTEXT_MIN = 3  # the shortest word InnoDB's full-text index keeps (innodb_ft_min_token_size)
+LARGE_TABLE = 20000  # above this many leaves a text inside a title is found through the full-text index
+
+
+def _large_leaf_table():
+	"""Whether the leaf table is big enough for a scan to be too slow (the engine's own estimate, instantly)."""
+	cache = _cache()
+	if "large" not in cache:
+		row = frappe.db.sql("select table_rows from information_schema.tables where table_schema = database() and table_name = 'tabTafsili Leaf'")
+		cache["large"] = bool(row and cint(row[0][0]) > LARGE_TABLE)
+	return cache["large"]
+
+
+def _contains_phase(text):
+	"""(condition, values) that finds a text inside a title, or None when that would need a scan of a big table.
+
+	Small tables are scanned with LIKE. A big one uses the full-text index, which matches the start of a word
+	(``رضا`` finds ``رضایی``) for words of three letters or more; shorter words filter the rows it finds.
+	"""
+	tokens = text.split(" ")
+	if not _large_leaf_table():
+		return (
+			" and ".join(f"leaf.title_key like %(token_{index})s" for index in range(len(tokens))),
+			{f"token_{index}": f"%{token}%" for index, token in enumerate(tokens)},
+		)
+	words = [word for token in tokens for word in re.findall(r"\w+", token)]
+	long_words = [word for word in words if len(word) >= FULLTEXT_MIN]
+	if not long_words:
+		return None
+	short = [word for word in words if len(word) < FULLTEXT_MIN]
+	condition = "match(leaf.title_key) against (%(fulltext)s in boolean mode)"
+	values = {"fulltext": " ".join(f"+{word}*" for word in long_words)}
+	for index, word in enumerate(short):
+		condition += f" and leaf.title_key like %(short_{index})s"
+		values[f"short_{index}"] = f"%{word}%"
+	return condition, values
+
+
+def _phases(text, raw, group_code):
+	"""[(condition, values)] of the typed text for the leaves of one group, best matches first.
+
+	Each phase uses one index (the primary key, the numeric code, the title key) except the last, which scans the
+	group for the text inside a title; the caller asks for a phase only while the page is not full.
+	"""
+	phases = [("leaf.name = %(exact)s", {"exact": raw})]
+	if text.replace("/", "").isdigit():
+		numeric = text.replace("/", "")
+		splits = []  # the leaf digits of "10/15" as typed, or of "1015" split at every position that is this group's code
+		if "/" in text:
+			head, _slash, tail = text.partition("/")
+			if head and group_code.startswith(head):
+				splits.append(tail)
+		else:
+			if group_code.startswith(text):
+				phases.append(("1 = 1", {}))  # the typed digits start this group's code: all its leaves
+			splits.append(text)
+			splits.extend(numeric[k:] for k in range(1, len(numeric)) if group_code == numeric[:k])
+		for digits in splits:
+			if not digits:
+				phases.append(("1 = 1", {}))
+			elif digits.startswith("0"):
+				phases.append(("leaf.leaf_code like %(code_like)s", {"code_like": f"{digits}%"}))
+			else:
+				ranges = " or ".join(f"leaf.code_number between {low} and {high}" for low, high in _prefix_ranges(digits))
+				phases.append((f"({ranges})", {}))  # integers only
+	phases.append(("leaf.title_key like %(title_prefix)s", {"title_prefix": f"{text}%"}))
+	contains = _contains_phase(text)
+	if contains:
+		phases.append(contains)
+	return phases
 
 
 def search_leaves(account, layer_number, txt="", start=0, page_len=20):
@@ -227,46 +305,55 @@ def search_leaves(account, layer_number, txt="", start=0, page_len=20):
 
 	Tafsili Leaf shows its title in links, and the link control takes the second column as the
 	label it displays, so that column carries both the code and the title.
+
+	The typed text is a code (also in Persian digits, with or without the slash: ``1015`` is group 10, leaf 15, and
+	every other split of the digits) or part of a title (matched after Persian normalisation). The best matches come
+	first: the exact name, the code, the start of a title, then a text inside a title; each step uses its own index
+	and the next one is only asked for while the page is not full.
 	"""
+	from rahparvaz.tafsili.text import normalize_text
+
 	layer = get_layers(account).get(cint(layer_number))
 	if not layer:
 		return []
 	company = frappe.db.get_value("Account", account, "company")
-	clauses, values = [], {"company": company}
-	for index, target in enumerate(layer.targets.values()):
-		clause = f"leaf.tafsili_group = %(group_{index})s"
-		values[f"group_{index}"] = target.group
-		if target.scope in (ONLY, EXCEPT):
-			if not target.leaves:
-				if target.scope == ONLY:
-					continue
-			else:
-				values[f"listed_{index}"] = tuple(target.leaves)
-				clause += f" and leaf.name {'in' if target.scope == ONLY else 'not in'} %(listed_{index})s"
-		clauses.append(f"({clause})")
-	if not clauses:
-		return []
-	text = normalize_digits(txt).strip()
-	conditions = ""
-	if text:
-		values["like"] = f"%{text}%"
-		values["code_like"] = f"{text.replace('/', '%')}%"
-		# The exact name matters: after a pick, Frappe validates the link by running this same
-		# search with the document name as the text and expects that row back. Without it the
-		# chosen Tafsili account was refused and the cell emptied as soon as it lost focus.
-		values["exact"] = text
-		conditions = """ and (leaf.name = %(exact)s or leaf.leaf_code like %(like)s or leaf.leaf_title like %(like)s
-			or grp.group_code like %(like)s or concat(grp.group_code, '/', leaf.leaf_code) like %(code_like)s)"""
-	values.update(start=cint(start), page_len=cint(page_len) or 20)
-	return frappe.db.sql(
-		f"""select leaf.name, concat(grp.group_code, '/', leaf.leaf_code, ' - ', leaf.leaf_title)
-		from `tabTafsili Leaf` leaf
-		inner join `tabTafsili Group` grp on grp.name = leaf.tafsili_group
-		where leaf.company = %(company)s and leaf.disabled = 0 and grp.disabled = 0 and ({' or '.join(clauses)}) {conditions}
-		order by grp.group_code, cast(leaf.leaf_code as unsigned), leaf.leaf_code
-		limit %(start)s, %(page_len)s""",  # nosec B608 - fixed text, values bound
-		values,
+	start, page_len = cint(start), cint(page_len) or 20
+	wanted = start + page_len
+	raw = normalize_digits(txt).strip()
+	text = normalize_text(txt)
+	groups = frappe.get_all(
+		"Tafsili Group", filters={"name": ["in", list(layer.targets)], "disabled": 0},
+		fields=["name", "group_code"], order_by="group_code asc", limit_page_length=0,
 	)
+	plans = {}
+	for group in groups:
+		target = layer.targets[group.name]
+		base = ["leaf.company = %(company)s", "leaf.tafsili_group = %(group)s", "leaf.disabled = 0"]
+		values = {"company": company, "group": group.name}
+		if target.scope in (ONLY, EXCEPT):
+			if not target.leaves and target.scope == ONLY:
+				continue
+			if target.leaves:
+				values["listed"] = tuple(target.leaves)
+				base.append(f"leaf.name {'in' if target.scope == ONLY else 'not in'} %(listed)s")
+		plans[group.name] = (group.group_code, " and ".join(base), values, _phases(text, raw, group.group_code) if text else [("1 = 1", {})])
+	rows, seen = [], set()
+	for phase_number in range(max((len(plan[3]) for plan in plans.values()), default=0)):
+		for name, (group_code, base, values, phases) in plans.items():
+			if len(rows) >= wanted:
+				return rows[start:wanted]
+			if phase_number >= len(phases):
+				continue
+			condition, extra = phases[phase_number]
+			query_values = {**values, **extra, "limit": wanted - len(rows), "seen": tuple(seen) or ("",)}
+			for leaf, code, title in frappe.db.sql(
+				f"""select leaf.name, leaf.leaf_code, leaf.leaf_title from `tabTafsili Leaf` leaf
+				where {base} and ({condition}) and leaf.name not in %(seen)s order by leaf.code_number limit %(limit)s""",  # nosec B608 - fixed text, values bound
+				query_values,
+			):
+				seen.add(leaf)
+				rows.append((leaf, f"{group_code}/{code} - {title}"))
+	return rows[start:wanted]
 
 
 def resolve_leaf(account, layer_number, text):

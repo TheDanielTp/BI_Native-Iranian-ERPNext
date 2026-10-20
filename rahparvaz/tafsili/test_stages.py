@@ -20,7 +20,7 @@ def run_all():
 	results = {}
 	for check in (
 		run_gl_entry_check, run_journal_entry_check, run_invoice_check, run_post_submit_check,
-		run_allocation_check, run_payment_entry_check, run_refusal_log_check,
+		run_allocation_check, run_payment_entry_check, run_system_row_check, run_refusal_log_check,
 	):
 		results[check.__name__] = check()
 	return results
@@ -409,6 +409,44 @@ def run_payment_entry_check():
 	payment.cancel()
 	assert all(r.tafsili_1 == leaves["customer"] for r in frappe.get_all(
 		"GL Entry", filters={"voucher_no": payment.name, "account": receivable}, fields=["tafsili_1"]))
+	return "ok"
+
+
+# --- A row ERPNext builds for a system account (design walkthrough 6) -----------------------------------------------
+
+@_isolated
+def run_system_row_check():
+	"""Round-off, exchange or write-off rows carry a cost center the company may have no Tafsili account for.
+
+	With the layer's setting "use the default leaf" the row is filled; with the default setting (refuse, for a
+	mandatory layer) it is refused and the message names the account. Nothing is posted to a default by itself.
+	"""
+	group, centers, leaves, expense = _cost_center_world(2)
+	free_center = frappe.get_doc({
+		"doctype": "Cost Center", "cost_center_name": "Zz stage cc free", "company": COMPANY, "is_group": 0,
+		"parent_cost_center": frappe.db.get_value("Cost Center", centers[0], "parent_cost_center"),
+	}).insert(ignore_permissions=True).name
+	general = _group(COMPANY, "9613", "stage general")
+	default = _leaf(COMPANY, general.name, "1", "other")
+	system = _plain_account(COMPANY, "Zz Stage Round Off")
+	doc = _set_layers(system, {1: (1, [(group.name, rules.ALL, []), (general.name, rules.ALL, [])])})
+	doc.tafsili_layers[0].default_leaf = default.name
+	doc.save(ignore_permissions=True)
+
+	def row(center):
+		return _gl(system, cost_center=center).insert(ignore_permissions=True)
+
+	# Refuse (the default for a mandatory layer): a cost center without a Tafsili account stops the document.
+	message = _expect_error(lambda: row(free_center), "create or connect")
+	assert system in message or "Zz stage cc free" in message
+	assert row(centers[0]).tafsili_1 == leaves[0], "a cost center with a leaf is derived as usual"
+	# Use the default leaf: the same row is filled with it, and still derived where the cost center has a leaf.
+	doc.reload()
+	doc.tafsili_layers[0].if_master_has_no_leaf = rules.USE_DEFAULT
+	doc.save(ignore_permissions=True)
+	assert row(free_center).tafsili_1 == default.name
+	assert row(centers[1]).tafsili_1 == leaves[1]
+	assert _gl(system).insert(ignore_permissions=True).tafsili_1 == default.name, "a row with no cost center at all"
 	return "ok"
 
 

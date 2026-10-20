@@ -96,7 +96,7 @@ def search_group_leaves(company, group, txt="", start=0, page_len=50, selected=N
 	values.update(start=cint(start), page_len=min(cint(page_len) or 50, 500))
 	rows = frappe.db.sql(
 		f"""select leaf.name, leaf.leaf_code, leaf.leaf_title from `tabTafsili Leaf` leaf where {where}
-		order by cast(leaf.leaf_code as unsigned), leaf.leaf_code limit %(start)s, %(page_len)s""",  # nosec B608
+		order by leaf.code_number limit %(start)s, %(page_len)s""",  # nosec B608
 		values, as_dict=True,
 	)
 	return {"total": total, "rows": rows}

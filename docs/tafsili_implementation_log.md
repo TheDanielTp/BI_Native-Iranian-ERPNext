@@ -184,3 +184,87 @@ after cancellation every Tafsili account nets to zero.
 * The update-after-submit hook writes the recomputed cells to the database because those columns are not allowed
   on submit; the check that blocks a typed edit stays Frappe's own.
 * The mirror copy is a stage-C duty for every reversal row without values, not only a Payment Entry concern.
+
+
+---
+
+## A4 — Guards and contract tests (2026-10-20)
+
+### Built
+
+* `tafsili/preflight.py` and a notice on saving an account's layers: when the account is one of the company's
+  default system accounts (round-off, exchange gain/loss, write-off, stock adjustment ... but not the receivable,
+  payable, cash, bank, income and expense defaults, where a party or cost center is normally present) and a layer is
+  mandatory with neither a default leaf nor the "use the default leaf" setting, the person is told that the rows
+  ERPNext builds for that account would refuse the document. Advisory only; `system_account_risks(company)` serves
+  the health check of A6.
+* `tafsili/safety.py` (`run_in_savepoint`): creating a leaf inside another document's save under a savepoint that
+  catches validation-type errors only (a deadlock must propagate: the database has already rolled the transaction
+  back), clears the message it left, and purges the request caches. Used by the connection engine (B1).
+* Already built earlier and covered again here: the account merge guard (A-phase 7472649), default-leaf validation
+  and a disabled group being unusable (A1).
+
+### Tested
+
+* `test_contract.run_all`: 8 tripwires, one per internal of ERPNext/Frappe the design relies on, so an upgrade fails
+  where behaviour moved: the `get_gl_dict` signature, the app hook that cannot see the account, the merge key and
+  `_skip_merge`, every posting doctype extended by our class, `make_entry` going through `submit`, allocation before
+  merge and working on deep copies, the offsetting copy, the cancellation remark and the immutable-ledger branch,
+  mirror rows being copies of stored rows, the repost flags and the per-voucher failure record, the 100-row
+  background submit, cost center and project being editable after submit, a Payment Entry rebuilding its ledger at
+  cancel, `primary_action`, `after_rollback`, update-after-submit comparing with the database, account merge as
+  `rename_doc`, Bank Account uniqueness, the job context, and the composite keys still present after a migrate.
+* The savepoint helper (undone writes, no message left, work before the savepoint kept, a non-validation error
+  propagates) and the pre-flight advice (recognition, wording, the save message, the two ways to remove the risk).
+* Walkthrough 6 (a system-built row with a cost center the company has no Tafsili account for): refused naming the
+  cost center under the default setting, filled with the default leaf under "use the default leaf", derived as usual
+  where the cost center has a leaf. (ERPNext's round-off row itself could not be produced here: the currency has no
+  fraction.)
+
+### Compared with Iranian practice
+
+| Practice | This system |
+|---|---|
+| Rounding/difference accounts are usually Tafsili-free. | Nothing is forced; if a company layers them, it is told before the first document fails. |
+| A system voucher must never half-post. | A refusal rolls the whole document back and is logged; a repost never refuses. |
+
+---
+
+## A5 — Search and code typing (2026-10-20)
+
+### Built
+
+* `tafsili/text.py`: one Persian normalisation (digit sets, ي/ی, ك/ک, ئ/ی, أ/إ/ا, the zero-width non-joiner as a space,
+  diacritics and tatweel, single spaces, lower case), shared with the party-identity track later. The leaf keeps its
+  normalised title in a hidden indexed `title_key`, maintained on save and backfilled by a patch.
+* The link search runs in best-match phases, each on its own index and asked for only while the page is not full:
+  the exact name, the code, the start of a title, a word inside a title. Codes: `9801/15`, `۹۸۰۱/۱۵`, and `980115`
+  (group 9801, leaf 15, and every other split of the digits that is a real group code); the numeric code is an
+  integer range lookup on `(group, code_number)`; a leading zero uses the text code; ordering is numeric
+  (`2 < 10 < 100`) from the index, not a cast of every code. A word inside a title uses an InnoDB full-text index
+  (words of three letters or more, matching the start of a word) above 20,000 leaves and a plain scan below it.
+* Cleaned up: the trial balance's leaf ordering and the editor checklist order by `code_number` too.
+
+### Tested
+
+* `test_search.run_all`: normalisation; ordering; every way of typing a code; Arabic and Persian letters; the
+  non-joiner; Persian digits in titles; the exact name (the link control validates a pick by searching its name);
+  paging across groups; a disabled group and leaf; Only Selected and All Except Selected; `resolve_leaf` for the
+  slashless, Persian-digit and label forms.
+* **Benchmark at 100,000 leaves in one group** (best of five): before, 160-175 ms for every query; now **1.3-6 ms**
+  (code and slash forms about 2.5 ms, a word inside a title about 2 ms). The test fails above 30 ms.
+* Found while measuring: rows deleted from an InnoDB full-text index linger until it is optimised, and queries slow
+  down as they pile up (3 ms to 45 ms over three runs of the benchmark, which inserts and deletes 100,000 rows each
+  time). The benchmark optimises the table around itself; the health check (A6) and the bulk tools (B3) should
+  recommend `OPTIMIZE TABLE` after a large deletion.
+* A full-text index does not see rows inserted in the same transaction: the search finds a leaf by its exact name
+  at once (primary key), and by title after the transaction commits, which is what the link control needs.
+
+### Compared with Iranian practice
+
+| Practice | This system |
+|---|---|
+| Accountants key a Tafsili by its code, mostly without the group, and expect a unique hit to be taken. | Code typing with or without the slash; a single match is taken, several are listed. |
+| Yeh and kaf typed on an Arabic or old keyboard find the same names. | One normalisation for typing and for the stored title. |
+| Persian digits are typed as often as Latin ones. | Both match, in codes and in titles. |
+| Searching a customer by family name only. | A word inside a title is found (start of a word) without scanning. |
