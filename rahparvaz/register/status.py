@@ -206,5 +206,5 @@ def entry_info(doctype, name):
 		return None
 	return frappe.db.get_value(
 		ENTRY, {"voucher_type": doctype, "voucher_no": name},
-		["register_number", "daily_number", "fiscal_year", "status", "state", "reference_number", "reference_voucher_no"], as_dict=True,
+		["name", "register_number", "daily_number", "fiscal_year", "status", "state", "reference_number", "reference_voucher_no"], as_dict=True,
 	)

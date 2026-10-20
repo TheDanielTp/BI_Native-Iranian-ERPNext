@@ -20,7 +20,7 @@ def run_all():
 	results = {}
 	for function in (
 		run_numbering_check, run_rollback_check, run_cancel_and_amend_check, run_repost_check, run_fiscal_year_check,
-		run_backfill_check, run_check_and_report,
+		run_backfill_check, run_check_and_report, run_reference_and_source_check,
 	):
 		results[function.__name__] = function()
 	return results
@@ -225,4 +225,44 @@ def run_check_and_report():
 	assert [row["register_number"] for row in rows] == [3, 4] and all(row["total"] > 0 for row in rows), rows
 	_columns, cancelled = reports.register(frappe._dict(company=COMPANY, state="Cancelled"))
 	assert all(row["state"] == "Cancelled" for row in cancelled) and not any(row["voucher_no"] == invoices[2].name for row in cancelled)
+	return "ok"
+
+
+@_isolated
+def run_reference_and_source_check():
+	"""References of amendments and credit notes (live and by backfill), and the imported voucher's old number when the setting asks."""
+	from erpnext.accounts.doctype.sales_invoice.sales_invoice import make_sales_return
+
+	w = World()
+	_switch()
+	invoice = _invoice(w)
+	other = _invoice(w)
+	invoice.cancel()
+	amended = frappe.copy_doc(frappe.get_doc("Sales Invoice", invoice.name))
+	amended.amended_from = invoice.name
+	amended.docstatus = 0
+	amended.insert(ignore_permissions=True)
+	amended.submit()
+	note = make_sales_return(other.name)
+	note.insert(ignore_permissions=True)
+	note.submit()
+	expected = {amended.name: invoice.name, note.name: other.name}
+	# Drop every entry and let the backfill rebuild them: the references come back from the documents.
+	frappe.db.delete(ENTRY, {"company": COMPANY})
+	frappe.db.delete("Voucher Register Counter", {"company": COMPANY})
+	backfill.backfill(COMPANY)
+	for name, original in expected.items():
+		entry = frappe.get_doc(ENTRY, core.entry_of("Sales Invoice", name).name)
+		assert entry.reference_voucher_no == original, (name, entry.reference_voucher_no)
+		assert entry.reference_number == core.entry_of("Sales Invoice", original).register_number, "the reference number is the original's"
+
+	# The old system's number as the reference number (never as the document number).
+	frappe.db.set_single_value("Voucher Register Settings", "source_number_as_reference", 1)
+	if frappe.get_meta("Journal Entry").has_field("accounting_import_voucher_number"):
+		journal = w.journal_entry([
+			{"account": w.cash, "debit_in_account_currency": 10}, {"account": w.income, "credit_in_account_currency": 10, "cost_center": w.center},
+		], accounting_import_voucher_number="4711")
+		journal.submit()
+		entry = frappe.get_doc(ENTRY, core.entry_of("Journal Entry", journal.name).name)
+		assert entry.reference_number == 4711 and entry.register_number != 4711, (entry.reference_number, entry.register_number)
 	return "ok"

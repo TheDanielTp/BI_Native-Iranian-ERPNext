@@ -291,6 +291,7 @@ jinja = {
 		"rahparvaz.localization.export_dates.date_for_display",
 		"rahparvaz.localization.export_dates.datetime_for_display",
 		"rahparvaz.localization.number_words.amount_in_words",
+		"rahparvaz.register.printing.document_rows",
 		"rahparvaz.localization.display_digits.to_persian",
 	],
 }

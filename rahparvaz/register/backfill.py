@@ -92,7 +92,35 @@ def _backfill_company(company):
 		on duplicate key update last_number = values(last_number)""",  # nosec B608
 		(company,),
 	)
+	_references(company)
 	return {"numbered": numbered, "without_fiscal_year": missing}
+
+
+def _references(company):
+	"""Reference numbers of the entries that have none: the voucher an amendment, a return or a reversal refers to, and, when the
+	setting asks for it, the number an imported voucher had in the old system."""
+	from rahparvaz.register import REFERENCE_FIELDS
+
+	for voucher_type in frappe.db.sql_list(f"select distinct voucher_type from `tab{ENTRY}` where company = %s", (company,)):  # nosec B608
+		meta = frappe.get_meta(voucher_type)
+		for field in REFERENCE_FIELDS:
+			if not meta.has_field(field):
+				continue
+			frappe.db.sql(
+				f"""update `tab{ENTRY}` e inner join `tab{voucher_type}` d on d.name = e.voucher_no
+				inner join `tab{ENTRY}` o on o.voucher_type = e.voucher_type and o.voucher_no = d.`{field}`
+				set e.reference_voucher_type = o.voucher_type, e.reference_voucher_no = o.voucher_no, e.reference_number = o.register_number
+				where e.company = %s and e.voucher_type = %s and e.reference_voucher_no is null""",  # nosec B608 - names come from metadata
+				(company, voucher_type),
+			)
+		if frappe.db.get_single_value("Voucher Register Settings", "source_number_as_reference") and meta.has_field("accounting_import_voucher_number"):
+			frappe.db.sql(
+				f"""update `tab{ENTRY}` e inner join `tab{voucher_type}` d on d.name = e.voucher_no
+				set e.reference_number = cast(d.accounting_import_voucher_number as unsigned)
+				where e.company = %s and e.voucher_type = %s and e.reference_voucher_no is null and e.reference_number is null
+				and d.accounting_import_voucher_number regexp '^[0-9]+$'""",  # nosec B608
+				(company, voucher_type),
+			)
 
 
 def switch_on():

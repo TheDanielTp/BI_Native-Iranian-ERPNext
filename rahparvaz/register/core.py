@@ -53,6 +53,16 @@ def reference_of(voucher_type, voucher_no):
 	return None
 
 
+def source_reference(voucher_type, voucher_no):
+	"""With the setting on, a voucher imported from another system carries its old number as the reference number (never as the document number)."""
+	if not cint(frappe.db.get_single_value("Voucher Register Settings", "source_number_as_reference")):
+		return None
+	if not frappe.get_meta(voucher_type).has_field("accounting_import_voucher_number"):
+		return None
+	source = (frappe.db.get_value(voucher_type, voucher_no, "accounting_import_voucher_number") or "").strip()
+	return (None, None, cint(source)) if source.isdigit() else None
+
+
 def assign(company, voucher_type, voucher_no, posting_date):
 	"""Create the register entry of a voucher. Returns it, or None when the company has no fiscal year on that date."""
 	fiscal_year = fiscal_year_of(company, posting_date)
@@ -60,7 +70,7 @@ def assign(company, voucher_type, voucher_no, posting_date):
 		return None
 	number = next_number(company, fiscal_year)
 	daily = cint(frappe.db.sql(f"select count(*) from `tab{ENTRY}` where company = %s and posting_date = %s", (company, posting_date))[0][0]) + 1  # nosec B608
-	reference = reference_of(voucher_type, voucher_no)
+	reference = reference_of(voucher_type, voucher_no) or source_reference(voucher_type, voucher_no)
 	now, user = now_datetime(), frappe.session.user
 	entry = frappe.get_doc({
 		"doctype": ENTRY, "name": frappe.generate_hash(length=12), "company": company, "fiscal_year": fiscal_year,

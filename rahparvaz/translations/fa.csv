@@ -738,3 +738,9 @@ renumbered {0} -> {1}: {2},شماره از {0} به {1} تغییر کرد: {2}
 Tafsili correction {0}: {1},اصلاح تفصیلی {0}: {1}
 update after submit,ویرایش پس از ثبت نهایی
 cancel,ابطال
+Accounting Document,سند حسابداری
+Print Accounting Document,چاپ سند حسابداری
+Account Number,کد حساب
+Prepared by,تنظیم‌کننده
+Reviewed by,رسیدگی‌کننده
+Financial Manager,مدیر مالی

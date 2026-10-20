@@ -25,4 +25,7 @@ $(document).on("form-refresh", async (_event, frm) => {
 			);
 		}, __("Register"));
 	}
+	frm.add_custom_button(__("Print Accounting Document"), () => {
+		window.open(`/printview?doctype=Voucher%20Register%20Entry&name=${encodeURIComponent(info.name)}&format=Accounting%20Document&no_letterhead=1`);
+	}, __("Register"));
 });

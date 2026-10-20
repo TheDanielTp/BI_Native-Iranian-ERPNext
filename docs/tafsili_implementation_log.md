@@ -940,3 +940,28 @@ allowed-on-submit field edit free while temporary, refused once permanent and ac
 ### Left in T1
 
 T1d: the journal and ledger columns for the register number, the «سند حسابداری» print, and the source-number-as-reference option.
+
+## T1d — The accounting document print and the source number (2026-10-20)
+
+### Built
+
+* **Accounting Document print** («سند حسابداری»), a print format of the Voucher Register Entry, so it works for **every** voucher
+  type: the document number, daily number, Jalali date, the voucher, the reference number and status; every live ledger row
+  with the account number and name, the party, the Tafsili accounts as code and title, remarks, debit and credit; the totals,
+  the amount in Persian words and three signature lines; a cancelled voucher is stamped. The voucher form has "Register → Print
+  Accounting Document".
+* **Source number as the reference number**: with the setting on, a voucher imported with an old-system number
+  (`accounting_import_voucher_number`) carries it as its *reference* number, never as its document number, both when it is
+  numbered and in the backfill.
+* The backfill now also rebuilds reference numbers from the documents (amended-from, return-against, reversal-of).
+
+### Tested
+
+`test_register` gained a check (8 in all): the references of an amendment and a credit note rebuilt by the backfill, and an imported
+journal's old number 4711 as the reference number while its document number stays its own. The print was rendered for a real
+invoice (number, Jalali date, Tafsili codes and titles, totals, words).
+
+### Left over from the design
+
+The register number as a column of the journal and ledger reports: those reports are being changed in the working tree by the
+owner, so the column waits for that work to land; the Voucher Register report and the print already show it.
