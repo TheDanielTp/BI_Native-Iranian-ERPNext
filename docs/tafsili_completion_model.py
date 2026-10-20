@@ -169,7 +169,7 @@ def complete_layer(world, company, account, layer, explicit, ctx, stage="C", aut
     return value, None, False, filled
 
 
-def complete(world, company, account, layers, explicit, ctx, stage="C", auto=frozenset()):
+def complete(world, company, account, layers, explicit, ctx, stage="C", auto=frozenset(), keys_changed=True):
     """explicit: {layer: leaf}; auto: the layers whose explicit value was filled by an earlier completion.
     Returns (values, problem, deferred layers, layers filled by completion)."""
     values, deferred_layers, filled_layers = {}, [], []
@@ -181,9 +181,12 @@ def complete(world, company, account, layers, explicit, ctx, stage="C", auto=fro
                 return {}, f"account has no layer {number}", [], []
             explicit.pop(number)  # step C: a copy made by ERPNext (offsetting, split): the row's account does not take it
     for layer in sorted(layers, key=lambda l: l.number):
+        keep = stage == "C" and not keys_changed and layer.number in auto and explicit.get(layer.number)
         value, problem, deferred, filled = complete_layer(
-            world, company, account, layer, explicit.get(layer.number), ctx, stage, auto=layer.number in auto
+            world, company, account, layer, explicit.get(layer.number), ctx, stage, auto=layer.number in auto and not keep
         )
+        if keep and not problem:
+            filled = True  # a stored automatic value kept as it is (a repost reproduces it)
         if problem:
             return values, problem, deferred_layers, filled_layers
         if deferred:
@@ -243,8 +246,8 @@ def build():
 CASES = []
 
 
-def case(name, layers, explicit, ctx, values=None, problem=None, account="ACC", company="C1", stage="C", deferred=None, auto=(), filled=None):
-    CASES.append((name, layers, explicit, ctx, values, problem, account, company, stage, deferred, frozenset(auto), filled))
+def case(name, layers, explicit, ctx, values=None, problem=None, account="ACC", company="C1", stage="C", deferred=None, auto=(), filled=None, keys_changed=True):
+    CASES.append((name, layers, explicit, ctx, values, problem, account, company, stage, deferred, frozenset(auto), filled, keys_changed))
 
 
 P = ("G_PERSONS", ALL, ())
@@ -337,6 +340,9 @@ case("60 allocation, step C: the split copy of an automatic pooled leaf is recom
 case("61 allocation, step A: a stale automatic value is not kept for an allocated cost center", [Layer(1, True, [CC])], {1: "L_CC_POOL"}, {"cost_center": "Pool", "will_split": True}, {}, stage="A", deferred=[1], auto=[1])
 case("62 a typed layer next to an automatic one still contradicts the row's cost center", [Layer(1, True, [P]), Layer(2, True, [CC])], {1: "L_ALI", 2: "L_CC1"}, {**ALI, "cost_center": "North"}, None, "contradiction", auto=[1])
 
+case("63 a repost with unchanged keys keeps the stored automatic leaf even though the master was relinked", [Layer(1, True, [P2, P])], {1: "L_ALI"}, ALI, {1: "L_ALI"}, stage="C", auto=[1], keys_changed=False)
+case("64 the same row when the keys changed (an allocation part, an offsetting copy) is recomputed", [Layer(1, True, [P2, P])], {1: "L_ALI"}, ALI, {1: "L_ALI2"}, stage="C", auto=[1], keys_changed=True)
+
 carry_case("B1 an income row's leaf goes to the income row", [Layer(1, True, [P])], {1: "L_ALI"}, {1: "L_ALI"})
 carry_case("B2 a deferral pair: the other account has no such layer: nothing is carried", [], {1: "L_ALI"}, {})
 carry_case("B3 the other account accepts only other groups: nothing is carried", [Layer(1, True, [CC])], {1: "L_ALI"}, {})
@@ -346,8 +352,8 @@ carry_case("B4 the other account has the same layer: carried", [Layer(1, False, 
 def main():
     world = build()
     failures = 0
-    for name, layers, explicit, ctx, ev, ep, account, company, stage, edef, auto, efilled in CASES:
-        values, problem, deferred, filled = complete(world, company, account, layers, explicit, ctx, stage, auto)
+    for name, layers, explicit, ctx, ev, ep, account, company, stage, edef, auto, efilled, keys_changed in CASES:
+        values, problem, deferred, filled = complete(world, company, account, layers, explicit, ctx, stage, auto, keys_changed)
         ok = (ep is None and problem is None and values == (ev or {})) or (ep is not None and problem and ep in problem)
         if edef is not None and deferred != edef:
             ok = False

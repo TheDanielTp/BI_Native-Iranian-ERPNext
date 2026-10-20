@@ -4,7 +4,7 @@ Status: **design reviewed twice, implementation not started** (2026-10-20). This
 truth for what is built and what will be built. It supersedes decisions 13 to 15 of `tafsili_design.md` and
 section 4.3 of `tafsili_roadmap.md` (the roadmap keeps the phase plan). What exists today stays valid; what
 changes is marked **new** or **changed**. The completion rules of section 4 are also written as an
-executable model, `tafsili_completion_model.py` (66 cases, all passing), which becomes the unit-test seed.
+executable model, `tafsili_completion_model.py` (68 cases, all passing), which becomes the unit-test seed.
 
 How it was reviewed: my own first pass (code probes, benchmarks, a hand-walk of every flow), a second pass by
 three independent reviewers who had not seen the reasoning (an ERPNext/Frappe red team that also queried the

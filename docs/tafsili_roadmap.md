@@ -187,7 +187,7 @@ Correction** document replaces, merges and moves leaves on posted vouchers with 
 
 Sizes are relative: S about one working session, M two to three, L four to six, XL more. Every slice ends
 with its own tests (SQL cross-checks, the native-flow matrix, the existing reconciliation suites, and for the
-completion rules the 66-case model in `tafsili_completion_model.py`) and a commit; no slice leaves the suite
+completion rules the 68-case model in `tafsili_completion_model.py`) and a commit; no slice leaves the suite
 red.
 
 ### Phase A — Foundations (L), prerequisite for everything
@@ -195,7 +195,7 @@ red.
 | Slice | Content | Size |
 |---|---|---|
 | A1 | Schema v2 and migration: Tafsili Type (template) with the shipped types in the site's language, group fields and master rows, leaf `code_number`, random names for new leaves, reference denormalisation (mandatory, normalised), the automatic-marker columns, the unique constraints and indexes of design 2.3 created in `on_doctype_update` after a `pre_model_sync` duplicate scan, both stale columns dropped, numbering continuing from each group's highest code, default role permissions, every existing group becomes type General; rehearsed on a restored copy | M |
-| A2 | The completion engine: resolvers (strong and weak), the automatic marker, the per-layer settings, default leaf, single-leaf rule; the account layer editor fields; the 66-case model as unit tests | M |
+| A2 | The completion engine: resolvers (strong and weak), the automatic marker, the per-layer settings, default leaf, single-leaf rule; the account layer editor fields; the 68-case model as unit tests | M |
 | A3 | Hooks: GL Entry `before_validate` (stage C: recompute on changed keys, never refuses at a repost), the voucher stage A in `validate` and `before_update_after_submit` (Journal Entry rows, invoice headers, memorandum rows), the generalised posting extension (carry only where the row's account has the layer), the allocation deferral, the three repost flags, immutable-ledger reversals recognised, imports not skipping the check, the Tafsili Refusal Log written after the rollback | M |
 | A4 | Guards: the account merge guard (**built**, 7472649), default-leaf validation, a disabled group unusable, savepoint hygiene (validation errors only, clear the last message, purge caches), messages that carry an action, a pre-flight warning when a layer becomes mandatory on a system account; the ERPNext contract tests of design 9 | M |
 | A5 | Search and code typing: indexed `code_number`, codes with or without the slash, shared Persian normalisation, the benchmark | S |
