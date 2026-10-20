@@ -336,6 +336,15 @@ def run_master_check():
 	typed.master_doctype = "Supplier"
 	_expect_error(typed.save, "cannot change")
 
+	# A group never changes company: its leaves, and the account layers that list it, belong to one company.
+	other_company = frappe.db.get_value("Company", {"name": ["!=", company]}, "name")
+	if other_company:
+		plain.reload()
+		plain.company = other_company
+		plain.group_code = "9988"
+		_expect_error(lambda: plain.save(ignore_permissions=True), "cannot change")
+		plain.reload()
+
 	# A Tafsili account that an account setup (or a posting) uses cannot move to another group; an unused one can.
 	moving = _leaf(company, plain.name, "5", "moves")
 	free = _leaf(company, typed.name, "7", "stays")

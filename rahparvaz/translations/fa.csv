@@ -213,3 +213,4 @@ The consolidation module returned an attribution that does not match the stateme
 The interim period must be quarter 1 to 4.,دوره میان‌دوره‌ای باید سه‌ماهه ۱ تا ۴ باشد.
 Unknown statement view {0}.,نمایش {0} نامعتبر است.
 A Tafsili account that postings or account setups use cannot move to another group or company.,حساب تفصیلی‌ای که ثبت‌ها یا تنظیمات حساب‌ها از آن استفاده کرده‌اند به گروه یا شرکت دیگری منتقل نمی‌شود.
+The company of a Tafsili group cannot change.,شرکتِ گروه تفصیلی تغییر نمی‌کند.
