@@ -1,7 +1,8 @@
 # Tafsili completion roadmap
 
-Status: **proposal for review** (2026-10-20). Sections 1 to 3 describe what was found; sections 4 to 9
-are the plan and need the decisions in section 8 before work starts. Companion to `tafsili_design.md`
+Status: **decisions settled 2026-10-20, implementation not started.** Sections 1 to 3 describe what was found;
+sections 4 to 9 are the plan; section 8 records the decisions (the company-decides principle and the
+master-connection model of 4.3 came from the review with the owner). Companion to `tafsili_design.md`
 (what is built) and `memorandum_design.md`.
 
 Rule for everything below: the roadmap serves any Iranian company. The live companies are only used to
@@ -165,6 +166,12 @@ Legend: ✓ built, ◐ partial, ✗ none. "Derive" = the layer can be filled fro
 
 ### 4.1 Principles
 
+0. **The company decides, the system forces nothing.** How many layers an account has, which groups and leaves
+   it takes, whether a layer is mandatory, whether a group is connected to a master, what a default leaf is:
+   all configuration the company owns. There are no system-wide rules that prevent or require a Tafsili for a
+   type of account, no layer or group is created automatically, and chart/layer templates are offers the
+   company may apply, never defaults. Health checks only **advise**; the only refusals are the ones the
+   company's own configuration implies (a mandatory layer left empty, a leaf the account does not accept).
 1. **The account decides.** Layers, scopes, mandatory flags (built) plus a **default leaf per layer** (new).
 2. **One completion function.** `complete_values(company, account, explicit, context)` returns the layer
    values and the first unmet rule. The Journal/invoice validation (friendly, early) and the GL Entry hook
@@ -173,8 +180,9 @@ Legend: ✓ built, ◐ partial, ✗ none. "Derive" = the layer can be filled fro
 3. **Order of precedence:** (1) explicit value typed on the voucher; (2) derived from a master; (3) the
    layer's default leaf, or its only possible leaf; (4) otherwise refuse, with a message that names what was
    expected ("no Tafsili person for customer X: create it from the master or choose one").
-4. **A typed value that contradicts the master is refused** (decision 15): customer X on the row but the leaf
-   of Y. Party stays authoritative; the leaf follows.
+4. **A typed value that contradicts the master is refused only when the connected group says so** (a switch
+   on the group's source, on by default): customer X on the row but the leaf of Y. Party stays
+   authoritative; the leaf follows.
 5. **Two tiers, because of the merge key:**
    * **Tier 1, at the final GL row** (GL Entry `before_validate`): fills empty layers from keys that are in
      the merge key (party, cost center, project), from the account (bank account reverse lookup, default
@@ -184,10 +192,10 @@ Legend: ✓ built, ◐ partial, ✗ none. "Derive" = the layer can be filled fro
      doctype through `extend_doctype_class`): row-context layers (item, asset, warehouse) and typed
      columns, with the row-account match built in 1.2 item 3. Stock vouchers take warehouse and item from
      the Stock Ledger Entry.
-6. **Masters own their leaves.** A typed group takes its leaves from a master doctype; the sync creates,
-   renames, disables and re-titles them; the posting never creates a leaf.
-7. **System accounts are covered by defaults**, and a setup health check lists accounts whose mandatory
-   layers cannot be satisfied by any source.
+6. **Masters can feed a group the company connects to them** (4.3); the sync creates, re-titles and, if the
+   company asks, disables the leaves; the posting never creates a leaf and the system never creates a group.
+7. **System accounts can be covered by a default leaf the company sets**, and an advisory health check lists
+   accounts whose mandatory layers no source can satisfy. Nothing is forbidden.
 8. **Reports read GL Entry only** (as built); Payment Ledger gets Tafsili columns only if a decision in 8
    asks for aging by a non-person layer.
 
@@ -199,10 +207,78 @@ Legend: ✓ built, ◐ partial, ✗ none. "Derive" = the layer can be filled fro
 | `tafsili/derive.py` | pure derivation: party→leaf (through `Tafsili Leaf Reference`), cost center, project, bank account (reverse lookup `Bank Account.account`), default; cached per request |
 | GL Entry `before_validate` | fill-if-empty, conflict check, then the existing validation |
 | Generalised posting extension | the Tier 2 extension on all posting doctypes, row-account map per child doctype |
-| Typed Tafsili group (`master_doctype`, `master_filter`) | e.g. Customer with `customer_type = Individual` for «حقیقی» and `Company` for «حقوقی» |
+| Group sources (child table of the group) | which masters feed the group, with a filter; see 4.3 |
 | Master sync | hooks on insert, rename, status, company change, trash; bulk sync with preview; auto numbering per group |
-| Setup health check | system accounts with unsatisfiable mandatory layers; typed groups with unsynced masters; party/leaf mismatches; postings outside the rules |
+| Setup health check | mandatory layers no source can fill; connected groups with unsynced masters; party/leaf mismatches; postings outside the rules |
 | Tafsili-aware closing | Period Closing Voucher extension and an Iranian year-end tool |
+
+### 4.3 Connecting masters to Tafsili groups (revised after review)
+
+The first design gave a group one master type. That is too rigid: real groups mix masters (one «اشخاص»
+group holding customers, suppliers and staff) and one master type is often split over several groups
+(individuals and legal entities). The connection is therefore defined **on the group, as sources**, and is
+entirely optional.
+
+**Model**
+
+* A group is **manual** (no sources) or **connected** (one or more sources). The company creates every
+  group; the system never does. A connected group can still hold manually added leaves (shown as "not
+  linked").
+* A **source** (row of the group) = master doctype + filter + options: how the leaf code is made (next free
+  number of the group with a start and width, or a numeric field of the master), whether the title follows
+  the master, whether the leaf is disabled when the master is, and whether a row's Tafsili must match the
+  master (the "keep in step" switch of principle 4). Employees are not disabled with the master by default;
+  customers and suppliers are, because ERPNext itself refuses postings to a disabled party.
+* The leaf keeps its `references` (master doctype and name). Customers, suppliers and items are global in
+  ERPNext while Tafsili is per company, so a global master gets one leaf per company that has a matching
+  group; per-company masters (employee, cost center, warehouse, bank account, asset, department, project
+  with a company) only in their company. Tree masters get leaves for non-group nodes only.
+
+**Routing: which group does a master go to?**
+
+1. If the master has an explicit choice for the company (a Tafsili panel on its form: a group, an existing
+   leaf, or "no Tafsili account"), that wins.
+2. Otherwise the **first connected group of the company, by its connection priority, whose source matches**.
+3. Otherwise no leaf. That is valid: not every master needs one.
+
+So one master has one leaf per company by default; a second leaf (in another group) exists only by an
+explicit choice. Assignment is **sticky**: once a master has a leaf it stays where it is even if the master's
+fields later stop matching the filter; an unused leaf can be moved on request, a used one cannot (built rule).
+
+**What happens with two groups for the same master**
+
+| Situation | Result |
+|---|---|
+| Two groups both take all customers | The first by priority gets them; saving the second warns that it is shadowed and shows how many masters each would receive. Nothing is duplicated silently |
+| Two groups with filters (individuals / legal entities) | Each customer goes to exactly one |
+| A customer matches no group | No leaf; the sync preview lists it; a mandatory layer refuses with a one-click "create the Tafsili account" |
+| The company wants Ali in both groups | Explicit extra assignment on Ali's form; derivation then picks the group the account's layer accepts (the layer's group order if both are accepted) |
+| A manual group «مشتریان» next to a connected one | Left alone: it has no sources and its leaves are unlinked |
+
+**Same entity in several masters** (Sepehr as customer and supplier, a person who is also an employee): never
+matched by name. A second master joins an existing leaf only by an explicit choice, or through ERPNext's own
+**Party Link** (customer ↔ supplier). The sync preview lists likely duplicates (same tax ID, same title) for
+the user to link or ignore. One leaf then carries several references and every one of those parties derives
+the same person.
+
+**Lifecycle:** insert creates (or links); rename re-titles when the source says so; a change that stops a
+master matching a filter changes nothing; disabling follows the source option; deleting a master removes its
+leaf if unused, otherwise disables it; changing a source's master type is refused once linked leaves exist.
+Creating a leaf **never makes the master's save fail**: a problem is logged, shown on the master and listed
+by the sync; a posting that needs the leaf refuses with a clear message.
+
+**Adoption (companies that already have leaves and no masters):** a tool that links existing leaves to
+existing masters (matches by title and tax ID, shown for confirmation) and one that creates masters from
+leaves (customers, suppliers, employees from a chosen group), so a company can move to connected groups
+without re-entering its Tafsili list. Connecting a group never touches its existing leaves.
+
+**Derivation** (phase A) reads the same model: for a row on account A, each layer's groups are tried in the
+layer's group order; a connected group derives from its source (party for customer/supplier/employee,
+`cost_center`, `project`, the account's Bank Account, later item/asset/warehouse) by finding the master's
+leaf in that group. Explicit values win. ERPNext allows a party only on receivable, payable and equity (or
+untyped) accounts, so a person layer on any other account is typed by the user, or filled from a default.
+Accounts typed Receivable or Payable need a party in ERPNext; a company that wants Tafsili persons without
+customer masters leaves those accounts untyped.
 
 ## 5. Roadmap
 
@@ -214,29 +290,30 @@ suites) and a commit; no slice leaves the suite red.
 
 | Slice | Content | Size |
 |---|---|---|
-| A1 | Layer default leaf and single-leaf auto fill: field, editor, validation, server fill | S |
+| A1 | Layer default leaf (set by the company) and single-leaf fill: field, editor, validation, server fill | S |
 | A2 | `derive.py` and the GL Entry `before_validate` hook (party, cost center, project, bank account, default); conflict rule; JE/invoice validation call the same completion | M |
 | A3 | Hook hygiene: skip flags for stock repost and `from_repost`, Period Closing exemption, immutable ledger, post-submit Tafsili edits trigger a repost, reversals | M |
-| A4 | Health check and audit reports: postings outside the rules (the audit run for this review), mandatory layers on system accounts, party-vs-leaf mismatches | S |
+| A4 | Advisory health check and audit reports: postings outside the rules (the audit run for this review), mandatory layers no source can fill, party-vs-leaf mismatches. Nothing here blocks | S |
 | A5 | The native-flow matrix test: one table-driven suite, one case per posting path of 3.1, run with layered accounts; starts with the paths that already exist and grows with each phase | M |
 
 ### Phase B — Masters (L), parallel with C
 
 | Slice | Content | Size |
 |---|---|---|
-| B1 | Typed groups: master list (Customer, Supplier, Employee, Cost Center, Project, Item, Warehouse, Bank Account, Asset, Department, Shareholder), `master_filter`, code policy (next free numeric code per group) | M |
-| B2 | Sync engine: hooks (insert, rename, status, company change, trash), one leaf per company for global masters, bulk sync with preview and a log; employees are never auto-disabled | L |
-| B3 | Reverse navigation: Tafsili panel on the master forms, leaf ↔ master links, balance in the master's dashboard | S |
-| B4 | Maintenance: Excel import/export by `group/leaf` code, duplicate merge (with a guarded ledger rewrite), disable/enable rules | M |
-| B5 | Account tools: copy a layer setup between accounts, apply to a subtree, layer templates by account class | M |
+| B1 | Group sources and routing (4.3): the source child table, connection priority, filter, code policy, per-master choice, shadow warning | M |
+| B2 | Sync engine: hooks (insert, rename, status, company change, trash), one leaf per company for global masters, background bulk sync with preview, log and retry; a failure never blocks the master's save | L |
+| B3 | Master side: Tafsili panel on the master forms (leaf, choose group/leaf, exclude), leaf ↔ master links, balance in the master's dashboard | S |
+| B4 | Adoption: link existing leaves to masters, create masters from leaves, likely-duplicate list, Party Link use | M |
+| B5 | Maintenance: Excel import/export by `group/leaf` code, duplicate merge (guarded ledger rewrite), move an unused leaf | M |
+| B6 | Account tools: copy a layer setup between accounts, apply to a subtree, optional layer templates the company may apply | M |
 
 ### Phase C — Onboarding (L), parallel with B
 
 | Slice | Content | Size |
 |---|---|---|
-| C1 | Iranian standard chart template (generic coding with levels, account types and roles, group 9 for انتظامی, layer templates per class) | L |
+| C1 | Iranian standard chart template (generic coding with levels, account types and roles, group 9 for انتظامی; Tafsili layer templates are optional offers, never applied by default) | L |
 | C2 | Account-roles tool: map any chart to ERPNext's required types and company defaults, with a native-flow readiness checklist | M |
-| C3 | Company wizard: chart, roles, Jalali fiscal year per company, cost centers, typed Tafsili groups, accounting settings | M |
+| C3 | Company wizard: chart, roles, Jalali fiscal year per company, cost centers, optional Tafsili groups the company chooses to connect, accounting settings | M |
 | C4 | Run the generic tools on the existing companies (no company-specific code) | S |
 
 ### Phase D — Payment Entry and bank flows (L), the next item you named
@@ -287,7 +364,7 @@ failure behaviour (a refused row must not roll back the whole slip run silently)
 
 | Slice | Content | Size |
 |---|---|---|
-| I1 | Cheque book, received cheque, issued cheque (Sayad number, bank, due date, status) as a typed Tafsili group | M |
+| I1 | Cheque book, received cheque, issued cheque (Sayad number, bank, due date, status) as a Tafsili group connected to the cheque documents | M |
 | I2 | Lifecycle documents (receive, deposit/collect, return, endorse, pay, bounce, cancel) posting through the existing vouchers with person + bank + cheque | L |
 | I3 | Cheque reports and the due-date calendar (Jalali) | M |
 | I4 | Cheque print (template fixed, Persian words, Jalali date) | M |
@@ -354,22 +431,34 @@ fiscal-year close of a native company.
 * **Data safety.** Merge tools (B4) rewrite ledger rows; they run behind a preview, a transaction and a
   before/after reconciliation, or are left out.
 
-## 8. Decisions needed (with the recommendation)
+## 8. Decisions
 
-| # | Question | Recommendation |
+Settled by the owner on 2026-10-20 ("go with the recommendations"), with the standing principle of 4.1 item 0.
+
+| # | Question | Decision |
 |---|---|---|
-| 1 | A typed Tafsili person that contradicts the row's party: refuse or only report | **Refuse** on party-controlled accounts (as in design decision 15) |
-| 2 | One leaf for a person who is both customer and supplier | **One leaf, two references**, as the design allows |
-| 3 | How a typed group splits a master (حقیقی/حقوقی, customer group) | A `master_filter` on the group |
-| 4 | System accounts (round-off, exchange, stock adjustment, ...) | A **default leaf per layer**, plus the health check; do not forbid layers there |
-| 5 | Aging or AR/AP by a non-person layer (for example by contract) | **Defer**; the person ledger follows the party. If needed later, copy the layers into Payment Ledger Entry |
-| 6 | Stock: Tafsili as item and/or warehouse layers, with ERPNext's warehouse accounts kept | **Yes**, derived from the SLE; never a second inventory model |
-| 7 | Payroll aggregated rows | Employee layers only where per-employee accounting is on; cost-center layers on expense rows |
-| 8 | Cheques as own doctypes in rahparvaz (typed Tafsili group) | **Yes**; electronic Sayad integration out of scope for now |
-| 9 | Year end: an Iranian closing/opening tool, with Period Closing Voucher made Tafsili-aware underneath | **Yes** |
-| 10 | Standard reports (General Ledger, Trial Balance, financial statements, foreign-region items) | **Hide** them from menus, keep AR/AP; our reports become the drill-through |
-| 11 | Phase order | A → B ∥ C → D (Payment Entry first, as you asked) → E |
-| 12 | Auto-create a missing leaf at posting | **No**: the master hook creates it; the posting refuses with a one-step fix |
+| 1 | A typed person that contradicts the row's party | Refused **when the connected group's "keep in step" switch is on** (default on); the company can turn it off per source |
+| 2 | One person who is both customer and supplier | One leaf with two references |
+| 3 | Splitting a master over several groups (حقیقی/حقوقی, customer group) | A filter on each group source (4.3) |
+| 4 | Accounts the system posts to by itself | A **default leaf per layer that the company sets**; advisory health check; nothing forbidden |
+| 5 | Aging by a non-person layer | Deferred; the person ledger follows the party |
+| 6 | Tafsili as item/warehouse on inventory | Supported, derived from the stock ledger; only on accounts the company gives such a layer |
+| 7 | Payroll aggregated rows | No system rule. An employee layer on a payroll account is the company's choice; per-employee payroll posting is a setting the company turns on, and the health check advises where an employee layer cannot be filled |
+| 8 | Cheques | Own documents in rahparvaz, each cheque a Tafsili account; electronic registry (Sayad) out of scope |
+| 9 | Year end | Own Iranian year-end tool, Period Closing Voucher made Tafsili-aware underneath |
+| 10 | Standard reports | Hide from menus and redirect drill-through; keep receivable/payable reports |
+| 11 | Order | A → B ∥ C → D → E |
+| 12 | Missing leaf at posting | Refuse with a one-click "create"; never create silently |
+
+Proposed during the review of the master connection (4.3); they follow from it and will be applied unless
+vetoed:
+
+| # | Question | Proposal |
+|---|---|---|
+| 13 | Routing when several groups could take a master | First matching group by priority; one leaf per master per company unless the user explicitly adds another |
+| 14 | A failure creating a leaf | Never blocks the master's save; logged, shown on the master, listed by the sync |
+| 15 | Companies that already have leaves | Adoption tools in phase B (link leaves to masters, create masters from leaves) |
+| 16 | The system creating groups | Never; the company creates and connects them (a wizard may offer, on an explicit click) |
 
 ## 9. Adjacent tracks, not part of this plan
 

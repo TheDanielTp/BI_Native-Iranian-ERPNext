@@ -83,7 +83,7 @@ left stale copies, orphan records, a hash name, report joins and a hidden
     doctype, the Accounting Dimension and its 52 custom fields are removed. The
     importers write leaves per layer directly.
 
-13. **Tafsili type links a group to a native ERPNext master.** A group has a
+13. **(Superseded by `tafsili_roadmap.md` section 4.3: a group is connected to masters through source rows, with routing, filters and per-master choice, instead of one master type.)** **Tafsili type links a group to a native ERPNext master.** A group has a
     `tafsili_type`: *Manual*, or a master doctype (Customer, Supplier, Employee,
     Cost Center, Project, Item, Bank Account, Asset, …). The type cannot change once
     the group has leaves. The fields exist from the first slice.
