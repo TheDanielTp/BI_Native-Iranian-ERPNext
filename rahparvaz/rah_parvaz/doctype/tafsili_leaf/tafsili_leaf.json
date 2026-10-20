@@ -123,5 +123,6 @@
  "sort_field": "creation",
  "sort_order": "DESC",
  "title_field": "leaf_title",
- "track_changes": 1
+ "track_changes": 1,
+ "quick_entry": 1
 }

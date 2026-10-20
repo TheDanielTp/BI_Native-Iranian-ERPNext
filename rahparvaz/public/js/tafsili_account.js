@@ -246,6 +246,7 @@ frappe.provide("rahparvaz.tafsili.editor");
 						</div>
 						${targets}
 						<a href="#" class="add-target" data-layer="${layer_index}">+ ${__("Add Tafsili group")}</a>
+						<a href="#" class="add-type" data-layer="${layer_index}">+ ${__("Add every group of a type")}</a>
 						${settings(layer, layer_index)}</div>`;
 				})
 				.join("");
@@ -282,6 +283,22 @@ frappe.provide("rahparvaz.tafsili.editor");
 			if (!group) return frappe.msgprint(__("Every Tafsili group is already used by this account."));
 			layer.targets.push({ group: group.name, scope: "All Leaves", leaves: new Set() });
 			render();
+		});
+		$body.on("click", ".add-type", (event) => {
+			const [layer] = pick(event);
+			frappe.prompt(
+				{ fieldname: "tafsili_type", fieldtype: "Link", options: "Tafsili Type", label: __("Tafsili Type"), reqd: 1 },
+				(values) => {
+					const added = groups.filter(
+						(group) => group.tafsili_type === values.tafsili_type && !layers.some((item) => item.targets.some((target) => target.group === group.name))
+					);
+					if (!added.length) return frappe.msgprint(__("Every group of this type is already used by this account."));
+					added.forEach((group) => layer.targets.push({ group: group.name, scope: "All Leaves", leaves: new Set() }));
+					render();
+				},
+				__("Add every group of a type"),
+				__("Add")
+			);
 		});
 		$body.on("click", ".remove-target", (event) => {
 			const [layer, target] = pick(event);
@@ -364,10 +381,70 @@ frappe.provide("rahparvaz.tafsili.editor");
 		dialog.show();
 	};
 
+	// Giving many accounts the same layers: copy this account's setup to others, or apply one below a group account.
+	const copy_dialog = (frm) => {
+		new frappe.ui.form.MultiSelectDialog({
+			doctype: "Account",
+			target: frm,
+			setters: {},
+			add_filters_group: 0,
+			get_query: () => ({ filters: { company: frm.doc.company, is_group: 0, name: ["!=", frm.doc.name] } }),
+			primary_action_label: __("Copy the layers here"),
+			action: async (selections) => {
+				const result = await frappe.xcall("rahparvaz.tafsili.api.account_copy_layers", {
+					source: frm.doc.name,
+					targets: selections,
+				});
+				frappe.msgprint(
+					__("{0} accounts now have these layers.", [result.copied.length]) +
+						(result.failed.length ? `<br><br>${result.failed.map(([name, message]) => `${frappe.utils.escape_html(name)}: ${message}`).join("<br>")}` : "")
+				);
+				cur_dialog && cur_dialog.hide();
+			},
+		});
+	};
+	const apply_below_dialog = (frm) => {
+		const dialog = new frappe.ui.Dialog({
+			title: __("Apply Tafsili layers below {0}", [frm.doc.name]),
+			fields: [
+				{
+					fieldname: "source",
+					fieldtype: "Link",
+					options: "Account",
+					label: __("Take the layers of"),
+					reqd: 1,
+					get_query: () => ({ filters: { company: frm.doc.company, is_group: 0 } }),
+				},
+				{ fieldname: "only_empty", fieldtype: "Check", label: __("Only accounts without layers"), default: 1 },
+			],
+			primary_action_label: __("Apply"),
+			async primary_action(values) {
+				const result = await frappe.xcall("rahparvaz.tafsili.api.account_apply_below", {
+					source: values.source,
+					group_account: frm.doc.name,
+					only_empty: values.only_empty ? 1 : 0,
+				});
+				dialog.hide();
+				frappe.msgprint(
+					__("{0} accounts now have these layers.", [result.copied.length]) +
+						(result.failed.length ? `<br><br>${result.failed.map(([name, message]) => `${frappe.utils.escape_html(name)}: ${message}`).join("<br>")}` : "")
+				);
+			},
+		});
+		dialog.show();
+	};
+
 	frappe.ui.form.on("Account", {
 		refresh(frm) {
-			if (frm.doc.is_group || frm.is_new()) return;
+			if (frm.is_new()) return;
+			if (frm.doc.is_group) {
+				frm.add_custom_button(__("Apply layers to accounts below"), () => apply_below_dialog(frm), __("Tafsili layers"));
+				return;
+			}
 			frm.add_custom_button(__("Tafsili layers"), () => open_editor(frm));
+			if ((frm.doc.tafsili_layers || []).length) {
+				frm.add_custom_button(__("Copy layers to other accounts"), () => copy_dialog(frm), __("Tafsili layers"));
+			}
 		},
 		after_save() {
 			rahparvaz.tafsili.forget_layers && rahparvaz.tafsili.forget_layers();

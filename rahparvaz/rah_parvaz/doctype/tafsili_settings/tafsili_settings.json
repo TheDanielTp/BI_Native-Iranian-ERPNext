@@ -4,7 +4,9 @@
  "engine": "InnoDB",
  "issingle": 1,
  "field_order": [
-  "max_layers"
+  "max_layers",
+  "correction_role",
+  "inherit_layers_on_create"
  ],
  "fields": [
   {
@@ -14,6 +16,20 @@
    "fieldtype": "Int",
    "label": "Maximum Tafsili Layers",
    "reqd": 1
+  },
+  {
+   "fieldname": "correction_role",
+   "fieldtype": "Link",
+   "label": "Role That Applies Tafsili Corrections",
+   "options": "Role",
+   "description": "Empty = Accounts Manager. A correction changes posted vouchers, so only this role can submit or reverse one."
+  },
+  {
+   "default": "0",
+   "fieldname": "inherit_layers_on_create",
+   "fieldtype": "Check",
+   "label": "New Accounts Inherit the Layers of Their Siblings",
+   "description": "When all the other ledger accounts under the same group have the same Tafsili layers, a new account starts with them. Off by default: the company decides each account."
   }
  ],
  "module": "Rah Parvaz",

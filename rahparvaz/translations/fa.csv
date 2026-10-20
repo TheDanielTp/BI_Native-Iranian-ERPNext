@@ -338,3 +338,159 @@ Disabled Tafsili account {0} still has a balance.,حساب تفصیلی غیرف
 {0} refusals ({1}) in the last 30 days; the latest: {2},{0} ردّ ({1}) در ۳۰ روز گذشته؛ آخرین: {2}
 {0} more rows of this check are not shown.,{0} ردیف دیگر از این بررسی نمایش داده نمی‌شود.
 Without a Tafsili account of this group,بدون حساب تفصیلیِ این گروه
+{0} belongs to {1} {2}: the same person?,{0} به {1} {2} تعلق دارد: همان شخص است؟
+{0} cannot be connected in company {1}.,{0} را در شرکت {1} نمی‌توان وصل کرد.
+{0} {1} is already connected to Tafsili account {2} in this group.,{0} {1} در این گروه پیش‌تر به حساب تفصیلی {2} وصل است.
+Unknown choice {0}.,گزینهٔ {0} ناشناخته است.
+Choose an enabled Tafsili group of company {0}.,یک گروه تفصیلیِ فعال از شرکت {0} انتخاب کنید.
+Group {0} is not set up for {1} records.,گروه {0} برای رکوردهای {1} تنظیم نشده است.
+{0} and {1} cannot be merged: they have different Tafsili accounts ({2} and {3}) in group {4}. Merge the Tafsili accounts first.,{0} و {1} را نمی‌توان ادغام کرد: در گروه {4} حساب‌های تفصیلیِ متفاوتی دارند ({2} و {3}). نخست حساب‌های تفصیلی را ادغام کنید.
+{0} {1} does not exist.,{0} {1} وجود ندارد.
+Connected to,وصل به
+None,هیچ کدام
+New,جدید
+Existing,موجود
+Tafsili account,حساب تفصیلی
+In group,در گروه
+Title,عنوان
+Existing Tafsili account,حساب تفصیلیِ موجود
+Similar Tafsili accounts,حساب‌های تفصیلیِ مشابه
+belongs to,تعلق دارد به
+Save,ذخیره
+Choose the existing Tafsili account.,حساب تفصیلیِ موجود را انتخاب کنید.
+Tafsili account saved,حساب تفصیلی ذخیره شد
+Tafsili account for {0},حساب تفصیلی برای {0}
+Master for {0},اصل برای {0}
+Link an existing master,وصل کردن اصلِ موجود
+Create a master,ساختن اصل
+Open the form afterwards,پس از آن فرم باز شود
+Choose the master.,اصل را انتخاب کنید.
+Master linked,اصل وصل شد
+{0} {1} created and linked,{0} {1} ساخته و وصل شد
+Master linked to the Tafsili account,اصل به حساب تفصیلی وصل شد
+Without a Tafsili account,بدون حساب تفصیلی
+Every record is connected.,همهٔ رکوردها وصل‌اند.
+Connect masters,وصل کردن اصل‌ها
+Connect masters to {0},وصل کردن اصل‌ها به {0}
+Tool,ابزار
+Connect every master that has no Tafsili account here,هر اصلی که اینجا حساب تفصیلی ندارد وصل شود
+Link by title: propose pairs to confirm,وصل بر پایهٔ عنوان: جفت‌ها برای تأیید پیشنهاد شود
+Create masters from the Tafsili accounts of this group,ساختن اصل از حساب‌های تفصیلیِ این گروه
+Start,شروع
+Select the pairs to link.,جفت‌هایی را که باید وصل شوند انتخاب کنید.
+{0} linked,{0} وصل شد
+{0} {1} records have no Tafsili account in this group.,{0} رکورد {1} در این گروه حساب تفصیلی ندارند.
+Same title after normalisation; a title shared by two accounts is left out.,عنوانِ یکسان پس از یکدست‌سازی؛ عنوانی که دو حساب دارند کنار گذاشته می‌شود.
+No pairs found.,جفتی پیدا نشد.
+A master is made at once when only a title is needed; the others are listed for you to create one at a time.,اصلی که فقط به عنوان نیاز دارد یکجا ساخته می‌شود؛ بقیه فهرست می‌شوند تا یکی‌یکی بسازید.
+Cancel,انصراف
+Retry failed,تلاش دوباره برای ناموفق‌ها
+Running in the background: {0} of {1},در پس‌زمینه در حال اجراست: {0} از {1}
+Tafsili Bulk Run,اجرای گروهی تفصیلی
+Tafsili Bulk Run Failure,ناموفقِ اجرای گروهی تفصیلی
+Kind,نوع
+Disconnect masters,جدا کردن اصل‌ها
+Create masters,ساختن اصل‌ها
+Link pairs,وصل جفت‌ها
+Queued,در صف
+Running,در حال اجرا
+Completed,انجام شد
+Completed with failures,انجام شد با ناموفق
+Failed,ناموفق
+Cancelled,لغو شد
+Total,جمع
+Done,انجام‌شده
+Skipped,ردشده
+Started At,آغاز
+Finished At,پایان
+Failures,ناموفق‌ها
+Nothing failed in this run.,در این اجرا چیزی ناموفق نبود.
+This kind of run cannot be retried: start it again.,این نوع اجرا را نمی‌توان دوباره تلاش کرد: دوباره آغازش کنید.
+Needs the master's own form.,به فرم خودِ اصل نیاز دارد.
+Tafsili Correction,اصلاح تفصیلی
+Tafsili Correction Line,ردیف اصلاح تفصیلی
+Tafsili Correction Account,حساب اصلاح تفصیلی
+Correction Type,نوع اصلاح
+Replace,جایگزینی
+Merge,ادغام
+Move,انتقال
+Correction Date,تاریخ اصلاح
+Reason,دلیل
+Which postings,کدام ثبت‌ها
+From Tafsili Account,از حساب تفصیلی
+To Tafsili Account,به حساب تفصیلی
+Only These Accounts,فقط این حساب‌ها
+Preview,پیش‌نمایش
+Blocked,مسدود
+Postings to Correct,ثبت‌های مورد اصلاح
+Tie-out,تطبیق
+Ledger,دفتر
+Ledger Row,ردیف دفتر
+Problem,مشکل
+Note,یادداشت
+Old Tafsili Account,حساب تفصیلی قدیم
+New Tafsili Account,حساب تفصیلی جدید
+Role That Applies Tafsili Corrections,نقشِ اعمال‌کنندهٔ اصلاح‌های تفصیلی
+The two Tafsili accounts must be different.,دو حساب تفصیلی باید متفاوت باشند.
+Tafsili account does not exist.,حساب تفصیلی وجود ندارد.
+Both Tafsili accounts must belong to company {0}.,هر دو حساب تفصیلی باید از شرکت {0} باشند.
+A merge joins two accounts of the same group; use Move for an account of another group.,ادغام دو حساب از یک گروه را یکی می‌کند؛ برای حسابِ گروهِ دیگر «انتقال» را به کار ببرید.
+A move is for an account that sits in the wrong group; use Replace or Merge inside one group.,انتقال برای حسابی است که در گروهِ نادرست مانده؛ در یک گروه از «جایگزینی» یا «ادغام» استفاده کنید.
+Tafsili layers are numbered 1 to {0}; 0 means every layer.,لایه‌های تفصیلی از ۱ تا {0} شماره‌گذاری شده‌اند؛ ۰ یعنی همهٔ لایه‌ها.
+"The immutable ledger is on: a Tafsili Correction would have to post reversing rows, which is not supported yet.",دفترِ تغییرناپذیر روشن است: اصلاح تفصیلی باید ردیف برگشتی ثبت کند که هنوز پشتیبانی نمی‌شود.
+"More than {0} postings match: narrow the dates, the accounts or the voucher type, and correct in several documents.",بیش از {0} ثبت مطابقت دارد: تاریخ‌ها، حساب‌ها یا نوع سند را محدود کنید و در چند سند اصلاح کنید.
+The new Tafsili account belongs to another company.,حساب تفصیلیِ جدید از شرکت دیگری است.
+The new Tafsili account is disabled.,حساب تفصیلیِ جدید غیرفعال است.
+Layer {0} of account {1} does not accept the new Tafsili account.,لایهٔ {0} حساب {1} حساب تفصیلیِ جدید را نمی‌پذیرد.
+"{0} {1} is connected to Tafsili account {2}, not to the new one.",{0} {1} به حساب تفصیلی {2} وصل است، نه به حساب جدید.
+Only users with the role {0} can apply a Tafsili Correction.,فقط کاربران با نقش {0} می‌توانند اصلاح تفصیلی را اعمال کنند.
+Only users with the role {0} can reverse a Tafsili Correction.,فقط کاربران با نقش {0} می‌توانند اصلاح تفصیلی را برگردانند.
+Preview the postings and keep at least one line before submitting.,پیش از ثبت، ثبت‌ها را پیش‌نمایش کنید و دست‌کم یک ردیف نگه دارید.
+{0} included postings cannot be corrected (see the Problem column): untick them or fix the cause.,{0} ثبتِ انتخاب‌شده را نمی‌توان اصلاح کرد (ستون «مشکل»): علامتشان را بردارید یا علت را رفع کنید.
+Row {0}: the ledger row {1} no longer carries Tafsili account {2}; preview again.,ردیف {0}: ردیف دفتر {1} دیگر حساب تفصیلی {2} را ندارد؛ دوباره پیش‌نمایش کنید.
+The amounts of the corrected rows changed: the correction was stopped.,مبلغ ردیف‌های اصلاح‌شده تغییر کرد: اصلاح متوقف شد.
+The ledger does not match what the correction promised: it was stopped.,دفتر با آنچه اصلاح وعده داده بود نمی‌خواند: متوقف شد.
+Tafsili account {0} replaced by {1} (correction {2}: {3}),حساب تفصیلی {0} با {1} جایگزین شد (اصلاح {2}: {3})
+"Row {0}: the ledger row {1} now carries {2}, not {3}; the correction cannot be reversed without undoing a later change first.",ردیف {0}: ردیف دفتر {1} اکنون {2} دارد، نه {3}؛ بدون برگرداندنِ تغییر بعدی نمی‌توان اصلاح را برگرداند.
+Correction {0} reversed: Tafsili account {1} restored,اصلاح {0} برگشت: حساب تفصیلی {1} بازگردانده شد
+Preview postings,پیش‌نمایش ثبت‌ها
+"{0} postings listed, {1} blocked. Untick the ones to leave alone, then submit.",{0} ثبت فهرست شد، {1} مسدود. آن‌هایی را که نباید تغییر کنند بی‌علامت کنید، سپس ثبت کنید.
+Preview the postings this correction would change.,ثبت‌هایی را که این اصلاح تغییر می‌دهد پیش‌نمایش کنید.
+Before,پیش از
+After,پس از
+Merge into another account,ادغام در حساب دیگر
+Move to another group,انتقال به گروه دیگر
+Replace in vouchers,جایگزینی در سندها
+Connected Masters,اصل‌های وصل‌شده
+The sheet needs the columns {0}.,برگه به ستون‌های {0} نیاز دارد.
+The sheet is empty.,برگه خالی است.
+Group {0} does not exist in this company (or is disabled).,گروه {0} در این شرکت وجود ندارد (یا غیرفعال است).
+The code {0} must contain digits only.,کد {0} باید فقط رقم باشد.
+A new Tafsili account needs a title.,حساب تفصیلیِ تازه به عنوان نیاز دارد.
+The master {0} does not exist.,اصل {0} وجود ندارد.
+{0} is already connected to Tafsili account {1} in this group.,{0} در این گروه پیش‌تر به حساب تفصیلی {1} وصل است.
+Export accounts (Excel),خروجی حساب‌ها (اکسل)
+Import accounts (Excel),ورود حساب‌ها (اکسل)
+Import accounts from Excel,ورود حساب‌ها از اکسل
+Excel file (.xlsx),پروندهٔ اکسل (.xlsx)
+Check the file,بررسی پرونده
+Nothing is saved yet.,هنوز چیزی ذخیره نشده است.
+Saved.,ذخیره شد.
+Status,وضعیت
+Message,پیام
+Close,بستن
+The source must be a ledger account.,مبدأ باید حساب معین باشد.
+{0} has no Tafsili layers to copy.,{0} لایهٔ تفصیلی‌ای برای کپی ندارد.
+{0} belongs to another company.,{0} از شرکت دیگری است.
+{0} is a group: Tafsili layers belong to ledger accounts.,{0} گروه است: لایه‌های تفصیلی به حساب‌های معین تعلق دارند.
+Copy the layers here,لایه‌ها اینجا کپی شود
+{0} accounts now have these layers.,{0} حساب اکنون این لایه‌ها را دارند.
+Apply Tafsili layers below {0},اعمال لایه‌های تفصیلی زیر {0}
+Take the layers of,لایه‌ها را از این حساب بگیر
+Only accounts without layers,فقط حساب‌های بدون لایه
+Apply layers to accounts below,اعمال لایه‌ها به حساب‌های زیرین
+Copy layers to other accounts,کپی لایه‌ها به حساب‌های دیگر
+Add every group of a type,افزودن همهٔ گروه‌های یک نوع
+Every group of this type is already used by this account.,همهٔ گروه‌های این نوع پیش‌تر در این حساب به کار رفته‌اند.
+Add,افزودن
+New Accounts Inherit the Layers of Their Siblings,حساب‌های تازه لایه‌های هم‌ردیفانشان را به ارث ببرند

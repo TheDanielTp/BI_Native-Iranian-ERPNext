@@ -1,0 +1,152 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "kind",
+  "master_doctype",
+  "tafsili_group",
+  "status",
+  "column_break_counts",
+  "total",
+  "done",
+  "skipped",
+  "failed",
+  "section_times",
+  "started_at",
+  "finished_at",
+  "options",
+  "failures"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1
+  },
+  {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Kind",
+   "options": "Connect masters\nDisconnect masters\nCreate masters\nLink pairs",
+   "read_only": 1
+  },
+  {
+   "fieldname": "master_doctype",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Master Type",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tafsili_group",
+   "fieldtype": "Link",
+   "label": "Tafsili Group",
+   "options": "Tafsili Group",
+   "read_only": 1
+  },
+  {
+   "default": "Queued",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Queued\nRunning\nCompleted\nCompleted with failures\nFailed\nCancelled",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_counts",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "total",
+   "fieldtype": "Int",
+   "label": "Total",
+   "read_only": 1
+  },
+  {
+   "fieldname": "done",
+   "fieldtype": "Int",
+   "label": "Done",
+   "read_only": 1
+  },
+  {
+   "fieldname": "skipped",
+   "fieldtype": "Int",
+   "label": "Skipped",
+   "read_only": 1
+  },
+  {
+   "fieldname": "failed",
+   "fieldtype": "Int",
+   "label": "Failed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_times",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "started_at",
+   "fieldtype": "Datetime",
+   "label": "Started At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "finished_at",
+   "fieldtype": "Datetime",
+   "label": "Finished At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "options",
+   "fieldtype": "Code",
+   "hidden": 1,
+   "label": "Options",
+   "options": "JSON",
+   "read_only": 1
+  },
+  {
+   "fieldname": "failures",
+   "fieldtype": "Table",
+   "label": "Failures",
+   "options": "Tafsili Bulk Run Failure",
+   "read_only": 1
+  }
+ ],
+ "in_create": 1,
+ "module": "Rah Parvaz",
+ "name": "Tafsili Bulk Run",
+ "naming_rule": "Random",
+ "permissions": [
+  {
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Accounts User"
+  },
+  {
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "track_changes": 1
+}

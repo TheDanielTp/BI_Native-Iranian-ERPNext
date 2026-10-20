@@ -185,6 +185,13 @@ Correction** document replaces, merges and moves leaves on posted vouchers with 
 
 ## 5. Roadmap
 
+**Progress (2026-10-20).** Delivered and tested, with the slice-by-slice results, the test data and the comparison with
+Iranian practice in `tafsili_implementation_log.md`: **Phase A complete** (A1 schema v2, A2 completion engine, A3 hooks and
+refusal log, A4 guards and contract tests, A5 search, A6 health checks and the remainder row, A7 the native-flow matrix)
+and **Phase B** (B1 connection engine, B2 screens and dialogs, B3 bulk tools, B4 Tafsili Correction, B5 Excel by code,
+B6 account tools). Not started: B7 (automatic creation, opt-in, later by decision), the Party Link and identity-field
+proposals of B3 (they wait for T2), phases C to K and tracks T1 to T3.
+
 Sizes are relative: S about one working session, M two to three, L four to six, XL more. Every slice ends
 with its own tests (SQL cross-checks, the native-flow matrix, the existing reconciliation suites, and for the
 completion rules the 68-case model in `tafsili_completion_model.py`) and a commit; no slice leaves the suite

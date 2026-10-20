@@ -1,0 +1,40 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "master_doctype",
+  "master_name",
+  "message"
+ ],
+ "fields": [
+  {
+   "fieldname": "master_doctype",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Master Type",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "master_name",
+   "fieldtype": "Dynamic Link",
+   "in_list_view": 1,
+   "label": "Master",
+   "options": "master_doctype",
+   "read_only": 1
+  },
+  {
+   "fieldname": "message",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "label": "Message",
+   "read_only": 1
+  }
+ ],
+ "istable": 1,
+ "module": "Rah Parvaz",
+ "name": "Tafsili Bulk Run Failure",
+ "permissions": []
+}

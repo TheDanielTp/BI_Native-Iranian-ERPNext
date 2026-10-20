@@ -15,14 +15,28 @@ frappe.provide("rahparvaz.tafsili");
 		Array.from({ length: MAX_LAYERS }, (_unused, index) => `${prefix}tafsili_${index + 1}`);
 
 	// {account: Promise<{layers: [{layer, mandatory, single_leaf, targets}]}>}
+	const resolved = {};
 	tafsili.get_layers = (account) => {
 		if (!account) return Promise.resolve({ layers: [] });
 		if (!cache[account]) {
 			cache[account] = frappe
 				.xcall("rahparvaz.tafsili.api.get_account_layers", { account })
-				.catch(() => ({ layers: [] }));
+				.catch(() => ({ layers: [] }))
+				.then((info) => (resolved[account] = info));
 		}
 		return cache[account];
+	};
+
+	// What "Create a new Tafsili account" from a cell starts with: the company, the first group the layer accepts
+	// whole (an Only Selected group cannot take a new account), and the text the person typed as the title.
+	tafsili.new_leaf_options = (company, account, layer, field) => {
+		const info = (resolved[account] && (resolved[account].layers || []).find((item) => item.layer === layer)) || null;
+		const target = info && (info.targets || []).find((item) => item.scope !== "Only Selected");
+		const options = { company };
+		if (target) options.tafsili_group = target.group;
+		const typed = field && field.get_label_value ? field.get_label_value() : "";
+		if (typed) options.leaf_title = typed;
+		return options;
 	};
 	const company_cache = {};
 	// Layers any ledger account of a company defines.
@@ -81,6 +95,11 @@ frappe.provide("rahparvaz.tafsili");
 						query: "rahparvaz.tafsili.api.search_allowed_leaves",
 						filters: { account: account_of(locals[cdt][cdn]) || "", layer: index + 1 },
 					}));
+					const docfield = grid() && (grid().docfields || []).find((df) => df.fieldname === fieldname);
+					if (docfield) {
+						docfield.get_route_options_for_new_doc = (field) =>
+							tafsili.new_leaf_options(frm.doc.company, account_of(field.doc || {}), index + 1, field);
+					}
 				});
 			},
 
@@ -303,6 +322,10 @@ frappe.provide("rahparvaz.tafsili");
 						query: "rahparvaz.tafsili.api.search_allowed_leaves",
 						filters: { account: frm.doc[account_field] || "", layer: index + 1 },
 					}));
+					if (frm.fields_dict[fieldname]) {
+						frm.fields_dict[fieldname].df.get_route_options_for_new_doc = (field) =>
+							tafsili.new_leaf_options(frm.doc.company, frm.doc[account_field], index + 1, field);
+					}
 				});
 			},
 			async apply({ account_changed = false } = {}) {

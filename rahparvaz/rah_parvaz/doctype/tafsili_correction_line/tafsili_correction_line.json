@@ -1,0 +1,132 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "apply",
+  "ledger",
+  "voucher_type",
+  "voucher_no",
+  "posting_date",
+  "account",
+  "layer",
+  "old_leaf",
+  "new_leaf",
+  "debit",
+  "credit",
+  "ledger_row",
+  "problem",
+  "note",
+  "voucher_rows_changed"
+ ],
+ "fields": [
+  {
+   "default": "1",
+   "fieldname": "apply",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Apply"
+  },
+  {
+   "fieldname": "ledger",
+   "fieldtype": "Select",
+   "label": "Ledger",
+   "options": "GL Entry\nMemorandum Ledger Entry",
+   "read_only": 1
+  },
+  {
+   "fieldname": "voucher_type",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Voucher Type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "voucher_no",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Voucher No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "account",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Account",
+   "options": "Account",
+   "read_only": 1
+  },
+  {
+   "fieldname": "layer",
+   "fieldtype": "Int",
+   "label": "Tafsili Layer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "old_leaf",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Old Tafsili Account",
+   "options": "Tafsili Leaf",
+   "read_only": 1
+  },
+  {
+   "fieldname": "new_leaf",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "New Tafsili Account",
+   "options": "Tafsili Leaf",
+   "read_only": 1
+  },
+  {
+   "fieldname": "debit",
+   "fieldtype": "Float",
+   "label": "Debit",
+   "read_only": 1
+  },
+  {
+   "fieldname": "credit",
+   "fieldtype": "Float",
+   "label": "Credit",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ledger_row",
+   "fieldtype": "Data",
+   "label": "Ledger Row",
+   "read_only": 1
+  },
+  {
+   "fieldname": "problem",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "label": "Problem",
+   "read_only": 1
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "voucher_rows_changed",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "Voucher Rows Changed",
+   "read_only": 1
+  }
+ ],
+ "istable": 1,
+ "module": "Rah Parvaz",
+ "name": "Tafsili Correction Line",
+ "permissions": []
+}

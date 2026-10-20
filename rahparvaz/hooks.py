@@ -33,7 +33,8 @@ app_include_css = [
 ]
 app_include_js = [
 	"/assets/rahparvaz/js/account_tree_label.js",
-	"/assets/rahparvaz/js/tafsili_entry.js?v=20261020-3",
+	"/assets/rahparvaz/js/tafsili_entry.js?v=20261020-4",
+	"/assets/rahparvaz/js/tafsili_masters.js?v=20261020-2",
 	"/assets/rahparvaz/js/ledger_navigation.js",
 	"/assets/rahparvaz/js/persian_digits.js?v=20261006-4",
 	"/assets/rahparvaz/js/report_tables.js?v=20261008-2",
@@ -176,6 +177,7 @@ doc_events = {
 		],
 		"on_update": "rahparvaz.memorandum.accounts.propagate_flag",
 		"before_rename": "rahparvaz.tafsili.account_layers.before_rename_account",
+		"before_validate": "rahparvaz.tafsili.account_tools.inherit_on_create",
 	},
 	"Journal Entry": {
 		"validate": [
@@ -201,6 +203,22 @@ doc_events = {
 		],
 	},
 }
+
+# The masters a Tafsili account can be connected to keep their connections consistent: the title follows, a merge is
+# checked, a deleted master drops its connections (the registry of masters is rahparvaz.tafsili.registry).
+for _master in (
+	"Customer", "Supplier", "Shareholder", "Employee", "Cost Center", "Project", "Bank Account", "Item", "Warehouse",
+	"Asset", "Department",
+):
+	doc_events.setdefault(_master, {}).update({
+		"on_update": "rahparvaz.tafsili.connection.master_on_update",
+		"before_rename": "rahparvaz.tafsili.connection.master_before_rename",
+		"after_rename": "rahparvaz.tafsili.connection.master_after_rename",
+		"on_trash": "rahparvaz.tafsili.connection.master_on_trash",
+	})
+
+# A connection must not stop its master from being deleted: the connection is removed with it.
+ignore_links_on_delete = ["Tafsili Leaf Reference"]
 
 after_migrate = [
 	"rahparvaz.accounting.document_kinds.after_migrate",

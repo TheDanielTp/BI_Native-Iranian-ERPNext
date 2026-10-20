@@ -132,10 +132,13 @@ def run_isolation_check():
 	# Nothing but the memorandum package, its report and the importers reads the table.
 	root = Path(frappe.get_app_path("rahparvaz"))
 	# The Tafsili layer rules also need to know whether a memorandum account already has postings
-	# (to protect a layer in use) and which doctypes get layer columns; no report is among them.
+	# (to protect a layer in use) and which doctypes get layer columns; no report is among them. The Tafsili
+	# Correction changes the Tafsili cell of memorandum rows like those of the general ledger (it reads nothing for
+	# a report).
 	allowed = {
 		"memorandum", "accounting_import", "rah_parvaz/doctype", "rah_parvaz/report/memorandum_ledger", "patches",
 		"tafsili/layers.py", "tafsili/settings.py", "tafsili/test_layers.py", "tafsili/migration.py", "tafsili/test_entries.py",
+		"tafsili/correction.py", "tafsili/test_correction.py",
 	}
 	offenders = []
 	for path in root.rglob("*.py"):

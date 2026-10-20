@@ -1,0 +1,211 @@
+{
+ "actions": [],
+ "allow_import": 0,
+ "autoname": "TCOR-.#####",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "correction_type",
+  "posting_date",
+  "reason",
+  "section_scope",
+  "from_leaf",
+  "to_leaf",
+  "layer",
+  "column_break_scope",
+  "from_date",
+  "to_date",
+  "voucher_type",
+  "accounts",
+  "section_preview",
+  "line_count",
+  "blocked_count",
+  "lines",
+  "section_tie_out",
+  "tie_out",
+  "merge_state",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "default": "Replace",
+   "fieldname": "correction_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Correction Type",
+   "options": "Replace\nMerge\nMove",
+   "reqd": 1,
+   "description": "Replace: one account instead of another in the postings you select. Merge: every posting of the first account moves to the second (same group), the connections join it and the first is disabled. Move: a wrongly grouped account's postings go to an account of the right group."
+  },
+  {
+   "default": "Today",
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Correction Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Small Text",
+   "label": "Reason",
+   "reqd": 1
+  },
+  {
+   "fieldname": "section_scope",
+   "fieldtype": "Section Break",
+   "label": "Which postings"
+  },
+  {
+   "fieldname": "from_leaf",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "From Tafsili Account",
+   "options": "Tafsili Leaf",
+   "reqd": 1
+  },
+  {
+   "fieldname": "to_leaf",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "To Tafsili Account",
+   "options": "Tafsili Leaf",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "description": "0 = in every layer the account appears in.",
+   "fieldname": "layer",
+   "fieldtype": "Int",
+   "label": "Tafsili Layer"
+  },
+  {
+   "fieldname": "column_break_scope",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "from_date",
+   "fieldtype": "Date",
+   "label": "From Date"
+  },
+  {
+   "fieldname": "to_date",
+   "fieldtype": "Date",
+   "label": "To Date"
+  },
+  {
+   "fieldname": "voucher_type",
+   "fieldtype": "Link",
+   "label": "Voucher Type",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "accounts",
+   "fieldtype": "Table MultiSelect",
+   "label": "Only These Accounts",
+   "options": "Tafsili Correction Account"
+  },
+  {
+   "fieldname": "section_preview",
+   "fieldtype": "Section Break",
+   "label": "Preview"
+  },
+  {
+   "fieldname": "line_count",
+   "fieldtype": "Int",
+   "label": "Postings",
+   "read_only": 1
+  },
+  {
+   "fieldname": "blocked_count",
+   "fieldtype": "Int",
+   "label": "Blocked",
+   "read_only": 1
+  },
+  {
+   "fieldname": "lines",
+   "fieldtype": "Table",
+   "label": "Postings to Correct",
+   "options": "Tafsili Correction Line"
+  },
+  {
+   "fieldname": "section_tie_out",
+   "fieldtype": "Section Break",
+   "label": "Tie-out"
+  },
+  {
+   "fieldname": "tie_out",
+   "fieldtype": "Long Text",
+   "hidden": 1,
+   "label": "Tie-out",
+   "read_only": 1
+  },
+  {
+   "fieldname": "merge_state",
+   "fieldtype": "Long Text",
+   "hidden": 1,
+   "label": "Merge State",
+   "read_only": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Tafsili Correction",
+   "print_hide": 1,
+   "read_only": 1
+  }
+ ],
+ "is_submittable": 1,
+ "module": "Rah Parvaz",
+ "name": "Tafsili Correction",
+ "naming_rule": "Expression (old style)",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Accounts User"
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

@@ -355,3 +355,213 @@ Payment Reconciliation tool (D2), Purchase Invoice item and tax columns (E1), st
 |---|---|
 | The standard test of any Iranian accounting package: register, reverse, and show that the تفصیلی trial balance still ties. | The matrix does exactly that for every document type it covers, on every run. |
 | A document deleted or reversed must leave every Tafsili account at zero. | Asserted per Tafsili account, per case. |
+
+
+---
+
+# Phase B — Masters and correction
+
+## B1 — The connection engine (2026-10-20)
+
+### Built
+
+`tafsili/connection.py`, answering explicit choices only (nothing is created or connected by itself):
+
+* **Master to leaf**: `targets` (one block per company that has an enabled group connecting the master's doctype; a
+  global master such as a customer gets a block in every such company, a per-company master only in its own; an
+  ineligible record such as a group cost center gets none; the default group first), `similar_leaves` (the leaves of
+  the groups that connect the doctype ranked by normalised-title similarity, an identical title first, each saying which
+  masters of the same doctype it already belongs to), `apply_connection` (None records a skip for that user; New creates
+  a leaf in a chosen enabled group with the master's title and the group's numbering; Existing links a leaf, and a leaf
+  that already belongs to another master of the same doctype answers with the question "the same person?" and changes
+  nothing until it is confirmed), `disconnect`.
+* **Leaf to master**: `master_options` (the doctypes the leaf's group connects, "Off" rows excluded), `create_master`
+  (the master is made at once when only a title and the company are needed — a customer or supplier with its type;
+  whatever the master refuses, a missing mandatory field or a parent to choose, answers `needs_form` with the values to
+  prefill, and nothing is left behind), `link_master` (refused when the master already has another leaf in the group).
+* **Lifecycle hooks on the eleven registry masters**: a changed title is followed by a leaf that belongs to exactly one
+  master in a group whose "title follows" row is on (a refused retitle never stops the master's own save); a rename
+  updates the title; a **merge** of two masters is refused when both have different leaves in one group, drops the
+  duplicate when they share the leaf and moves the connection when only one has one; deleting a master removes its
+  connections and recorded "None" (the leaf stays; `ignore_links_on_delete` lets the delete through).
+* API wrappers for the screens (`connection_targets`, `_similar`, `_apply`, `_remove`, `leaf_master_options`,
+  `leaf_create_master`, `leaf_link_master`, `connection_connected_names`, `type_masters`).
+
+### Tested
+
+* `test_connection.run_all` (7 checks): the blocks per company and their order, disabled groups, global and per-company
+  masters, ineligible records; every choice of the dialog and every refusal (another company, a group not set up for
+  the doctype, a disabled group, a second leaf in one group, the confirmation round trip); similar leaves with Arabic
+  and Persian letters, the owner of a taken leaf, no suggestion of a leaf already connected; the leaf side (a customer
+  and a supplier made at once and connected, an employee and a cost center asking for their own form, a link refused
+  and an idempotent one); the title following (alone, shared, switched off, a master saved unchanged, a retitle that
+  cannot happen); merges (refused, shared leaf, moved connection) and deletion (the connection goes, the leaf stays);
+  the hooks on every registry doctype; a user without the right to create accounts.
+* The whole suite (with the hooks now on every customer, supplier and cost center save) stays green.
+
+### Compared with Iranian practice
+
+| Practice | This system |
+|---|---|
+| A person is entered once in "اشخاص" and then chosen in vouchers; the same person may be buyer and seller. | One leaf may belong to a customer and a supplier; asked as "the same person?" when a second master points to it. |
+| The accountant, not the system, decides which group a new person goes to. | The default group is offered, never forced; None is remembered; nothing is created behind the user's back. |
+| Merging two duplicate persons is a delicate correction. | A merge of masters is refused unless it cannot leave two different accounts for one person; merging the accounts is B4. |
+
+## B2 — Screens (2026-10-20)
+
+### Built
+
+* `public/js/tafsili_masters.js` (all registry masters): the dialog after a new master (full form `after_save`, and
+  Frappe's quick-entry dialog, which skips the form's after-save), one block per company with None / New / Existing,
+  the default group preselected, similar accounts as one-click suggestions, the confirmation for a leaf that belongs
+  to another master; a "Tafsili account" action on every saved master; a list menu item "Without a Tafsili account".
+* The Tafsili Leaf form: the mirror dialog after a new account (None / Link an existing master / Create a master, with
+  the customer type and "open the form afterwards", remembered per browser) and an action for later; a master that
+  needs its own form opens prefilled and is linked when saved. Quick entry is on for Tafsili Leaf, and "Create a new
+  Tafsili account" from a voucher cell starts with the company, the first group the layer accepts whole and the typed
+  text as the title; it ends in the same mirror dialog.
+* The Tafsili Group form: a new group starts with the connectable masters of its type (default box ticked by the
+  server's own rule) and a "Connect masters" action (B3).
+
+### Tested
+
+In the built-in browser on the dev site (test company): a new customer saved → the dialog with New preselected in the
+default group and the title filled → Save created the account 9501/1007 and connected it; Existing listed the similar
+account with "belongs to customer ..." and asked "the same person?" before changing anything; a new Tafsili account →
+the mirror dialog → Create a master → a customer of type Individual made and linked (checked in the database);
+Employee answered `needs_form` with the real missing fields (gender, date of birth, date of joining) and its prefilled
+values; deleting a connected customer through the form worked. All test records were deleted again.
+Unfinished here: the browser's hidden-pane timers delayed one dialog's closing during automation (no effect on data).
+
+## B3 — Bulk and adoption (2026-10-20)
+
+### Built
+
+`tafsili/bulk.py`, `Tafsili Bulk Run` and its failure rows: **connect many** (a leaf for every master with no account
+in the chosen group and no recorded None, titles from the masters, numbering by the group), **disconnect many**,
+**create masters from accounts** (a master at once where only a title is needed; the others listed with the reason),
+**link by title** (pairs with the same normalised title, a title that two accounts share left out, nothing linked
+without the person ticking it). They run in the background in batches of 200 with a commit per batch, a progress
+counter, cancellation between batches and a failure list capped at 5,000; a run can be retried over its failures.
+The group form's "Connect masters" action previews the count and a sample before anything starts; the run form shows
+progress live.
+
+### Tested
+
+* `test_bulk.run_all` (5 checks): a three-batch run with a skipped master and an already connected one; a run whose
+  every creation fails (the group needs typed codes), nothing left behind, then fixed and retried to completion;
+  disconnect (accounts stay, a never-connected master counted as skipped); masters created from accounts and the ones
+  needing a form listed; pairs (yeh/kaf, case, an ambiguous title left out, linked pairs not offered twice).
+* A real background job on the worker: 30 customers connected to 30 new accounts by the queue, then everything
+  removed again.
+* Browser: the group form's dialog previews "3 customers have no Tafsili account in this group" with the same three
+  the health check lists, and the link tool answers "No pairs found".
+* Not done in this slice: the Party Link proposal (a customer and a supplier that ERPNext records as one party share
+  the leaf) and identity-field pairing (tax id); they need the T2 party-identity track and are on its list.
+
+### Compared with Iranian practice
+
+| Practice | This system |
+|---|---|
+| Adopting a package means importing thousands of persons with codes. | A group can connect every master in one background run, codes continuing the group's numbering, with a log. |
+| Duplicates are common after imports; accountants match them by name. | Pairs by normalised name are proposed for confirmation, never linked silently. |
+
+## B4 — The Tafsili Correction document (2026-10-20)
+
+### Built
+
+`Tafsili Correction` (submittable; `TCOR-` series), `tafsili/correction.py`:
+
+* **Types**: *Replace* (one account instead of another in the postings you select), *Merge* (every posting of the first
+  account moves to the second, same group; the first account's connections join the second, any account setup that
+  named the first — an "Only Selected" list, a default leaf — names the second, and the first is disabled), *Move* (a
+  wrongly grouped account's postings go to an account of the right group, which the accounts must accept).
+* **Scope**: from and to account, a layer (0 = every layer), dates, a voucher type, a set of accounts. The preview lists
+  one line per ledger row (the general ledger and the memorandum ledger), at most 5,000 per document.
+* **Checks per line** (shown in the Problem column, a blocked line cannot be submitted but can be unticked): the new
+  account belongs to the company and is enabled with its group, the account has the layer and the layer accepts the new
+  account (for a merge, an "Only Selected" list that names the old account is brought along), the posting date is not
+  frozen or in a closed period (ERPNext's own checks); a posting whose party is connected to a different account of the
+  group carries a note. A role (`Tafsili Settings.correction_role`, Accounts Manager by default) submits and reverses.
+* **Effect on submit, in one transaction**: the Tafsili cell of every included ledger row changes (amounts never
+  touched), and so do the voucher's own rows — Journal Entry rows and memorandum rows, a Sales Invoice's items, tax rows
+  and receivable header, a Purchase Invoice's payable header — with the automatic bit cleared (a manual correction is
+  typed, so a repost keeps it). Voucher rows are changed only when no ledger row of that account in the voucher keeps the
+  old account, so voucher and ledger cannot disagree. Each voucher gets a comment naming the correction. The tie-out
+  (account, layer, account: debit and credit, before and after) is computed from the ledger itself and the document stops
+  if the amounts moved or the figures differ from what the correction promised.
+* **Cancel** reverses every line (and a merge's connections, lists, defaults and the disabled flag), and refuses when a
+  ledger row has been changed again since.
+* The Tafsili Leaf form gets "Merge into another account", "Move to another group" and "Replace in vouchers".
+* Not supported yet: ERPNext's immutable-ledger mode (it needs reversing rows; the document says so and stops).
+
+### Tested
+
+`test_correction.run_all` (8 checks): replace over two journal entries and an invoice (ledger, voucher rows, receivable
+header, other postings untouched, amounts identical, tie-out, comments, then a full reversal); blocked lines (an account
+that lists only some accounts, a frozen period) with the unticked rest going through; merge across three accounts with
+connections, an "Only Selected" list and a default leaf, then the complete reversal; move across groups; every header rule;
+the approval role (a user without it is refused; the setting) and a reversal refused after a later change; a voucher
+corrected in part keeps its typed rows while a full correction survives a Repost Accounting Ledger unchanged; memorandum
+rows. In the browser: the correction form opens from a leaf, saves, previews (no postings for the sample accounts) and
+was deleted again. The memorandum isolation test lists the correction module as an allowed reader of the table (it
+writes Tafsili cells, it reports nothing).
+
+### Compared with Iranian practice
+
+| Practice | This system |
+|---|---|
+| The accountant corrects the تفصیلی of a posted voucher by an "ویرایش تفصیلی" tool that leaves the amounts alone and logs the change. | The same, as a document: preview, approval role, comment on each voucher, tie-out, reversible. |
+| Duplicate persons are merged ("ادغام تفصیلی") and the old code is closed, never reused. | Merge moves the postings and connections and disables the old account; its code is not reused (numbering continues). |
+| Closed periods are untouchable. | A frozen or closed date blocks the line, whoever asks. |
+
+## B5 — Excel import and export by code (2026-10-20)
+
+### Built
+
+`tafsili/excel.py` and the group form's "Export accounts (Excel)" / "Import accounts (Excel)": one row per account —
+group code, the account's own code **as text** (leading zeros survive), title, disabled flag, connected masters
+(`Customer:CUST-001; Supplier:SUP-9`). Import creates what does not exist (an empty code takes the group's next number),
+updates the title, the flag and the connections of what does, never deletes; headers may be English or Persian; Persian
+digits are accepted; a code Excel turned into a number gets the group's width back (`8` in a width-4 group is `0008`).
+**A dry run** (the dialog's first step) executes every row inside a savepoint, shows the status and the code each row
+would get, and rolls back; "Apply" runs the same rows for real. A failing row never stops the others.
+
+### Tested
+
+`test_excel.run_all`: the export (text codes, connections, disabled), a 14-row sheet covering every status and every
+refusal (unknown group, non-digit code, missing title, unknown master, a master that belongs to another account of the
+group, a manual group without a code), the dry run changing nothing and the real run giving the same totals, a second
+run changing nothing it had done, and a real `.xlsx` written and read back through Frappe's own writer and reader.
+
+### Compared with Iranian practice
+
+| Practice | This system |
+|---|---|
+| Chart and person lists move between packages as Excel with codes; leading zeros are routinely lost. | Codes are text in and out; a numeric cell is padded to the group's width. |
+| An import that half-works is worse than none. | A dry run shows every row's outcome first; the apply does exactly that. |
+
+## B6 — Account tools (2026-10-20)
+
+### Built
+
+`tafsili/account_tools.py` and the Account form: **copy the layers of an account to others** (a multi-select of ledger
+accounts), **apply them below a group account** (only to accounts without layers, or to all), and an opt-in setting
+**New Accounts Inherit the Layers of Their Siblings** (off by default; a new ledger account starts with the setup that all
+the other ledger accounts under the same group share, and with nothing when they differ). The layer editor gains "Add
+every group of a type". Every target is validated as if edited by hand — a layer that postings use cannot be removed, a
+group of another company is refused — and one failing target never stops the others.
+
+### Tested
+
+`test_account_tools.run_all`: a copy (every setting arrives: mandatory, selected leaves, default leaf and its setting),
+the refusals (a group account, another company, a layer in use) while the rest is done and the refused account is left as
+it was; apply below a group (only the empty ones, then all); inheritance off by default, on with identical siblings, none
+when they differ or there are none.
+
+## Phase B as a whole
+
+Connection engine, screens, bulk tools, the correction document, Excel by code and the account tools are delivered and
+tested (the whole suite, 20+ checks, stays green with the master hooks on every customer, supplier and cost center save).
+Left of the roadmap's Phase B: the Party Link and identity-field proposals (they wait for the T2 party-identity track) and
+automatic creation of a leaf when a master is created (B7, opt-in, later by decision).

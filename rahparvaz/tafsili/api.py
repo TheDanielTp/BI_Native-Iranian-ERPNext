@@ -145,3 +145,210 @@ def complete_row(company, account, values=None, context=None, auto=0, posting_da
 		"deferred": result.deferred,
 		"problem": result.problem.message if result.problem else None,
 	}
+
+
+# --- Connecting masters and Tafsili accounts ------------------------------------------------------------------
+
+def _master_readable(doctype, name):
+	if not frappe.db.exists(doctype, name):
+		frappe.throw(_("{0} {1} does not exist.").format(_(doctype), name))
+	frappe.has_permission(doctype, "read", name, throw=True)
+
+
+@frappe.whitelist()
+def connection_targets(doctype, name):
+	"""The dialog after a new master: per company, the groups it can go to and what it is connected to already."""
+	from rahparvaz.tafsili import connection
+
+	_master_readable(doctype, name)
+	return {"title": connection.master_title(doctype, name), "blocks": connection.targets(doctype, name)}
+
+
+@frappe.whitelist()
+def connection_similar(company, doctype, name, title=None):
+	from rahparvaz.tafsili import connection
+
+	_master_readable(doctype, name)
+	frappe.has_permission("Tafsili Leaf", "read", throw=True)
+	return connection.similar_leaves(company, doctype, name, title)
+
+
+@frappe.whitelist()
+def connection_apply(doctype, name, choices):
+	"""Carry out the dialog's choices for a master (none, a new leaf, an existing leaf; per company)."""
+	from rahparvaz.tafsili import connection
+
+	_master_readable(doctype, name)
+	return connection.apply_connection(doctype, name, frappe.parse_json(choices))
+
+
+@frappe.whitelist()
+def connection_remove(doctype, name, group):
+	from rahparvaz.tafsili import connection
+
+	_master_readable(doctype, name)
+	frappe.has_permission("Tafsili Leaf", "write", throw=True)
+	return connection.disconnect(doctype, name, group)
+
+
+@frappe.whitelist()
+def leaf_master_options(leaf):
+	"""The master doctypes the dialog after a new leaf offers (those its group connects)."""
+	from rahparvaz.tafsili import connection
+
+	frappe.has_permission("Tafsili Leaf", "read", leaf, throw=True)
+	return connection.master_options(leaf)
+
+
+@frappe.whitelist()
+def leaf_create_master(leaf, doctype, customer_type=None):
+	"""Create the master of a leaf at once, or say which form to open prefilled."""
+	from rahparvaz.tafsili import connection
+
+	frappe.has_permission("Tafsili Leaf", "write", leaf, throw=True)
+	return connection.create_master(leaf, doctype, customer_type)
+
+
+@frappe.whitelist()
+def leaf_link_master(leaf, doctype, name):
+	from rahparvaz.tafsili import connection
+
+	frappe.has_permission("Tafsili Leaf", "write", leaf, throw=True)
+	_master_readable(doctype, name)
+	return connection.link_master(leaf, doctype, name)
+
+
+@frappe.whitelist()
+def connection_connected_names(doctype):
+	"""Names of the masters of ``doctype`` connected to some Tafsili account (the list filter "without one")."""
+	frappe.has_permission(doctype, "read", throw=True)
+	return frappe.db.sql_list(
+		"select distinct reference_name from `tabTafsili Leaf Reference` where reference_doctype = %s limit 50000", doctype
+	)
+
+
+@frappe.whitelist()
+def type_masters(tafsili_type, company=None):
+	"""The master rows a new group of this type starts with: the type's masters, the default box ticked for a doctype
+	that has no default group in the company yet (the same rule the server applies when the group is saved empty)."""
+	from rahparvaz.rah_parvaz.doctype.tafsili_group.tafsili_group import default_group
+
+	frappe.has_permission("Tafsili Type", "read", tafsili_type, throw=True)
+	return [
+		{
+			"master_doctype": row.master_doctype,
+			"default_for_company": 0 if not company or default_group(company, row.master_doctype) else 1,
+			"title_follows": 1, "voucher_behavior": "Fill and check",
+		}
+		for row in frappe.get_all(
+			"Tafsili Type Master", filters={"parent": tafsili_type, "parenttype": "Tafsili Type"},
+			fields=["master_doctype"], order_by="idx", limit_page_length=0,
+		)
+	]
+
+
+# --- Bulk connection ------------------------------------------------------------------------------------------------
+
+@frappe.whitelist()
+def bulk_preview(company, doctype, group):
+	from rahparvaz.tafsili import bulk
+
+	return bulk.preview_connect(company, doctype, group)
+
+
+@frappe.whitelist()
+def bulk_start_connect(company, doctype, group):
+	from rahparvaz.tafsili import bulk
+
+	return bulk.start_connect(company, doctype, group)
+
+
+@frappe.whitelist()
+def bulk_start_disconnect(company, doctype, group, names):
+	from rahparvaz.tafsili import bulk
+
+	return bulk.start_disconnect(company, doctype, group, frappe.parse_json(names))
+
+
+@frappe.whitelist()
+def bulk_start_create_masters(company, doctype, group):
+	from rahparvaz.tafsili import bulk
+
+	return bulk.start_create_masters(company, doctype, group)
+
+
+@frappe.whitelist()
+def bulk_cancel(run):
+	from rahparvaz.tafsili import bulk
+
+	return bulk.cancel(run)
+
+
+@frappe.whitelist()
+def bulk_retry(run):
+	from rahparvaz.tafsili import bulk
+
+	return bulk.retry(run)
+
+
+@frappe.whitelist()
+def bulk_propose_pairs(company, doctype, group):
+	from rahparvaz.tafsili import bulk
+
+	return bulk.propose_pairs(company, doctype, group)
+
+
+@frappe.whitelist()
+def bulk_apply_pairs(company, doctype, group, pairs):
+	from rahparvaz.tafsili import bulk
+
+	return bulk.apply_pairs(company, doctype, group, frappe.parse_json(pairs))
+
+
+# --- Excel ------------------------------------------------------------------------------------------------------------
+
+@frappe.whitelist()
+def excel_export(company, group=None):
+	"""Download the Tafsili accounts of a company (or one group) as an Excel sheet, codes as text."""
+	from frappe.utils.xlsxutils import build_xlsx_response
+
+	from rahparvaz.tafsili import excel
+
+	frappe.has_permission("Tafsili Leaf", "read", throw=True)
+	frappe.get_doc("Company", company).check_permission("read")
+	build_xlsx_response(excel.export_rows(company, group), "Tafsili accounts")
+
+
+@frappe.whitelist()
+def excel_import(company, file_url, dry_run=1):
+	"""Read an uploaded sheet and create or update Tafsili accounts by code; ``dry_run`` only shows what would happen."""
+	from frappe.utils.xlsxutils import read_xlsx_file_from_attached_file
+
+	from rahparvaz.tafsili import excel
+
+	frappe.get_doc("Company", company).check_permission("read")
+	rows = read_xlsx_file_from_attached_file(file_url=file_url)
+	return excel.import_leaves(company, rows, cint(dry_run))
+
+
+# --- Account tools ---------------------------------------------------------------------------------------------------
+
+@frappe.whitelist()
+def account_copy_layers(source, targets):
+	from rahparvaz.tafsili import account_tools
+
+	return account_tools.copy_layers(source, frappe.parse_json(targets))
+
+
+@frappe.whitelist()
+def account_below(group_account):
+	from rahparvaz.tafsili import account_tools
+
+	return account_tools.accounts_below(group_account)
+
+
+@frappe.whitelist()
+def account_apply_below(source, group_account, only_empty=1):
+	from rahparvaz.tafsili import account_tools
+
+	return account_tools.apply_below(source, group_account, cint(only_empty))
