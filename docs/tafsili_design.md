@@ -2,6 +2,8 @@
 
 Status: **implemented** (see "As built" at the end). This replaced the Tafsili Allocation architecture.
 
+What is still missing for a fully native Iranian system, and the plan for it, is in `tafsili_roadmap.md`.
+
 **Sequencing (done): the انتظامی (memorandum) revision came first.** Memorandum accounts and
 lines use Tafsili today (3 layer rules, 74 allocated lines, 2 allocations). Rather than
 migrating them twice, the انتظامی model is redesigned before the Tafsili work starts,
