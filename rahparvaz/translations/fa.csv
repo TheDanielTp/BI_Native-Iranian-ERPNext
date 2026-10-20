@@ -505,3 +505,31 @@ Paid To Tafsili 4,تفصیلی ۴ حساب دریافت‌کننده
 Deduction row {0},ردیف کسر {0}
 Paid From,حساب پرداخت‌کننده
 Paid To,حساب دریافت‌کننده
+The account is empty.,حساب خالی است.
+{0} is a group: post to a ledger account.,{0} حساب گروه است؛ باید روی یک حساب معین ثبت شود.
+{0} is a memorandum account: it has its own opening in the memorandum ledger.,{0} حساب انتظامی است؛ افتتاحیهٔ آن در دفتر انتظامی ثبت می‌شود.
+{0} is disabled.,{0} غیرفعال است.
+{0} is an income or expense account: an opening entry carries balance-sheet accounts only.,{0} حساب درآمد یا هزینه است؛ سند افتتاحیه فقط حساب‌های ترازنامه‌ای را می‌پذیرد.
+{0} matches more than one account.,{0} با بیش از یک حساب مطابقت دارد.
+Account {0} does not exist in company {1}.,حساب {0} در شرکت {1} وجود ندارد.
+"Exactly one of debit and credit must be filled, with a positive amount.",دقیقاً یکی از بدهکار و بستانکار باید با مبلغ مثبت پر شود.
+Amounts must be positive.,مبلغ‌ها باید مثبت باشند.
+"Account {0} has no Tafsili layer {1}, but the sheet names {2}.",حساب {0} لایهٔ تفصیلی {1} ندارد، اما جدول {2} را نام برده است.
+{0} is not a Tafsili account that layer {1} of {2} takes (or it is ambiguous).,{0} تفصیلی‌ای نیست که لایهٔ {1} حساب {2} بپذیرد (یا مبهم است).
+{0} needs a party.,{0} طرف حساب می‌خواهد.
+{0} is not a party type.,{0} نوع طرف حساب نیست.
+The party type,نوع طرف حساب
+Party {0} {1} does not exist (or matches more than one).,طرف حساب {0} {1} وجود ندارد (یا با بیش از یکی مطابقت دارد).
+Debit {0} and credit {1} of the sheet differ by {2}: an opening balance must balance.,بدهکار {0} و بستانکار {1} جدول به اندازهٔ {2} تفاوت دارند؛ تراز افتتاحیه باید متعادل باشد.
+Choose the temporary opening account.,حساب موقت افتتاحیه را انتخاب کنید.
+Opening balances imported from Excel,تراز افتتاحیه از اکسل وارد شد
+{0} is not a number.,{0} عدد نیست.
+The ledger does not match the sheet: {0} differences ({1}); the temporary account nets {2}.,دفتر با جدول نمی‌خواند: {0} تفاوت ({1}); مانده حساب موقت {2}.
+Opening balances from Excel,تراز افتتاحیه از اکسل
+Download the sheet to fill,دریافت جدول برای تکمیل
+Opening date,تاریخ افتتاحیه
+Temporary opening account,حساب موقت افتتاحیه
+Rows,ردیف‌ها
+The sheet is complete and balanced.,جدول کامل و متعادل است.
+{0} Journal Entries will be made.,{0} سند روزنامه ایجاد می‌شود.
+Post the opening balances,ثبت تراز افتتاحیه

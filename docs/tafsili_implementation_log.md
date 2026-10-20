@@ -608,3 +608,45 @@ cleanup patch).
 |---|---|
 | A treasury receipt names the person and the bank (or the cheque) as تفصیلی; the accountant must be able to choose them. | Both sides are on the entry, derived where a master identifies them and typed where it does not. |
 | A receipt can be corrected later (the wrong bank was chosen). | The correction document changes the ledger and the entry together; a repost keeps it. |
+
+
+---
+
+# Phase C — Onboarding
+
+## C4 — Opening balances from Excel (2026-10-20)
+
+### Built
+
+`tafsili/opening.py`, opened from the Company form (Tafsili → "Opening balances from Excel"): a sheet with the columns
+account (code or name), Tafsili 1…N (a code such as `9501/1001`, Persian digits accepted), party type, party (name or title),
+cost center, debit, credit, remarks; a downloadable header-only template. Every row is checked before anything is written and
+every problem is reported with its row number: unknown, group, disabled, memorandum or profit-and-loss account (ERPNext refuses
+those in an opening entry), both or neither of debit and credit, a number that is not a number, a Tafsili code the layer does not
+take (or that is ambiguous), a layer the account does not have, a party account without a party, a mandatory layer nothing can
+fill (the same message a voucher would give). The whole sheet must balance. Posting makes Journal Entries of the type Opening
+Entry in chunks of 90 rows (ERPNext queues a voucher above 100 rows); a chunk that does not balance by itself is closed against
+the company's temporary opening account, and the chunks together net it to zero. The result is tied out against the sheet: each
+account's total and its balance on every Tafsili account the sheet named must be reproduced by the ledger, the temporary
+account must net to zero; what the company's rules added on their own (a cost center's Tafsili account) is counted, not
+refused. Everything is in one savepoint: a failure leaves nothing behind. A dry run (the default) shows rows, totals, the number
+of vouchers and the errors.
+
+### Tested
+
+`test_opening.run_all` (4 checks): dry run writes nothing and accepts Persian digits and the account by its number; eight
+different row errors each at its own row plus the unbalanced sheet, and nothing is posted when there is any problem; a posting
+that derives the person from the party, takes two bank accounts by code, leaves nothing in the temporary account, and is a
+submitted Opening Entry; chunks of two rows making two vouchers that together net the temporary account to zero. The API was
+exercised with a real generated .xlsx through `opening_import` (dry run) and the Company form dialog opened in the browser.
+Found on the way: the first tie-out compared complete Tafsili tuples and failed when ERPNext's own cost center filled a layer
+the sheet did not name; it now compares per account and per Tafsili account.
+
+### Compared with Iranian practice
+
+| Practice | This system |
+|---|---|
+| The opening document (سند افتتاحیه) opens every balance-sheet account with its تفصیلی detail (each customer, bank, cheque) on the first day of the year. | One sheet, any number of rows, the Tafsili accounts by code; dated at the opening date the user chooses. |
+| It is checked against the closing trial balance of the old system, account by account and تفصیلی by تفصیلی. | The tie-out compares the sheet to the ledger per account and per Tafsili account, and the trial balance at the Tafsili level shows the same figures. |
+| Profit and loss accounts have no opening balance (they are closed to retained earnings). | Refused with a message; a company starting mid-year uses the closing/opening tools of phase H. |
+| Receivable and payable accounts carry the person. | A party account row needs its party; the person is derived as for any voucher. |

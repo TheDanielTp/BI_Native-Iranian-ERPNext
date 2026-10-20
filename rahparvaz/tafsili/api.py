@@ -331,6 +331,38 @@ def excel_import(company, file_url, dry_run=1):
 	return excel.import_leaves(company, rows, cint(dry_run))
 
 
+# --- Opening balances --------------------------------------------------------------------------------------------------
+
+@frappe.whitelist()
+def opening_template(company):
+	"""The sheet to fill: one header row (the Tafsili columns the company uses) and one example row."""
+	from frappe.utils.xlsxutils import build_xlsx_response
+
+	from rahparvaz.tafsili import opening
+
+	frappe.get_doc("Company", company).check_permission("read")
+	build_xlsx_response(opening.template_rows(), "Opening balances")
+
+
+@frappe.whitelist()
+def opening_import(company, file_url, posting_date, temp_account=None, dry_run=1):
+	"""Check an uploaded opening-balance sheet and, unless ``dry_run``, post it as Opening Entry vouchers."""
+	from frappe.utils.xlsxutils import read_xlsx_file_from_attached_file
+
+	from rahparvaz.tafsili import opening
+
+	frappe.get_doc("Company", company).check_permission("read")
+	rows = read_xlsx_file_from_attached_file(file_url=file_url)
+	return opening.import_opening(company, rows, posting_date, temp_account or None, cint(dry_run))
+
+
+@frappe.whitelist()
+def opening_temporary_account(company):
+	from rahparvaz.tafsili import opening
+
+	return opening.temporary_account(company)
+
+
 # --- Account tools ---------------------------------------------------------------------------------------------------
 
 @frappe.whitelist()
