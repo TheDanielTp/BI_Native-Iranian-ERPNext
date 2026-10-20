@@ -175,6 +175,7 @@ doc_events = {
 			"rahparvaz.tafsili.account_layers.validate_account",
 		],
 		"on_update": "rahparvaz.memorandum.accounts.propagate_flag",
+		"before_rename": "rahparvaz.tafsili.account_layers.before_rename_account",
 	},
 	"Journal Entry": {
 		"validate": [

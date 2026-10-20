@@ -342,3 +342,24 @@ def leaf_in_use(leaf):
 			if frappe.db.has_column(doctype, column) and frappe.db.exists(doctype, {column: leaf}):
 				return True
 	return False
+
+
+def used_leaves(account, limit=5000):
+	"""{layer number: {leaf}} carried by the live postings of an account.
+
+	Financial accounts post to the GL, memorandum accounts to their own ledger.
+	"""
+	table = "Memorandum Ledger Entry" if frappe.db.get_value("Account", account, "is_memorandum") else "GL Entry"
+	used = {}
+	for layer in range(1, settings.max_layers() + 1):
+		column = f"tafsili_{layer}"
+		if not frappe.db.has_column(table, column):
+			continue
+		rows = frappe.db.sql(
+			f"""select distinct `{column}` from `tab{table}`
+			where account = %s and is_cancelled = 0 and `{column}` is not null and `{column}` != '' limit {int(limit)}""",  # nosec B608
+			account,
+		)
+		if rows:
+			used[layer] = {row[0] for row in rows}
+	return used

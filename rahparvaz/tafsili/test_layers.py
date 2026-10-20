@@ -15,7 +15,7 @@ def run_all():
 	results = {}
 	for check in (
 		run_schema_check, run_rule_check, run_search_check, run_account_validation_check, run_usage_check,
-		run_posting_check, run_master_check,
+		run_merge_check, run_posting_check, run_master_check,
 	):
 		check()
 		results[check.__name__] = "ok"
@@ -250,6 +250,44 @@ def run_usage_check():
 	# Layer 2 is unused: it may go, and layer 1 may be tightened.
 	_set_layers(account, {1: (1, [(x, rules.ONLY, [leaves["m"]])])})
 	assert set(rules.get_layers(account)) == {1}
+
+
+@_isolated
+def run_merge_check():
+	"""Merging accounts: a Tafsili account the old account's postings carry must be accepted by the survivor."""
+	from erpnext.accounts.doctype.account.account import merge_account
+
+	company = _company()
+	groups, leaves = _world(company)
+	x, y = groups["x"], groups["y"]
+	old = _plain_account(company, "Zz Merge Old")
+	same = _plain_account(company, "Zz Merge Same")
+	other = _plain_account(company, "Zz Merge Other")
+	bare = _plain_account(company, "Zz Merge Bare")
+	_set_layers(old, {1: (0, [(x, rules.ALL, [])])})
+	_set_layers(same, {1: (0, [(x, rules.ONLY, [leaves["n"]])])})
+	_set_layers(other, {1: (0, [(y, rules.ALL, [])])})
+	frappe.db.sql(
+		"""insert into `tabGL Entry` (name, creation, modified, owner, modified_by, docstatus, company, account,
+		debit, credit, posting_date, voucher_type, voucher_no, is_cancelled, tafsili_1)
+		values ('ZZ-TAF-MERGE', now(), now(), 'Administrator', 'Administrator', 1, %s, %s, 1, 0, curdate(),
+		'Journal Entry', 'ZZ-NONE', 0, %s)""",
+		(company, old, leaves["n"]),
+	)
+	rules.clear_cache()
+	assert rules.used_leaves(old) == {1: {leaves["n"]}}
+	in_test = frappe.in_test
+	frappe.in_test = True  # ERPNext's "the system is in use" guard is skipped in tests
+	try:
+		# No layer at all, or a layer of other groups: refused, naming the layer; nothing moved.
+		_expect_error(lambda: merge_account(old, bare), "does not accept")
+		_expect_error(lambda: merge_account(old, other), "does not accept")
+		assert frappe.db.get_value("GL Entry", "ZZ-TAF-MERGE", "account") == old
+		# A survivor that accepts the leaf (here by listing it): the merge goes through.
+		merge_account(old, same)
+	finally:
+		frappe.in_test = in_test
+	assert frappe.db.get_value("GL Entry", "ZZ-TAF-MERGE", "account") == same
 
 
 @_isolated

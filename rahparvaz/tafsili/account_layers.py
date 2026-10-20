@@ -106,3 +106,24 @@ def _check_removed(doc, before, kept_layers, kept_groups):
 			frappe.throw(
 				_("Postings of {0} use {1} in layer {2}; it cannot be removed.").format(doc.name, row.tafsili_group, number)
 			)
+
+
+def before_rename_account(doc, method=None, old=None, new=None, merge=False):
+	"""A merge moves every posting of the old account to the surviving one.
+
+	A layer that postings use cannot disappear (the rule for removing a layer), so a merge is refused when the
+	surviving account would not accept a Tafsili account that the old account's postings carry in a layer.
+	"""
+	if not merge or not new or old == new:
+		return
+	survivor = rules.get_layers(new)
+	for layer, leaves in sorted(rules.used_leaves(old).items()):
+		accepted = survivor.get(layer)
+		for leaf in leaves:
+			identity = rules.leaf_identity(leaf)
+			if not accepted or not identity or not accepted.allows(identity.tafsili_group, leaf):
+				frappe.throw(
+					_("Account {0} cannot be merged into {1}: its postings carry Tafsili accounts in layer {2} that {1} does not accept.").format(
+						old, new, layer
+					)
+				)
