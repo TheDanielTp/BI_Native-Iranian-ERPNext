@@ -1,8 +1,5 @@
-"""Tafsili on Purchase Invoice postings: the payable row takes its layers from the header.
-
-Item and tax rows gain their columns when the invoice gets a full Tafsili screen; until then the
-GL-level rule rejects a posting to an account that needs a layer the invoice cannot supply.
-"""
+"""Tafsili on Purchase Invoice postings: the payable row takes its layers from the header, the item (expense account) and
+tax rows from their own ``tafsili_<n>`` columns, which ``TafsiliPostingExtension`` copies into the GL row they post."""
 
 from rahparvaz.tafsili import settings
 from rahparvaz.tafsili.posting import TafsiliPostingExtension
@@ -30,3 +27,7 @@ def posting_rows(doc):
 	from frappe import _
 
 	yield _("Payable"), doc.get("credit_to"), _HeaderRow(doc)
+	for row in doc.get("items") or []:
+		yield _("Item row {0}").format(row.idx), row.get("expense_account"), row
+	for row in doc.get("taxes") or []:
+		yield _("Tax row {0}").format(row.idx), row.get("account_head"), row

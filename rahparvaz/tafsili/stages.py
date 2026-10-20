@@ -250,6 +250,17 @@ def voucher_rows(doc):
 			"party_type": "Supplier", "party": doc.get("supplier"),
 			"cost_center": doc.get("cost_center"), "project": doc.get("project"),
 		}, "payable_", _previous(doc, None, doc))
+		for row in doc.get("items") or []:
+			yield PostingRow(
+				_("Item row {0}").format(row.idx), row.get("expense_account"), row,
+				{"cost_center": row.get("cost_center"), "project": row.get("project") or doc.get("project")},
+				previous=_previous(doc, "items", row),
+			)
+		for row in doc.get("taxes") or []:
+			yield PostingRow(
+				_("Tax row {0}").format(row.idx), row.get("account_head"), row,
+				{"cost_center": row.get("cost_center"), "project": doc.get("project")}, previous=_previous(doc, "taxes", row),
+			)
 	elif doc.doctype == "Payment Entry":
 		party_account = payment_party_account(doc)
 		for prefix, field, label in (("paid_from_", "paid_from", _("Paid From")), ("paid_to_", "paid_to", _("Paid To"))):

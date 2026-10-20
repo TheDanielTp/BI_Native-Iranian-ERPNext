@@ -787,3 +787,40 @@ its cheque, the bank collecting the money — and the cancellation of an opening
 | The open cheques (اسناد دریافتنی و پرداختنی) are listed with their due dates and carried into the new books with the person and the cheque as تفصیلی. | Sheet → opening cheques → the opening entry carries their balance; the tie-out lists any cheque the ledger does not hold in full. |
 | Cheques deposited but not yet collected stay in اسناد در جریان وصول with the bank. | Status "In Collection" with the company bank account; the next step is the collection. |
 | Returned cheques wait in اسناد برگشتی. | Status "Returned": deposit again, endorse or give back. |
+
+---
+
+# Phase E — Sales and purchase documents
+
+## E1 — Purchase Invoice item and tax rows (2026-10-20)
+
+### Built
+
+Before this slice a Purchase Invoice stored only the payable's layers (`payable_tafsili_<n>`); its item and tax rows posted
+with whatever the ledger could derive from the row's cost center, and nothing could be typed on them. Now each **item row**
+(the expense account) and each **tax row** (including withholding) has its own `tafsili_<n>` columns and automatic marker, like
+the Sales Invoice: stage A completes them as the ledger would (cost center and project of the row), a typed cell is kept, the
+posting extension copies a row's values into the GL row posted to its own account (an item's stock and cost-of-sales rows are
+not touched), the Tafsili Correction updates the rows with the ledger, and the form shows the columns and derives them when the
+account, cost center or project changes. Refusals name the row ("Item row 1: … nothing can fill it").
+
+### Tested
+
+`test_purchase_invoice.run_all` (4 checks): an item row derives its cost center's Tafsili account and is marked automatic, the
+payable carries the supplier, cancellation nets to zero; a manual-group expense account refused without a typed value (naming the
+item row), accepted with one that stays typed, a typed leaf of another group refused, a copy keeping the typed cell and
+recomputing the derived one; a tax row typed and a tax row refused without a value; a repost keeping the typed row value, a
+correction replacing it (row and ledger) that a repost keeps, and a debit note netting the invoice to zero.
+
+### Compared with Iranian practice
+
+| Practice | This system |
+|---|---|
+| A purchase document charges an expense (or inventory) account with its تفصیلی — the project or cost center it belongs to — line by line, and the VAT/withholding lines with theirs. | Each row has its own columns, derived where a master identifies them and typed where it does not. |
+| Correcting the project of a posted purchase changes the document and the books together. | The correction document changes the row and the ledger; a repost keeps it. |
+
+### Left in phase E
+
+E1 for the purchase advance rows, E2 (Sales Invoice discount, write-off, round-off, POS payments, loyalty; returns copying the
+original), E3 (POS closing, subscriptions, Opening Invoice tool, Invoice Discounting, Dunning, Journal Entry Template), E4
+(deferred release), and the stock-account rows of a purchase invoice that updates stock.

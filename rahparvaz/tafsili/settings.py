@@ -14,10 +14,13 @@ HARD_MAX_LAYERS = 8
 # JSON for the first DEFAULT_MAX_LAYERS layers (a higher limit adds custom fields to those too).
 CUSTOM_COLUMN_DOCTYPES = (
 	"GL Entry", "Journal Entry Account", "Sales Invoice Item", "Sales Taxes and Charges",
-	"Payment Entry Deduction", "Advance Taxes and Charges",
+	"Payment Entry Deduction", "Advance Taxes and Charges", "Purchase Invoice Item", "Purchase Taxes and Charges",
 )
 # Posting rows that carry an automatic marker (every voucher row except the ledger itself).
-ROW_DOCTYPES = ("Journal Entry Account", "Sales Invoice Item", "Sales Taxes and Charges", "Payment Entry Deduction", "Advance Taxes and Charges")
+ROW_DOCTYPES = (
+	"Journal Entry Account", "Sales Invoice Item", "Sales Taxes and Charges", "Payment Entry Deduction", "Advance Taxes and Charges",
+	"Purchase Invoice Item", "Purchase Taxes and Charges",
+)
 # Header-level posting rows (an invoice's receivable, a payment's two sides) take their layers from fields of the
 # header: (column prefix, the header's account field, caption).
 HEADER_COLUMN_DOCTYPES = {
@@ -85,7 +88,8 @@ def _column(doctype, layer):
 		field["insert_after"] = {
 			"Journal Entry Account": "account", "Sales Invoice Item": "income_account",
 			"Sales Taxes and Charges": "account_head", "Payment Entry Deduction": "account",
-			"Advance Taxes and Charges": "account_head",
+			"Advance Taxes and Charges": "account_head", "Purchase Invoice Item": "expense_account",
+			"Purchase Taxes and Charges": "account_head",
 		}.get(doctype)
 	else:
 		field["insert_after"] = f"tafsili_{layer - 1}"

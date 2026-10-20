@@ -15,6 +15,8 @@ ROW_ACCOUNTS = {
 	"Sales Taxes and Charges": ("account_head",),
 	"Payment Entry Deduction": ("account",),
 	"Advance Taxes and Charges": ("account_head",),
+	"Purchase Invoice Item": ("expense_account",),
+	"Purchase Taxes and Charges": ("account_head",),
 }
 
 
