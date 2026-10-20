@@ -288,3 +288,56 @@ def _signature(rows):
 		(row.account, round(flt(row.debit), 2), round(flt(row.credit), 2), *(row.get(field) or "" for field in TAFSILI_FIELDS))
 		for row in rows
 	]
+
+
+def run_invoice_check():
+	"""A Sales Invoice that moves stock: the item row's Tafsili reaches the income row only.
+
+	ERPNext builds the inventory and cost-of-sales rows of an invoice from the same item row, so the
+	row's layers must not follow it onto accounts that are not its own. Everything is rolled back.
+	"""
+	from rahparvaz.tafsili.convert import set_account_layers
+	from rahparvaz.tafsili.sample_data import _ensure_account, _ensure_transaction_masters
+
+	company = frappe.get_doc("Company", COMPANY)
+	income, expense = _account_by_number("410101"), _account_by_number("510101")
+	receivable = _account_by_number("110203")
+	frappe.db.savepoint("tafsili_invoice")
+	try:
+		masters = _ensure_transaction_masters(company, {"bank": _account_by_number("110201")})
+		parent = frappe.db.get_value("Account", {"company": COMPANY, "account_number": "110100"})
+		stock = _ensure_account(COMPANY, "موجودی کالای آزمایشی", "110301", parent, account_type="Stock")
+		company.db_set("default_inventory_account", stock)
+		company.db_set("stock_adjustment_account", expense)
+		group = _group_names()["people"]
+		leaf = _leaf_names()["person_a"]
+		account = frappe.get_doc("Account", income)
+		set_account_layers(account, [{"layer_number": 1, "tafsili_group": group, "mandatory": 0}])
+		account.save(ignore_permissions=True)
+		warehouse = masters["warehouses"][0]
+		frappe.get_doc({
+			"doctype": "Stock Entry", "stock_entry_type": "Material Receipt", "company": COMPANY, "posting_date": nowdate(),
+			"items": [{"item_code": masters["stock_item"], "qty": 10, "basic_rate": 100, "t_warehouse": warehouse,
+				"expense_account": expense, "cost_center": masters["cost_center"]}],
+		}).insert(ignore_permissions=True).submit()
+		invoice = frappe.get_doc({
+			"doctype": "Sales Invoice", "company": COMPANY, "customer": masters["customer"], "debit_to": receivable,
+			"receivable_tafsili_1": leaf, "currency": "IRR", "conversion_rate": 1, "posting_date": nowdate(),
+			"due_date": nowdate(), "update_stock": 1,
+			"items": [{"item_code": masters["stock_item"], "qty": 1, "rate": 150, "warehouse": warehouse,
+				"income_account": income, "expense_account": expense, "cost_center": masters["cost_center"], "tafsili_1": leaf}],
+		})
+		invoice.insert(ignore_permissions=True)
+		invoice.submit()
+		posted = {
+			row.account: row.tafsili_1 for row in frappe.get_all(
+				"GL Entry", filters={"voucher_type": "Sales Invoice", "voucher_no": invoice.name, "is_cancelled": 0},
+				fields=["account", "tafsili_1"],
+			)
+		}
+		assert posted[receivable] == leaf and posted[income] == leaf, posted
+		assert not posted[stock] and not posted[expense], f"the item's Tafsili leaked onto a system row: {posted}"
+		return {"invoice": invoice.name, "gl_accounts": len(posted)}
+	finally:
+		frappe.db.rollback(save_point="tafsili_invoice")
+		frappe.clear_messages()

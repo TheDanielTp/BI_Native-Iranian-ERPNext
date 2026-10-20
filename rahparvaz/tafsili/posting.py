@@ -4,6 +4,21 @@ import frappe
 
 from rahparvaz.tafsili import settings
 
+# The account fields of a posting row. ERPNext builds several GL rows from one child row (an invoice
+# item also posts inventory, cost of sales, discount and asset-disposal rows, all passed ``item=row``),
+# so a row's layers belong only to the GL row that posts to one of its own accounts.
+ROW_ACCOUNTS = {
+	"Journal Entry Account": ("account",),
+	"Sales Invoice Item": ("income_account", "deferred_revenue_account"),
+	"Sales Taxes and Charges": ("account_head",),
+}
+
+
+def row_posts_to(row, account):
+	"""Whether ``account`` is one of the accounts the child row itself posts to."""
+	fields = ROW_ACCOUNTS.get(row.get("doctype"))
+	return bool(fields and account and account in {row.get(field) for field in fields if row.get(field)})
+
 
 class TafsiliPostingExtension:
 	"""Mixin for voucher doctypes: the posted GL row carries the Tafsili layers of its source row.
@@ -19,6 +34,8 @@ class TafsiliPostingExtension:
 	def get_gl_dict(self, args, account_currency=None, item=None):
 		entry = super().get_gl_dict(args, account_currency=account_currency, item=item)
 		source = item if item is not None and item is not self else None
+		if source is not None and not row_posts_to(source, entry.get("account")):
+			source = None
 		carried = False
 		for column in settings.layer_fieldnames():
 			value = args.get(column) or (source.get(column) if source is not None else None) or None

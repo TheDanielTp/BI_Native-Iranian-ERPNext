@@ -313,6 +313,10 @@ def run_posting_check():
 	assert carried.tafsili_1 == leaves["n"] and carried.get("_skip_merge")
 	uncarried = source.get_gl_dict({"account": plain, "credit": 1}, item=source.accounts[1])
 	assert not uncarried.tafsili_1 and not uncarried.get("_skip_merge")
+	# A row's layers go only to the GL row that posts to one of the row's own accounts: ERPNext builds
+	# inventory and cost-of-sales rows from an invoice item too, and those must not inherit its Tafsili.
+	foreign = source.get_gl_dict({"account": plain, "debit": 1}, item=source.accounts[0])
+	assert not foreign.tafsili_1 and not foreign.get("_skip_merge")
 
 
 @_isolated
