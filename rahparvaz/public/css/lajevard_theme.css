@@ -20,7 +20,8 @@
 	--rp-tile-3: #2f7f86;
 	--rp-tile-4: #7a4a7e;
 
-	/* Sidebar: deep lapis under a faint gold sun medallion (shamseh). */
+	/* Sidebar (night): deep lapis under a faint gold sun medallion (shamseh). The light
+	 * mode overrides these below. */
 	--rp-sidebar-text: #e9edf9;
 	--rp-sidebar-muted: #b3bde0;
 	--rp-sidebar-light: #9aa6d1;
@@ -67,7 +68,23 @@
 	--rp-head-btn-bg: #d3dbf1;
 	--rp-head-btn-hover: #c2cdeb;
 	--rp-head-btn-text: #1d2f6f;
-	--rp-sidebar-bg: linear-gradient(180deg, #22377f 0%, #1a2b66 50%, #121e4a 100%);
+	/* Sidebar (light): pale lapis with lapis-ink text, a gold shamseh and a gold rule on
+	 * the content edge, like the ruled border of an illuminated page. */
+	--rp-sidebar-bg: linear-gradient(180deg, #eaeef9 0%, #dfe5f5 50%, #d5ddf2 100%);
+	--rp-sidebar-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23a07d1c' stroke-opacity='0.24'%3E%3Ccircle cx='32' cy='32' r='7'/%3E%3Ccircle cx='32' cy='32' r='13' stroke-dasharray='1.6 4.2' stroke-linecap='round'/%3E%3C/g%3E%3Cg fill='%23a07d1c' fill-opacity='0.24'%3E%3Ccircle cx='0' cy='0' r='1.6'/%3E%3Ccircle cx='64' cy='0' r='1.6'/%3E%3Ccircle cx='0' cy='64' r='1.6'/%3E%3Ccircle cx='64' cy='64' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
+	--rp-sidebar-toggle: #dfe5f5;
+	--rp-sidebar-edge: rgba(184, 145, 58, 0.5);
+	--rp-sidebar-strong: #0f1a45;
+	--rp-sidebar-text: #16255a;
+	--rp-sidebar-muted: #3d4c80;
+	--rp-sidebar-light: #4b5a8c;
+	--rp-sidebar-faint: #6875a1;
+	--rp-sidebar-soft: #26356c;
+	--rp-sidebar-softer: #1c2b62;
+	--rp-sidebar-icon: #23408e;
+	--rp-sidebar-hover: rgba(35, 64, 142, 0.08);
+	--rp-sidebar-active: rgba(255, 255, 255, 0.75);
+	--rp-sidebar-line: rgba(35, 64, 142, 0.16);
 	--rp-canvas-glow: radial-gradient(1100px 520px at 100% -8%, rgba(35, 64, 142, 0.09), transparent 62%),
 		radial-gradient(900px 480px at 0% 108%, rgba(184, 145, 58, 0.11), transparent 60%);
 
@@ -186,6 +203,13 @@
 	--text-on-blue: #23408e;
 	--text-on-light-blue: #23408e;
 
+	/* Charts (desk_themes.js): categorical palette, the theme's tone of each hue
+	 * family (requested colours keep their meaning), and the heatmap ramp. */
+	--rp-chart-1: #23408e; --rp-chart-2: #b8913a; --rp-chart-3: #2f7f86; --rp-chart-4: #7a4a7e; --rp-chart-5: #b5523b; --rp-chart-6: #5f7f3e;
+	--rp-chart-red: #b5523b; --rp-chart-orange: #c7773a; --rp-chart-yellow: #b8913a; --rp-chart-green: #4f8a5a; --rp-chart-teal: #2f7f86;
+	--rp-chart-blue: #23408e; --rp-chart-purple: #6a4c9c; --rp-chart-pink: #a8527e; --rp-chart-grey: #918d86;
+	--rp-chart-heat-0: #e8e4da; --rp-chart-heat-1: #c9d3ee; --rp-chart-heat-2: #8fa3d8; --rp-chart-heat-3: #4a68b5; --rp-chart-heat-4: #1d3678;
+
 	--scrollbar-thumb-color: #ccc6b8;
 	--scrollbar-track-color: transparent;
 }
@@ -217,8 +241,10 @@
 	--rp-head-btn-bg: #1f2a58;
 	--rp-head-btn-hover: #283568;
 	--rp-head-btn-text: #c9d4ff;
-	--rp-sidebar-bg: linear-gradient(180deg, #141f4a 0%, #0e1636 55%, #0a1029 100%);
-	--rp-sidebar-toggle: #0e1636;
+	/* Sidebar (night): lifted above the page so it reads as its own panel, with a gold rule. */
+	--rp-sidebar-bg: linear-gradient(180deg, #213275 0%, #1a2862 55%, #152153 100%);
+	--rp-sidebar-toggle: #1a2862;
+	--rp-sidebar-edge: rgba(217, 180, 92, 0.32);
 	--rp-canvas-glow: radial-gradient(1100px 520px at 100% -8%, rgba(143, 168, 255, 0.10), transparent 62%),
 		radial-gradient(900px 480px at 0% 108%, rgba(217, 180, 92, 0.07), transparent 60%);
 	--rp-tile-2: #d9b45c;
@@ -319,6 +345,11 @@
 	--bg-light-blue: #1a2547;
 	--text-on-blue: #b7c6ff;
 	--text-on-light-blue: #b7c6ff;
+
+	--rp-chart-1: #8fa8ff; --rp-chart-2: #d9b45c; --rp-chart-3: #5fb7bd; --rp-chart-4: #c08cc4; --rp-chart-5: #e0866f; --rp-chart-6: #9cc47e;
+	--rp-chart-red: #e0866f; --rp-chart-orange: #e3a066; --rp-chart-yellow: #d9b45c; --rp-chart-green: #7fbf8c; --rp-chart-teal: #5fb7bd;
+	--rp-chart-blue: #8fa8ff; --rp-chart-purple: #b29cf0; --rp-chart-pink: #e08fbd; --rp-chart-grey: #6a7390;
+	--rp-chart-heat-0: #1b2033; --rp-chart-heat-1: #22305e; --rp-chart-heat-2: #34489a; --rp-chart-heat-3: #5a78d6; --rp-chart-heat-4: #8fa8ff;
 
 	--scrollbar-thumb-color: #2c3450;
 	--scrollbar-track-color: transparent;

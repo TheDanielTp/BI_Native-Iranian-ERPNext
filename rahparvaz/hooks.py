@@ -30,9 +30,10 @@ app_include_css = [
 	"/assets/rahparvaz/css/report_tables.css?v=20261018-1",
 	"/assets/rahparvaz/css/ledger_columns.css?v=20261011-1",
 	"/assets/rahparvaz/css/persian_input_digits.css?v=20261006-2",
-	"/assets/rahparvaz/css/desk_themes.css?v=20261018-3",
-	"/assets/rahparvaz/css/firuzeh_theme.css?v=20261018-3",
-	"/assets/rahparvaz/css/lajevard_theme.css?v=20261018-4",
+	"/assets/rahparvaz/css/desk_themes.css?v=20261019-1",
+	"/assets/rahparvaz/css/firuzeh_theme.css?v=20261020-3",
+	"/assets/rahparvaz/css/lajevard_theme.css?v=20261020-3",
+	"/assets/rahparvaz/css/zarrin_theme.css?v=20261020-1",
 ]
 app_include_js = [
 	"/assets/rahparvaz/js/account_tree_label.js",
@@ -44,7 +45,7 @@ app_include_js = [
 	"/assets/rahparvaz/js/report_tables.js?v=20261008-2",
 	"/assets/rahparvaz/js/ledger_columns.js?v=20261011-1",
 	"jalali.bundle.js",
-	"/assets/rahparvaz/js/desk_themes.js?v=20261018-1",
+	"/assets/rahparvaz/js/desk_themes.js?v=20261020-3",
 ]
 
 # Route selected standard report calculations through app-owned Jalali adapters.

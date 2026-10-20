@@ -24,6 +24,14 @@
 				info: "Switches between Lajevard Light and Lajevard Night with the system theme",
 			},
 		},
+		zarrin: {
+			light: { label: "Zarrin Light", info: "Gold on white" },
+			dark: { label: "Zarrin Night", info: "Gold on black" },
+			automatic: {
+				label: "Zarrin Automatic",
+				info: "Switches between Zarrin Light and Zarrin Night with the system theme",
+			},
+		},
 	};
 	const root = document.documentElement;
 
@@ -85,4 +93,133 @@
 		}
 		return $preview;
 	};
+
+	// --- Charts ---------------------------------------------------------------------
+	// Frappe Charts writes colours inline, so a theme cannot restyle them from CSS. Every
+	// chart is created through frappe.Chart, so colours are chosen there instead:
+	// - no colours asked for: the theme's categorical palette (--rp-chart-1..6);
+	// - colours asked for: each keeps its meaning (red stays red) but takes the theme's
+	//   tone of that hue family (--rp-chart-red, -green, ...), pale requests stay pale;
+	// - heatmaps: the theme's ramp (--rp-chart-heat-0..4).
+	// Stock themes get the library's own colours. Charts already on screen are recoloured
+	// in place when the theme changes.
+
+	const NAMED_FAMILY = {
+		red: "red", "light-red": "red", orange: "orange", "light-orange": "orange",
+		yellow: "yellow", "light-yellow": "yellow", green: "green", "light-green": "green",
+		teal: "teal", "light-teal": "teal", cyan: "teal", "light-cyan": "teal",
+		blue: "blue", "light-blue": "blue", "dark-blue": "blue", purple: "purple",
+		violet: "purple", "light-purple": "purple", pink: "pink", "light-pink": "pink",
+		magenta: "pink", grey: "grey", gray: "grey", "light-grey": "grey", "dark-grey": "grey",
+	};
+	const LIBRARY_DEFAULTS = ["#F683AE", "#318AD8", "#48BB74", "#A6B1B9", "#F56B6B",
+		"#FACF7A", "#44427B", "#5FD8C4", "#15CCEF", "#F8814F"];
+	const LIBRARY_HEATMAP = ["#ebedf0", "#c6e48b", "#7bc96f", "#239a3b", "#196127"];
+
+	const probe = document.createElement("span");
+	function to_rgb(color) {
+		probe.style.color = "";
+		probe.style.color = color;
+		if (!probe.style.color) return null;
+		if (!probe.isConnected) document.body.append(probe);
+		const m = getComputedStyle(probe).color.match(/[\d.]+/g);
+		return m ? m.slice(0, 3).map(Number) : null;
+	}
+	const to_hex = (rgb) => "#" + rgb.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+	const mix = (a, b, t) => to_hex(a.map((v, i) => v + (b[i] - v) * t));
+
+	function hue_family(rgb) {
+		const [r, g, b] = rgb.map((v) => v / 255);
+		const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+		const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+		if (s < 0.18) return "grey";
+		let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+		h = (h * 60 + 360) % 360;
+		if (h < 12 || h >= 345) return "red";
+		if (h < 38) return "orange";
+		if (h < 70) return "yellow";
+		if (h < 160) return "green";
+		if (h < 192) return "teal";
+		if (h < 235) return "blue";
+		if (h < 290) return "purple";
+		return "pink";
+	}
+
+	function theme_var(name) {
+		return getComputedStyle(root).getPropertyValue(`--rp-chart-${name}`).trim();
+	}
+
+	// The colours a chart should use now; null means "let the library decide".
+	function chart_colors(type, requested) {
+		if (!root.hasAttribute("data-rp-theme") || !theme_var("1")) return null;
+		const asked = (requested || []).filter(Boolean);
+		if (type === "heatmap") {
+			return asked.length ? asked.map(themed_color) : [0, 1, 2, 3, 4].map((i) => theme_var(`heat-${i}`));
+		}
+		const palette = [1, 2, 3, 4, 5, 6].map((i) => theme_var(String(i)));
+		return [...asked.map(themed_color), ...palette, ...palette];
+	}
+
+	function themed_color(color) {
+		const name = String(color).toLowerCase();
+		const rgb = name in NAMED_FAMILY ? null : to_rgb(color);
+		const family = NAMED_FAMILY[name] || (rgb && hue_family(rgb));
+		const tone = family && to_rgb(theme_var(family));
+		if (!tone) return color;
+		// "light-blue" and other pale requests are pale for a reason (backgrounds, ranges).
+		const pale = name.startsWith("light-") || (rgb && Math.max(...rgb) + Math.min(...rgb) > 2 * 255 * 0.8);
+		return pale ? mix(tone, to_rgb(getComputedStyle(root).getPropertyValue("--card-bg").trim()) || [255, 255, 255], 0.55) : to_hex(tone);
+	}
+
+	const live_charts = new Set();
+	const BaseChart = frappe.Chart;
+	frappe.Chart = class RahparvazChart extends BaseChart {
+		constructor(parent, options = {}) {
+			const colors = chart_colors(options.type, options.colors);
+			super(parent, colors ? { ...options, colors } : options);
+			this.rahparvaz_requested = options.colors;
+			this.rahparvaz_type = options.type;
+			live_charts.add(new WeakRef(this));
+		}
+	};
+
+	// Give a drawn chart the current theme's colours and let the library redraw it. Its
+	// resize redraws read the original arguments, so those are updated too.
+	function recolor(chart) {
+		if (!chart.parent?.isConnected || typeof chart.draw !== "function") return false;
+		const requested = chart.rahparvaz_requested;
+		const colors = chart_colors(chart.rahparvaz_type, requested)
+			|| (chart.rahparvaz_type === "heatmap" && !requested?.length
+				? LIBRARY_HEATMAP
+				: [...library_colors(requested), ...LIBRARY_DEFAULTS]);
+		chart.colors = colors;
+		if (chart.rawChartArgs) chart.rawChartArgs.colors = colors;
+		chart.draw(true);
+		return true;
+	}
+
+	// What the library itself would have used for requested colours (names to its hex).
+	const LIBRARY_NAMED = { red: "#F56B6B", "light-red": "#F6DFDF", orange: "#F8814F",
+		"light-orange": "#FECDB8", yellow: "#FACF7A", "light-yellow": "#FEE9BF", green: "#48BB74",
+		"light-green": "#48BB74", teal: "#5FD8C4", "light-teal": "#D3FDF6", cyan: "#15CCEF",
+		"light-cyan": "#DDF8FD", blue: "#318AD8", "light-blue": "#BFDDF7", purple: "#44427B",
+		"light-purple": "#E8E8F7", pink: "#F683AE", "light-pink": "#FED7E5", grey: "#A6B1B9",
+		"light-grey": "#F4F5F6" };
+	const library_colors = (requested) => (requested || []).filter(Boolean)
+		.map((c) => LIBRARY_NAMED[String(c).toLowerCase()] || c);
+
+	// A timer rather than requestAnimationFrame: frames pause in background tabs, and a
+	// theme switched there must still recolour the charts.
+	let pending = false;
+	new MutationObserver(() => {
+		if (pending) return;
+		pending = true;
+		setTimeout(() => {
+			pending = false;
+			for (const ref of [...live_charts]) {
+				const chart = ref.deref();
+				if (!chart || !recolor(chart)) live_charts.delete(ref);
+			}
+		});
+	}).observe(root, { attributes: true, attributeFilter: ["data-theme", "data-rp-theme"] });
 })();

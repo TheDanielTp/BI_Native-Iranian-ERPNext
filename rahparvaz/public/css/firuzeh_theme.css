@@ -23,7 +23,8 @@
 	--rp-tile-3: #c8963e;
 	--rp-tile-4: #c0563b;
 
-	/* Sidebar: eight-point star (khatam) tile, drawn as two crossed squares. */
+	/* Sidebar (night): deep turquoise under the eight-point star (khatam) tile, drawn as
+	 * two crossed squares. The light mode overrides these below. */
 	--rp-sidebar-text: #e7f5f3;
 	--rp-sidebar-muted: #a9d3ce;
 	--rp-sidebar-light: #93c3be;
@@ -70,7 +71,22 @@
 	--rp-head-btn-bg: #c4e4de;
 	--rp-head-btn-hover: #b1dad3;
 	--rp-head-btn-text: #0a4f4c;
-	--rp-sidebar-bg: linear-gradient(180deg, #0f5f5b 0%, #0b4a47 48%, #083a39 100%);
+	/* Sidebar (light): pale turquoise with deep-teal text and the star in teal ink. */
+	--rp-sidebar-bg: linear-gradient(180deg, #e4f2ef 0%, #d6ebe6 50%, #cde6e0 100%);
+	--rp-sidebar-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%230a6b68' stroke-opacity='0.13'%3E%3Cpath d='M17 17h22v22H17z'/%3E%3Cpath d='M28 12.4 43.6 28 28 43.6 12.4 28z'/%3E%3Cpath d='M0 6 6 0M50 0l6 6M56 50l-6 6M6 56 0 50'/%3E%3C/g%3E%3C/svg%3E");
+	--rp-sidebar-toggle: #d6ebe6;
+	--rp-sidebar-edge: rgba(10, 107, 104, 0.26);
+	--rp-sidebar-strong: #062e2c;
+	--rp-sidebar-text: #0b3d3a;
+	--rp-sidebar-muted: #2f615d;
+	--rp-sidebar-light: #3f6f6b;
+	--rp-sidebar-faint: #5b8783;
+	--rp-sidebar-soft: #1d4f4b;
+	--rp-sidebar-softer: #123f3c;
+	--rp-sidebar-icon: #0a5a56;
+	--rp-sidebar-hover: rgba(10, 107, 104, 0.09);
+	--rp-sidebar-active: rgba(255, 255, 255, 0.72);
+	--rp-sidebar-line: rgba(10, 107, 104, 0.18);
 	--rp-canvas-glow: radial-gradient(1100px 520px at 100% -8%, rgba(14, 140, 136, 0.13), transparent 62%),
 		radial-gradient(900px 480px at 0% 108%, rgba(200, 150, 62, 0.12), transparent 60%);
 
@@ -190,6 +206,13 @@
 	--text-on-blue: #2f5d9e;
 	--text-on-light-blue: #2f5d9e;
 
+	/* Charts (desk_themes.js): categorical palette, the theme's tone of each hue
+	 * family (requested colours keep their meaning), and the heatmap ramp. */
+	--rp-chart-1: #0e8c88; --rp-chart-2: #2f5d9e; --rp-chart-3: #c8963e; --rp-chart-4: #c0563b; --rp-chart-5: #5e8f4e; --rp-chart-6: #7d5a8e;
+	--rp-chart-red: #c0563b; --rp-chart-orange: #d9823b; --rp-chart-yellow: #c8963e; --rp-chart-green: #4f9a68; --rp-chart-teal: #0e8c88;
+	--rp-chart-blue: #2f5d9e; --rp-chart-purple: #6d5a9e; --rp-chart-pink: #b85c86; --rp-chart-grey: #9a9183;
+	--rp-chart-heat-0: #ece5d9; --rp-chart-heat-1: #b9e0da; --rp-chart-heat-2: #72c5bf; --rp-chart-heat-3: #22a19b; --rp-chart-heat-4: #0a6b68;
+
 	--scrollbar-thumb-color: #cfc4b2;
 	--scrollbar-track-color: transparent;
 }
@@ -221,7 +244,10 @@
 	--rp-head-btn-bg: #1c4945;
 	--rp-head-btn-hover: #245853;
 	--rp-head-btn-text: #c3eee8;
-	--rp-sidebar-bg: linear-gradient(180deg, #0c2f2d 0%, #092322 52%, #071a19 100%);
+	/* Sidebar (night): lifted above the page so it reads as its own panel. */
+	--rp-sidebar-bg: linear-gradient(180deg, #144643 0%, #103a37 52%, #0d2f2d 100%);
+	--rp-sidebar-toggle: #103a37;
+	--rp-sidebar-edge: rgba(43, 179, 173, 0.24);
 	--rp-canvas-glow: radial-gradient(1100px 520px at 100% -8%, rgba(43, 179, 173, 0.12), transparent 62%),
 		radial-gradient(900px 480px at 0% 108%, rgba(221, 180, 104, 0.07), transparent 60%);
 	--rp-tile-2: #6f9be0;
@@ -322,6 +348,11 @@
 	--bg-light-blue: #15253d;
 	--text-on-blue: #8fb3e8;
 	--text-on-light-blue: #8fb3e8;
+
+	--rp-chart-1: #2bb3ad; --rp-chart-2: #6f9be0; --rp-chart-3: #ddb468; --rp-chart-4: #e2856b; --rp-chart-5: #8fbf73; --rp-chart-6: #b88ec4;
+	--rp-chart-red: #e2856b; --rp-chart-orange: #e8a065; --rp-chart-yellow: #ddb468; --rp-chart-green: #74c08f; --rp-chart-teal: #2bb3ad;
+	--rp-chart-blue: #6f9be0; --rp-chart-purple: #a593da; --rp-chart-pink: #e08ab0; --rp-chart-grey: #6e7c79;
+	--rp-chart-heat-0: #1d2625; --rp-chart-heat-1: #164340; --rp-chart-heat-2: #1f6b66; --rp-chart-heat-3: #2a9690; --rp-chart-heat-4: #4fd0c9;
 
 	--scrollbar-thumb-color: #2f3b3a;
 	--scrollbar-track-color: transparent;

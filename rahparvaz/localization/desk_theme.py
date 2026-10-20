@@ -8,7 +8,7 @@ User.desk_theme hold the new values.
 import frappe
 
 STOCK_THEMES = ("Light", "Dark", "Automatic")
-THEME_FAMILIES = ("Firuzeh", "Lajevard")
+THEME_FAMILIES = ("Firuzeh", "Lajevard", "Zarrin")
 CUSTOM_THEMES = tuple(f"{family} {mode}" for family in THEME_FAMILIES for mode in STOCK_THEMES)
 
 
