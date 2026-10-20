@@ -1005,3 +1005,66 @@ the same code as a customer), and the report (duplicates, missing, invalid, same
 
 The Party Link between the person's customer, supplier and employee records and their one Tafsili account (B3's proposal) can now
 use the shared national code; completeness gates on invoices above a threshold; the address postal code.
+
+
+---
+
+# Phase H — Year end
+
+Design: `docs/year_end_design.md`.
+
+## H2 — The year-end close: temporary accounts, اختتامیه and افتتاحیه (2026-10-21)
+
+### Built
+
+**Year End Closing** (company, fiscal year, next fiscal year, the profit-and-loss summary account, the retained-earnings
+account, the closing/opening account, per-layer "carry to the next year" choices) with a preview and three steps that post
+ordinary Journal Entries of at most 90 rows, each balanced against the step's account, tuple by tuple:
+
+1. **Temporary accounts** (بستن حساب‌های موقت, Journal Entry type *Account Closing Entry*): every income and expense account,
+   per party, cost center, project and Tafsili tuple, closed to the profit-and-loss summary; then the summary closed to
+   retained earnings.
+2. **Permanent accounts** (اختتامیه, type *Closing Entry*): every balance-sheet balance — account, party, dimensions and the whole
+   Tafsili tuple, foreign-currency accounts in their own currency at the ledger's exact rate — reversed against the
+   closing/opening account.
+3. **Opening** (افتتاحیه, type *Opening Entry*, `is_opening`): the closing reversed on the first day of the next year, without
+   the layers the company chose not to carry (rows that become equal are merged).
+
+Each step ties itself out and rolls back on a failure: the income and expense accounts and the summary are zero after step 1,
+the balance-sheet accounts and the closing/opening account after step 2, and the opening reproduces the closing per account,
+party and carried tuple. **Reverse** cancels the vouchers last first; once the voucher register has made the year final the
+reversal is refused (the guard of T1b). The closing rows repeat the tuples of the ledger rows they close exactly, whatever
+today's Tafsili rules say (the ledger check is skipped for them; the preview lists the rows the current rules would refuse, so
+the company can correct them first). The document kinds the reports already know (account closing, closing, opening) are what
+the vouchers are, so every statement can include or exclude each.
+
+### Tested
+
+`year_end.test_year_end` (4 checks) on a test year with income 1,000, a purchase of 400 and a receipt of 600: the preview, step 1
+leaving income, expense and summary at zero and the profit of 600 in retained earnings with each cost center's Tafsili account
+closed separately and the vouchers of subtype Account Closing Entry; step 2 leaving the receivable, payable and retained
+earnings at zero and Closing Entry vouchers; step 3 reproducing the receivable 400 (with its person), the payable and the profit
+on the first day of the next year as Opening Entry vouchers, and the closing/opening account at zero over the whole run; the order
+of the steps enforced; chunks of two rows with a layer not carried (two customers' rows on the same receivable merge per person)
+and the closing/opening account netting to zero across every chunk; the reversal restoring the ledger exactly, and a final year
+refusing it; refusals (the same account twice, a fiscal year of another company, a step out of order). **Rehearsal on the real
+companies** (in rolled-back savepoints, the next year created for the occasion): the fund company's open year 1404-1405 — 354
+income and expense rows (net −5.17 trillion rial) closed in 5 vouchers in 8 s, 825 balance-sheet rows (41 trillion debit)
+closed in 10 vouchers in 8 s and opened in 10 vouchers in 5 s; the Veresk company's year 1405-1406 — 21 and 46 rows, a few
+seconds; every tie-out passed. The years that were imported already closed report "nothing to close". Found on the way: the
+step's amount column was a currency column too small for tens of trillions of rials (now a long integer), and ERPNext
+refuses to create accounts in a child company (the Veresk company is a child of the fund company).
+
+### Compared with Iranian practice
+
+| Practice | This system |
+|---|---|
+| The temporary accounts are closed to خلاصه سود و زیان and that to سود و زیان انباشته by a closing document. | The same two documents, dated the last day, with the cost-center and project detail kept row by row. |
+| The اختتامیه closes every permanent account to zero; the افتتاحیه opens them on the first day, تفصیلی by تفصیلی. | Steps 2 and 3, per account, party and Tafsili tuple, with a per-layer choice of what the new year carries. |
+| The opening is checked against the closing. | The tie-out per account, party and carried tuple; a failed check posts nothing. |
+| A closed year is not touched. | The register's Final status refuses the reversal. |
+
+### Left in H
+
+H3: the foreign-currency revaluation step before step 1 (ERPNext's Exchange Rate Revaluation), the memorandum balances carried by
+their own opening, and the option of ERPNext's Period Closing Voucher as an alternative.

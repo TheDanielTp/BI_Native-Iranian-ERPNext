@@ -1,0 +1,54 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "step",
+  "voucher_type",
+  "voucher_no",
+  "rows",
+  "amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "step",
+   "fieldtype": "Select",
+   "label": "Step",
+   "options": "Temporary Accounts\nSummary to Retained Earnings\nPermanent Accounts\nOpening",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "voucher_type",
+   "fieldtype": "Link",
+   "label": "Voucher Type",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "voucher_no",
+   "fieldtype": "Dynamic Link",
+   "label": "Voucher",
+   "options": "voucher_type",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "rows",
+   "fieldtype": "Int",
+   "label": "Rows",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Long Int",
+   "label": "Amount",
+   "read_only": 1,
+   "in_list_view": 1
+  }
+ ],
+ "module": "Rah Parvaz",
+ "name": "Year End Step",
+ "istable": 1
+}

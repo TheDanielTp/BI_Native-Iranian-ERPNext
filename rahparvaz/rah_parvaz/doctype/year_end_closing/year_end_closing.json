@@ -1,0 +1,144 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "fiscal_year",
+  "next_fiscal_year",
+  "status",
+  "section_accounts",
+  "profit_loss_summary_account",
+  "retained_earnings_account",
+  "column_break_accounts",
+  "closing_opening_account",
+  "section_carry",
+  "carry_layers",
+  "section_steps",
+  "steps",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "fiscal_year",
+   "fieldtype": "Link",
+   "label": "Fiscal Year",
+   "options": "Fiscal Year",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "next_fiscal_year",
+   "fieldtype": "Link",
+   "label": "Next Fiscal Year",
+   "options": "Fiscal Year",
+   "reqd": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nTemporary Accounts Closed\nPermanent Accounts Closed\nOpened\nReversed",
+   "default": "Draft",
+   "read_only": 1,
+   "in_list_view": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "section_accounts",
+   "fieldtype": "Section Break",
+   "label": "Accounts"
+  },
+  {
+   "fieldname": "profit_loss_summary_account",
+   "fieldtype": "Link",
+   "label": "Profit and Loss Summary Account",
+   "options": "Account",
+   "reqd": 1,
+   "description": "Income and expense accounts are closed to this temporary account (خلاصه سود و زیان)."
+  },
+  {
+   "fieldname": "retained_earnings_account",
+   "fieldtype": "Link",
+   "label": "Retained Earnings Account",
+   "options": "Account",
+   "reqd": 1,
+   "description": "The summary is closed to this account (سود و زیان انباشته)."
+  },
+  {
+   "fieldname": "column_break_accounts",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "closing_opening_account",
+   "fieldtype": "Link",
+   "label": "Closing and Opening Account",
+   "options": "Account",
+   "reqd": 1,
+   "description": "The balance sheet is closed against it on the last day and opened against it on the first day of the next year."
+  },
+  {
+   "fieldname": "section_carry",
+   "fieldtype": "Section Break",
+   "label": "Tafsili Layers to Carry to the Next Year"
+  },
+  {
+   "fieldname": "carry_layers",
+   "fieldtype": "Table",
+   "label": "Layers",
+   "options": "Year End Layer Choice",
+   "description": "A layer that is not carried is left out of the opening entry; rows that become equal are merged."
+  },
+  {
+   "fieldname": "section_steps",
+   "fieldtype": "Section Break",
+   "label": "What Was Posted"
+  },
+  {
+   "fieldname": "steps",
+   "fieldtype": "Table",
+   "label": "Steps",
+   "options": "Year End Step",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  }
+ ],
+ "module": "Rah Parvaz",
+ "name": "Year End Closing",
+ "autoname": "YEC-.#####",
+ "title_field": "fiscal_year",
+ "permissions": [
+  {
+   "read": 1,
+   "role": "Accounts User"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "role": "Accounts Manager"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "role": "System Manager"
+  }
+ ]
+}

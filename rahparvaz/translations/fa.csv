@@ -766,3 +766,62 @@ No national code or legal entity ID.,کد ملی یا شناسهٔ ملی ندا
 A legal entity without a legal entity ID.,شخص حقوقی بدون شناسهٔ ملی.
 The same {0} {1} is on {2} {3} records: {4}.,{0} یکسان {1} روی {2} رکورد {3} است: {4}.
 The same National Code {0} is on: {1}. Probably one person with several roles.,کد ملی یکسان {0} روی این‌ها است: {1}. احتمالاً یک شخص با چند نقش.
+Year End Closing,بستن سال مالی
+Year End Step,مرحلهٔ بستن سال
+Year End Layer Choice,انتخاب لایهٔ سال‌به‌سال
+Next Fiscal Year,سال مالی بعد
+Profit and Loss Summary Account,حساب خلاصه سود و زیان
+Retained Earnings Account,حساب سود و زیان انباشته
+Closing and Opening Account,حساب اختتامیه / افتتاحیه
+Profit and Loss Summary,خلاصه سود و زیان
+Retained Earnings,سود و زیان انباشته
+Closing and Opening,اختتامیه / افتتاحیه
+Income and expense accounts are closed to this temporary account (خلاصه سود و زیان).,حساب‌های درآمد و هزینه به این حساب موقت بسته می‌شوند (خلاصه سود و زیان).
+The summary is closed to this account (سود و زیان انباشته).,خلاصه به این حساب بسته می‌شود (سود و زیان انباشته).
+The balance sheet is closed against it on the last day and opened against it on the first day of the next year.,ترازنامه در آخرین روز در برابر آن بسته و در نخستین روز سال بعد در برابر آن باز می‌شود.
+Tafsili Layers to Carry to the Next Year,لایه‌های تفصیلی که به سال بعد منتقل می‌شوند
+Carry to the Next Year,انتقال به سال بعد
+Layers,لایه‌ها
+A layer that is not carried is left out of the opening entry; rows that become equal are merged.,لایه‌ای که منتقل نشود در سند افتتاحیه نمی‌آید؛ ردیف‌هایی که یکسان شوند ادغام می‌شوند.
+What Was Posted,آنچه ثبت شد
+Steps,مراحل
+Draft,پیش‌نویس
+Temporary Accounts Closed,حساب‌های موقت بسته شد
+Permanent Accounts Closed,حساب‌های دائم بسته شد
+Opened,سال بعد باز شد
+Reversed,برگردانده شد
+Temporary Accounts,حساب‌های موقت
+Summary to Retained Earnings,انتقال خلاصه به سود و زیان انباشته
+Permanent Accounts,حساب‌های دائم
+Opening,افتتاحیه
+The next fiscal year must be another year.,سال مالی بعد باید سال دیگری باشد.
+Fiscal year {0} is not a fiscal year of {1}.,سال مالی {0} متعلق به {1} نیست.
+The three accounts must be different.,سه حساب باید با هم متفاوت باشند.
+Choose the {0} account.,حساب {0} را انتخاب کنید.
+{0} must be a ledger account of {1}.,{0} باید حساب معین شرکت {1} باشد.
+The next fiscal year must start after {0}.,سال مالی بعد باید پس از {0} آغاز شود.
+The temporary accounts of this closing are already closed.,حساب‌های موقت این بستن قبلاً بسته شده‌اند.
+There is nothing to close: the income and expense accounts of {0} have no balance.,چیزی برای بستن نیست: حساب‌های درآمد و هزینهٔ {0} مانده ندارند.
+Closing of the temporary accounts of {0},بستن حساب‌های موقت {0}
+Transfer of the profit and loss summary of {0} to retained earnings,انتقال خلاصه سود و زیان {0} به سود و زیان انباشته
+The income and expense accounts are not zero after the closing: {0},حساب‌های درآمد و هزینه پس از بستن صفر نشدند: {0}
+Close the temporary accounts first.,ابتدا حساب‌های موقت را ببندید.
+Close the permanent accounts first.,ابتدا حساب‌های دائم را ببندید.
+There is nothing to close: the balance-sheet accounts have no balance.,چیزی برای بستن نیست: حساب‌های ترازنامه‌ای مانده ندارند.
+Closing of the permanent accounts of {0},اختتامیهٔ حساب‌های دائم {0}
+The balance-sheet accounts are not zero after the closing: {0},حساب‌های ترازنامه‌ای پس از اختتامیه صفر نشدند: {0}
+Opening balances of {0},افتتاحیهٔ {0}
+The opening does not reproduce the closing balances: {0},افتتاحیه مانده‌های اختتامیه را بازتولید نمی‌کند: {0}
+Nothing was posted.,چیزی ثبت نشده است.
+Close the Temporary Accounts,بستن حساب‌های موقت
+Close the Permanent Accounts,بستن حساب‌های دائم (اختتامیه)
+Open the Next Year,باز کردن سال بعد (افتتاحیه)
+Reverse,برگرداندن
+Cancel every voucher of this closing?,همهٔ اسناد این بستن ابطال شود؟
+Year-End Preview,پیش‌نمایش پایان سال
+Closing date,تاریخ اختتامیه
+Income and expense rows,ردیف‌های درآمد و هزینه
+Balance-sheet rows,ردیف‌های ترازنامه
+net,خالص
+Draft journal entries in the year,اسناد روزنامهٔ پیش‌نویس در سال
+Rows the Tafsili rules refuse,ردیف‌هایی که قواعد تفصیلی نمی‌پذیرند

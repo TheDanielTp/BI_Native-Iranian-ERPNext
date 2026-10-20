@@ -62,7 +62,7 @@ def store(target, values, filled, prefix=""):
 
 def complete_gl_entry(doc, method=None):
 	"""GL Entry ``before_validate``: fill what is empty, recompute automatic cells only when their keys changed."""
-	if doc.flags.get("skip_tafsili_validation") or not doc.get("account"):
+	if doc.flags.get("skip_tafsili_validation") or frappe.flags.get("tafsili_mirror") or not doc.get("account"):
 		return
 	layers = rules.get_layers(doc.account)
 	values = rules.row_values(doc)
@@ -136,7 +136,7 @@ def _refuse(doc, problem, prefix=""):
 
 def validate_gl_entry(doc, method=None):
 	"""GL Entry ``validate``: the authority. Mirror rows and ERPNext's own reposts are not re-checked."""
-	if is_reversal(doc) or is_repost(doc) or doc.flags.get("skip_tafsili_validation"):
+	if is_reversal(doc) or is_repost(doc) or doc.flags.get("skip_tafsili_validation") or frappe.flags.get("tafsili_mirror"):
 		return
 	layers = rules.get_layers(doc.account)
 	values = rules.row_values(doc)
@@ -296,6 +296,8 @@ def payment_party_account(doc):
 
 def complete_voucher(doc, method=None):
 	"""Stage A: complete every posting row of a voucher and store the result on it."""
+	if doc.flags.get("tafsili_mirror"):
+		return  # a closing or opening entry repeats the tuples of the ledger rows it closes exactly; the ledger check stays the authority
 	for posting in voucher_rows(doc):
 		if not posting.account or not posting.has_columns():
 			continue
