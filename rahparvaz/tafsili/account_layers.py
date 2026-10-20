@@ -81,8 +81,41 @@ def validate_account(doc, method=None):
 		):
 			frappe.throw(_("Select at least one Tafsili account for {0}.").format(group))
 
+	_check_layer_settings(doc, layer_rows, groups, leaf_rows, before)
 	_check_removed(doc, before, {row.layer_number for row in layer_rows}, groups)
 	rules.clear_cache(doc.name)
+
+
+def _check_layer_settings(doc, layer_rows, groups, leaf_rows, before):
+	"""The completion settings of a layer: what to do when a master has no leaf, and the default leaf."""
+	for row in layer_rows:
+		row.if_master_has_no_leaf = row.get("if_master_has_no_leaf") or None
+		choice = row.if_master_has_no_leaf
+		if choice and choice not in ("Refuse", "Use the default leaf", "Leave empty"):
+			frappe.throw(_("Row {0}: unknown setting {1}.").format(row.idx, choice))
+		if choice == "Use the default leaf" and not row.get("default_leaf"):
+			frappe.throw(_("Layer {0}: choose a default leaf, or another setting.").format(row.layer_number))
+		leaf = row.get("default_leaf")
+		if not leaf:
+			continue
+		identity = rules.leaf_identity(leaf)
+		if not identity or identity.company != doc.company:
+			frappe.throw(_("Layer {0}: the default leaf must be a Tafsili account of the account's company.").format(row.layer_number))
+		old = before and any(
+			cint(old_row.layer_number) == row.layer_number and old_row.get("default_leaf") == leaf
+			for old_row in before.get("tafsili_layers") or []
+		)
+		if identity.disabled and not old:
+			frappe.throw(_("Layer {0}: the default leaf is disabled.").format(row.layer_number))
+		target = next((t for t in groups.values() if t.layer_number == row.layer_number and t.tafsili_group == identity.tafsili_group), None)
+		listed = {r.tafsili_leaf for r in leaf_rows if r.layer_number == row.layer_number and r.tafsili_group == identity.tafsili_group}
+		allowed = bool(target) and (
+			target.leaf_scope == rules.ALL
+			or (target.leaf_scope == rules.ONLY and leaf in listed)
+			or (target.leaf_scope == rules.EXCEPT and leaf not in listed)
+		)
+		if not allowed:
+			frappe.throw(_("Layer {0}: the default leaf {1} is not one the layer accepts.").format(row.layer_number, leaf))
 
 
 def _before(doc):

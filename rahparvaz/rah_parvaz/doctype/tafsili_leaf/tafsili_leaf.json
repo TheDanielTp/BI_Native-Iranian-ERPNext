@@ -1,13 +1,14 @@
 {
  "actions": [],
  "allow_import": 1,
- "autoname": "TFL-.#####",
+ "autoname": "hash",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
   "company",
   "tafsili_group",
   "leaf_code",
+  "code_number",
   "leaf_title",
   "disabled",
   "references"
@@ -36,9 +37,17 @@
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Leaf Code",
-   "reqd": 1,
    "search_index": 1,
-   "description": "Unique inside the Tafsili group. Shown as group code / leaf code."
+   "description": "Unique inside the Tafsili group. Empty = the next number of the group (Auto number groups). Shown as group code / leaf code."
+  },
+  {
+   "fieldname": "code_number",
+   "fieldtype": "Long Int",
+   "hidden": 1,
+   "label": "Code Number",
+   "read_only": 1,
+   "search_index": 0,
+   "no_copy": 1
   },
   {
    "fieldname": "leaf_title",
@@ -65,7 +74,7 @@
  ],
  "module": "Rah Parvaz",
  "name": "Tafsili Leaf",
- "naming_rule": "Expression (old style)",
+ "naming_rule": "Random",
  "permissions": [
   {
    "create": 1,
@@ -82,7 +91,9 @@
   {
    "read": 1,
    "report": 1,
-   "role": "Accounts User"
+   "role": "Accounts User",
+   "create": 1,
+   "write": 1
   },
   {
    "create": 1,

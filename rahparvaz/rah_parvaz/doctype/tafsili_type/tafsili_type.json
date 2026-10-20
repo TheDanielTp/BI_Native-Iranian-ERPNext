@@ -1,0 +1,85 @@
+{
+ "actions": [],
+ "autoname": "field:type_name",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "type_name",
+  "type_key",
+  "description",
+  "disabled",
+  "is_system",
+  "masters"
+ ],
+ "fields": [
+  {
+   "fieldname": "type_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Type Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "type_key",
+   "fieldtype": "Data",
+   "label": "Type Key",
+   "read_only": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  },
+  {
+   "default": "0",
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Disabled"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_system",
+   "fieldtype": "Check",
+   "label": "Shipped Type",
+   "read_only": 1
+  },
+  {
+   "description": "A template: making a Tafsili group copies this list into the group's connectable masters. Editing it later changes no existing group.",
+   "fieldname": "masters",
+   "fieldtype": "Table",
+   "label": "Connectable Masters",
+   "options": "Tafsili Type Master"
+  }
+ ],
+ "module": "Rah Parvaz",
+ "name": "Tafsili Type",
+ "naming_rule": "By fieldname",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Accounts User"
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "ASC",
+ "track_changes": 1
+}

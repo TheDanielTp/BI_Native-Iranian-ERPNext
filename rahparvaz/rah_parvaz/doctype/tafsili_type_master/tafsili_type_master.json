@@ -1,0 +1,37 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "master_doctype",
+  "company_field",
+  "title_field"
+ ],
+ "fields": [
+  {
+   "fieldname": "master_doctype",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Master Type",
+   "options": "DocType",
+   "reqd": 1
+  },
+  {
+   "description": "Only for a doctype the app does not know: the field that holds the company (empty = global).",
+   "fieldname": "company_field",
+   "fieldtype": "Data",
+   "label": "Company Field"
+  },
+  {
+   "description": "Only for a doctype the app does not know: the field used as the title.",
+   "fieldname": "title_field",
+   "fieldtype": "Data",
+   "label": "Title Field"
+  }
+ ],
+ "istable": 1,
+ "module": "Rah Parvaz",
+ "name": "Tafsili Type Master",
+ "permissions": []
+}

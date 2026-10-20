@@ -5,7 +5,8 @@
  "engine": "InnoDB",
  "field_order": [
   "reference_doctype",
-  "reference_name"
+  "reference_name",
+  "tafsili_group"
  ],
  "fields": [
   {
@@ -22,6 +23,15 @@
    "in_list_view": 1,
    "label": "Master",
    "options": "reference_doctype",
+   "reqd": 1
+  },
+  {
+   "fieldname": "tafsili_group",
+   "fieldtype": "Link",
+   "hidden": 1,
+   "label": "Tafsili Group",
+   "options": "Tafsili Group",
+   "read_only": 1,
    "reqd": 1
   }
  ],

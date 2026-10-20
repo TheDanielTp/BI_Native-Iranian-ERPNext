@@ -1,0 +1,59 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "master_doctype",
+  "default_for_company",
+  "default_key",
+  "title_follows",
+  "voucher_behavior"
+ ],
+ "fields": [
+  {
+   "fieldname": "master_doctype",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Master Type",
+   "options": "DocType",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "description": "New masters of this type go to this group by default (one group per company and master type).",
+   "fieldname": "default_for_company",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Default Group"
+  },
+  {
+   "fieldname": "default_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Default Key",
+   "read_only": 1
+  },
+  {
+   "default": "1",
+   "description": "The Tafsili account title follows the master's title when it changes.",
+   "fieldname": "title_follows",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Title Follows Master"
+  },
+  {
+   "default": "Fill and check",
+   "description": "Fill and check: fill an empty cell and refuse a contradiction. Fill only: fill an empty cell, accept what is typed. Off: ignore this connection.",
+   "fieldname": "voucher_behavior",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Voucher Behavior",
+   "options": "Fill and check\nFill only\nOff"
+  }
+ ],
+ "istable": 1,
+ "module": "Rah Parvaz",
+ "name": "Tafsili Group Master",
+ "permissions": []
+}

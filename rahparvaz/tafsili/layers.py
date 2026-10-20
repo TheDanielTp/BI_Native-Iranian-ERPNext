@@ -130,10 +130,20 @@ def layers_from_document(doc):
 
 
 def leaf_identity(leaf):
-	"""(company, group, disabled) of a leaf, cached per request."""
+	"""(company, group, disabled) of a leaf, cached per request.
+
+	``disabled`` is true when the leaf or its group is switched off: neither takes new postings.
+	"""
 	cache = _cache()["leaves"]
 	if leaf not in cache:
-		cache[leaf] = frappe.db.get_value("Tafsili Leaf", leaf, ["company", "tafsili_group", "disabled"], as_dict=True)
+		row = frappe.db.sql(
+			"""select leaf.company, leaf.tafsili_group, (leaf.disabled or coalesce(grp.disabled, 0)) as disabled,
+				grp.disabled as group_disabled
+			from `tabTafsili Leaf` leaf left join `tabTafsili Group` grp on grp.name = leaf.tafsili_group
+			where leaf.name = %s""",
+			leaf, as_dict=True,
+		)
+		cache[leaf] = row[0] if row else None
 	return cache[leaf]
 
 
@@ -166,6 +176,8 @@ def check_values(company, account, values, layers=None):
 			return _("Tafsili account {0} does not exist.").format(leaf)
 		if identity.company != company:
 			return _("Tafsili account {0} belongs to another company.").format(leaf)
+		if identity.group_disabled:
+			return _("The Tafsili group of Tafsili account {0} is disabled.").format(leaf)
 		if identity.disabled:
 			return _("Tafsili account {0} is disabled.").format(leaf)
 		if not layer.allows(identity.tafsili_group, leaf):
@@ -231,7 +243,7 @@ def search_leaves(account, layer_number, txt="", start=0, page_len=20):
 		f"""select leaf.name, concat(grp.group_code, '/', leaf.leaf_code, ' - ', leaf.leaf_title)
 		from `tabTafsili Leaf` leaf
 		inner join `tabTafsili Group` grp on grp.name = leaf.tafsili_group
-		where leaf.company = %(company)s and leaf.disabled = 0 and ({' or '.join(clauses)}) {conditions}
+		where leaf.company = %(company)s and leaf.disabled = 0 and grp.disabled = 0 and ({' or '.join(clauses)}) {conditions}
 		order by grp.group_code, cast(leaf.leaf_code as unsigned), leaf.leaf_code
 		limit %(start)s, %(page_len)s""",  # nosec B608 - fixed text, values bound
 		values,
@@ -286,6 +298,8 @@ def _single_leaf(company, layer):
 	count = 0
 	found = None
 	for target in layer.targets.values():
+		if frappe.db.get_value("Tafsili Group", target.group, "disabled"):
+			continue
 		if target.scope == ONLY:
 			candidates = list(target.leaves)
 			rows = frappe.get_all(
@@ -337,6 +351,7 @@ def leaf_in_use(leaf):
 		for doctype, (prefix, _after, _caption) in settings.HEADER_COLUMN_DOCTYPES.items()
 	]
 	places.append(("Account Tafsili Leaf", ["tafsili_leaf"]))
+	places.append(("Account Tafsili Layer", ["default_leaf"]))
 	for doctype, columns in places:
 		for column in columns:
 			if frappe.db.has_column(doctype, column) and frappe.db.exists(doctype, {column: leaf}):

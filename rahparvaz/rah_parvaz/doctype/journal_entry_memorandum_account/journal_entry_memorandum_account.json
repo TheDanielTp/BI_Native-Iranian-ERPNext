@@ -11,6 +11,7 @@
   "tafsili_2",
   "tafsili_3",
   "tafsili_4",
+  "tafsili_auto",
   "source_line_key"
  ],
  "fields": [
@@ -82,6 +83,13 @@
    "fieldtype": "Data",
    "hidden": 1,
    "label": "Source Voucher Line Key",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tafsili_auto",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "Tafsili Filled Automatically",
    "read_only": 1
   }
  ],

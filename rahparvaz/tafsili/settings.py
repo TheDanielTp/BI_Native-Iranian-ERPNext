@@ -53,6 +53,11 @@ def ensure_layer_columns():
 			}
 			for layer in range(1, count + 1)
 		]
+	# The automatic marker: bit n is set when completion filled layer n (copies recompute those cells).
+	for doctype in ("Journal Entry Account", "Sales Invoice Item", "Sales Taxes and Charges"):
+		fields[doctype].append(_marker(doctype, "tafsili_auto", f"tafsili_{count}", copy=True))
+	for doctype, (prefix, _after, _caption) in HEADER_COLUMN_DOCTYPES.items():
+		fields[doctype].append(_marker(doctype, f"{prefix}tafsili_auto", f"{prefix}tafsili_{count}", copy=False))
 	create_custom_fields(fields, update=True)
 	for doctype in fields:
 		frappe.clear_cache(doctype=doctype)
@@ -81,3 +86,10 @@ def _column(doctype, layer):
 		field["columns"] = 2
 	field = {key: value for key, value in field.items() if value is not None}
 	return field
+
+
+def _marker(doctype, fieldname, after, *, copy):
+	return {
+		"fieldname": fieldname, "label": "Tafsili Filled Automatically", "fieldtype": "Int", "hidden": 1,
+		"read_only": 1, "no_copy": 0 if copy else 1, "insert_after": after,
+	}

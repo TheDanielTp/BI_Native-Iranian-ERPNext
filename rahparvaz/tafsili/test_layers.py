@@ -92,7 +92,8 @@ def run_schema_check():
 			field = meta.get_field(fieldname)
 			assert field and field.options == "Tafsili Leaf", (doctype, fieldname)
 		assert frappe.db.has_column(doctype, "tafsili_4"), doctype
-	assert frappe.get_meta("Tafsili Group").has_field("master_doctype")
+	assert frappe.get_meta("Tafsili Group").has_field("masters")
+	assert not frappe.get_meta("Tafsili Group").has_field("master_doctype")
 	assert frappe.get_meta("Tafsili Leaf").has_field("references")
 	assert not frappe.get_meta("Tafsili Leaf").has_field("full_code")
 
@@ -361,18 +362,14 @@ def run_posting_check():
 def run_master_check():
 	company = _company()
 	assert frappe.db.get_value("Tafsili Group", _group(company, "9201", "g").name, "name").startswith("TFG-")
-	typed = _group(company, "9202", "customers", master_doctype="Customer")
+	typed = _group(company, "9202", "customers", masters=[{"master_doctype": "Customer"}])
 	plain = _group(company, "9203", "plain")
 	leaf = _leaf(company, typed.name, "1", "one")
-	assert leaf.name.startswith("TFL-")
+	assert not leaf.name.startswith("TFL-"), "new leaves are named at random"
 	_expect_error(lambda: _group(company, "9201", "dup"), "unique")
 	_expect_error(lambda: _group(company, "12a", "letters"), "digits")
 	_expect_error(lambda: _leaf(company, typed.name, "1", "dup"), "unique within its Tafsili Group")
 	assert _leaf(company, plain.name, "1", "same code in another group")
-	# The master type cannot change once the group has accounts.
-	typed.reload()
-	typed.master_doctype = "Supplier"
-	_expect_error(typed.save, "cannot change")
 
 	# A group never changes company: its leaves, and the account layers that list it, belong to one company.
 	other_company = frappe.db.get_value("Company", {"name": ["!=", company]}, "name")
@@ -407,10 +404,13 @@ def run_master_check():
 		leaf = frappe.get_doc("Tafsili Leaf", leaf.name)
 		leaf.append("references", {"reference_doctype": "Customer", "reference_name": customers[0]})
 		leaf.save(ignore_permissions=True)
-		# One entity can be several masters, but only masters of the group's type.
+		# One entity can be several masters, but only masters the group is set up for.
 		leaf.append("references", {"reference_doctype": "Supplier", "reference_name": suppliers[0]})
-		_expect_error(leaf.save, "takes Customer masters only")
+		_expect_error(leaf.save, "not set up for Supplier")
 		leaf.reload()
+		typed.reload()
+		typed.set("masters", [])
+		_expect_error(typed.save, "cannot be taken out")
 		other = _leaf(company, typed.name, "2", "two")
 		other.append("references", {"reference_doctype": "Customer", "reference_name": customers[0]})
 		_expect_error(lambda: other.save(ignore_permissions=True), "already belongs")

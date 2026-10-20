@@ -5,7 +5,10 @@
  "engine": "InnoDB",
  "field_order": [
   "layer_number",
-  "mandatory"
+  "mandatory",
+  "default_leaf",
+  "if_master_has_no_leaf",
+  "auto_fill_single"
  ],
  "fields": [
   {
@@ -22,6 +25,25 @@
    "fieldtype": "Check",
    "in_list_view": 1,
    "label": "Layer Mandatory"
+  },
+  {
+   "fieldname": "default_leaf",
+   "fieldtype": "Link",
+   "label": "Default Leaf",
+   "options": "Tafsili Leaf",
+   "description": "Used when nothing else fills this layer and the setting below says so."
+  },
+  {
+   "fieldname": "if_master_has_no_leaf",
+   "fieldtype": "Select",
+   "label": "If the Master Has No Leaf",
+   "options": "\nRefuse\nUse the default leaf\nLeave empty"
+  },
+  {
+   "default": "1",
+   "fieldname": "auto_fill_single",
+   "fieldtype": "Check",
+   "label": "Fill the Only Possible Leaf"
   }
  ],
  "istable": 1,

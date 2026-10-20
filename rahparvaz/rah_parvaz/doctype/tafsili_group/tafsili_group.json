@@ -8,8 +8,12 @@
   "company",
   "group_code",
   "group_title",
-  "master_doctype",
-  "disabled"
+  "tafsili_type",
+  "disabled",
+  "code_mode",
+  "code_start",
+  "code_width",
+  "masters"
  ],
  "fields": [
   {
@@ -38,18 +42,49 @@
    "search_index": 1
   },
   {
-   "description": "Leave empty for manual Tafsili accounts. A typed group takes its accounts from that master (customers, suppliers, cost centers ...).",
-   "fieldname": "master_doctype",
-   "fieldtype": "Link",
-   "label": "Master Type",
-   "options": "DocType"
-  },
-  {
    "default": "0",
    "fieldname": "disabled",
    "fieldtype": "Check",
    "in_list_view": 1,
    "label": "Disabled"
+  },
+  {
+   "fieldname": "tafsili_type",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Tafsili Type",
+   "options": "Tafsili Type",
+   "description": "A template: the connectable masters of the type are copied into this group when it is created."
+  },
+  {
+   "default": "Auto number",
+   "fieldname": "code_mode",
+   "fieldtype": "Select",
+   "label": "Leaf Code Mode",
+   "options": "Auto number\nManual"
+  },
+  {
+   "default": "1",
+   "depends_on": "eval:doc.code_mode=='Auto number'",
+   "fieldname": "code_start",
+   "fieldtype": "Int",
+   "label": "First Leaf Number"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.code_mode=='Auto number'",
+   "description": "0 = no zero padding.",
+   "fieldname": "code_width",
+   "fieldtype": "Int",
+   "label": "Leaf Code Width"
+  },
+  {
+   "description": "The master types whose records this group's Tafsili accounts can be connected to. Empty = a manual group.",
+   "fieldname": "masters",
+   "fieldtype": "Table",
+   "label": "Connectable Masters",
+   "options": "Tafsili Group Master"
   }
  ],
  "module": "Rah Parvaz",
@@ -91,5 +126,6 @@
  "sort_field": "group_code",
  "sort_order": "ASC",
  "title_field": "group_title",
- "track_changes": 1
+ "track_changes": 1,
+ "modified": "2026-10-20 12:00:00.000000"
 }

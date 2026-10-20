@@ -8,6 +8,9 @@ from rahparvaz.tafsili import settings
 def after_migrate():
 	create_account_layer_fields()
 	settings.ensure_layer_columns()
+	from rahparvaz.tafsili.types import ensure_shipped_types
+
+	ensure_shipped_types()
 	from rahparvaz.accounting_import.setup import create_import_custom_fields
 
 	create_import_custom_fields()
