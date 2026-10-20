@@ -209,7 +209,41 @@ def get_tafsili_level_rows(filters, structure, allowed_accounts):
 		}
 		row.update(finalize_metrics(metrics_by_leaf.get(leaf.name, _empty_raw_metrics())))
 		rows.append(row)
+	remainder = get_remainder_row(filters, group.name, allowed_accounts, currency)
+	if remainder:
+		rows.append(remainder)
 	return rows
+
+
+def get_remainder_row(filters, group, allowed_accounts, currency):
+	"""What the accounts that use this Tafsili group carry outside the group's accounts (postings with no value in it).
+
+	For every account that lists the group, the leaves of the group plus this row equal the account's own figures, so
+	the Tafsili level never silently drops a posting. Zero rows are hidden with the other zero rows.
+	"""
+	accounts = set(
+		frappe.get_all(
+			"Account Tafsili Target", filters={"parenttype": "Account", "tafsili_group": group}, pluck="parent",
+			limit_page_length=0,
+		)
+	) & set(allowed_accounts)
+	if not accounts:
+		return None
+	totals = query_metrics(filters, accounts)
+	listed = query_metrics(filters, accounts, tafsili_group=group)
+	raw = _empty_raw_metrics()
+	for source, sign in ((totals, 1), (listed, -1)):
+		for metrics in source.values():
+			for field in raw:
+				raw[field] += sign * flt(metrics.get(field))
+	row = {
+		"tafsili_leaf": None,
+		"account_code": "",
+		"account_title": _("Without a Tafsili account of this group"),
+		"currency": currency,
+	}
+	row.update(finalize_metrics(raw))
+	return row
 
 
 def query_metrics(filters, allowed_accounts, tafsili_group=None):

@@ -94,14 +94,20 @@ def run_smoke_test(company=None):
 		assert sum(column.get("fieldtype") == "Currency" for column in columns) == 8
 		assert leaf_rows[-1]["is_total_row"]
 		tafsili_results["Tafsili Account"] = len(leaf_rows) - 1
+		remainder = [row for row in leaf_rows[:-1] if not row.get("tafsili_leaf")]
+		assert len(remainder) <= 1
 		for row in leaf_rows[:-1]:
+			if not row.get("tafsili_leaf"):
+				continue  # the remainder row: what the accounts using the group carry outside its accounts
 			assert row["account_title"] == frappe.db.get_value(
 				"Tafsili Leaf", row["tafsili_leaf"], "leaf_title"
 			)
 		assert flt(leaf_rows[-1]["period_debit"]) or flt(leaf_rows[-1]["period_credit"])
 		expected_tafsili_period = _get_tafsili_period_movement(company, group, from_date, to_date)
-		assert abs(flt(leaf_rows[-1]["period_debit"]) - flt(expected_tafsili_period[0])) < 0.005
-		assert abs(flt(leaf_rows[-1]["period_credit"]) - flt(expected_tafsili_period[1])) < 0.005
+		leaves_debit = flt(leaf_rows[-1]["period_debit"]) - sum(flt(row["period_debit"]) for row in remainder)
+		leaves_credit = flt(leaf_rows[-1]["period_credit"]) - sum(flt(row["period_credit"]) for row in remainder)
+		assert abs(leaves_debit - flt(expected_tafsili_period[0])) < 0.005
+		assert abs(leaves_credit - flt(expected_tafsili_period[1])) < 0.005
 
 	return {
 		"company": company,

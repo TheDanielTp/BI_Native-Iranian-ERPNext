@@ -298,3 +298,43 @@ Tafsili Layer,لایهٔ تفصیلی
 Tafsili layers on a system account,لایه‌های تفصیلی روی حساب سیستمی
 "{0} is the company's {1}: rows ERPNext builds for it carry no party, so mandatory layer {2} would refuse the document unless the layer has a default Tafsili account (with the setting to use it) or is optional.",{0} «{1}» شرکت است: ردیف‌هایی که ERPNext برای آن می‌سازد طرف‌حساب ندارند، پس لایهٔ الزامیِ {2} سند را رد می‌کند، مگر اینکه لایه حساب تفصیلیِ پیش‌فرض (با تنظیم استفاده از آن) داشته باشد یا اختیاری شود.
 Search Key,کلید جستجو
+Tafsili Health Check,سلامت تفصیلی
+Severity,شدت
+Check,بررسی
+Finding,یافته
+Error,خطا
+Warning,هشدار
+Info,اطلاع
+Postings outside the current rules,ثبت‌های بیرون از قواعد کنونی
+Party and Tafsili account disagree,طرف‌حساب و حساب تفصیلی هم‌خوان نیستند
+Masters without a Tafsili account,اصل‌های بدون حساب تفصیلی
+Tafsili accounts without a master,حساب‌های تفصیلی بدون اصل
+Duplicate Tafsili titles,عنوان‌های تفصیلیِ تکراری
+Master and Tafsili account state differ,وضعیت اصل و حساب تفصیلی یکی نیست
+System accounts with a mandatory layer,حساب‌های سیستمی با لایهٔ الزامی
+Balances against the account's nature,مانده‌های برخلاف ماهیت حساب
+Disabled Tafsili accounts with a balance,حساب‌های تفصیلی غیرفعال دارای مانده
+Groups of another company in a layer,گروه‌های شرکت دیگر در یک لایه
+Cancellations that do not net to zero,ابطال‌هایی که به صفر نمی‌رسند
+Recent refusals,ردّهای اخیر
+Layer {0} is mandatory and {1} postings carry no Tafsili account in it (the remainder).,لایهٔ {0} الزامی است و {1} ثبت در آن حساب تفصیلی ندارند (باقیمانده).
+Tafsili account {0} is not allowed in layer {1} any more ({2} postings).,حساب تفصیلی {0} دیگر در لایهٔ {1} مجاز نیست ({2} ثبت).
+{0} {1} is connected to Tafsili account {2} but {3} postings carry {4}.,{0} {1} به حساب تفصیلی {2} وصل است اما {3} ثبت، {4} را دارند.
+{0} {1} records have no Tafsili account in group {2} (for example {3}).,{0} رکورد {1} در گروه {2} حساب تفصیلی ندارند (برای نمونه {3}).
+{0} accounts of group {1} are connected to no master.,{0} حساب از گروه {1} به هیچ اصلی وصل نیستند.
+"{0} accounts of one group have the title ""{1}"" (codes {2}).",{0} حساب از یک گروه عنوان «{1}» دارند (کدها {2}).
+Tafsili account {0} is {1} but {2} {3} is {4}.,حساب تفصیلی {0} {1} است اما {2} {3} {4} است.
+disabled,غیرفعال
+enabled,فعال
+Tafsili account {0} has a {1} balance on a {2} account.,حساب تفصیلی {0} روی حسابی با ماهیت {2}، مانده {1} دارد.
+credit,بستانکار
+debit,بدهکار
+debit-nature,بدهکار
+credit-nature,بستانکار
+Disabled Tafsili account {0} still has a balance.,حساب تفصیلی غیرفعال {0} هنوز مانده دارد.
+"Account {0} lists Tafsili group {1}, which belongs to {2}.",حساب {0} گروه تفصیلی {1} را فهرست کرده که از {2} است.
+{0} {1} is cancelled but its rows do not cancel on Tafsili account {2} (layer {3}).,{0} {1} باطل شده اما ردیف‌هایش روی حساب تفصیلی {2} (لایهٔ {3}) یکدیگر را خنثی نمی‌کنند.
+(none),(هیچ)
+{0} refusals ({1}) in the last 30 days; the latest: {2},{0} ردّ ({1}) در ۳۰ روز گذشته؛ آخرین: {2}
+{0} more rows of this check are not shown.,{0} ردیف دیگر از این بررسی نمایش داده نمی‌شود.
+Without a Tafsili account of this group,بدون حساب تفصیلیِ این گروه

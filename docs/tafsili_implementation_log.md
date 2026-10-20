@@ -268,3 +268,47 @@ after cancellation every Tafsili account nets to zero.
 | Yeh and kaf typed on an Arabic or old keyboard find the same names. | One normalisation for typing and for the stored title. |
 | Persian digits are typed as often as Latin ones. | Both match, in codes and in titles. |
 | Searching a customer by family name only. | A word inside a title is found (start of a word) without scanning. |
+
+
+---
+
+## A6 — Health checks and the remainder row (2026-10-20)
+
+### Built
+
+* `tafsili/health.py` and the report **Tafsili Health Check** (advisory; filters: company, dates, one check):
+  postings outside the current rules (a mandatory layer left empty — "the remainder" — and a leaf the layer no longer
+  allows); party and Tafsili account disagreeing (the posting carries another leaf of the group than the one the party
+  is connected to); masters of a default group with no leaf (a recorded "None" is not a gap); leaves of a connected
+  group with no master; duplicate titles after normalisation (Arabic and Persian yeh are one name); an enabled leaf
+  with a disabled master and the reverse; system accounts whose mandatory layer would refuse ERPNext's own rows
+  (the A4 advice); balances against the account's nature; disabled leaves that still have a balance; a layer that
+  lists a group of another company; a fully cancelled voucher that does not cancel on a Tafsili account (the defect
+  A3 fixed, now detectable in old data); recent refusals from the log. Every check is capped at 100 rows with a line
+  saying how many are left out; differences below one unit of the ledger's precision (a rial here) are not reported.
+* **The remainder row** in the Tafsili level of the Iranian Trial Balance: for the accounts that list the chosen group,
+  what they carry outside the group's accounts (postings with no value in that layer). The Tafsili level now adds up
+  to the accounts' own level, so a posting can no longer silently drop out of it; a zero remainder is hidden like
+  any zero row.
+
+### Tested
+
+* `test_health.run_all`: every check finds the anomaly built for it and the clean data stays quiet; the report runs
+  and orders errors first; the remainder row against the Moein level (leaves plus remainder equal the account);
+  `run_live_check` runs every check read-only on the four real companies (0.1 to 7 s each at 109,000 postings).
+* The existing trial balance smoke test (user's file) is adjusted for the remainder row and passes on the imported
+  company.
+* Real findings on the imported data (not changed): the Veresk company has one duplicate Tafsili title and two
+  contrary balances; the fund company has nine duplicate titles and 38 Tafsili accounts with a balance against their
+  account's nature — for the accountants to review. The first run also flagged 100 cancelled vouchers: they were
+  sub-rial rounding of imported fractional amounts (the reversal rounds, the original did not), which the check now
+  ignores when the voucher itself does not balance to the rial; the real finding it was built for, a reversal that
+  lost a Tafsili value, is asserted in the test.
+
+### Compared with Iranian practice
+
+| Practice | This system |
+|---|---|
+| The accountant reconciles the Tafsili listing to the Moein balance and chases the difference. | The remainder row is that difference, shown in the report itself. |
+| Auditors look for debtors with a credit balance, unusual or dormant accounts, and duplicate persons. | The same lists, on demand, per company. |
+| Cheque, loan and party codes drift from the master records over the years. | The party/leaf and master/leaf checks list where they have. |
