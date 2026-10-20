@@ -24,3 +24,5 @@ STEPS = {
 	"return_issued": (ISSUED, (ISSUED_STATUS,), RETURNED),
 }
 FIRST_STATUS = {RECEIVED: IN_HAND, ISSUED: ISSUED_STATUS}
+# The statuses a cheque can already be in when the books open.
+OPENING_STATUSES = {RECEIVED: (IN_HAND, IN_COLLECTION, RETURNED), ISSUED: (ISSUED_STATUS,)}

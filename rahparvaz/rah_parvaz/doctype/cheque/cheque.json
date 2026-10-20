@@ -6,6 +6,7 @@
   "company",
   "cheque_type",
   "status",
+  "opening_balance",
   "title",
   "section_instrument",
   "cheque_number",
@@ -58,11 +59,19 @@
    "fieldtype": "Select",
    "label": "Status",
    "options": "In Hand\nIn Collection\nCollected\nReturned\nEndorsed\nGiven Back\nIssued\nCleared\nCancelled",
-   "read_only": 1,
+   "read_only_depends_on": "eval:!doc.opening_balance || doc.docstatus > 0",
    "allow_on_submit": 1,
    "in_standard_filter": 1,
    "in_list_view": 1,
    "no_copy": 1
+  },
+  {
+   "fieldname": "opening_balance",
+   "fieldtype": "Check",
+   "label": "Opening Cheque",
+   "no_copy": 1,
+   "default": "0",
+   "description": "The cheque was already held when the books were opened: its balance comes with the opening entry, so submitting it posts nothing."
   },
   {
    "fieldname": "title",

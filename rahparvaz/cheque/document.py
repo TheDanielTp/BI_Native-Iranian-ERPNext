@@ -3,7 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt, getdate, now_datetime
 
-from rahparvaz.cheque import CANCELLED, FIRST_STATUS, RECEIVED, STEPS
+from rahparvaz.cheque import CANCELLED, FIRST_STATUS, IN_COLLECTION, OPENING_STATUSES, RECEIVED, STEPS
 from rahparvaz.tafsili.text import normalize_digits
 
 
@@ -28,8 +28,20 @@ class Cheque(Document):
 		self.validate_invoices()
 		self.validate_unique()
 		self.title = f"{self.cheque_number} - {self.party_name or self.party}"
-		if self.docstatus == 0:
+		self.validate_opening()
+		if self.docstatus == 0 and not self.opening_balance:
 			self.status = FIRST_STATUS[self.cheque_type]
+
+	def validate_opening(self):
+		"""An opening cheque starts in the status it had when the books opened; a normal one starts in its first status."""
+		if not self.opening_balance:
+			return
+		if self.invoices:
+			frappe.throw(_("An opening cheque settles no invoice: its balance comes with the opening entry."))
+		if self.status not in OPENING_STATUSES[self.cheque_type]:
+			frappe.throw(_("A {0} opening cheque can be {1}.").format(_(self.cheque_type), ", ".join(_(status) for status in OPENING_STATUSES[self.cheque_type])))
+		if self.status == IN_COLLECTION and not self.own_bank_account:
+			frappe.throw(_("Choose the company bank account that is collecting this cheque."))
 
 	def validate_party(self):
 		if not frappe.db.exists(self.party_type, self.party):
@@ -92,18 +104,23 @@ class Cheque(Document):
 	def on_submit(self):
 		from rahparvaz.cheque import vouchers
 
+		if self.opening_balance:
+			self.log(None, self.status, None, None, _("Opening cheque"))
+			return
 		voucher = vouchers.open_voucher(self)
 		self.db_set({"opening_voucher_type": voucher.doctype, "opening_voucher": voucher.name}, update_modified=False)
 		self.log(None, self.status, voucher.doctype, voucher.name)
 
 	def before_cancel(self):
-		if self.status != FIRST_STATUS[self.cheque_type] or self.live_steps():
+		if self.live_steps() or (self.status != FIRST_STATUS[self.cheque_type] and not self.opening_balance):
 			frappe.throw(_("Undo the later steps of this cheque first: it can be cancelled only while it is {0}.").format(_(FIRST_STATUS[self.cheque_type])))
 
 	def on_cancel(self):
 		if self.opening_voucher and frappe.db.get_value(self.opening_voucher_type, self.opening_voucher, "docstatus") == 1:
 			frappe.get_doc(self.opening_voucher_type, self.opening_voucher).cancel()
 		self.db_set("status", CANCELLED, update_modified=False)
+		if self.opening_balance:
+			frappe.msgprint(_("This was an opening cheque: its balance is still in the opening entry, which has to be corrected there."), alert=True)
 
 	def live_steps(self):
 		rows = frappe.get_all(

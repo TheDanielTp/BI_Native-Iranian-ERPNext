@@ -363,6 +363,35 @@ def opening_temporary_account(company):
 	return opening.temporary_account(company)
 
 
+@frappe.whitelist()
+def cheque_opening_import(company, file_url, dry_run=1):
+	"""Check an uploaded sheet of open cheques and, unless ``dry_run``, register them as opening cheques."""
+	from frappe.utils.xlsxutils import read_xlsx_file_from_attached_file
+
+	from rahparvaz.cheque import opening
+
+	rows = read_xlsx_file_from_attached_file(file_url=file_url)
+	return opening.import_open_cheques(company, rows, cint(dry_run))
+
+
+@frappe.whitelist()
+def cheque_opening_template():
+	from frappe.utils.xlsxutils import build_xlsx_response
+
+	from rahparvaz.cheque import opening
+
+	build_xlsx_response([[name[0].title() for name in opening.HEADERS.values()]], "Open cheques")
+
+
+@frappe.whitelist()
+def cheque_opening_reconcile(company, as_on=None):
+	"""The opening cheques whose balance in the ledger differs from their amount."""
+	from rahparvaz.cheque import opening
+
+	frappe.get_doc("Company", company).check_permission("read")
+	return opening.reconcile(company, as_on)
+
+
 # --- Account tools ---------------------------------------------------------------------------------------------------
 
 @frappe.whitelist()

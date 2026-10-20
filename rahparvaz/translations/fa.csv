@@ -638,3 +638,27 @@ Day,روز
 Week,هفته
 Month,ماه
 Issued,صادر شده
+Opening Cheque,چک اول دوره
+Opening cheque,چک اول دوره
+"The cheque was already held when the books were opened: its balance comes with the opening entry, so submitting it posts nothing.",چک هنگام باز شدن دفاتر در دست بوده است؛ مانده‌اش با سند افتتاحیه می‌آید و ثبت نهایی آن سندی صادر نمی‌کند.
+An opening cheque settles no invoice: its balance comes with the opening entry.,چک اول دوره فاکتوری را تسویه نمی‌کند؛ مانده‌اش با سند افتتاحیه می‌آید.
+A {0} opening cheque can be {1}.,چک {0} اول دوره می‌تواند این وضعیت‌ها را داشته باشد: {1}.
+Choose the company bank account that is collecting this cheque.,حساب بانکی شرکت را که این چک را وصول می‌کند انتخاب کنید.
+"This was an opening cheque: its balance is still in the opening entry, which has to be corrected there.",این چک اول دوره بود؛ مانده‌اش هنوز در سند افتتاحیه است و باید همان‌جا اصلاح شود.
+{0} is not a date.,{0} تاریخ نیست.
+{0} is not a Tafsili account code (group/code).,{0} کد تفصیلی (گروه/کد) نیست.
+Tafsili group {0} does not take cheques.,گروه تفصیلی {0} چک نمی‌پذیرد.
+Tafsili account {0} already belongs to cheque {1}.,تفصیلی {0} قبلاً به چک {1} تعلق دارد.
+Tafsili account {0} is on another row of the sheet.,تفصیلی {0} در ردیف دیگری از جدول هم آمده است.
+{0} is not a cheque type (Received or Issued).,{0} نوع چک نیست (دریافتنی یا پرداختنی).
+{0} is not a status an opening cheque can have.,{0} وضعیتی نیست که چک اول دوره بتواند داشته باشد.
+The cheque needs a party.,چک طرف حساب می‌خواهد.
+The cheque needs a due date.,چک تاریخ سررسید می‌خواهد.
+Open cheques from Excel,چک‌های اول دوره از اکسل
+Check open cheques against the ledger,تطبیق چک‌های اول دوره با دفتر
+The sheet is complete.,جدول کامل است.
+Register the cheques,ثبت چک‌ها
+Every opening cheque is on its account for its full amount.,همهٔ چک‌های اول دوره با مبلغ کامل در حساب خود هستند.
+Open cheques that differ from the ledger,چک‌های اول دوره‌ای که با دفتر نمی‌خوانند
+In the Ledger,در دفتر
+No Tafsili account,بدون تفصیلی

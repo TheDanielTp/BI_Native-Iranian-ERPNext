@@ -752,3 +752,38 @@ rendered for a real cheque (Jalali dates and the words checked).
 Aging by person including cheques and the person card (J2), cheque-book sheets, bank-specific cheque-leaf print positions
 (each bank's paper differs: the print is a voucher, not a pre-printed-paper overlay), opening open cheques from Excel (extends
 C4), bank reconciliation matching of cheque vouchers, partial settlement.
+
+## C4 (continued) — Open cheques from Excel (2026-10-20)
+
+### Built
+
+`cheque/opening.py`, from the Company form (Tafsili → "Open cheques from Excel", and "Check open cheques against the ledger"):
+one sheet row is one cheque the company already holds when its books open, with the status it has that day — in hand, in
+collection, returned (received) or issued. The columns: type, number, Sayad ID, amount, issue and due dates (Excel dates, ISO
+text or Jalali text, Persian digits), bank, branch, drawer account, party type and party (name or title), the company bank
+account, status, and the cheque's Tafsili account by code (`group/code`). Rows are checked one by one with their row number
+(type, party, due date, status, a group that takes no cheques, an account that does not exist or already belongs to a cheque or is
+on two rows, a cheque in collection without its bank). The cheques are registered as **opening cheques**: submitted, but posting
+nothing, because their balance comes with the opening entry of C4 (the notes accounts with the person and the cheque's Tafsili
+account). Nothing is created for the Tafsili account: the sheet names an existing one and it is connected to the cheque. A wrong
+row registers nothing. `reconcile` ties the sheet to the ledger: each open opening cheque must have its amount on the account that
+holds it, for its Tafsili account; differences and cheques without a Tafsili account are listed.
+After the opening the cheque lives like any other: deposit, collect, endorse, give back, clear; cancelling an opening cheque
+reminds that its balance is still in the opening entry.
+
+### Tested
+
+`cheque.test_opening.run_all` (3 checks): nine kinds of row error each at its row (type, party, missing date, status, group that
+takes no cheques, collecting bank missing, impossible date, the same account twice, a code that does not exist) and a dry run
+that writes nothing; the import of four cheques with Jalali and Persian-digit cells, connected to their Tafsili accounts, no
+vouchers; the reconciliation before the opening entry (four missing), after it (none), and with a wrong amount (one difference
+of 100,000), and nothing registered when a row is wrong; the steps after the opening — every notes account released to zero for
+its cheque, the bank collecting the money — and the cancellation of an opening cheque.
+
+### Compared with Iranian practice
+
+| Practice | This system |
+|---|---|
+| The open cheques (اسناد دریافتنی و پرداختنی) are listed with their due dates and carried into the new books with the person and the cheque as تفصیلی. | Sheet → opening cheques → the opening entry carries their balance; the tie-out lists any cheque the ledger does not hold in full. |
+| Cheques deposited but not yet collected stay in اسناد در جریان وصول with the bank. | Status "In Collection" with the company bank account; the next step is the collection. |
+| Returned cheques wait in اسناد برگشتی. | Status "Returned": deposit again, endorse or give back. |
