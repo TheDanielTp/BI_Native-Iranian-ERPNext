@@ -207,6 +207,10 @@ doc_events = {
 			"rahparvaz.memorandum.accounts.block_gl_entry",
 			"rahparvaz.tafsili.stages.validate_gl_entry",
 		],
+		"after_insert": "rahparvaz.register.core.on_gl_entry",
+	},
+	"*": {
+		"on_cancel": "rahparvaz.register.core.on_cancel",
 	},
 }
 

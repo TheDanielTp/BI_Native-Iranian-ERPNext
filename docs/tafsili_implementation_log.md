@@ -836,3 +836,62 @@ payment gateway and posts through the same Payment Entry, so it adds nothing bey
 covered by an account's default leaf (D3 is therefore closed without code). Found on the way: the site's Cash mode of payment
 has account rows pointing at other companies' accounts, so the parent document cannot be saved (the test inserts its row
 directly); a company-setup cleanup is worth offering in C2.
+
+---
+
+# Track T1 — Voucher register
+
+Design: `docs/voucher_register_design.md`.
+
+## T1a — The register, the numbers, the backfill, the report and the check (2026-10-20)
+
+### Built
+
+* **Voucher Register Entry** (one per posting voucher): company, fiscal year, **document number** (gapless per company and
+  fiscal year, across every voucher type), **daily number**, posting date, voucher, status (Temporary / Permanent / Final), state
+  (Live / Cancelled), reference number and voucher, numbered-on and the trail fields. Unique in the database: one entry per
+  voucher, one number per company and fiscal year. **Voucher Register Counter**: the last number of each company and fiscal
+  year, read with `FOR UPDATE` inside the posting transaction, so a voucher that is rolled back gives its number back and a
+  failure cannot leave a gap. **Voucher Register Settings**: the switch (off until the existing vouchers are numbered), the role
+  that may change a non-temporary voucher and the source-number option (both for T1b).
+* **Numbering.** The entry is made when a voucher's first GL Entry is inserted (a `GL Entry` `after_insert` hook): the one place
+  every posting voucher passes, whoever wrote it. Later rows, the mirror rows of a cancellation and a repost find the entry and
+  change nothing. The fiscal year is ERPNext's own lookup for the company on the posting date, so the fund company's July year
+  works unchanged. A cancelled voucher keeps its number and is marked cancelled (a `*` `on_cancel` hook); an amendment gets a new
+  number and the **reference number** of the voucher it amends; a credit note or a reversal refers to its original.
+* **Backfill** (`register/backfill.py`, run by the patch `backfill_voucher_register` and by a button on the settings): numbers
+  every posting voucher that has no entry, per company and fiscal year, in (posting date, creation, name) order, continuing
+  from the counters so it can be repeated; fiscal years that have a closing document (a Period Closing Voucher or the
+  account-closing entry) are Permanent, the others Temporary; the patch then turns the register on. Nothing is written to the
+  vouchers.
+* **Voucher Register** report (numbered documents with daily number, Jalali-ready date, voucher, total, status, state, reference;
+  filters: fiscal year, number range, date range, voucher type, status, state; cancelled ones struck through) and **Voucher
+  Register Check** (gaps, vouchers without a number, numbers without a voucher, counters that drifted).
+
+### Tested
+
+`register.test_register.run_all` (7 checks): one sequence 1-2-3 across a Sales Invoice, a Purchase Invoice and a Payment Entry,
+daily numbers, the counter, no number for a draft, one entry for the many GL rows of a voucher, nothing numbered while the
+register is off; a voucher rolled back gives its number back (the next one gets it); cancellation keeps the number and marks it
+cancelled without a new entry, an amendment gets a new number referring to the old one, a credit note refers to its invoice; a
+repost does not renumber; the sequence restarts on the first day of the next fiscal year with separate counters; the backfill
+numbers in posting-date order, marks a cancelled voucher, repeats to zero, and new vouchers continue from the counter; the check
+finds a gap, an unnumbered voucher, an orphan and a drifted counter, and the report honours its filters. **Rehearsal on the real
+data** (inside a rolled-back savepoint, 14 seconds): the three companies were numbered 1..n without a gap and in date order in
+every fiscal year — the Veresk company 782 vouchers in eight years (400 cancelled, 713 in years with a closing document), the
+fund company 7,088 vouchers in its two July fiscal years (3,837 and 3,251) — and the check found nothing.
+
+### Compared with Iranian practice
+
+| Practice | This system |
+|---|---|
+| The accounting document number runs 1, 2, 3 … through the fiscal year for the whole company, whatever the kind of document. | One sequence per company and fiscal year over every voucher type; the fund's July year has its own. |
+| The daily number orders the documents of one day. | Counted per company and posting date. |
+| A cancelled document stays in the book, marked باطل, and its correction refers to it (عطف). | State Cancelled keeps the number; the amendment, credit note and reversal carry the reference number. |
+| Documents of a closed year are permanent. | Years with a closing document are Permanent from the backfill; the status gate itself is T1b. |
+
+### Left in T1
+
+T1b status actions and the guards on cancel, update after submit and the Tafsili Correction, with the changer role and reason;
+T1c renumbering with a preview; T1d the journal and ledger columns, the «سند حسابداری» print, and a settings option for the
+source voucher number as the reference.

@@ -1,0 +1,53 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "changer_role",
+  "source_number_as_reference"
+ ],
+ "fields": [
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Number Vouchers",
+   "default": "0",
+   "description": "Every posting voucher gets the next document number of its company and fiscal year. Turned on by the migration once the existing vouchers are numbered."
+  },
+  {
+   "fieldname": "changer_role",
+   "fieldtype": "Link",
+   "label": "Role That May Change a Permanent Voucher",
+   "options": "Role",
+   "description": "Empty = Accounts Manager. Only this role can cancel or edit a voucher that is no longer Temporary, and it must give a reason."
+  },
+  {
+   "fieldname": "source_number_as_reference",
+   "fieldtype": "Check",
+   "label": "Use the Source Voucher Number as the Reference Number",
+   "default": "0",
+   "description": "Imported vouchers keep the number they had in the old system as their reference number (never as their document number)."
+  }
+ ],
+ "module": "Rah Parvaz",
+ "name": "Voucher Register Settings",
+ "issingle": 1,
+ "permissions": [
+  {
+   "read": 1,
+   "role": "Accounts User"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "role": "Accounts Manager"
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "write": 1,
+   "role": "System Manager"
+  }
+ ]
+}

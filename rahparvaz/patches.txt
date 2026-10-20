@@ -13,3 +13,4 @@ rahparvaz.patches.v1_0.remove_old_memorandum_model
 rahparvaz.patches.v1_0.migrate_tafsili_to_layers
 rahparvaz.patches.v1_0.upgrade_tafsili_schema
 rahparvaz.patches.v1_0.backfill_tafsili_title_keys
+rahparvaz.patches.v1_0.backfill_voucher_register

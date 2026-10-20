@@ -662,3 +662,41 @@ Every opening cheque is on its account for its full amount.,همهٔ چک‌ها
 Open cheques that differ from the ledger,چک‌های اول دوره‌ای که با دفتر نمی‌خوانند
 In the Ledger,در دفتر
 No Tafsili account,بدون تفصیلی
+Voucher Register,دفتر شمارهٔ اسناد
+Voucher Register Entry,ردیف دفتر شمارهٔ اسناد
+Voucher Register Counter,شمارندهٔ دفتر اسناد
+Voucher Register Settings,تنظیمات دفتر شمارهٔ اسناد
+Voucher Register Check,کنترل دفتر شمارهٔ اسناد
+Document Number,شمارهٔ سند
+Daily Number,شمارهٔ روزانه
+Reference Number,شمارهٔ عطف
+Reference Voucher,سند عطف
+Reference Voucher Type,نوع سند عطف
+Numbered On,تاریخ شماره‌گذاری
+Locked By,قفل‌کننده
+Locked On,تاریخ قفل
+Trail,سابقه
+Last Number,آخرین شماره
+Temporary,موقت
+Permanent,دائم
+Final,قطعی
+Live,فعال
+From Number,از شماره
+To Number,تا شماره
+State,وضعیت ثبت
+Number Vouchers,شماره‌گذاری اسناد
+Every posting voucher gets the next document number of its company and fiscal year. Turned on by the migration once the existing vouchers are numbered.,هر سند حسابداری شمارهٔ بعدی سند شرکت و سال مالی خود را می‌گیرد. پس از شماره‌گذاری اسناد موجود، مهاجرت آن را روشن می‌کند.
+Role That May Change a Permanent Voucher,نقشی که می‌تواند سند دائم را تغییر دهد
+"Empty = Accounts Manager. Only this role can cancel or edit a voucher that is no longer Temporary, and it must give a reason.",خالی = مدیر حسابداری. فقط این نقش می‌تواند سندی را که دیگر موقت نیست ابطال یا ویرایش کند و باید دلیل بنویسد.
+Use the Source Voucher Number as the Reference Number,شمارهٔ سند مبدأ به‌عنوان شمارهٔ عطف
+Imported vouchers keep the number they had in the old system as their reference number (never as their document number).,اسناد واردشده شمارهٔ سیستم قبلی را به‌عنوان شمارهٔ عطف نگه می‌دارند (هرگز به‌عنوان شمارهٔ سند).
+Number the Existing Vouchers,شماره‌گذاری اسناد موجود
+Nothing to number.,چیزی برای شماره‌گذاری نیست.
+"Every posting voucher without a document number is numbered once per company and fiscal year, in the order of its posting date and creation. This turns the register on.",هر سند حسابداری بدون شمارهٔ سند، برای هر شرکت و سال مالی یک‌بار به ترتیب تاریخ ثبت و زمان ایجاد شماره می‌گیرد. این کار دفتر شماره‌گذاری را روشن می‌کند.
+{0}: numbers 1 to {1} are missing.,{0}: شماره‌های ۱ تا {1} وجود ندارند.
+{0}: numbers {1} to {2} are missing.,{0}: شماره‌های {1} تا {2} وجود ندارند.
+{0}: number {1} is missing.,{0}: شمارهٔ {1} وجود ندارد.
+{0} {1} of {2} has no document number.,{0} {1} مورخ {2} شمارهٔ سند ندارد.
+"Number {0} of {1} belongs to {2} {3}, which has no ledger rows.",شمارهٔ {0} از {1} به {2} {3} تعلق دارد که ردیفی در دفتر ندارد.
+{0}: the counter says {1} but the highest number is {2}.,{0}: شمارنده {1} را نشان می‌دهد ولی بالاترین شماره {2} است.
+Only the first {0} documents are shown: narrow the filters.,فقط {0} سند نخست نمایش داده شد؛ فیلترها را محدودتر کنید.

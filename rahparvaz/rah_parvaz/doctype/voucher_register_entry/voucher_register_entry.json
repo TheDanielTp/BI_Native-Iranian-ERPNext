@@ -1,0 +1,192 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "fiscal_year",
+  "register_number",
+  "daily_number",
+  "posting_date",
+  "voucher_type",
+  "voucher_no",
+  "status",
+  "state",
+  "section_reference",
+  "reference_number",
+  "reference_voucher_type",
+  "reference_voucher_no",
+  "section_trail",
+  "numbered_on",
+  "locked_by",
+  "locked_on",
+  "trail"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "fiscal_year",
+   "fieldtype": "Link",
+   "label": "Fiscal Year",
+   "options": "Fiscal Year",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "register_number",
+   "fieldtype": "Int",
+   "label": "Document Number",
+   "read_only": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "daily_number",
+   "fieldtype": "Int",
+   "label": "Daily Number",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "voucher_type",
+   "fieldtype": "Link",
+   "label": "Voucher Type",
+   "options": "DocType",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "voucher_no",
+   "fieldtype": "Dynamic Link",
+   "label": "Voucher",
+   "options": "voucher_type",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Temporary\nPermanent\nFinal",
+   "default": "Temporary",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "state",
+   "fieldtype": "Select",
+   "label": "State",
+   "options": "Live\nCancelled",
+   "default": "Live",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "section_reference",
+   "fieldtype": "Section Break",
+   "label": "Reference"
+  },
+  {
+   "fieldname": "reference_number",
+   "fieldtype": "Int",
+   "label": "Reference Number",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reference_voucher_type",
+   "fieldtype": "Link",
+   "label": "Reference Voucher Type",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reference_voucher_no",
+   "fieldtype": "Dynamic Link",
+   "label": "Reference Voucher",
+   "options": "reference_voucher_type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_trail",
+   "fieldtype": "Section Break",
+   "label": "Trail"
+  },
+  {
+   "fieldname": "numbered_on",
+   "fieldtype": "Datetime",
+   "label": "Numbered On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "locked_by",
+   "fieldtype": "Link",
+   "label": "Locked By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "locked_on",
+   "fieldtype": "Datetime",
+   "label": "Locked On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "trail",
+   "fieldtype": "Small Text",
+   "label": "Trail",
+   "read_only": 1
+  }
+ ],
+ "module": "Rah Parvaz",
+ "name": "Voucher Register Entry",
+ "autoname": "hash",
+ "in_create": 1,
+ "sort_field": "register_number",
+ "sort_order": "ASC",
+ "title_field": "voucher_no",
+ "permissions": [
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "role": "Accounts User"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "role": "Accounts Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "role": "Auditor"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "role": "System Manager"
+  }
+ ]
+}
