@@ -321,3 +321,24 @@ def layer_in_use(account, layer, group=None):
 		conditions += f" and `{column}` in (select name from `tabTafsili Leaf` where tafsili_group = %s)"
 		values.append(group)
 	return bool(frappe.db.sql(f"select 1 from `tab{table}` where {conditions} limit 1", values))  # nosec B608
+
+
+def leaf_in_use(leaf):
+	"""Whether a Tafsili account is carried by any posting row, voucher row or account setup.
+
+	It decides whether the account may move to another group or company: a posting's meaning (which
+	group it is counted in, which layer rule accepted it) would change with it.
+	"""
+	count = settings.max_layers()
+	places = [(doctype, [f"tafsili_{n}" for n in range(1, count + 1)]) for doctype in
+		(*settings.CUSTOM_COLUMN_DOCTYPES, *settings.OWN_COLUMN_DOCTYPES)]
+	places += [
+		(doctype, [f"{prefix}tafsili_{n}" for n in range(1, count + 1)])
+		for doctype, (prefix, _after, _caption) in settings.HEADER_COLUMN_DOCTYPES.items()
+	]
+	places.append(("Account Tafsili Leaf", ["tafsili_leaf"]))
+	for doctype, columns in places:
+		for column in columns:
+			if frappe.db.has_column(doctype, column) and frappe.db.exists(doctype, {column: leaf}):
+				return True
+	return False

@@ -127,6 +127,27 @@ frappe.provide("rahparvaz.tafsili");
 				return api.queue;
 			},
 
+			// A user who saved their own column layout (Configure columns) would never see a layer
+			// column: Frappe then draws only the saved columns. The layers the voucher uses are added
+			// to the saved layout (after the last layer column, else after the account column) and the
+			// ones it does not use are taken out. Only the layout held in the browser changes; it is
+			// saved with the user's next Configure columns.
+			merge_saved_layout(shown, hidden) {
+				const saved = (frappe.model.user_settings[frm.doctype] || {}).GridView;
+				const layout = saved && saved[grid().doctype];
+				if (!layout || !layout.length) return false;
+				const before = layout.map((column) => column.fieldname).join();
+				const kept = layout.filter((column) => !hidden.includes(column.fieldname));
+				for (const fieldname of shown) {
+					if (kept.some((column) => column.fieldname === fieldname)) continue;
+					let at = kept.map((column) => tafsili.layer_fields().includes(column.fieldname)).lastIndexOf(true);
+					if (at < 0) at = kept.findIndex((column) => column.fieldname === "account");
+					kept.splice(at + 1, 0, { fieldname, columns: 2, sticky: 0 });
+				}
+				layout.splice(0, layout.length, ...kept);
+				return before !== layout.map((column) => column.fieldname).join();
+			},
+
 			async apply_layout() {
 				if (!grid()) return;
 				const fieldnames = columns();
@@ -139,7 +160,8 @@ frappe.provide("rahparvaz.tafsili");
 				const shown = fieldnames.filter((_name, index) => index < used);
 				const hidden = fieldnames.filter((_name, index) => index >= used);
 				const key = `${shown.join()}|${hidden.join()}`;
-				if (api.layout !== key) {
+				const merged = api.merge_saved_layout(shown, hidden);
+				if (api.layout !== key || merged) {
 					api.layout = key;
 					if (hidden.length) grid().set_column_disp_in_list_view(hidden, false);
 					if (shown.length) grid().set_column_disp_in_list_view(shown, true);

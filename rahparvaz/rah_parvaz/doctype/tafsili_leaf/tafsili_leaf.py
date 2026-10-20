@@ -23,6 +23,11 @@ class TafsiliLeaf(Document):
 		before = self.get_doc_before_save()
 		if (not before or before.tafsili_group != self.tafsili_group) and group.disabled:
 			frappe.throw(_("Disabled Tafsili Group cannot be used."))
+		if before and (before.tafsili_group != self.tafsili_group or before.company != self.company):
+			from rahparvaz.tafsili.layers import leaf_in_use
+
+			if leaf_in_use(self.name):
+				frappe.throw(_("A Tafsili account that postings or account setups use cannot move to another group or company."))
 		if frappe.db.exists(
 			"Tafsili Leaf",
 			{"tafsili_group": self.tafsili_group, "leaf_code": self.leaf_code, "name": ("!=", self.name)},

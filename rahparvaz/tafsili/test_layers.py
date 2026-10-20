@@ -332,6 +332,24 @@ def run_master_check():
 	typed.master_doctype = "Supplier"
 	_expect_error(typed.save, "cannot change")
 
+	# A Tafsili account that an account setup (or a posting) uses cannot move to another group; an unused one can.
+	moving = _leaf(company, plain.name, "5", "moves")
+	free = _leaf(company, typed.name, "7", "stays")
+	assert not rules.leaf_in_use(moving.name)
+	moving.tafsili_group = typed.name
+	moving.leaf_code = "6"
+	moving.save(ignore_permissions=True)
+	account = _plain_account(company, "Zz Tafsili Move")
+	_set_layers(account, {1: (0, [(typed.name, rules.ONLY, [moving.name])])})
+	assert rules.leaf_in_use(moving.name) and not rules.leaf_in_use(free.name)
+	moving.reload()
+	moving.tafsili_group = plain.name
+	moving.leaf_code = "6"
+	_expect_error(lambda: moving.save(ignore_permissions=True), "cannot move")
+	moving.reload()
+	moving.leaf_title = "renamed"  # a title or code change is fine: reports read them live
+	moving.save(ignore_permissions=True)
+
 	customers = frappe.get_all("Customer", pluck="name", limit=2)
 	suppliers = frappe.get_all("Supplier", pluck="name", limit=1)
 	if len(customers) == 2 and suppliers:
