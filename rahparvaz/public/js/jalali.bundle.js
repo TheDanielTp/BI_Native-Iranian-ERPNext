@@ -1,4 +1,14 @@
-import { isValidJalaaliDate, jalaaliMonthLength, toGregorian, toJalaali } from "jalaali-js";
+import { jalaaliMonthLength, toGregorian } from "jalaali-js";
+
+import {
+	formatDate,
+	isoFromJalali,
+	jalaliFromISO,
+	pad,
+	parseInput,
+	toLatin,
+	toPersian,
+} from "./jalali/dates.js";
 
 // The model and API always use ISO Gregorian dates. Only boundary controls,
 // formatters and this calendar widget use Jalali values.
@@ -17,35 +27,6 @@ const MONTHS = [
 	"اسفند",
 ];
 const WEEKDAYS = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
-const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
-const toLatin = (value) =>
-	String(value).replace(/[۰-۹٠-٩]/g, (digit) => {
-		const fa = FA_DIGITS.indexOf(digit);
-		return String(fa >= 0 ? fa : "٠١٢٣٤٥٦٧٨٩".indexOf(digit));
-	});
-const toPersian = (value) => String(value).replace(/[0-9]/g, (digit) => FA_DIGITS[Number(digit)]);
-const pad = (value) => String(value).padStart(2, "0");
-
-function jalaliFromISO(value) {
-	const match = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(String(value || ""));
-	if (!match) return null;
-	const date = toJalaali(Number(match[1]), Number(match[2]), Number(match[3]));
-	return `${date.jy}/${pad(date.jm)}/${pad(date.jd)}`;
-}
-
-function isoFromJalali(value) {
-	const match = /^([0-9]{3,4})[/-]([0-9]{1,2})[/-]([0-9]{1,2})$/.exec(toLatin(value).trim());
-	if (!match) return null;
-	const [year, month, day] = match.slice(1).map(Number);
-	if (!isValidJalaaliDate(year, month, day)) return null;
-	const date = toGregorian(year, month, day);
-	return `${date.gy}-${pad(date.gm)}-${pad(date.gd)}`;
-}
-
-function formatDate(value) {
-	const date = jalaliFromISO(value);
-	return date ? toPersian(date) : value;
-}
 
 function displayDateTime(value) {
 	if (!value) return "";
@@ -54,21 +35,6 @@ function displayDateTime(value) {
 		userDateTime
 	);
 	return match ? `${formatDate(match[1])} ${toPersian(match[2])}` : value;
-}
-
-function parseInput(value, datetime = false) {
-	if (!value) return "";
-	const raw = toLatin(value).trim();
-	const parts = /^([^ T]+)(?:[ T]([0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?))?$/.exec(raw);
-	if (!parts) return null;
-	let date = isoFromJalali(parts[1]);
-	if (!date && /^\d{4}-\d{2}-\d{2}$/.test(parts[1]) && Number(parts[1].slice(0, 4)) >= 1700) {
-		date = parts[1];
-	}
-	if (!date) return null;
-	if (!datetime) return date;
-	const time = parts[2] || "00:00:00";
-	return `${date} ${time.length === 5 ? `${time}:00` : time}`;
 }
 
 function installFormatters() {
