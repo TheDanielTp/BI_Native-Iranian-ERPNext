@@ -9,8 +9,6 @@ Run with ``bench --site <site> run-tests --module`` and this module's dotted pat
 Everything is created inside the test and rolled back.
 """
 
-from unittest.mock import patch
-
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, flt
@@ -22,15 +20,16 @@ from rahparvaz.localization.standard_reports import (
 	_periods,
 	execute_balance_sheet,
 )
+from rahparvaz.tests.fixtures import ledger_account, make_company, make_jalali_year, make_journal
 
 COMPANY = "_Test Rahparvaz Closing Documents"
-ABBR = "_TRCD"
 # Two whole Jalali years far from any real data: 1469 and 1470.
 FIRST_YEAR, SECOND_YEAR = "_Test RP 1469", "_Test RP 1470"
 
 # Cash at the end of each Jalali quarter of 1469 and 1470 (the postings are in setUpClass).
 WITH_CLOSING_LEFT_OUT = [1000, 1000, 1000, 1000, 1500, 1500, 1500, 1500]
 WHOLE_LEDGER = [1000, 1000, 1000, 0, 500, 1500, 1500, 1500]
+MOVEMENTS_ONLY = [1000, 1000, 1000, 1000, 1500, 1500, 1500, 1500]
 
 
 class TestClosingDocumentsLeftOut(IntegrationTestCase):
@@ -38,19 +37,18 @@ class TestClosingDocumentsLeftOut(IntegrationTestCase):
 	def setUpClass(cls):
 		super().setUpClass()
 		ensure_voucher_types()
-		cls.company = _company()
-		_fiscal_year(FIRST_YEAR, from_jalali(1469, 1, 1), add_days(from_jalali(1470, 1, 1), -1))
-		_fiscal_year(SECOND_YEAR, from_jalali(1470, 1, 1), add_days(from_jalali(1471, 1, 1), -1))
-		cls.cash = frappe.db.get_value("Account", {"company": COMPANY, "account_type": "Cash", "is_group": 0})
-		cls.equity = frappe.db.get_value(
-			"Account", {"company": COMPANY, "root_type": "Equity", "is_group": 0}, order_by="lft"
-		)
+		make_company(COMPANY, "_TRCD")
+		make_jalali_year(FIRST_YEAR, 1469, [COMPANY])
+		make_jalali_year(SECOND_YEAR, 1470, [COMPANY])
+		cls.cash = ledger_account(COMPANY, account_type="Cash")
+		cls.equity = ledger_account(COMPANY, root_type="Equity")
 		# 1469: 1000 paid in, then the year is closed on its last day.
-		_journal(from_jalali(1469, 1, 15), cls.cash, cls.equity, 1000)
-		_journal(add_days(from_jalali(1470, 1, 1), -1), cls.equity, cls.cash, 1000, CLOSING_ENTRY)
+		make_journal(COMPANY, from_jalali(1469, 1, 15), cls.cash, cls.equity, 1000)
+		year_end = add_days(from_jalali(1470, 1, 1), -1)
+		make_journal(COMPANY, year_end, cls.equity, cls.cash, 1000, CLOSING_ENTRY)
 		# 1470: 500 more in the first quarter; the opening document only comes in Tir (quarter 2).
-		_journal(from_jalali(1470, 2, 10), cls.cash, cls.equity, 500)
-		_journal(from_jalali(1470, 4, 10), cls.cash, cls.equity, 1000, OPENING_ENTRY)
+		make_journal(COMPANY, from_jalali(1470, 2, 10), cls.cash, cls.equity, 500)
+		make_journal(COMPANY, from_jalali(1470, 4, 10), cls.cash, cls.equity, 1000, OPENING_ENTRY)
 
 	def filters(self, **extra):
 		return frappe._dict(
@@ -79,11 +77,8 @@ class TestClosingDocumentsLeftOut(IntegrationTestCase):
 		self.assertEqual(self.statement_values(self.filters(), self.cash), WHOLE_LEDGER)
 
 	def test_opening_left_out_too_leaves_out_both(self):
-		# Movements only: 1000 in 1469 and 500 in 1470, no closing and no opening document.
 		filters = self.filters(exclude_closing_documents=1, exclude_opening_documents=1)
-		self.assertEqual(
-			self.statement_values(filters, self.cash), [1000, 1000, 1000, 1000, 1500, 1500, 1500, 1500]
-		)
+		self.assertEqual(self.statement_values(filters, self.cash), MOVEMENTS_ONLY)
 
 	def test_template_queries_follow_the_same_rule(self):
 		filters = self.filters(exclude_closing_documents=1)
@@ -93,57 +88,3 @@ class TestClosingDocumentsLeftOut(IntegrationTestCase):
 		balances = builder.fetch_account_balances([account])[self.cash]
 		closing = [flt(balances.get_period(period["key"]).closing) for period in periods]
 		self.assertEqual(closing, WITH_CLOSING_LEFT_OUT)
-
-
-def _company():
-	if not frappe.db.exists("Company", COMPANY):
-		# Adding the company to the shared "Cash" Mode of Payment saves that record, which
-		# fails on a site whose Mode of Payment still names a deleted company; the test does
-		# not need it.
-		with patch("erpnext.setup.doctype.company.company.Company.set_mode_of_payment_account"):
-			frappe.get_doc(
-				{
-					"doctype": "Company",
-					"company_name": COMPANY,
-					"abbr": ABBR,
-					"default_currency": "IRR",
-					"country": "Iran",
-					"chart_of_accounts": "Standard",
-				}
-			).insert()
-	return COMPANY
-
-
-def _fiscal_year(name, start, end):
-	frappe.get_doc(
-		{
-			"doctype": "Fiscal Year",
-			"year": name,
-			"year_start_date": start,
-			"year_end_date": end,
-			# ERPNext only takes a year ending one Gregorian year after it starts unless it is
-			# marked short; a Jalali year (1469 has 366 days) can be a day longer or shorter.
-			"is_short_year": 1,
-			"companies": [{"company": COMPANY}],
-		}
-	).insert()
-
-
-def _journal(posting_date, debit_account, credit_account, amount, voucher_type="Journal Entry"):
-	cost_center = frappe.get_cached_value("Company", COMPANY, "cost_center")
-	entry = frappe.get_doc(
-		{
-			"doctype": "Journal Entry",
-			"company": COMPANY,
-			"posting_date": posting_date,
-			"voucher_type": voucher_type,
-			"is_opening": "Yes" if voucher_type == OPENING_ENTRY else "No",
-			"accounts": [
-				{"account": debit_account, "debit_in_account_currency": amount, "cost_center": cost_center},
-				{"account": credit_account, "credit_in_account_currency": amount, "cost_center": cost_center},
-			],
-		}
-	)
-	entry.insert()
-	entry.submit()
-	return entry
