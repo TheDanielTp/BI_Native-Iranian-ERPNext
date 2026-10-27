@@ -1,0 +1,13 @@
+# The repository stores LF and every checkout uses LF, so the Windows host and the Linux
+# container see the same files (matches .editorconfig).
+* text=auto eol=lf
+
+*.woff2 binary
+*.woff binary
+*.ttf binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.gz binary
+*.xlsx binary
+*.docx binary
