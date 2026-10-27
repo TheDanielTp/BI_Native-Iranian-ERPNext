@@ -3,3 +3,7 @@
 
 # style: format the Python code with ruff
 c3788e8d338d3c9c7310a48b41197ada3f3df1c1
+# style: sort imports with ruff (isort rules)
+17754847d78f017d3062feb530571a6cf6e1b33a
+# style: format the JavaScript with prettier
+d4fc928fdc6c2dd0078791aed21fb0acaa595e41

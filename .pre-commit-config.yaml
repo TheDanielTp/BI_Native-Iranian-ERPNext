@@ -9,7 +9,7 @@ repos:
     hooks:
       - id: trailing-whitespace
         files: "rahparvaz.*"
-        exclude: ".*json$|.*txt$|.*csv|.*md|.*svg"
+        exclude: ".*json$|.*txt$|.*csv|.*md|.*svg|.*LICENSE.*"
       - id: check-merge-conflict
       - id: check-ast
       - id: check-json
@@ -42,6 +42,7 @@ repos:
                 .*node_modules.*|
                 .*boilerplate.*|
                 rahparvaz/templates/includes/.*|
+                rahparvaz/rah_parvaz/report/iranian_accounting_ledger/iranian_accounting_ledger.js|
                 rahparvaz/public/js/lib/.*
             )$
 
@@ -60,6 +61,7 @@ repos:
                 .*node_modules.*|
                 .*boilerplate.*|
                 rahparvaz/templates/includes/.*|
+                rahparvaz/rah_parvaz/report/iranian_accounting_ledger/iranian_accounting_ledger.js|
                 rahparvaz/public/js/lib/.*
             )$
 
