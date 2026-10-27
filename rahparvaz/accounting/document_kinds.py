@@ -19,10 +19,14 @@ kind                      how a GL row is recognised
 every GL row, so no GL schema change is needed.
 """
 
+import bisect
+import inspect
 import json
 from contextlib import contextmanager
 
 import frappe
+from frappe.utils import getdate
+from frappe.utils.caching import request_cache
 
 OPENING_ENTRY = "Opening Entry"
 CLOSING_ENTRY = "Closing Entry"
@@ -44,6 +48,8 @@ KIND_VOUCHER_TYPES = {
 	"regular": "Journal Entry",
 }
 _FLAG = "rahparvaz_excluded_kinds"
+_DEFER_FLAG = "rahparvaz_defer_closing"
+_CLOSING_ONLY_FLAG = "rahparvaz_closing_only"
 
 
 # Flow statements (profit and loss, cash flow) report a period's own activity. None of the
@@ -136,24 +142,79 @@ def exclusion_query(query, table, kinds, doctype="GL Entry"):
 	return query
 
 
+def closing_only_query(query, table, kinds):
+	"""Only the closing (اختتامیه) rows, still without the other kinds left out."""
+	from frappe.query_builder.functions import IfNull
+
+	query = exclusion_query(query, table, set(kinds) - {"closing"})
+	return query.where(IfNull(table.voucher_subtype, "") == CLOSING_ENTRY)
+
+
+# --- Closing documents in balance statements -------------------------------------------------
+#
+# A closing document zeroes the permanent accounts on the last day of a year, and the next
+# opening document puts the balances back. For a balance statement, "leave out closing
+# documents" means a closing document takes effect only once the next year is opened: it is
+# left out of every date before the company's next opening document (the year-end itself,
+# and any gap before a late opening), and counts from that opening on, where the two
+# together leave the ledger exactly as it is. Dropping closing documents altogether would
+# count every earlier year's balances twice once the next year is opened.
+
+
+def defers_closing(kinds):
+	"""Whether a balance statement leaving out these kinds defers closing documents.
+
+	Without opening documents there is nothing to defer to, so closing documents are simply
+	left out.
+	"""
+	return "closing" in kinds and "opening" not in kinds
+
+
+@request_cache
+def reopening_dates(company):
+	"""The dates the company posted opening (افتتاحیه) entries on, ascending."""
+	gl = frappe.qb.DocType("GL Entry")
+	rows = (
+		frappe.qb.from_(gl)
+		.select(gl.posting_date)
+		.distinct()
+		.where((gl.company == company) & (gl.is_cancelled == 0) & (gl.is_opening == "Yes"))
+		.orderby(gl.posting_date)
+		.run()
+	)
+	return [getdate(row[0]) for row in rows]
+
+
+def reopening_date(company, closing_date):
+	"""The date a closing document of that date takes effect: the next opening, or None."""
+	dates = reopening_dates(company)
+	index = bisect.bisect_left(dates, getdate(closing_date))
+	return dates[index] if index < len(dates) else None
+
+
 # --- ERPNext's financial-statement queries ---------------------------------------------------
 
 
 @contextmanager
-def excluding(kinds):
+def excluding(kinds, defer_closing=False):
 	"""Leave these kinds out of ERPNext's financial-statement account balances.
 
-	ERPNext's balance functions only know about Period Closing Vouchers. The one query
-	function they all share is wrapped once, and the wrapper acts only inside this block
-	and only for the current request, so other reports and other requests are untouched.
+	ERPNext's balance functions only know about Period Closing Vouchers. The query functions
+	they all share are wrapped once, and the wrappers act only inside this block and only for
+	the current request, so other reports and other requests are untouched.
+
+	``defer_closing`` is for balance statements: a left-out closing document still counts
+	from the company's next opening document on (see ``defers_closing``).
 	"""
 	_install_statement_hook()
-	previous = frappe.flags.get(_FLAG)
-	frappe.flags[_FLAG] = set(kinds)
+	kinds = set(kinds)
+	previous = frappe.flags.get(_FLAG), frappe.flags.get(_DEFER_FLAG)
+	frappe.flags[_FLAG] = kinds
+	frappe.flags[_DEFER_FLAG] = bool(defer_closing and defers_closing(kinds))
 	try:
 		yield
 	finally:
-		frappe.flags[_FLAG] = previous
+		frappe.flags[_FLAG], frappe.flags[_DEFER_FLAG] = previous
 
 
 def active_exclusions():
@@ -165,18 +226,60 @@ def _install_statement_hook():
 	from erpnext.accounts.report import financial_statements
 
 	original = financial_statements.apply_additional_conditions
-	if getattr(original, "_rahparvaz_kinds", False):
-		return
+	if not getattr(original, "_rahparvaz_kinds", False):
 
-	def apply_additional_conditions(doctype, query, from_date, ignore_closing_entries, filters):
-		query = original(doctype, query, from_date, ignore_closing_entries, filters)
-		kinds = frappe.flags.get(_FLAG)
-		if kinds:
-			query = exclusion_query(query, frappe.qb.DocType(doctype), kinds, doctype)
-		return query
+		def apply_additional_conditions(doctype, query, from_date, ignore_closing_entries, filters):
+			query = original(doctype, query, from_date, ignore_closing_entries, filters)
+			kinds = frappe.flags.get(_FLAG)
+			if kinds:
+				table = frappe.qb.DocType(doctype)
+				if frappe.flags.get(_CLOSING_ONLY_FLAG) and doctype == "GL Entry":
+					query = closing_only_query(query, table, kinds)
+				else:
+					query = exclusion_query(query, table, kinds, doctype)
+			return query
 
-	apply_additional_conditions._rahparvaz_kinds = True
-	financial_statements.apply_additional_conditions = apply_additional_conditions
+		apply_additional_conditions._rahparvaz_kinds = True
+		financial_statements.apply_additional_conditions = apply_additional_conditions
+
+	original_entries = financial_statements.get_accounting_entries
+	if not getattr(original_entries, "_rahparvaz_kinds", False):
+		signature = inspect.signature(original_entries)
+
+		def get_accounting_entries(doctype, *args, **kwargs):
+			entries = original_entries(doctype, *args, **kwargs)
+			if (
+				doctype != "GL Entry"
+				or not frappe.flags.get(_DEFER_FLAG)
+				or frappe.flags.get(_CLOSING_ONLY_FLAG)
+			):
+				return entries
+			arguments = signature.bind(doctype, *args, **kwargs).arguments
+			if arguments.get("group_by_account"):
+				# Summed rows have no posting date to move.
+				return entries
+			return entries + _deferred_closing_entries(original_entries, doctype, args, kwargs, arguments)
+
+		get_accounting_entries._rahparvaz_kinds = True
+		financial_statements.get_accounting_entries = get_accounting_entries
+
+
+def _deferred_closing_entries(original, doctype, args, kwargs, arguments):
+	"""The closing rows the same query left out, dated on the opening they take effect on."""
+	previous = frappe.flags.get(_CLOSING_ONLY_FLAG)
+	frappe.flags[_CLOSING_ONLY_FLAG] = True
+	try:
+		rows = original(doctype, *args, **kwargs)
+	finally:
+		frappe.flags[_CLOSING_ONLY_FLAG] = previous
+	company = arguments["filters"].company
+	deferred = []
+	for row in rows:
+		effective = reopening_date(company, row.posting_date)
+		if effective:
+			row.posting_date = effective
+			deferred.append(row)
+	return deferred
 
 
 # --- The Journal Entry types ----------------------------------------------------------------

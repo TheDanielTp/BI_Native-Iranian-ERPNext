@@ -21,14 +21,19 @@ from erpnext.accounts.report.profit_and_loss_statement import (
 	profit_and_loss_statement as upstream_profit_and_loss,
 )
 from frappe import _
+from frappe.query_builder.functions import Sum
+from frappe.utils import flt, getdate
 
 from rahparvaz.accounting.document_kinds import (
 	active_exclusions,
+	closing_only_query,
+	defers_closing,
 	excluded_kinds,
 	excluding,
 	exclusion_query,
 	exclusion_sql,
 	flow_excluded_kinds,
+	reopening_date,
 )
 from rahparvaz.localization.calendar import get_jalali_period_list
 
@@ -75,11 +80,17 @@ class JalaliFinancialQueryBuilder(FinancialQueryBuilder):
 		super().__init__(filters, periods)
 		# "", "Continuing" or "Discontinued" (Iranian Accounting Standard 31).
 		self.scope = scope or ""
+		self._closing_only = False
+		self._deferred = {}
 
 	def _apply_standard_filters(self, query, table, doctype: str = "GL Entry"):
 		"""Also leave out the chosen document kinds, and keep only the row's operations."""
 		query = super()._apply_standard_filters(query, table, doctype)
-		query = exclusion_query(query, table, statement_kinds(self.filters), doctype)
+		kinds = statement_kinds(self.filters)
+		if self._closing_only and doctype == "GL Entry":
+			query = closing_only_query(query, table, kinds)
+		else:
+			query = exclusion_query(query, table, kinds, doctype)
 		if self.scope and doctype == "GL Entry":
 			discontinued = discontinued_cost_centers(self.company, self.filters.get("period_end_date"))
 			if self.scope == "Discontinued":
@@ -87,6 +98,74 @@ class JalaliFinancialQueryBuilder(FinancialQueryBuilder):
 			elif discontinued:
 				query = query.where(table.cost_center.isnull() | table.cost_center.notin(discontinued))
 		return query
+
+	# A left-out closing document still counts from the company's next opening document on
+	# (document_kinds.defers_closing): its amounts move into the opening balance or the
+	# period that contains that opening date.
+
+	def _defers_closing(self):
+		return not self.filters.get(FLOW_STATEMENT) and defers_closing(statement_kinds(self.filters))
+
+	def _get_opening_balances(self, accounts):
+		balances = super()._get_opening_balances(accounts)
+		if self._defers_closing():
+			start, key = getdate(self.periods[0]["from_date"]), self.periods[0]["key"]
+			for account, effective, amount in self._deferred_closing(accounts):
+				opening = balances[account].get_period(key) if account in balances else None
+				if effective < start and opening:
+					opening.opening += amount
+		return balances
+
+	def _get_gl_movements(self, account_names):
+		rows = super()._get_gl_movements(account_names)
+		if self._defers_closing():
+			by_account = {row["account"]: row for row in rows}
+			for account, effective, amount in self._deferred_closing(account_names):
+				period = next(
+					(
+						p
+						for p in self.periods
+						if getdate(p["from_date"]) <= effective <= getdate(p["to_date"])
+					),
+					None,
+				)
+				if not period:
+					continue
+				if account not in by_account:
+					by_account[account] = frappe._dict(
+						account=account, **{p["key"]: 0.0 for p in self.periods}
+					)
+					rows.append(by_account[account])
+				row = by_account[account]
+				row[period["key"]] = flt(row.get(period["key"])) + amount
+		return rows
+
+	def _deferred_closing(self, account_names):
+		"""(account, effective date, amount) of the left-out closing rows that take effect."""
+		key = tuple(sorted(account_names))
+		if key not in self._deferred:
+			gl = frappe.qb.DocType("GL Entry")
+			query = (
+				frappe.qb.from_(gl)
+				.select(gl.account, gl.posting_date, Sum(gl.debit - gl.credit).as_("amount"))
+				.where(gl.company == self.company)
+				.where(gl.is_cancelled == 0)
+				.where(gl.account.isin(list(account_names) or [""]))
+				.where(gl.posting_date <= self.periods[-1]["to_date"])
+				.groupby(gl.account, gl.posting_date)
+			)
+			self._closing_only = True
+			try:
+				query = self._apply_standard_filters(query, gl)
+			finally:
+				self._closing_only = False
+			deferred = []
+			for row in self._execute_with_permissions(query, "GL Entry"):
+				effective = reopening_date(self.company, row["posting_date"])
+				if effective:
+					deferred.append((row["account"], effective, flt(row["amount"])))
+			self._deferred[key] = deferred
+		return self._deferred[key]
 
 
 class JalaliDataCollector(DataCollector):
@@ -311,8 +390,9 @@ def execute_balance_sheet(filters=None):
 		return JalaliFinancialReportEngine().execute(filters)
 
 	# Closing documents zero every balance on the last day of a year; the statement can
-	# leave out whichever kinds the user chose, in ERPNext's own account queries.
-	with excluding(excluded_kinds(filters)), _fast_account_queries():
+	# leave out whichever kinds the user chose, in ERPNext's own account queries. A left-out
+	# closing document still counts once the next year is opened (document_kinds).
+	with excluding(excluded_kinds(filters), defer_closing=True), _fast_account_queries():
 		period_list = _periods(filters)
 		filters.period_start_date = period_list[0].year_start_date
 		currency = filters.get("presentation_currency") or frappe.get_cached_value(
