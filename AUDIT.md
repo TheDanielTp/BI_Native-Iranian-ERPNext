@@ -60,6 +60,24 @@ All commits are on `claude/erpnext-audit-cleanup-995f82`, with no behaviour chan
 - **Installing the git hook (`pre-commit install`).** `pre-commit` exists only in the container, and a hook installed from there would block every commit made with Windows git, including the other sessions'. It needs `pre-commit` on the Windows host, or all commits made from the container.
 - **eslint and the pinned prettier 2.7.1.** pre-commit can't download its Node environment: the TLS connection is cut, like the GitLab push. Formatting used Frappe's bundled prettier 2.8.8 instead.
 
+**Step 2 — move one-off code out: done.**
+- **Moved out of the package** into `data-migrations/`:
+  - `accounting_import/legacy_cleanup.py` (it deletes the Veresk company), now `data-migrations/veresk_legacy_cleanup.py`;
+  - in the running checkout, the untracked `fund_sql.py`, `extract_fund_sql.py` and `veresk_statement_categories.py`, which stay out of git through `.gitignore`.
+- **Why a hyphenated folder name:** the repository root is on `sys.path` (editable install), so a plain `migrations/` folder would still be importable with `bench execute`. A hyphen makes it unimportable.
+- **`data-migrations/README.md`** says what each script did and how to run one again from a site console.
+- **`.gitignore` also covers** `reports/`, `research_notes/` and `docs/*.docx`, which hold real company figures (Q11 default: kept out of git, left where they are).
+- **Corrections to the plan:**
+  - `tafsili/convert.py` is **not** old-model code. It is the importers' and fixtures' builder from "entire group / specific leaf" rule rows (the shape of the Nosa and Behandish sources), so it stays; only its docstring changed.
+  - `accounting_import/rial_precision.py` is a generic IRR whole-Rial setting, not company-specific, so it moves into the setup module in step 9.
+  - `ledger_reports/acceptance.py` is a rolled-back development probe and goes with the test scripts in step 12.
+- **Verified:**
+  - all 303 modules of the app import, and every `after_migrate` and doc-event hook target resolves;
+  - no new Error Log entries;
+  - the running checkout (`refactor/live`) has nothing untracked; only ignored files remain.
+
+  No hook, schema or asset changed, so no migrate or build was needed.
+
 **Conventions**
 - Code paths are relative to the **live checkout** `frappe-bench/apps/rahparvaz/`. This is the code the bench actually runs: branch `codex/iranian-ledger-reports`, HEAD `183f7ea`, **plus 66 uncommitted changes** (§3.3).
 - This audit's own worktree is based on `main` (`e4199ff`), which is 81 commits behind HEAD. It still contains files that the live line deleted long ago, so it must not be used as the base for Phase 4 (see Q1).
@@ -612,7 +630,7 @@ Firuzeh, Lajevard and Zarrin light, dark and automatic themes with the Vazirmatn
 | `hide_account_abbreviation` patch | **KEEP** | Consider number + name as the title (M-22, Q13). |
 | Account classification, inheritance, Account Classification Review | **KEEP** | P2, actively used. |
 | Tafsili engine, DocTypes, UI | **KEEP** | P3, central and used. |
-| `tafsili/validation.py`, `convert.py`, `migration.py`, dead functions (L-1) | **REMOVE** | Dead, or one-shot code for a patch that has already run. `convert` vocabulary is still used by the importers, so it gets rewritten there first. |
+| `tafsili/validation.py`, `migration.py`, dead functions (L-1) | **REMOVE** | Dead, or one-shot code for a patch that has already run. *(Corrected in step 2: `convert.py` stays. It is the importers' and fixtures' builder from "entire group / specific leaf" rule rows, not leftover model code.)* |
 | `tafsili/sample_data.py`, `sample_v2.py`, test modules as scripts | **MERGE** into real tests | H-15 |
 | Memorandum | **KEEP** | P4, used. |
 | `memorandum/migration.py` | **REMOVE** | Dead: it refers to dropped tables. |
@@ -625,7 +643,7 @@ Firuzeh, Lajevard and Zarrin light, dark and automatic themes with the Vazirmatn
 | Iranian Statement of Financial Position | **KEEP**, fix C-1 | Used (93 visits). |
 | Financial reporting framework (uncommitted) | **KEEP**, commit first | Your active work: Standard 1 / CI / EPS. |
 | Nosa XML importer (`service.py`, `nosa_xml.py`, `masters.py`, `vouchers.py`) | **ASK ME** (Q9) | A generic format with Veresk assumptions built in: an onboarding tool, or a finished one-off? |
-| `fund_sql.py`, `scripts/extract_fund_sql.py`, `veresk_statement_categories.py`, `legacy_cleanup.py`, `rial_precision.py`, `ledger_reports/acceptance.py` | **REMOVE from the package** (move to a separate migrations repo or folder) | Company-specific, destructive, not product (H-14). |
+| `fund_sql.py`, `scripts/extract_fund_sql.py`, `veresk_statement_categories.py`, `legacy_cleanup.py` | **REMOVE from the package**: done in step 2, now in `data-migrations/` | Company-specific, destructive, not product (H-14). *(Corrected in step 2: `rial_precision.py` is a generic IRR display setting and moves into the setup module in step 9; `ledger_reports/acceptance.py` is a development probe and goes with the test scripts in step 12.)* |
 | `rial_capacity` | **MERGE** into a core "accounting schema" setup module and cover all ledger tables | H-13 |
 | `Accounting Import Batch.source_amount_scale` custom field | **REMOVE** (patch) | Leftover of a deleted one-off rescale. |
 | JE `accounting_import_*` fields | **KEEP** | They hold source-voucher keys and numbers for 8,149 JEs. Create them with the importer, not with the Tafsili schema. |
@@ -976,7 +994,7 @@ Ordered for safety. Each step is one or more small commits, followed by `bench m
 |---|---|---|---|---|
 | **0. Secure the work** | Agree the base (Q1). Create `refactor/base` from `183f7ea`. Commit the uncommitted work in coherent commits (financial reporting + hooks + fa.csv; desk themes; upgrade fixes; staged deletion of `fund_excel.py`), **excluding** `fund_sql.py`, `reports/`, `research_notes/` and `.docx` (Q11). Push all branches to GitLab. Ask other sessions to stop editing the main checkout during the refactor. Restore the 6-hourly backups (start cron in the container, or a host-side job). Delete the superseded branch `feat/desk-themes`. | L | no | **yes** (Q1, Q11) |
 | **1. Repo hygiene** (no behaviour change) | `.gitattributes` (LF); remove `.pyc`-only and empty folders; install pre-commit; `ruff format` and eslint/prettier as **separate** mechanical commits; wire `tests/*.cjs` into `package.json`. | L | no | — |
-| **2. Move one-off code out** | Move `fund_sql.py`, `extract_fund_sql.py`, `veresk_statement_categories.py`, `legacy_cleanup.py`, `rial_precision.py` and `acceptance.py` to `migrations/` outside the package (or a separate repo). Rewrite the importers' use of the old `convert` vocabulary. | L | no | yes (H-14) |
+| **2. Move one-off code out** *(done)* | Move `fund_sql.py`, `extract_fund_sql.py`, `veresk_statement_categories.py` and `legacy_cleanup.py` to `data-migrations/` outside the package. *(Corrected: `rial_precision.py` moves to step 9, `acceptance.py` to step 12, and `convert.py` stays as the importers' rule builder.)* | L | no | yes (H-14) |
 | **3. Critical/High correctness fixes**, each with a regression test | C-1 (financial position exclusion), H-1 (date parser), H-2 (separators), H-4 (picker shim), M-3 (`obj_to_user`), H-11 (Trial Balance fiscal year), M-24 (Tafsili-level double count, TB year-end option). | M | no | bug fixes, behaviour as intended |
 | **4. Security fixes** | H-10 (match conditions), H-12 (cheque `allow_on_submit`), M-6 (File permission), M-7 (settings permissions), M-8 (`get_list` for PII), whitelisted method checks, M-9 (restrict the closing types). | L–M | no (DocType JSON changes sync on migrate) | — |
 | **5. Report layer robustness** | H-3 (lazy adapter map with fallback), M-2 (single patch installer, one sentinel, upstream-signature tests), M-17 (use ERPNext `FORMULA_FUNCTIONS`, stop overwriting templates). Drop the non-accounting adapters if Q8 says so. | M | no | Q8 |
