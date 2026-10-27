@@ -54,10 +54,10 @@ function installFormatters() {
 		const parsed = parseInput(value, String(value).includes(" "));
 		return parsed || originalUserToStr(value, onlyTime);
 	};
+	// Like upstream, accept whatever moment accepts: a Date, a date string, or nothing (today).
 	frappe.datetime.obj_to_user = function (date) {
-		return formatDate(
-			`${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-		);
+		const value = moment(date);
+		return value.isValid() ? formatDate(value.locale("en").format("YYYY-MM-DD")) : "";
 	};
 	frappe.datetime.global_date_format = function (date) {
 		return frappe.datetime.str_to_user(date);
