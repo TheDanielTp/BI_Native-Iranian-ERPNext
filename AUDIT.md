@@ -29,6 +29,37 @@
 - **Backups:** cron started in the container. The existing 6-hourly `bench --site all backup` job was run once and succeeded for both sites (`logs/backup.log`). It will **stop again if the container is recreated**, until a start command is added to the devcontainer config.
 - **Not done: push to GitLab.** `gitlab.psrai.ir` refuses the TLS handshake from this machine (schannel and OpenSSL both fail; curl too), which looks like the server is reachable only over a VPN or the internal network. Nothing is pushed yet: every commit after `c5fc032` (the remote's newest) exists only on this disk. Once the remote is reachable, run `git push origin refactor/base claude/erpnext-audit-cleanup-995f82 codex/iranian-ledger-reports main codex/financial-position-verification claude/erpnext-stock-bpmn-diagrams-dfa8c7`.
 
+**Step 1 — repo hygiene: done, except installing the pre-commit hook and eslint.**
+
+All commits are on `claude/erpnext-audit-cleanup-995f82`, with no behaviour change:
+- **`.gitattributes`:** LF everywhere, binaries marked. The index already held LF only. It also dropped the executable bit from the only four files that had it.
+- **Empty packages removed:** `config/` and `templates/` held only empty `__init__.py` files.
+- **`npm test`:** runs the three node tests.
+- **`ruff format`** (ruff 0.14.10, as pinned): 178 files. **Their syntax trees are identical before and after.**
+- **Import sorting:** 38 files. Checked statement by statement: only import order and grouping changed.
+- **Lint brought to zero:**
+  - RUF001–003 are ignored with a reason (162 false positives on Persian text);
+  - safe fixes applied, keeping the explanations that followed the dropped `noqa` codes;
+  - reviewed behaviour-preserving fixes applied (unused-variable underscores, explicit `zip(strict=False)`, unpacking, `pairwise`);
+  - 9 findings fixed by hand.
+
+  `ruff check` and `ruff format --check` now pass on all 308 files.
+- **prettier on the JS:** 43 files. **Each one minifies (esbuild) to exactly the same code before and after.** The Iranian ledger script is excluded from prettier and eslint because it contains a Jinja `{% include %}`.
+- **`.git-blame-ignore-revs`** lists the three mechanical commits. Use it with `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+- **Checks from the pre-commit config, run by hand:**
+  - all 62 JSON files are valid, and the TOML parses;
+  - there are no debug statements;
+  - the only trailing whitespace is in the Vazirmatn licence text, now excluded from that hook.
+
+**Deployed to the running checkout**
+- `apps/rahparvaz` is now on branch `refactor/live`, fast-forwarded to these commits. It got there by a mixed reset onto `refactor/base`, so the working files weren't rewritten.
+- Six folders containing only `.pyc` files or nothing were removed from it: `import_veresk/`, `report/statement_of_financial_position/`, `public/js/vendor/`, `www/`, `templates/`, `config/`.
+- The six excluded items stay untracked there.
+
+**Not done**
+- **Installing the git hook (`pre-commit install`).** `pre-commit` exists only in the container, and a hook installed from there would block every commit made with Windows git, including the other sessions'. It needs `pre-commit` on the Windows host, or all commits made from the container.
+- **eslint and the pinned prettier 2.7.1.** pre-commit can't download its Node environment: the TLS connection is cut, like the GitLab push. Formatting used Frappe's bundled prettier 2.8.8 instead.
+
 **Conventions**
 - Code paths are relative to the **live checkout** `frappe-bench/apps/rahparvaz/`. This is the code the bench actually runs: branch `codex/iranian-ledger-reports`, HEAD `183f7ea`, **plus 66 uncommitted changes** (§3.3).
 - This audit's own worktree is based on `main` (`e4199ff`), which is 81 commits behind HEAD. It still contains files that the live line deleted long ago, so it must not be used as the base for Phase 4 (see Q1).
