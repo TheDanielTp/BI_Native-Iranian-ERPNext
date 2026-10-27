@@ -5,11 +5,10 @@ non-period charts. Only their monthly chart aggregation is replaced here.
 """
 
 import frappe
-from frappe import _
-from frappe.utils import flt, getdate
-
 from erpnext.manufacturing.report.job_card_summary import job_card_summary
 from erpnext.manufacturing.report.work_order_summary import work_order_summary
+from frappe import _
+from frappe.utils import flt, getdate
 
 from rahparvaz.localization.calendar import get_jalali_period_list
 

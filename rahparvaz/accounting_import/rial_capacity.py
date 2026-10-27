@@ -8,7 +8,6 @@ storage decimal places for compatibility while widening the integer range.
 import frappe
 from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 
-
 AMOUNT_COLUMNS = {
 	"tabJournal Entry": ("difference", "total_amount", "total_credit", "total_debit", "write_off_amount"),
 	"tabJournal Entry Account": (

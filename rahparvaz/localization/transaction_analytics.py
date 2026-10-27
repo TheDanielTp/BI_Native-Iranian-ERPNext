@@ -3,10 +3,9 @@
 from datetime import timedelta
 
 import frappe
-from frappe.utils import getdate
-
 from erpnext.accounts.utils import get_fiscal_year
 from erpnext.selling.report.sales_analytics import sales_analytics as upstream
+from frappe.utils import getdate
 
 from rahparvaz.localization.calendar import (
 	PERSIAN_DIGITS,

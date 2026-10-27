@@ -4,7 +4,6 @@ from pathlib import Path
 
 from rahparvaz.accounting_import.nosa_xml import NosaXMLValidationError, analyze_file
 
-
 VALID_XML = """<?xml version="1.0" encoding="UTF-8"?>
 <_XPXML Ver="1402" DBN="sample" CN="نمونه">
   <_AccTree><_Acc Key="g1" Num="1" Name="دارایی" /></_AccTree>

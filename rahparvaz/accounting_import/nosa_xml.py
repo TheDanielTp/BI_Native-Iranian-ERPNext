@@ -7,7 +7,6 @@ from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-
 MAX_XML_BYTES = 250 * 1024 * 1024
 EXCEL_EPOCH = datetime(1899, 12, 30)
 DETAIL_ATTRIBUTE = re.compile(r"^Det(?P<level>[1-9][0-9]*)$")

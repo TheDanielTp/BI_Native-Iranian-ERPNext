@@ -1,10 +1,9 @@
 """Jalali monthly chart for ERPNext Fixed Asset Register."""
 
 import frappe
+from erpnext.assets.report.fixed_asset_register import fixed_asset_register as upstream
 from frappe import _
 from frappe.utils import flt, getdate
-
-from erpnext.assets.report.fixed_asset_register import fixed_asset_register as upstream
 
 from rahparvaz.localization.calendar import _bucket_start, get_jalali_period_list
 

@@ -4,12 +4,11 @@ import frappe
 from frappe import _
 
 from rahparvaz.ledger_reports.account import execute as account_ledger
-from rahparvaz.ledger_reports.core import is_group_account, validate_common_filters, validate_tafsili
 from rahparvaz.ledger_reports.columns import apply_layout
+from rahparvaz.ledger_reports.core import is_group_account, validate_common_filters, validate_tafsili
 from rahparvaz.ledger_reports.journal import execute as journal_book
 from rahparvaz.ledger_reports.kol import execute as kol_ledger
 from rahparvaz.ledger_reports.tafsili import execute as tafsili_ledger
-
 
 LEDGER_TYPES = ("Journal", "Kol", "Moein", "Tafsili")
 # Line-level selections that only the Journal implements; the other books must

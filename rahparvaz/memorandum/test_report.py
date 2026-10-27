@@ -10,10 +10,10 @@ import frappe
 from frappe.utils import add_days, nowdate
 
 from rahparvaz.memorandum.test_memorandum import _company, _expect_error, _isolated
-from rahparvaz.tafsili import layers as rules
-from rahparvaz.tafsili.test_layers import _set_layers, _world
 from rahparvaz.memorandum.test_posting import _financial_accounts, _journal, _memo_pair
 from rahparvaz.rah_parvaz.report.memorandum_ledger import memorandum_ledger
+from rahparvaz.tafsili import layers as rules
+from rahparvaz.tafsili.test_layers import _set_layers, _world
 
 
 def _run(company, **filters):
@@ -115,6 +115,8 @@ def run_isolation_check():
 	"""Memorandum entries appear in the memorandum ledger and nowhere else."""
 	from rahparvaz.rah_parvaz.report.iranian_accounting_ledger.iranian_accounting_ledger import (
 		execute as ledger,
+	)
+	from rahparvaz.rah_parvaz.report.iranian_accounting_ledger.iranian_accounting_ledger import (
 		get_group_account_options,
 	)
 	from rahparvaz.rah_parvaz.report.iranian_trial_balance.iranian_trial_balance import get_account_structure

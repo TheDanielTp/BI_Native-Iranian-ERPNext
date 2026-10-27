@@ -7,14 +7,13 @@ functions or reuse the report's account balances.
 
 from collections import defaultdict
 from datetime import timedelta
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
 from erpnext.accounts.utils import get_fiscal_year
 from frappe.utils import getdate
 
 from rahparvaz.localization.calendar import from_jalali, get_jalali_period_list, to_jalali
-
 
 REPORT = "Iranian Statement of Financial Position"
 BALANCE_SHEET_ROOTS = ("Asset", "Liability", "Equity")

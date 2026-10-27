@@ -4,8 +4,6 @@ import copy
 from contextlib import contextmanager
 
 import frappe
-from frappe import _
-
 from erpnext.accounts.doctype.financial_report_template.financial_report_engine import (
 	DataCollector,
 	FilterExpressionParser,
@@ -22,6 +20,7 @@ from erpnext.accounts.report.gross_and_net_profit_report import (
 from erpnext.accounts.report.profit_and_loss_statement import (
 	profit_and_loss_statement as upstream_profit_and_loss,
 )
+from frappe import _
 
 from rahparvaz.accounting.document_kinds import (
 	active_exclusions,

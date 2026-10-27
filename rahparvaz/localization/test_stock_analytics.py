@@ -8,9 +8,9 @@ from unittest.mock import patch
 import frappe
 
 from rahparvaz.localization.calendar import from_jalali
+from rahparvaz.localization.production_analytics import execute as execute_production
 from rahparvaz.localization.stock_analytics import _period_label, _period_ranges, _periodic_data
 from rahparvaz.localization.stock_analytics import execute as execute_stock
-from rahparvaz.localization.production_analytics import execute as execute_production
 
 
 class TestStockAnalytics(unittest.TestCase):

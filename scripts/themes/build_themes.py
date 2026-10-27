@@ -9,8 +9,8 @@ result is written to rahparvaz/public/css/<theme>_theme.css; edit the template, 
 the generated file. With no arguments every theme is rebuilt.
 """
 
-from pathlib import Path
 import sys
+from pathlib import Path
 from urllib.parse import quote
 
 HERE = Path(__file__).resolve().parent

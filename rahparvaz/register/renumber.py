@@ -12,7 +12,7 @@ from frappe import _
 from frappe.utils import cint
 
 from rahparvaz.register.core import ENTRY
-from rahparvaz.register.status import _trail, may_change, changer_role
+from rahparvaz.register.status import _trail, changer_role, may_change
 
 PREVIEW_ROWS = 50
 

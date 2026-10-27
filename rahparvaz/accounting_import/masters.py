@@ -7,7 +7,6 @@ from frappe.utils import cint, now_datetime
 
 from rahparvaz.tafsili.convert import set_account_layers
 
-
 ROOT_TYPES = {
 	"1": "Asset",
 	"2": "Liability",

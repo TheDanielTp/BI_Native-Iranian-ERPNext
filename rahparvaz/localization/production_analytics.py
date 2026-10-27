@@ -1,10 +1,9 @@
 """Production Analytics using the same Jalali buckets as Stock Analytics."""
 
 import frappe
+from erpnext.manufacturing.report.production_analytics import production_analytics as upstream
 from frappe import _, scrub
 from frappe.utils import getdate, today
-
-from erpnext.manufacturing.report.production_analytics import production_analytics as upstream
 
 from rahparvaz.localization.stock_analytics import _period_label, _period_ranges
 

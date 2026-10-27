@@ -2,7 +2,6 @@
 
 from html.parser import HTMLParser
 
-
 _PERSIAN_DIGITS = str.maketrans("0123456789٠١٢٣٤٥٦٧٨٩", "۰۱۲۳۴۵۶۷۸۹۰۱۲۳۴۵۶۷۸۹")
 _RAW_ELEMENTS = {"script", "style", "textarea"}
 

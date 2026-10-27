@@ -1,7 +1,6 @@
 """Read-only integration checks for Jalali adapters on standard report pages."""
 
 import frappe
-
 from erpnext.accounts.report.balance_sheet.balance_sheet import execute as upstream_balance_sheet
 from erpnext.accounts.utils import get_fiscal_year
 

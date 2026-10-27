@@ -10,7 +10,6 @@ from frappe.utils import get_datetime
 
 from rahparvaz.localization.calendar import PERSIAN_DIGITS, format_jalali
 
-
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _ISO_DATETIME = re.compile(r"^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?$")
 

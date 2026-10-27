@@ -4,6 +4,14 @@
 class JalaliReportExtension:
 	def get_module_method(self, method):
 		if method == "execute":
+			from rahparvaz.localization.fixed_asset_register import execute as execute_fixed_asset_register
+			from rahparvaz.localization.forecasting import execute as execute_forecasting
+			from rahparvaz.localization.issue_analytics import execute as execute_issue_analytics
+			from rahparvaz.localization.manufacturing_summaries import (
+				execute_job_card,
+				execute_work_order,
+			)
+			from rahparvaz.localization.production_analytics import execute as execute_production_analytics
 			from rahparvaz.localization.standard_reports import (
 				execute_balance_sheet,
 				execute_cash_flow,
@@ -11,19 +19,11 @@ class JalaliReportExtension:
 				execute_gross_and_net_profit,
 				execute_profit_and_loss,
 			)
+			from rahparvaz.localization.stock_analytics import execute as execute_stock_analytics
 			from rahparvaz.localization.transaction_analytics import (
 				execute_purchase,
 				execute_sales,
 			)
-			from rahparvaz.localization.stock_analytics import execute as execute_stock_analytics
-			from rahparvaz.localization.production_analytics import execute as execute_production_analytics
-			from rahparvaz.localization.manufacturing_summaries import (
-				execute_job_card,
-				execute_work_order,
-			)
-			from rahparvaz.localization.issue_analytics import execute as execute_issue_analytics
-			from rahparvaz.localization.fixed_asset_register import execute as execute_fixed_asset_register
-			from rahparvaz.localization.forecasting import execute as execute_forecasting
 
 			adapters = {
 				"Balance Sheet": execute_balance_sheet,

@@ -7,12 +7,11 @@ generated font is intentionally limited to ten glyphs and is not used to
 change document values, calculations, or exported data.
 """
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
-
 
 DESTINATION = Path(__file__).resolve().parents[1] / "rahparvaz/public/fonts/persian_input_digits.woff2"
 

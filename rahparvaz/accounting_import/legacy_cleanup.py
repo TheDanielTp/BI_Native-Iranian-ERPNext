@@ -1,6 +1,5 @@
 import frappe
 
-
 VERESK_COMPANY = "شرکت اندیشه راه ورسک"
 
 TRANSACTION_DOCTYPES = (

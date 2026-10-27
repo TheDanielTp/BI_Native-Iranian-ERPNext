@@ -10,7 +10,6 @@ from frappe.utils.file_manager import get_file_path, save_file
 
 from rahparvaz.accounting_import.nosa_xml import analyze_file, canonical_payload
 
-
 COUNT_FIELDS = {
 	"Account Group": "account_group_count",
 	"Account": "account_count",

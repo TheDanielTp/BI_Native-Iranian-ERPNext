@@ -3,14 +3,13 @@
 from datetime import timedelta
 
 import frappe
+from erpnext.accounts.dashboard_chart_source.account_balance_timeline import (
+	account_balance_timeline as upstream,
+)
 from frappe import _
 from frappe.utils import getdate, nowdate
 from frappe.utils.dashboard import cache_source
 from frappe.utils.dateutils import get_from_date_from_timespan
-
-from erpnext.accounts.dashboard_chart_source.account_balance_timeline import (
-	account_balance_timeline as upstream,
-)
 
 from rahparvaz.localization.calendar import get_jalali_period_list
 from rahparvaz.localization.export_dates import date_for_display
