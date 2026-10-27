@@ -25,6 +25,7 @@ import json
 from contextlib import contextmanager
 
 import frappe
+from frappe import _
 from frappe.utils import getdate
 from frappe.utils.caching import request_cache
 
@@ -280,6 +281,29 @@ def _deferred_closing_entries(original, doctype, args, kwargs, arguments):
 			row.posting_date = effective
 			deferred.append(row)
 	return deferred
+
+
+# --- Who may post a closing document ---------------------------------------------------------
+
+# Flow statements leave closing and account-closing documents out by default, so an ordinary
+# entry posted under one of those types would vanish from the profit and loss and cash flow.
+CLOSING_ROLES = {"Accounts Manager", "System Manager"}
+
+
+def validate_closing_type(doc, method=None):
+	"""Journal Entry validate: only an Accounts Manager may post a closing-type document."""
+	if doc.voucher_type not in (CLOSING_ENTRY, ACCOUNT_CLOSING_ENTRY):
+		return
+	if frappe.flags.in_patch or frappe.flags.in_migrate or frappe.flags.in_install:
+		return
+	if CLOSING_ROLES & set(frappe.get_roles()):
+		return
+	frappe.throw(
+		_(
+			"Only an Accounts Manager can post a {0}: it is left out of the profit and loss and the cash flow."
+		).format(_(doc.voucher_type)),
+		frappe.PermissionError,
+	)
 
 
 # --- The Journal Entry types ----------------------------------------------------------------

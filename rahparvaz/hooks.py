@@ -201,6 +201,7 @@ doc_events = {
 	},
 	"Journal Entry": {
 		"validate": [
+			"rahparvaz.accounting.document_kinds.validate_closing_type",
 			"rahparvaz.tafsili.stages.complete_voucher",
 			"rahparvaz.memorandum.journal_entry.validate",
 		],
