@@ -140,6 +140,13 @@ frappe.query_reports["Iranian Trial Balance"] = {
 			default: 1,
 		},
 		{
+			// The year's closing document (اختتامیه) zeroes every balance on its last day.
+			fieldname: "exclude_closing_documents",
+			label: __("Leave Out the Year's Closing Document"),
+			fieldtype: "Check",
+			default: 0,
+		},
+		{
 			fieldname: "show_unclosed_fy_pl_balances",
 			label: __("Show Unclosed Prior Fiscal Year P&L Balances"),
 			fieldtype: "Check",

@@ -11,7 +11,7 @@ from erpnext.accounts.utils import FiscalYearError, get_fiscal_year, get_zero_cu
 from frappe import _
 from frappe.utils import cint, flt, getdate
 
-from rahparvaz.accounting.document_kinds import exclusion_sql
+from rahparvaz.accounting.document_kinds import CLOSING_ENTRY, exclusion_sql
 from rahparvaz.tafsili.leaves import CODE_SQL, ORDER_SQL
 from rahparvaz.tafsili.settings import layer_fieldnames
 
@@ -312,6 +312,14 @@ def query_metrics(filters, allowed_accounts, tafsili_group=None):
 		pre_period = f"({pre_period}{without_account_closing})"
 	if not cint(filters.get("with_period_closing_entry_for_current_period", 1)):
 		current_period = f"({current_period}{without_account_closing})"
+	if cint(filters.get("exclude_closing_documents")):
+		# The year's own closing document (اختتامیه) zeroes every balance on its last day; left
+		# out, the closing columns show the balances before it. An earlier year's closing
+		# document stays: this year's opening document (افتتاحیه) reopens what it closed.
+		conditions.append(
+			f"not (coalesce(gle.voucher_subtype, '') = '{CLOSING_ENTRY}'"
+			" and gle.posting_date >= %(from_date)s)"
+		)
 
 	join = ""
 	group_field = "gle.account"
@@ -324,6 +332,7 @@ def query_metrics(filters, allowed_accounts, tafsili_group=None):
 			f" on leaf.tafsili_group = %(tafsili_group)s and leaf.name in ({columns})"
 		)
 		group_field = "leaf.name"
+		_refuse_postings_with_two_leaves(conditions, params, join)
 
 	data = frappe.db.sql(
 		f"""
@@ -344,6 +353,31 @@ def query_metrics(filters, allowed_accounts, tafsili_group=None):
 		as_dict=True,
 	)
 	return {row.row_key: row for row in data if row.row_key}
+
+
+def _refuse_postings_with_two_leaves(conditions, params, join):
+	"""A posting carrying two Tafsili accounts of the group would count under both: refuse,
+	as the Tafsili ledger does."""
+	double = frappe.db.sql(
+		f"""
+		select gle.name
+		from `tabGL Entry` gle
+		inner join `tabAccount` account on account.name = gle.account
+		{join}
+		where {" and ".join(conditions)}
+		group by gle.name
+		having count(*) > 1
+		limit 1
+		""",  # nosec B608 - clauses are fixed and all values are parameterized
+		params,
+	)
+	if double:
+		frappe.throw(
+			_(
+				"Some postings contain multiple Tafsili accounts from this group, so the Tafsili trial "
+				"balance would count them twice. View them in the Iranian Accounting Ledger by Tafsili layer."
+			)
+		)
 
 
 def add_optional_conditions(conditions, params, filters):

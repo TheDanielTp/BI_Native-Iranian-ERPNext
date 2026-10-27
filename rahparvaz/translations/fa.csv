@@ -975,5 +975,7 @@ Reference,مرجع
 Balance,مانده
 {0} days overdue,{0} روز تأخیر
 Choose the person: a Tafsili account or a party.,شخص را انتخاب کنید: یک حساب تفصیلی یا یک طرف حساب.
+Leave Out the Year's Closing Document,نادیده گرفتن سند اختتامیه سال
 Fiscal Year {0} is not the fiscal year of {1} on {2}: use {3}.,سال مالی {0} سال مالی {1} در تاریخ {2} نیست: {3} را انتخاب کنید.
 {0} has no fiscal year for {1}.,{0} برای تاریخ {1} سال مالی ندارد.
+"Some postings contain multiple Tafsili accounts from this group, so the Tafsili trial balance would count them twice. View them in the Iranian Accounting Ledger by Tafsili layer.",برخی از ردیف‌ها چند حساب تفصیلی از این گروه دارند و تراز آزمایشی تفصیلی آن‌ها را دو بار می‌شمارد. آن‌ها را در دفتر حسابداری ایرانی به تفکیک سطح تفصیلی ببینید.
