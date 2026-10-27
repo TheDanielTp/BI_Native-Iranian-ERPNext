@@ -24,6 +24,7 @@ from rahparvaz.localization.standard_reports import (
 from rahparvaz.rah_parvaz.doctype.financial_reporting_profile.financial_reporting_profile import (
 	get_reporting_profile,
 )
+from rahparvaz.utils.permissions import and_match_condition
 
 UNITS = {"Rial": 1, "Thousand Rial": 1_000, "Million Rial": 1_000_000}
 UNIT_LABELS = {"Rial": "ریال", "Thousand Rial": "هزار ریال", "Million Rial": "میلیون ریال"}
@@ -913,7 +914,7 @@ def gl_result(company, from_date, to_date, filters=None):
 			f"""select sum(gle.credit - gle.debit)
 		from `tabGL Entry` gle inner join tabAccount account on account.name = gle.account
 		where gle.company = %s and gle.is_cancelled = 0 and gle.posting_date between %s and %s
-			and account.root_type in ('Income', 'Expense'){exclusion_sql(flow_excluded_kinds(filters or {}), "gle.")}""",
+			and account.root_type in ('Income', 'Expense'){exclusion_sql(flow_excluded_kinds(filters or {}), "gle.")}{and_match_condition("GL Entry", "gle")}""",
 			(company, from_date, to_date),
 		)[0][0]
 	)

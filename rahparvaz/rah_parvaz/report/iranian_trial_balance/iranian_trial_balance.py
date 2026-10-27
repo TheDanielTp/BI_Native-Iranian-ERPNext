@@ -14,6 +14,7 @@ from frappe.utils import cint, flt, getdate
 from rahparvaz.accounting.document_kinds import CLOSING_ENTRY, exclusion_sql
 from rahparvaz.tafsili.leaves import CODE_SQL, ORDER_SQL
 from rahparvaz.tafsili.settings import layer_fieldnames
+from rahparvaz.utils.permissions import match_condition
 
 ACCOUNT_LEVELS = {"Group", "Kol", "Moein"}
 TAFSILI_LEVELS = {"Tafsili Account"}
@@ -290,6 +291,8 @@ def query_metrics(filters, allowed_accounts, tafsili_group=None):
 	]
 	_add_in_condition(conditions, params, "gle.account", "accounts", sorted(allowed_accounts))
 	add_optional_conditions(conditions, params, filters)
+	if permitted := match_condition("GL Entry", "gle"):
+		conditions.append(f"({permitted})")
 
 	opening_history = "gle.posting_date < %(year_start_date)s"
 	if not cint(filters.get("show_unclosed_fy_pl_balances")):

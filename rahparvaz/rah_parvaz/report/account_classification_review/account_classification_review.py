@@ -22,6 +22,7 @@ from rahparvaz.financial_reporting.classification import (
 	shipped_category_names,
 )
 from rahparvaz.financial_reporting.inheritance import OWN_FIELD
+from rahparvaz.utils.permissions import and_match_condition
 
 KOL, MOEIN = "Kol", "Moein"
 
@@ -207,7 +208,7 @@ def _movements(company, from_date, to_date):
 		account: (count, flt(net))
 		for account, count, net in frappe.db.sql(
 			f"""select account, count(*), sum(debit - credit) from `tabGL Entry`
-			where company = %(company)s and is_cancelled = 0{conditions}{exclusion_sql(set(KINDS))}
+			where company = %(company)s and is_cancelled = 0{conditions}{exclusion_sql(set(KINDS))}{and_match_condition("GL Entry")}
 			group by account""",
 			params,
 		)
