@@ -9,8 +9,8 @@ from rahparvaz.accounting.document_kinds import KIND_VOUCHER_TYPES
 
 # Veresk: the voucher "Kind" codes.
 VERESK_SOURCE_KINDS = {"1": "opening", "2": "closing", "3": "account_closing"}
-# Fund workbook: its voucher 0 moves every balance to the closing document.
-FUND_SOURCE_KINDS = {"Closing": "closing"}
+# Fund SQL extract: year-end documents named by their Behandish journal title.
+FUND_SQL_SOURCE_KINDS = {"Opening": "opening", "Closing": "closing", "Account Closing": "account_closing"}
 
 
 def voucher_type_for(mapping, source_kind):
