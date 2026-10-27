@@ -1,0 +1,368 @@
+/* Zarrin desk theme: black and gold at night, white and gold by day. A hairline gold
+ * grid with small diamonds at its crossings sits on the page (Art Deco in spirit); the
+ * sidebar carries a fine gold lozenge lattice. Only colours and ornaments live here;
+ * desk_themes.css applies them to the desk for every Rahparvaz theme.
+ */
+
+[data-rp-theme="zarrin"] {
+	--rp-gold-100: #f6edd4;
+	--rp-gold-200: #ead9a6;
+	--rp-gold-500: #d4af37;
+	--rp-gold-700: #8a6a12;
+	--rp-gold-800: #5e4810;
+}
+
+/* --- Zarrin Light: white and gold ------------------------------------------------ */
+
+[data-rp-theme="zarrin"][data-theme="light"] {
+	/* Warm-white ramp: whites keep a trace of gold, darks are warm black. */
+	--gray-50: #fbfaf6;
+	--gray-100: #f5f2ea;
+	--gray-200: #ece7da;
+	--gray-300: #ddd6c4;
+	--gray-400: #bfb6a0;
+	--gray-500: #918a78;
+	--gray-600: #6e685a;
+	--gray-700: #4b463b;
+	--gray-800: #302c24;
+	--gray-900: #1d1a14;
+	--gray-450: #a8a08c;
+	--gray-950: #13110d;
+
+	--rp-accent: #c9a227;
+	--rp-accent-soft: rgba(201, 162, 39, 0.24);
+	--rp-ink: #3a2c08;
+	/* Gold hairline grid with diamonds at the crossings. */
+	--rp-canvas-pattern: @@GRID_LIGHT@@;
+	/* Page header: a champagne wash. */
+	--rp-head-from: #f3e9cf;
+	--rp-head-to: #fbf8f0;
+	--rp-head-border: #e8dab4;
+	--rp-head-btn-bg: #efe2bf;
+	--rp-head-btn-hover: #e6d5a8;
+	--rp-head-btn-text: #5e4810;
+	--rp-canvas-glow: radial-gradient(1100px 520px at 100% -8%, rgba(212, 175, 55, 0.10), transparent 62%),
+		radial-gradient(900px 480px at 0% 108%, rgba(212, 175, 55, 0.07), transparent 60%);
+
+	/* Sidebar: champagne gold with dark text and a gold edge. */
+	--rp-sidebar-bg: linear-gradient(180deg, #f6edd3 0%, #efe1b8 55%, #e7d49e 100%);
+	--rp-sidebar-tile: @@LATTICE_LIGHT@@;
+	--rp-sidebar-toggle: #efe1b8;
+	--rp-sidebar-edge: rgba(138, 106, 18, 0.32);
+	--rp-sidebar-strong: #1d1a14;
+	--rp-sidebar-text: #2e2410;
+	--rp-sidebar-muted: #5e4d22;
+	--rp-sidebar-light: #6f5d2e;
+	--rp-sidebar-faint: #8a7642;
+	--rp-sidebar-soft: #4a3b16;
+	--rp-sidebar-softer: #3a2e10;
+	--rp-sidebar-icon: #5e4810;
+	--rp-sidebar-hover: rgba(138, 106, 18, 0.10);
+	--rp-sidebar-active: rgba(255, 255, 255, 0.72);
+	--rp-sidebar-line: rgba(138, 106, 18, 0.20);
+
+	/* Brand: antique gold #8a6a12 carries white text at 5.1:1. */
+	--rp-btn-from: #8a6a12;
+	--rp-btn-to: #7a5d0f;
+	--rp-btn-hover-from: #8f6f16;
+	--rp-btn-hover-to: #6a500c;
+	--rp-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(94, 72, 16, 0.35);
+	--primary: var(--rp-gold-700);
+	--primary-color: var(--rp-gold-700);
+	--brand-color: var(--rp-gold-500);
+	--btn-primary: var(--rp-gold-700);
+	--border-primary: var(--rp-gold-700);
+	--progress-bar-bg: var(--rp-gold-500);
+	--checkbox-color: var(--rp-gold-700);
+	--checkbox-focus-shadow: 0 0 0 2px var(--rp-gold-200);
+	--focus-default: 0 0 0 2px var(--rp-gold-200);
+	--focus-blue: 0 0 0 2px var(--rp-gold-200);
+	--switch-bg: var(--gray-400);
+	--date-active-bg: var(--rp-gold-700);
+	--date-active-text: #ffffff;
+	--date-range-bg: var(--rp-gold-100);
+	--highlight-shadow: 1px 1px 10px var(--rp-gold-100), 0 0 4px var(--rp-gold-500);
+	--icon-stroke: var(--gray-800);
+
+	/* Surfaces: warm white page, white cards, gold-washed hover. */
+	--bg-color: #faf8f2;
+	--fg-color: #ffffff;
+	--card-bg: #ffffff;
+	--modal-bg: #ffffff;
+	--popover-bg: #ffffff;
+	--subtle-accent: #f5f1e6;
+	--subtle-fg: var(--gray-100);
+	--fg-hover-color: #f6f2e8;
+	--control-bg: #f6f3ea;
+	--control-bg-on-gray: var(--gray-200);
+	--highlight-color: #fcf6e4;
+	--yellow-highlight-color: #fbf2d6;
+	--btn-default-bg: #f2ecdd;
+	--btn-default-hover-bg: #e9e1cc;
+	--btn-ghost-hover-bg: #f0eadb;
+
+	--text-color: #1f1b12;
+	--heading-color: #16130c;
+	--text-neutral: #16130c;
+	--text-muted: #5a5345;
+	--text-light: #746c5c;
+
+	--border-color: #ece5d3;
+	--dark-border-color: #dcd2b9;
+	--table-border-color: #eee8d8;
+	--btn-group-border-color: #ddd6c4;
+
+	/* Espresso tokens (Frappe 16.53+). The legacy names above are now aliases of
+	 * these and new components read them directly; surface-gray-5..10 and
+	 * outline-gray-5..9 follow the gray ramp. */
+	--surface-base: #ffffff;
+	--surface-sidebar: #f5f1e6;
+	--surface-elevation-1: #ffffff;
+	--surface-elevation-2: #ffffff;
+	--surface-elevation-3: #ffffff;
+	--ink-base: #ffffff;
+	--outline-base: #ffffff;
+	--outline-elevation-1: #ece7da;
+	--outline-elevation-2: #ece7da;
+	--surface-gray-1: #faf8f2;
+	--surface-gray-2: #f5f2ea;
+	--surface-gray-3: #ece7da;
+	--surface-gray-4: #ddd6c4;
+	--ink-gray-1: #ece7da;
+	--ink-gray-2: #ddd6c4;
+	--ink-gray-3: #bfb6a0;
+	--ink-gray-4: #918a78;
+	--ink-gray-5: #746c5c;
+	--ink-gray-6: #5a5345;
+	--ink-gray-7: #4b463b;
+	--ink-gray-8: #1f1b12;
+	--ink-gray-9: #16130c;
+	--outline-gray-1: #ece7da;
+	--outline-gray-2: #ddd6c4;
+	--outline-gray-3: #bfb6a0;
+	--outline-gray-4: #918a78;
+
+	/* White on white needs crisp edges: hairline first, soft gold-tinted lift. */
+	--shadow-xs: 0 0 0 1px rgba(94, 72, 16, 0.08), 0 1px 2px rgba(94, 72, 16, 0.05);
+	--shadow-sm: 0 1px 2px rgba(94, 72, 16, 0.07), 0 0 0 1px rgba(94, 72, 16, 0.04);
+	--shadow-base: 0 0 1px rgba(94, 72, 16, 0.3), 0 1px 3px rgba(94, 72, 16, 0.08);
+	--shadow-md: 0 0 0 1px rgba(94, 72, 16, 0.07), 0 4px 10px -2px rgba(94, 72, 16, 0.09);
+	--shadow-lg: 0 0 0 1px rgba(94, 72, 16, 0.08), 0 8px 16px -6px rgba(94, 72, 16, 0.13);
+	--shadow-xl: 0 0 0 1px rgba(94, 72, 16, 0.08), 0 10px 20px -6px rgba(94, 72, 16, 0.13);
+	--shadow-2xl: 0 0 0 1px rgba(94, 72, 16, 0.08), 0 14px 28px -6px rgba(94, 72, 16, 0.15);
+	--card-shadow: var(--shadow-sm);
+	--modal-shadow: var(--shadow-xl);
+	--rp-card-shadow: 0 0 0 1px rgba(94, 72, 16, 0.08), 0 1px 2px rgba(94, 72, 16, 0.05),
+		0 8px 20px -10px rgba(94, 72, 16, 0.16);
+
+	--rp-table-head-bg: #f6eed8;
+	--rp-table-head-text: #5e4810;
+	--rp-row-tint: var(--rp-gold-500);
+	/* Ledger rows: white stripes; totals step into gold. */
+	--rp-row-alt: #fbf9f4;
+	--rp-row-total: #f7edd2;
+	--rp-row-grand: #efdfae;
+
+	/* Report summaries cycle gold, black, bronze, steel. */
+	--rp-tile-2: #1d1a14;
+	--rp-tile-3: #8c5a2b;
+	--rp-tile-4: #4d6380;
+
+	/* "Submitted"-style blue pills: a quiet steel instead of Frappe's sky blue. */
+	--bg-blue: #e9ecf1;
+	--bg-light-blue: #eff1f5;
+	--text-on-blue: #3f5372;
+	--text-on-light-blue: #3f5372;
+	/* The same colours for Espresso badges (Frappe 16.53+). */
+	--surface-blue-1: #eff1f5;
+	--surface-blue-2: #e9ecf1;
+	--ink-blue-8: #3f5372;
+
+	/* App icons: Frappe's blue turned to antique gold. */
+	--rp-icon-filter: grayscale(1) sepia(1) saturate(2.4) hue-rotate(-8deg) brightness(0.62);
+	--rp-icon-shadow: 0 6px 14px -6px rgba(94, 72, 16, 0.45);
+	--rp-letter-tile: #8a6a12;
+
+	/* Charts (desk_themes.js): categorical palette, the theme's tone of each hue
+	 * family (requested colours keep their meaning), and the heatmap ramp. */
+	--rp-chart-1: #8a6a12; --rp-chart-2: #1d1a14; --rp-chart-3: #c9a227; --rp-chart-4: #8c5a2b; --rp-chart-5: #4d6380; --rp-chart-6: #7a7262;
+	--rp-chart-red: #a5432f; --rp-chart-orange: #b8742a; --rp-chart-yellow: #c9a227; --rp-chart-green: #4f7f4e; --rp-chart-teal: #3f7f78;
+	--rp-chart-blue: #4d6380; --rp-chart-purple: #6b557f; --rp-chart-pink: #9c5a72; --rp-chart-grey: #918a78;
+	--rp-chart-heat-0: #ece7da; --rp-chart-heat-1: #efe0b0; --rp-chart-heat-2: #dcc06a; --rp-chart-heat-3: #b8932a; --rp-chart-heat-4: #7a5d0f;
+
+	--scrollbar-thumb-color: #d8cdb0;
+	--scrollbar-track-color: transparent;
+}
+
+/* --- Zarrin Night: black and gold ------------------------------------------------ */
+
+[data-rp-theme="zarrin"][data-theme="dark"] {
+	/* Black ramp; Frappe's dark theme maps text to 50-400 and surfaces to 700-900. */
+	--gray-50: #f3efe4;
+	--gray-100: #e6e1d4;
+	--gray-200: #d0cabb;
+	--gray-300: #b3ad9e;
+	--gray-400: #938d7f;
+	--gray-500: #736e62;
+	--gray-600: #555149;
+	--gray-700: #2c2a26;
+	--gray-800: #201f1c;
+	--gray-900: #161615;
+	--gray-450: #837e70;
+	--gray-950: #0b0b0b;
+
+	--rp-accent: #d4af37;
+	--rp-accent-soft: rgba(212, 175, 55, 0.26);
+	--rp-ink: #f1dfa6;
+	--rp-canvas-pattern: @@GRID_DARK@@;
+	--rp-head-from: #1c1910;
+	--rp-head-to: #111110;
+	--rp-head-border: #2d2816;
+	--rp-head-btn-bg: #262116;
+	--rp-head-btn-hover: #312a1a;
+	--rp-head-btn-text: #ecd389;
+	--rp-canvas-glow: radial-gradient(1100px 520px at 100% -8%, rgba(212, 175, 55, 0.08), transparent 62%),
+		radial-gradient(900px 480px at 0% 108%, rgba(212, 175, 55, 0.05), transparent 60%);
+
+	/* Sidebar: warm black lacquer, lifted above the page, with a gold edge. */
+	--rp-sidebar-bg: linear-gradient(180deg, #2a2518 0%, #211d13 55%, #1a170f 100%);
+	--rp-sidebar-tile: @@LATTICE_DARK@@;
+	--rp-sidebar-toggle: #211d13;
+	--rp-sidebar-edge: rgba(212, 175, 55, 0.38);
+	--rp-sidebar-text: #f1e9d2;
+	--rp-sidebar-muted: #c9b98a;
+	--rp-sidebar-light: #b3a376;
+	--rp-sidebar-faint: #978a63;
+	--rp-sidebar-soft: #ddd0a8;
+	--rp-sidebar-softer: #ebe1c2;
+	--rp-sidebar-icon: #e0c674;
+
+	/* Night buttons carry dark text (Frappe sets --neutral to black): metallic gold. */
+	--rp-btn-from: #ead07a;
+	--rp-btn-to: #c79e2c;
+	--rp-btn-hover-from: #f2dc94;
+	--rp-btn-hover-to: #d4af37;
+	--rp-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 2px rgba(0, 0, 0, 0.5);
+	--primary: #d4af37;
+	--primary-color: #d4af37;
+	--brand-color: #d4af37;
+	--btn-primary: #d4af37;
+	--border-primary: #d4af37;
+	--progress-bar-bg: #d4af37;
+	--checkbox-focus-shadow: 0 0 0 2px var(--rp-gold-800);
+	--focus-default: 0 0 0 2px var(--rp-gold-800);
+	--focus-blue: 0 0 0 2px var(--rp-gold-800);
+	--date-active-bg: #d4af37;
+	--date-active-text: #0b0b0b;
+	--highlight-shadow: 1px 1px 10px #2a2310, 0 0 4px #d4af37;
+	--icon-stroke: var(--gray-300);
+
+	--bg-color: #0b0b0b;
+	--fg-color: #141413;
+	--card-bg: #141413;
+	--modal-bg: #191918;
+	--popover-bg: #191918;
+	--subtle-accent: #181816;
+	--subtle-fg: #20201d;
+	--fg-hover-color: #1c1c1a;
+	--control-bg: #1c1c1a;
+	--control-bg-on-gray: #20201d;
+	--awesomplete-hover-bg: #20201d;
+	--highlight-color: #221d10;
+	--btn-default-bg: #1f1e1b;
+	--btn-default-hover-bg: #292824;
+	--btn-ghost-hover-bg: #1f1e1b;
+
+	--border-color: #24221e;
+	--dark-border-color: #36332c;
+	--table-border-color: #24221e;
+	--btn-group-border-color: #2c2a26;
+
+	/* Espresso tokens (Frappe 16.53+). The legacy names above are now aliases of
+	 * these and new components read them directly; surface-gray-5..10 and
+	 * outline-gray-5..9 follow the gray ramp. */
+	--surface-base: #141413;
+	--surface-sidebar: #121211;
+	--surface-elevation-1: #191918;
+	--surface-elevation-2: #191918;
+	--surface-elevation-3: #31302b;
+	--ink-base: #0b0b0b;
+	--outline-base: #141413;
+	--outline-elevation-1: #2b2a26;
+	--outline-elevation-2: #2b2a26;
+	--surface-gray-1: #191918;
+	--surface-gray-2: #1f1f1d;
+	--surface-gray-3: #272724;
+	--surface-gray-4: #31302b;
+	--ink-gray-1: #191918;
+	--ink-gray-2: #31302b;
+	--ink-gray-3: #66625a;
+	--ink-gray-4: #736e62;
+	--ink-gray-5: #8d8779;
+	--ink-gray-6: #9b9586;
+	--ink-gray-7: #b3ad9e;
+	--ink-gray-8: #d6d0c1;
+	--ink-gray-9: #f3efe4;
+	--outline-gray-1: #1f1f1d;
+	--outline-gray-2: #2b2a26;
+	--outline-gray-3: #3a3832;
+	--outline-gray-4: #7d786c;
+
+	--text-color: #ece7da;
+
+	--shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+	--shadow-base: 0 0 1px rgba(0, 0, 0, 0.7), 0 1px 3px rgba(0, 0, 0, 0.45);
+	--shadow-md: 0 0 1px rgba(0, 0, 0, 0.6), 0 4px 10px -2px rgba(0, 0, 0, 0.55);
+	--shadow-lg: 0 0 1px rgba(0, 0, 0, 0.7), 0 8px 16px -6px rgba(0, 0, 0, 0.6);
+	--shadow-xl: 0 0 1px rgba(0, 0, 0, 0.7), 0 10px 20px -6px rgba(0, 0, 0, 0.6);
+	--shadow-2xl: 0 0 1px rgba(0, 0, 0, 0.7), 0 14px 28px -6px rgba(0, 0, 0, 0.65);
+	--rp-card-shadow: 0 0 0 1px rgba(212, 175, 55, 0.07), 0 8px 20px -10px rgba(0, 0, 0, 0.75);
+
+	--rp-table-head-bg: #17150e;
+	--rp-table-head-text: #e6c766;
+	--rp-row-tint: #d4af37;
+	--rp-row-alt: #121211;
+	--rp-row-total: #221d0f;
+	--rp-row-grand: #31290f;
+
+	/* Report summaries cycle gold, champagne, bronze, steel. */
+	--rp-tile-2: #e8dfc4;
+	--rp-tile-3: #c58a52;
+	--rp-tile-4: #8ea3c2;
+
+	--bg-blue: #1c2433;
+	--bg-light-blue: #1c2433;
+	--text-on-blue: #a9bbd6;
+	--text-on-light-blue: #a9bbd6;
+	/* The same colours for Espresso badges (Frappe 16.53+). */
+	--surface-blue-1: #1c2433;
+	--surface-blue-2: #1c2433;
+	--ink-blue-8: #a9bbd6;
+
+	/* App icons: metallic gold tiles. */
+	--rp-icon-filter: grayscale(1) sepia(1) saturate(2.6) hue-rotate(-6deg) brightness(0.8);
+	--rp-icon-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.7);
+	--rp-letter-tile: #6e5716;
+
+	--rp-chart-1: #d4af37; --rp-chart-2: #e8dfc4; --rp-chart-3: #c58a52; --rp-chart-4: #8ea3c2; --rp-chart-5: #a89f86; --rp-chart-6: #f2dc94;
+	--rp-chart-red: #d9735a; --rp-chart-orange: #d99a52; --rp-chart-yellow: #d4af37; --rp-chart-green: #8cba7a; --rp-chart-teal: #6fb3a8;
+	--rp-chart-blue: #8ea3c2; --rp-chart-purple: #b29bd0; --rp-chart-pink: #d48aa6; --rp-chart-grey: #736e62;
+	--rp-chart-heat-0: #201f1c; --rp-chart-heat-1: #3a3014; --rp-chart-heat-2: #6e5716; --rp-chart-heat-3: #b08d2a; --rp-chart-heat-4: #f2dc94;
+
+	--scrollbar-thumb-color: #36332c;
+	--scrollbar-track-color: transparent;
+}
+
+/* Before desk_themes.js runs, <html> still carries the stored value
+ * (e.g. data-theme="zarrin dark"), so paint the splash in the right tone. */
+html[data-theme="zarrin light"] body {
+	background: #faf8f2;
+}
+html[data-theme="zarrin dark"] body {
+	background: #0b0b0b;
+}
+@media (prefers-color-scheme: dark) {
+	html[data-theme="zarrin automatic"] body {
+		background: #0b0b0b;
+	}
+}

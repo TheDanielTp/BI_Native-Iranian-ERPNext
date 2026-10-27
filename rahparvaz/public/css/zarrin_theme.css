@@ -14,10 +14,7 @@
 
 /* --- Zarrin Light: white and gold ------------------------------------------------ */
 
-/* Menus that open inside the sidebar get the page palette back, not the sidebar's. */
-[data-rp-theme="zarrin"][data-theme="light"],
-[data-rp-theme="zarrin"][data-theme="light"] .body-sidebar .dropdown-menu,
-[data-rp-theme="zarrin"][data-theme="light"] .body-sidebar .dropdown-notifications {
+[data-rp-theme="zarrin"][data-theme="light"] {
 	/* Warm-white ramp: whites keep a trace of gold, darks are warm black. */
 	--gray-50: #fbfaf6;
 	--gray-100: #f5f2ea;
@@ -29,6 +26,8 @@
 	--gray-700: #4b463b;
 	--gray-800: #302c24;
 	--gray-900: #1d1a14;
+	--gray-450: #a8a08c;
+	--gray-950: #13110d;
 
 	--rp-accent: #c9a227;
 	--rp-accent-soft: rgba(201, 162, 39, 0.24);
@@ -63,7 +62,7 @@
 	--rp-sidebar-line: rgba(138, 106, 18, 0.20);
 
 	/* Brand: antique gold #8a6a12 carries white text at 5.1:1. */
-	--rp-btn-from: #a07d1c;
+	--rp-btn-from: #8a6a12;
 	--rp-btn-to: #7a5d0f;
 	--rp-btn-hover-from: #8f6f16;
 	--rp-btn-hover-to: #6a500c;
@@ -106,39 +105,42 @@
 	--heading-color: #16130c;
 	--text-neutral: #16130c;
 	--text-muted: #5a5345;
-	--text-light: #7a7262;
+	--text-light: #746c5c;
 
 	--border-color: #ece5d3;
 	--dark-border-color: #dcd2b9;
 	--table-border-color: #eee8d8;
 	--btn-group-border-color: #ddd6c4;
 
-	/* Frappe UI (espresso) semantic tokens, hard-coded in core, so repeated here. */
-	--surface-white: #ffffff;
-	--surface-menu-bar: #f5f1e6;
-	--surface-modal: #ffffff;
+	/* Espresso tokens (Frappe 16.53+). The legacy names above are now aliases of
+	 * these and new components read them directly; surface-gray-5..10 and
+	 * outline-gray-5..9 follow the gray ramp. */
+	--surface-base: #ffffff;
+	--surface-sidebar: #f5f1e6;
+	--surface-elevation-1: #ffffff;
+	--surface-elevation-2: #ffffff;
+	--surface-elevation-3: #ffffff;
+	--ink-base: #ffffff;
+	--outline-base: #ffffff;
+	--outline-elevation-1: #ece7da;
+	--outline-elevation-2: #ece7da;
 	--surface-gray-1: #faf8f2;
 	--surface-gray-2: #f5f2ea;
 	--surface-gray-3: #ece7da;
 	--surface-gray-4: #ddd6c4;
-	--surface-gray-5: #4b463b;
-	--surface-gray-6: #302c24;
-	--surface-gray-7: #1d1a14;
 	--ink-gray-1: #ece7da;
 	--ink-gray-2: #ddd6c4;
 	--ink-gray-3: #bfb6a0;
 	--ink-gray-4: #918a78;
-	--ink-gray-5: #7a7262;
+	--ink-gray-5: #746c5c;
 	--ink-gray-6: #5a5345;
 	--ink-gray-7: #4b463b;
-	--ink-gray-8: #302c24;
-	--ink-gray-9: #1d1a14;
+	--ink-gray-8: #1f1b12;
+	--ink-gray-9: #16130c;
 	--outline-gray-1: #ece7da;
 	--outline-gray-2: #ddd6c4;
 	--outline-gray-3: #bfb6a0;
 	--outline-gray-4: #918a78;
-	--outline-gray-5: #ece7da;
-	--outline-gray-modals: #ece7da;
 
 	/* White on white needs crisp edges: hairline first, soft gold-tinted lift. */
 	--shadow-xs: 0 0 0 1px rgba(94, 72, 16, 0.08), 0 1px 2px rgba(94, 72, 16, 0.05);
@@ -171,6 +173,10 @@
 	--bg-light-blue: #eff1f5;
 	--text-on-blue: #3f5372;
 	--text-on-light-blue: #3f5372;
+	/* The same colours for Espresso badges (Frappe 16.53+). */
+	--surface-blue-1: #eff1f5;
+	--surface-blue-2: #e9ecf1;
+	--ink-blue-8: #3f5372;
 
 	/* App icons: Frappe's blue turned to antique gold. */
 	--rp-icon-filter: grayscale(1) sepia(1) saturate(2.4) hue-rotate(-8deg) brightness(0.62);
@@ -190,9 +196,7 @@
 
 /* --- Zarrin Night: black and gold ------------------------------------------------ */
 
-[data-rp-theme="zarrin"][data-theme="dark"],
-[data-rp-theme="zarrin"][data-theme="dark"] .body-sidebar .dropdown-menu,
-[data-rp-theme="zarrin"][data-theme="dark"] .body-sidebar .dropdown-notifications {
+[data-rp-theme="zarrin"][data-theme="dark"] {
 	/* Black ramp; Frappe's dark theme maps text to 50-400 and surfaces to 700-900. */
 	--gray-50: #f3efe4;
 	--gray-100: #e6e1d4;
@@ -204,6 +208,8 @@
 	--gray-700: #2c2a26;
 	--gray-800: #201f1c;
 	--gray-900: #161615;
+	--gray-450: #837e70;
+	--gray-950: #0b0b0b;
 
 	--rp-accent: #d4af37;
 	--rp-accent-soft: rgba(212, 175, 55, 0.26);
@@ -272,39 +278,35 @@
 	--table-border-color: #24221e;
 	--btn-group-border-color: #2c2a26;
 
-	--sidebar-hover-color: #1b1a17;
-	--sidebar-active-color: #26241f;
-	--sidebar-border-color: #1b1a17;
-	--divider-color: #26241f;
-
-	--surface-white: #0b0b0b;
-	--surface-menu-bar: #121211;
-	--surface-cards: #141413;
-	--surface-modal: #191918;
-	--surface-selected: #31302b;
+	/* Espresso tokens (Frappe 16.53+). The legacy names above are now aliases of
+	 * these and new components read them directly; surface-gray-5..10 and
+	 * outline-gray-5..9 follow the gray ramp. */
+	--surface-base: #141413;
+	--surface-sidebar: #121211;
+	--surface-elevation-1: #191918;
+	--surface-elevation-2: #191918;
+	--surface-elevation-3: #31302b;
+	--ink-base: #0b0b0b;
+	--outline-base: #141413;
+	--outline-elevation-1: #2b2a26;
+	--outline-elevation-2: #2b2a26;
 	--surface-gray-1: #191918;
 	--surface-gray-2: #1f1f1d;
 	--surface-gray-3: #272724;
 	--surface-gray-4: #31302b;
-	--surface-gray-5: #b3ad9e;
-	--surface-gray-6: #d6d0c1;
-	--surface-gray-7: #f3efe4;
-	--ink-white: #0b0b0b;
 	--ink-gray-1: #191918;
 	--ink-gray-2: #31302b;
 	--ink-gray-3: #66625a;
 	--ink-gray-4: #736e62;
-	--ink-gray-5: #857f72;
+	--ink-gray-5: #8d8779;
 	--ink-gray-6: #9b9586;
 	--ink-gray-7: #b3ad9e;
 	--ink-gray-8: #d6d0c1;
 	--ink-gray-9: #f3efe4;
-	--outline-white: #141413;
 	--outline-gray-1: #1f1f1d;
 	--outline-gray-2: #2b2a26;
 	--outline-gray-3: #3a3832;
 	--outline-gray-4: #7d786c;
-	--outline-gray-modals: #2b2a26;
 
 	--text-color: #ece7da;
 
@@ -332,6 +334,10 @@
 	--bg-light-blue: #1c2433;
 	--text-on-blue: #a9bbd6;
 	--text-on-light-blue: #a9bbd6;
+	/* The same colours for Espresso badges (Frappe 16.53+). */
+	--surface-blue-1: #1c2433;
+	--surface-blue-2: #1c2433;
+	--ink-blue-8: #a9bbd6;
 
 	/* App icons: metallic gold tiles. */
 	--rp-icon-filter: grayscale(1) sepia(1) saturate(2.6) hue-rotate(-6deg) brightness(0.8);

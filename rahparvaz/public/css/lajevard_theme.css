@@ -40,10 +40,7 @@
 
 /* --- Lajevard Light -------------------------------------------------------------- */
 
-/* Menus that open inside the sidebar get the page palette back, not the sidebar's. */
-[data-rp-theme="lajevard"][data-theme="light"],
-[data-rp-theme="lajevard"][data-theme="light"] .body-sidebar .dropdown-menu,
-[data-rp-theme="lajevard"][data-theme="light"] .body-sidebar .dropdown-notifications {
+[data-rp-theme="lajevard"][data-theme="light"] {
 	/* Ivory lights, lapis-ink darks. */
 	--gray-50: #faf8f3;
 	--gray-100: #f2efe8;
@@ -55,6 +52,8 @@
 	--gray-700: #4a4d5c;
 	--gray-800: #30344a;
 	--gray-900: #1b2033;
+	--gray-450: #a7a29a;
+	--gray-950: #121521;
 
 	--rp-accent: #b8913a;
 	--rp-accent-soft: rgba(184, 145, 58, 0.24);
@@ -132,44 +131,42 @@
 	--heading-color: #1b2033;
 	--text-neutral: #1b2033;
 	--text-muted: #585c6c;
-	--text-light: #75778a;
+	--text-light: #65697a;
 
 	--border-color: #e6e1d6;
 	--dark-border-color: #d7d1c4;
 	--table-border-color: #eae6dd;
 	--btn-group-border-color: #dbd6ca;
 
-	--sidebar-hover-color: #ebe7de;
-	--sidebar-active-color: #ffffff;
-	--sidebar-border-color: #e1dccf;
-	--divider-color: #e1dccf;
-
-	/* Frappe UI (espresso) semantic tokens, hard-coded in core, so repeated here. */
-	--surface-white: #ffffff;
-	--surface-menu-bar: #efece4;
-	--surface-modal: #ffffff;
+	/* Espresso tokens (Frappe 16.53+). The legacy names above are now aliases of
+	 * these and new components read them directly; surface-gray-5..10 and
+	 * outline-gray-5..9 follow the gray ramp. */
+	--surface-base: #ffffff;
+	--surface-sidebar: #efece4;
+	--surface-elevation-1: #ffffff;
+	--surface-elevation-2: #ffffff;
+	--surface-elevation-3: #ffffff;
+	--ink-base: #ffffff;
+	--outline-base: #ffffff;
+	--outline-elevation-1: #e8e4da;
+	--outline-elevation-2: #e8e4da;
 	--surface-gray-1: #f8f6f1;
 	--surface-gray-2: #f2efe8;
 	--surface-gray-3: #e8e4da;
 	--surface-gray-4: #dbd6ca;
-	--surface-gray-5: #4a4d5c;
-	--surface-gray-6: #30344a;
-	--surface-gray-7: #1b2033;
 	--ink-gray-1: #e8e4da;
 	--ink-gray-2: #dbd6ca;
 	--ink-gray-3: #bdb8ad;
 	--ink-gray-4: #918d86;
-	--ink-gray-5: #75778a;
+	--ink-gray-5: #65697a;
 	--ink-gray-6: #585c6c;
 	--ink-gray-7: #4a4d5c;
-	--ink-gray-8: #30344a;
+	--ink-gray-8: #252a3d;
 	--ink-gray-9: #1b2033;
 	--outline-gray-1: #e8e4da;
 	--outline-gray-2: #dbd6ca;
 	--outline-gray-3: #bdb8ad;
 	--outline-gray-4: #918d86;
-	--outline-gray-5: #e8e4da;
-	--outline-gray-modals: #e8e4da;
 
 	/* Ink-tinted shadows. */
 	--shadow-xs: 0 0.5px 0 rgba(27, 32, 51, 0.04), 0 0 0 1px rgba(27, 32, 51, 0.07),
@@ -202,6 +199,10 @@
 	--bg-light-blue: #eef1fa;
 	--text-on-blue: #23408e;
 	--text-on-light-blue: #23408e;
+	/* The same colours for Espresso badges (Frappe 16.53+). */
+	--surface-blue-1: #eef1fa;
+	--surface-blue-2: #e6ebf7;
+	--ink-blue-8: #23408e;
 
 	/* Charts (desk_themes.js): categorical palette, the theme's tone of each hue
 	 * family (requested colours keep their meaning), and the heatmap ramp. */
@@ -216,9 +217,7 @@
 
 /* --- Lajevard Night -------------------------------------------------------------- */
 
-[data-rp-theme="lajevard"][data-theme="dark"],
-[data-rp-theme="lajevard"][data-theme="dark"] .body-sidebar .dropdown-menu,
-[data-rp-theme="lajevard"][data-theme="dark"] .body-sidebar .dropdown-notifications {
+[data-rp-theme="lajevard"][data-theme="dark"] {
 	/* Midnight ramp; Frappe's dark theme maps text to 50-400 and surfaces to 700-900. */
 	--gray-50: #eef0f7;
 	--gray-100: #e0e4f0;
@@ -230,6 +229,8 @@
 	--gray-700: #262c40;
 	--gray-800: #1b2033;
 	--gray-900: #141827;
+	--gray-450: #7a839e;
+	--gray-950: #0d1221;
 
 	--rp-accent: #d9b45c;
 	--rp-accent-soft: rgba(217, 180, 92, 0.28);
@@ -292,39 +293,35 @@
 	--table-border-color: #212839;
 	--btn-group-border-color: #262c40;
 
-	--sidebar-hover-color: #1a2036;
-	--sidebar-active-color: #232a44;
-	--sidebar-border-color: #1a2036;
-	--divider-color: #232a40;
-
-	--surface-white: #0d1221;
-	--surface-menu-bar: #111628;
-	--surface-cards: #131929;
-	--surface-modal: #171d30;
-	--surface-selected: #2c3450;
+	/* Espresso tokens (Frappe 16.53+). The legacy names above are now aliases of
+	 * these and new components read them directly; surface-gray-5..10 and
+	 * outline-gray-5..9 follow the gray ramp. */
+	--surface-base: #131929;
+	--surface-sidebar: #111628;
+	--surface-elevation-1: #171d30;
+	--surface-elevation-2: #171d30;
+	--surface-elevation-3: #2c3450;
+	--ink-base: #0d1221;
+	--outline-base: #131929;
+	--outline-elevation-1: #272f47;
+	--outline-elevation-2: #272f47;
 	--surface-gray-1: #171d30;
 	--surface-gray-2: #1c2337;
 	--surface-gray-3: #232a40;
 	--surface-gray-4: #2c3450;
-	--surface-gray-5: #a9b1c9;
-	--surface-gray-6: #cdd2e3;
-	--surface-gray-7: #eef0f7;
-	--ink-white: #0d1221;
 	--ink-gray-1: #171d30;
 	--ink-gray-2: #2c3450;
 	--ink-gray-3: #5c6584;
 	--ink-gray-4: #6a7390;
-	--ink-gray-5: #7b84a0;
+	--ink-gray-5: #828ba6;
 	--ink-gray-6: #939bb5;
 	--ink-gray-7: #aab1c8;
 	--ink-gray-8: #cdd2e3;
 	--ink-gray-9: #eef0f7;
-	--outline-white: #131929;
 	--outline-gray-1: #1c2337;
 	--outline-gray-2: #272f47;
 	--outline-gray-3: #343c56;
 	--outline-gray-4: #737c99;
-	--outline-gray-modals: #272f47;
 
 	--shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
 	--shadow-base: 0 0 1px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.35);
@@ -345,6 +342,10 @@
 	--bg-light-blue: #1a2547;
 	--text-on-blue: #b7c6ff;
 	--text-on-light-blue: #b7c6ff;
+	/* The same colours for Espresso badges (Frappe 16.53+). */
+	--surface-blue-1: #1a2547;
+	--surface-blue-2: #1a2547;
+	--ink-blue-8: #b7c6ff;
 
 	--rp-chart-1: #8fa8ff; --rp-chart-2: #d9b45c; --rp-chart-3: #5fb7bd; --rp-chart-4: #c08cc4; --rp-chart-5: #e0866f; --rp-chart-6: #9cc47e;
 	--rp-chart-red: #e0866f; --rp-chart-orange: #e3a066; --rp-chart-yellow: #d9b45c; --rp-chart-green: #7fbf8c; --rp-chart-teal: #5fb7bd;

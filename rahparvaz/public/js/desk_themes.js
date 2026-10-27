@@ -67,8 +67,10 @@
 	const fetch_themes = Switcher.fetch_themes;
 	Switcher.fetch_themes = function () {
 		return fetch_themes.call(this).then((themes) => {
+			// Same order as Frappe's own row, so the dialog's columns line up by mode.
 			for (const [family, modes] of Object.entries(FAMILIES)) {
-				for (const [mode, { label, info }] of Object.entries(modes)) {
+				for (const mode of ["automatic", "light", "dark"]) {
+					const { label, info } = modes[mode];
 					themes.push({ name: `${family}-${mode}`, label: __(label), info: __(info) });
 				}
 			}
@@ -76,20 +78,18 @@
 		});
 	};
 
-	// Core builds the preview card from theme.name; point a family's card at the plain
-	// light/dark styles plus the family scope, as the page itself would be.
+	// Core draws a preview window per card with data-theme="<theme.name>" (two windows,
+	// light and dark, only for its own "automatic"). Point a family's window at the plain
+	// light/dark styles plus the family scope, as the page itself would be, and give a
+	// family's Automatic card both windows.
 	const get_preview_html = Switcher.get_preview_html;
 	Switcher.get_preview_html = function (theme) {
 		const $preview = get_preview_html.call(this, theme);
 		const { family, mode } = parse(theme.name);
 		if (family) {
-			const is_auto = mode === "automatic";
-			$preview.find("[data-is-auto-theme]").attr({
-				"data-theme": is_auto ? "light" : mode,
-				"data-is-auto-theme": String(is_auto),
-				"data-rp-theme": family,
-			});
-			$preview.find(".preview-check").attr("data-theme", is_auto ? "dark" : mode);
+			const $window = $preview.find(".theme-preview-container").first();
+			$window.attr({ "data-theme": mode === "dark" ? "dark" : "light", "data-rp-theme": family });
+			if (mode === "automatic") $window.clone().attr("data-theme", "dark").insertAfter($window);
 		}
 		return $preview;
 	};

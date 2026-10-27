@@ -43,10 +43,7 @@
 
 /* --- Firuzeh Light --------------------------------------------------------------- */
 
-/* Menus that open inside the sidebar get the page palette back, not the sidebar's. */
-[data-rp-theme="firuzeh"][data-theme="light"],
-[data-rp-theme="firuzeh"][data-theme="light"] .body-sidebar .dropdown-menu,
-[data-rp-theme="firuzeh"][data-theme="light"] .body-sidebar .dropdown-notifications {
+[data-rp-theme="firuzeh"][data-theme="light"] {
 	/* Warm gray ramp: every gray-derived token in Frappe picks this up. */
 	--gray-50: #faf7f2;
 	--gray-100: #f3eee6;
@@ -58,6 +55,8 @@
 	--gray-700: #554f47;
 	--gray-800: #383532;
 	--gray-900: #1f2421;
+	--gray-450: #afa596;
+	--gray-950: #141715;
 
 	--rp-accent: #c8963e;
 	--rp-accent-soft: rgba(200, 150, 62, 0.24);
@@ -91,7 +90,7 @@
 		radial-gradient(900px 480px at 0% 108%, rgba(200, 150, 62, 0.12), transparent 60%);
 
 	/* Brand: #0c807c keeps white button text above 4.5:1. */
-	--rp-btn-from: #0d8682;
+	--rp-btn-from: #0c807c;
 	--rp-btn-to: #096a66;
 	--rp-btn-hover-from: #0b7773;
 	--rp-btn-hover-to: #085c59;
@@ -134,44 +133,42 @@
 	--heading-color: #1f2421;
 	--text-neutral: #1f2421;
 	--text-muted: #5f5850;
-	--text-light: #7a7266;
+	--text-light: #6e665c;
 
 	--border-color: #e9e1d4;
 	--dark-border-color: #dacfbf;
 	--table-border-color: #ece5d9;
 	--btn-group-border-color: #ded5c7;
 
-	--sidebar-hover-color: #ebe4d9;
-	--sidebar-active-color: #ffffff;
-	--sidebar-border-color: #e3dacb;
-	--divider-color: #e3dacb;
-
-	/* Frappe UI (espresso) semantic tokens, hard-coded in core, so repeated here. */
-	--surface-white: #ffffff;
-	--surface-menu-bar: #efe8dc;
-	--surface-modal: #ffffff;
+	/* Espresso tokens (Frappe 16.53+). The legacy names above are now aliases of
+	 * these and new components read them directly; surface-gray-5..10 and
+	 * outline-gray-5..9 follow the gray ramp. */
+	--surface-base: #ffffff;
+	--surface-sidebar: #efe8dc;
+	--surface-elevation-1: #ffffff;
+	--surface-elevation-2: #ffffff;
+	--surface-elevation-3: #ffffff;
+	--ink-base: #ffffff;
+	--outline-base: #ffffff;
+	--outline-elevation-1: #ebe4d8;
+	--outline-elevation-2: #ebe4d8;
 	--surface-gray-1: #f8f4ee;
 	--surface-gray-2: #f2ede4;
 	--surface-gray-3: #ebe4d8;
 	--surface-gray-4: #ded5c7;
-	--surface-gray-5: #554f47;
-	--surface-gray-6: #383532;
-	--surface-gray-7: #1f2421;
 	--ink-gray-1: #ebe4d8;
 	--ink-gray-2: #ded5c7;
 	--ink-gray-3: #c4b9a8;
 	--ink-gray-4: #9a9183;
-	--ink-gray-5: #7a7266;
+	--ink-gray-5: #6e665c;
 	--ink-gray-6: #5f5850;
 	--ink-gray-7: #554f47;
-	--ink-gray-8: #383532;
+	--ink-gray-8: #2a2c29;
 	--ink-gray-9: #1f2421;
 	--outline-gray-1: #ebe4d8;
 	--outline-gray-2: #ded5c7;
 	--outline-gray-3: #c4b9a8;
 	--outline-gray-4: #9a9183;
-	--outline-gray-5: #ebe4d8;
-	--outline-gray-modals: #ebe4d8;
 
 	/* Soft, warm-tinted shadows. */
 	--shadow-xs: 0 0.5px 0 rgba(60, 45, 20, 0.04), 0 0 0 1px rgba(60, 45, 20, 0.07),
@@ -205,6 +202,10 @@
 	--bg-light-blue: #eef3fa;
 	--text-on-blue: #2f5d9e;
 	--text-on-light-blue: #2f5d9e;
+	/* The same colours for Espresso badges (Frappe 16.53+). */
+	--surface-blue-1: #eef3fa;
+	--surface-blue-2: #e6edf7;
+	--ink-blue-8: #2f5d9e;
 
 	/* Charts (desk_themes.js): categorical palette, the theme's tone of each hue
 	 * family (requested colours keep their meaning), and the heatmap ramp. */
@@ -219,9 +220,7 @@
 
 /* --- Firuzeh Night --------------------------------------------------------------- */
 
-[data-rp-theme="firuzeh"][data-theme="dark"],
-[data-rp-theme="firuzeh"][data-theme="dark"] .body-sidebar .dropdown-menu,
-[data-rp-theme="firuzeh"][data-theme="dark"] .body-sidebar .dropdown-notifications {
+[data-rp-theme="firuzeh"][data-theme="dark"] {
 	/* Teal-tinted ramp; Frappe's dark theme maps text to 50-400 and surfaces to 700-900. */
 	--gray-50: #eef3f2;
 	--gray-100: #e1e8e7;
@@ -233,6 +232,8 @@
 	--gray-700: #2a3433;
 	--gray-800: #1d2625;
 	--gray-900: #151d1c;
+	--gray-450: #7e8c8a;
+	--gray-950: #0d1514;
 
 	--rp-accent: #ddb468;
 	--rp-accent-soft: rgba(221, 180, 104, 0.28);
@@ -295,39 +296,35 @@
 	--table-border-color: #222c2b;
 	--btn-group-border-color: #2a3433;
 
-	--sidebar-hover-color: #1a2322;
-	--sidebar-active-color: #233030;
-	--sidebar-border-color: #1a2221;
-	--divider-color: #24302f;
-
-	--surface-white: #0d1514;
-	--surface-menu-bar: #111b1a;
-	--surface-cards: #141c1b;
-	--surface-modal: #172120;
-	--surface-selected: #2f3b3a;
+	/* Espresso tokens (Frappe 16.53+). The legacy names above are now aliases of
+	 * these and new components read them directly; surface-gray-5..10 and
+	 * outline-gray-5..9 follow the gray ramp. */
+	--surface-base: #141c1b;
+	--surface-sidebar: #111b1a;
+	--surface-elevation-1: #172120;
+	--surface-elevation-2: #172120;
+	--surface-elevation-3: #2f3b3a;
+	--ink-base: #0d1514;
+	--outline-base: #141c1b;
+	--outline-elevation-1: #2a3534;
+	--outline-elevation-2: #2a3534;
 	--surface-gray-1: #172120;
 	--surface-gray-2: #1e2827;
 	--surface-gray-3: #253030;
 	--surface-gray-4: #2f3b3a;
-	--surface-gray-5: #a9b6b4;
-	--surface-gray-6: #cfd8d6;
-	--surface-gray-7: #eef3f2;
-	--ink-white: #0d1514;
 	--ink-gray-1: #172120;
 	--ink-gray-2: #2f3b3a;
 	--ink-gray-3: #63716e;
 	--ink-gray-4: #6e7c79;
-	--ink-gray-5: #7e8c89;
+	--ink-gray-5: #83918e;
 	--ink-gray-6: #93a19e;
 	--ink-gray-7: #aab7b4;
 	--ink-gray-8: #cfd8d6;
 	--ink-gray-9: #eef3f2;
-	--outline-white: #141c1b;
 	--outline-gray-1: #1e2827;
 	--outline-gray-2: #2a3534;
 	--outline-gray-3: #364241;
 	--outline-gray-4: #7a8885;
-	--outline-gray-modals: #2a3534;
 
 	--shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
 	--shadow-base: 0 0 1px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.3);
@@ -348,6 +345,10 @@
 	--bg-light-blue: #15253d;
 	--text-on-blue: #8fb3e8;
 	--text-on-light-blue: #8fb3e8;
+	/* The same colours for Espresso badges (Frappe 16.53+). */
+	--surface-blue-1: #15253d;
+	--surface-blue-2: #15253d;
+	--ink-blue-8: #8fb3e8;
 
 	--rp-chart-1: #2bb3ad; --rp-chart-2: #6f9be0; --rp-chart-3: #ddb468; --rp-chart-4: #e2856b; --rp-chart-5: #8fbf73; --rp-chart-6: #b88ec4;
 	--rp-chart-red: #e2856b; --rp-chart-orange: #e8a065; --rp-chart-yellow: #ddb468; --rp-chart-green: #74c08f; --rp-chart-teal: #2bb3ad;

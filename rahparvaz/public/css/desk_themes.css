@@ -10,8 +10,9 @@
  *   --rp-accent(-soft)      ornament colour (marks, rules, selection)
  *   --rp-canvas-glow        radial washes over the page
  *   --rp-canvas-pattern     repeating tile over the page
- *   --rp-sidebar-bg         sidebar gradient; --rp-sidebar-tile its ornament
- *   --rp-sidebar-text, -muted, -light, -faint, -soft, -softer, -icon, -toggle
+ *   --rp-sidebar-bg         sidebar gradient (panel and dock rail); --rp-sidebar-tile its ornament
+ *   --rp-sidebar-text, -muted, -light, -faint, -soft, -softer, -icon
+ *   --rp-sidebar-toggle     solid sidebar colour (rail under the gradient, edge buttons)
  *   --rp-sidebar-edge       optional line on the sidebar's content-facing edge
  *   --rp-sidebar-strong, -hover, -active, -line   optional; default to white washes for
  *                           dark sidebars, set them for a light sidebar with dark text
@@ -35,12 +36,19 @@
 	--font-stack: "Vazirmatn", "InterVariable", "Inter", "-apple-system", "BlinkMacSystemFont",
 		"Segoe UI", "Roboto", "Helvetica Neue", sans-serif;
 
+	/* Slightly rounder than Frappe's scale. Frappe 16.53 renamed --border-radius-* to
+	 * --radius-*, but some of its own rules still read the old names, so both are set. */
+	--radius: 10px;
+	--radius-md: 12px;
+	--radius-lg: 14px;
+	--radius-xl: 18px;
+	--radius-2xl: 22px;
 	--border-radius-sm: 8px;
-	--border-radius: 10px;
-	--border-radius-md: 12px;
-	--border-radius-lg: 14px;
-	--border-radius-xl: 18px;
-	--border-radius-2xl: 22px;
+	--border-radius: var(--radius);
+	--border-radius-md: var(--radius-md);
+	--border-radius-lg: var(--radius-lg);
+	--border-radius-xl: var(--radius-xl);
+	--border-radius-2xl: var(--radius-2xl);
 }
 
 /* --- Canvas ---------------------------------------------------------------------- */
@@ -58,7 +66,7 @@
 /* Report and list filters sit on a card, faintly washed with the primary colour. */
 [data-rp-theme] .layout-main-section > .page-form {
 	margin: 14px 0 4px;
-	border-radius: var(--border-radius-lg);
+	border-radius: var(--radius-lg);
 	background-image: linear-gradient(180deg, color-mix(in srgb, var(--primary) 5%, var(--card-bg)), var(--card-bg) 70%);
 	box-shadow: var(--rp-card-shadow);
 }
@@ -108,6 +116,15 @@
 	background-color: var(--rp-head-btn-hover);
 	color: var(--rp-head-btn-text);
 }
+/* Frappe 16.53 draws most header actions as Espresso buttons, which read --bt-* tokens
+ * set on the button itself; colour variants (data-theme="red", ...) keep their own. */
+[data-rp-theme] .page-head .es-button:not([data-theme]) {
+	--bt-fill-bg: var(--rp-head-btn-bg);
+	--bt-fill-bg-hover: var(--rp-head-btn-hover);
+	--bt-fill-bg-active: var(--rp-head-btn-hover);
+	--bt-outline-bg-active: var(--rp-head-btn-hover);
+	--bt-fg: var(--rp-head-btn-text);
+}
 [data-rp-theme] .page-head::after {
 	content: "";
 	position: absolute;
@@ -121,25 +138,43 @@
 [data-rp-theme][dir="rtl"] .page-head::after {
 	background: linear-gradient(to left, var(--primary), var(--rp-accent) 45%, transparent 85%);
 }
+/* The page title is the breadcrumb's last item; the crumbs before it stay muted, one
+ * step darker than Frappe's so they keep 4.5:1 on the header's wash. */
+[data-rp-theme] .page-head .es-breadcrumbs {
+	--ink-gray-5: var(--ink-gray-6);
+	--ink-gray-7: var(--rp-ink);
+}
+[data-rp-theme] .page-head .es-breadcrumbs__item[aria-current="page"],
 [data-rp-theme] .page-head .title-text {
 	color: var(--rp-ink);
 }
 
 /* --- Sidebar --------------------------------------------------------------------- */
 
-[data-rp-theme] .body-sidebar {
+/* Since Frappe 16.53 the shell is two columns: an app's module rail (.dock, when the
+ * app has one) and the workspace panel (.body-sidebar). Both get the sidebar's colours
+ * and ornament, so together they read as one panel set apart from the page. */
+[data-rp-theme] .body-sidebar,
+[data-rp-theme] .dock {
 	background: var(--rp-sidebar-tile), var(--rp-sidebar-bg);
 	background-color: var(--rp-sidebar-toggle);
 	border-inline-end: 1px solid var(--rp-sidebar-edge, transparent);
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 
-	--sidebar-hover-color: var(--rp-sidebar-hover, rgba(255, 255, 255, 0.08));
-	--sidebar-active-color: var(--rp-sidebar-active, rgba(255, 255, 255, 0.15));
-	--sidebar-border-color: var(--rp-sidebar-line, rgba(255, 255, 255, 0.12));
-	--divider-color: var(--rp-sidebar-line, rgba(255, 255, 255, 0.12));
+	--desk-sidebar-bg: var(--rp-sidebar-toggle);
+	--dock-bg: var(--rp-sidebar-toggle);
+	--dock-ink: var(--rp-sidebar-muted);
+	--dock-ink-hover: var(--rp-sidebar-text);
+	--dock-ink-active: var(--rp-sidebar-strong, #ffffff);
+	/* Row hover and the active row (Espresso surface tokens). */
+	--surface-gray-2: var(--rp-sidebar-hover, rgba(255, 255, 255, 0.08));
+	--surface-gray-3: var(--rp-sidebar-hover, rgba(255, 255, 255, 0.08));
+	--surface-elevation-3: var(--rp-sidebar-active, rgba(255, 255, 255, 0.15));
+	--outline-gray-1: var(--rp-sidebar-line, rgba(255, 255, 255, 0.12));
+	--outline-gray-2: var(--rp-sidebar-line, rgba(255, 255, 255, 0.12));
+	--outline-gray-3: var(--rp-sidebar-line, rgba(255, 255, 255, 0.12));
 	--border-color: var(--rp-sidebar-line, rgba(255, 255, 255, 0.12));
 	--control-bg: var(--rp-sidebar-hover, rgba(255, 255, 255, 0.08));
-	--surface-gray-3: var(--rp-sidebar-line, rgba(255, 255, 255, 0.12));
 	--text-color: var(--rp-sidebar-text);
 	--text-neutral: var(--rp-sidebar-strong, #ffffff);
 	--heading-color: var(--rp-sidebar-strong, #ffffff);
@@ -155,20 +190,31 @@
 	--shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 /* Workspaces without an icon get a letter tile whose grey Frappe writes inline. */
-[data-rp-theme] .body-sidebar .header-logo .icon-container {
+[data-rp-theme] .body-sidebar .header-logo .icon-container,
+[data-rp-theme] .dock .header-logo .icon-container {
 	background-color: var(--rp-sidebar-active, rgba(255, 255, 255, 0.16)) !important;
 	box-shadow: inset 0 0 0 1px var(--rp-sidebar-line, rgba(255, 255, 255, 0.12));
+	/* The letter is written inline as var(--white); on a light sidebar's tile it needs ink. */
+	--white: var(--rp-sidebar-strong, #ffffff);
 }
-[data-rp-theme] .body-sidebar .sidebar-toggle-btn {
+/* The collapse button on the panel's edge. */
+[data-rp-theme] .sidebar-collapse-arrow {
 	background: var(--rp-sidebar-toggle);
-	--icon-stroke: var(--rp-sidebar-text);
+	border-color: var(--rp-sidebar-edge, var(--rp-sidebar-line, rgba(255, 255, 255, 0.12)));
+	color: var(--rp-sidebar-text);
+}
+[data-rp-theme] .sidebar-collapse-arrow:hover {
+	background: var(--rp-sidebar-toggle);
+	color: var(--rp-sidebar-strong, #ffffff);
 }
 
 /* Active entry: brighter label and an accent mark on the reading-start edge. */
-[data-rp-theme] .active-sidebar {
+[data-rp-theme] .active-sidebar,
+[data-rp-theme] .dock .dock-item.active {
 	box-shadow: inset 3px 0 0 var(--rp-accent);
 }
-[data-rp-theme][dir="rtl"] .active-sidebar {
+[data-rp-theme][dir="rtl"] .active-sidebar,
+[data-rp-theme][dir="rtl"] .dock .dock-item.active {
 	box-shadow: inset -3px 0 0 var(--rp-accent);
 }
 [data-rp-theme] .active-sidebar .sidebar-item-label,
@@ -186,16 +232,30 @@
 [data-rp-theme] .btn.btn-primary:hover {
 	background-image: linear-gradient(180deg, var(--rp-btn-hover-from), var(--rp-btn-hover-to));
 }
+/* Espresso's solid button (the primary action since Frappe 16.53) is near-black by
+ * default; give it the brand gradient. Its text is --ink-base: white in light modes,
+ * the page colour in night modes, where the brand colour is light. */
+[data-rp-theme] .es-button[data-variant="solid"]:not([data-theme]) {
+	--bt-solid-bg: var(--primary);
+	--bt-solid-bg-hover: var(--rp-btn-hover-to);
+	--bt-solid-bg-active: var(--rp-btn-hover-to);
+	background-image: linear-gradient(180deg, var(--rp-btn-from), var(--rp-btn-to));
+	box-shadow: var(--rp-btn-shadow);
+}
+[data-rp-theme] .es-button[data-variant="solid"]:not([data-theme]):hover,
+[data-rp-theme] .es-button[data-variant="solid"]:not([data-theme])[aria-expanded="true"] {
+	background-image: linear-gradient(180deg, var(--rp-btn-hover-from), var(--rp-btn-hover-to));
+}
 
 /* --- Forms ----------------------------------------------------------------------- */
 
 [data-rp-theme] .form-layout > .form-page {
 	margin-top: 12px;
-	border-radius: var(--border-radius-lg);
+	border-radius: var(--radius-lg);
 	box-shadow: var(--rp-card-shadow);
 }
 [data-rp-theme] .form-tabs-list {
-	border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
+	border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 	background-image: linear-gradient(180deg, color-mix(in srgb, var(--primary) 6%, var(--card-bg)), var(--card-bg));
 }
 [data-rp-theme] .form-tabs-list .form-tabs .nav-item .nav-link {
@@ -247,14 +307,20 @@
 [data-rp-theme] .frappe-list .result-container {
 	margin-top: 10px;
 	padding: 6px;
-	border-radius: var(--border-radius-lg);
+	border-radius: var(--radius-lg);
 	background: var(--card-bg);
 	box-shadow: var(--rp-card-shadow);
+	/* Each row's sticky right-hand cell (date, likes, comments) is painted with
+	 * --bg-color; inside the card that has to be the card's colour. */
+	--bg-color: var(--card-bg);
 }
 [data-rp-theme] .frappe-list .list-row-head {
 	background: var(--rp-table-head-bg);
 	color: var(--rp-table-head-text);
-	border-radius: var(--border-radius);
+	border-radius: var(--radius);
+}
+[data-rp-theme] .frappe-list .list-row-head .level-right {
+	background: var(--rp-table-head-bg);
 }
 [data-rp-theme] .frappe-list .list-row-head .list-subject,
 [data-rp-theme] .frappe-list .list-row-head .list-row-col {
@@ -275,7 +341,7 @@
 	height: auto;
 	margin: 0;
 	padding: 14px 18px;
-	border-radius: var(--border-radius-lg);
+	border-radius: var(--radius-lg);
 	background: linear-gradient(135deg, color-mix(in srgb, var(--rp-tile) 13%, var(--card-bg)), color-mix(in srgb, var(--rp-tile) 4%, var(--card-bg)));
 	border-inline-start: 3px solid var(--rp-tile);
 	box-shadow: var(--rp-card-shadow);
@@ -310,12 +376,12 @@
 [data-rp-theme] .layout-main-section .chart-wrapper {
 	margin: 0 1rem 1rem;
 	padding: 8px 4px;
-	border-radius: var(--border-radius-lg);
+	border-radius: var(--radius-lg);
 	background: var(--card-bg);
 	box-shadow: var(--rp-card-shadow);
 }
 [data-rp-theme] .report-wrapper {
-	border-radius: var(--border-radius-lg);
+	border-radius: var(--radius-lg);
 	box-shadow: var(--rp-card-shadow);
 }
 
@@ -327,6 +393,42 @@
 [data-rp-theme] .dt-cell__content,
 [data-rp-theme] .progress-message {
 	font-feature-settings: normal !important;
+}
+
+/* --- Switch Theme previews ------------------------------------------------------- */
+
+/* Frappe lays its three cards out in one row; with every family's three modes added,
+ * give each family a row of its own (Automatic, Light, Night under Frappe's own). */
+.theme-grid:has(.theme-preview-container[data-rp-theme]) {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* desk_themes.js scopes a theme's preview window with data-rp-theme and plain
+ * data-theme="light"/"dark", so the theme's tokens apply inside it; draw the
+ * miniature with the theme's own sidebar, header wash, canvas and brand colour. */
+.theme-preview-container[data-rp-theme] .theme-preview-sidebar {
+	background: var(--rp-sidebar-bg);
+	background-color: var(--rp-sidebar-toggle);
+	border-inline-end: 1px solid var(--rp-sidebar-edge, transparent);
+}
+.theme-preview-container[data-rp-theme] .theme-preview-main {
+	background: var(--bg-color);
+}
+.theme-preview-container[data-rp-theme] .theme-preview-header {
+	background: linear-gradient(to left, var(--rp-head-from), var(--rp-head-to));
+	border-bottom-color: var(--rp-accent);
+}
+.theme-preview-container[data-rp-theme] .theme-preview-header-title {
+	background-color: var(--rp-ink);
+	opacity: 0.6;
+}
+.theme-preview-container[data-rp-theme] .theme-preview-header-action {
+	background-color: var(--primary);
+}
+.theme-preview-container[data-rp-theme] .theme-preview-input {
+	background-color: var(--card-bg);
+	box-shadow: inset 0 0 0 1px var(--border-color);
 }
 
 /* --- Small accents --------------------------------------------------------------- */
