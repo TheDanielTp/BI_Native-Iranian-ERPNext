@@ -71,7 +71,7 @@ def check_views_reconcile():
 				revenue = next((line for line in monthly.lines if line.reference_code == "REV"), None)
 				if revenue and monthly.exact["REV"][total]:
 					assert revenue.percent == 100.0, revenue.percent
-				columns, data, *_rest = report.execute({**base, "view": "Management"})
+				columns, _data, *_rest = report.execute({**base, "view": "Management"})
 				trailing = ["percent", "change"] if "prior" in keys else ["percent"]
 				assert [column["fieldname"] for column in columns][-len(trailing) :] == trailing, columns
 				assert not any(column["fieldname"] == "note" for column in columns)

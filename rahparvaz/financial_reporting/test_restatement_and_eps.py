@@ -116,7 +116,7 @@ def check_restatement():
 
 
 def check_weighted_shares():
-	year, groups, balancing = _fixture_target()
+	year, _groups, _balancing = _fixture_target()
 	prior = statement_years(year.company, year.name)[1]
 	frappe.db.savepoint("shares")
 	try:

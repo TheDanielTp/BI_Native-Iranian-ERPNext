@@ -210,7 +210,7 @@ def assert_zero(vouchers, accounts, what):
 def assert_complete(world, voucher_type, name):
 	"""Every live row on a layered account carries its mandatory layer (person, or cost center)."""
 	mandatory = {world.receivable: (1,), world.payable: (1,), world.income: (1,), world.expense: (1,)}
-	for account, t1, t2, debit, credit in ledger(voucher_type, name):
+	for account, t1, t2, _debit, _credit in ledger(voucher_type, name):
 		for layer in mandatory.get(account, ()):
 			assert (t1, t2)[layer - 1], f"{voucher_type} {name}: {account} row without layer {layer}"
 
@@ -514,7 +514,7 @@ def invoice_with_taxes_and_two_cost_centers():
 	assert by_center[(tax_account, center_b)] == leaf_b, by_center
 	assert_complete(w, "Sales Invoice", invoice.name)
 	invoice.cancel()
-	assert_zero([("Sales Invoice", invoice.name)], w.layered + [tax_account], "invoice with taxes")
+	assert_zero([("Sales Invoice", invoice.name)], [*w.layered, tax_account], "invoice with taxes")
 	return "ok"
 
 
@@ -568,7 +568,7 @@ def payment_with_deduction_and_transfer():
 def invoice_on_an_allocated_cost_center():
 	"""A cost-center allocation splits the invoice; each part derives its own leaf and cancels per leaf."""
 	w = World()
-	pool, pool_leaf = _second_center(w, "pool")
+	pool, _pool_leaf = _second_center(w, "pool")
 	part_a, leaf_a = _second_center(w, "part a")
 	part_b, leaf_b = _second_center(w, "part b")
 	frappe.get_doc(
@@ -605,7 +605,7 @@ def large_journal_entry():
 	"""More than 100 rows: ERPNext submits in a background job; completion has already run at validate time."""
 	w = World()
 	rows = []
-	for index in range(60):
+	for _index in range(60):
 		rows.append(
 			{
 				"account": w.receivable,

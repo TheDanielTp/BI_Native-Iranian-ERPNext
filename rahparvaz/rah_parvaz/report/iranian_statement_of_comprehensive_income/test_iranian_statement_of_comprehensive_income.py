@@ -50,7 +50,7 @@ def check_fixture():
 		expected = {"NP": 447, "OCI_REVAL": 200, "OCI_FX": -30, "OCI_TAX": -50, "OCI_TOT": 120, "CI": 567}
 		for code, value in expected.items():
 			assert moved[code] == value, (code, moved[code], value)
-		columns, data, message = report.execute(filters)
+		_columns, data, message = report.execute(filters)
 		order = [row["reference_code"] for row in data]
 		# Empty optional items are not shown; both OCI groups keep their headings.
 		assert order == ["NP", "H_OCI", "H_NR", "OCI_REVAL", "H_R", "OCI_FX", "OCI_TAX", "OCI_TOT", "CI"], (

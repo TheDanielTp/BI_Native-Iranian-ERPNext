@@ -104,7 +104,7 @@ def check_classified_companies():
 					)
 					assert abs(run.exact["VAL_DIFF"][0]) < 0.5
 					_assert_foots(run)
-					columns, data, message, *_rest = report.execute(filters)
+					columns, _data, message, *_rest = report.execute(filters)
 					periods = [column for column in columns if column["fieldname"].startswith("period_")]
 					assert periods[0]["label"] == period_heading(year), periods[0]["label"]
 					assert len(periods) == (2 if index else 1), (index, len(periods))

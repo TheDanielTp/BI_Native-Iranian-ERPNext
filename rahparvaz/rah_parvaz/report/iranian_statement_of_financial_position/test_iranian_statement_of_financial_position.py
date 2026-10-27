@@ -47,7 +47,7 @@ def check_live():
 		c["fieldname"] for c in stock[0] if c["fieldname"] not in ("account", "acc_name", "acc_number")
 	]
 	assert statement[3]["data"]["labels"] == stock[3]["data"]["labels"]
-	for current, original in zip(statement[4], stock[4]):
+	for current, original in zip(statement[4], stock[4], strict=False):
 		assert flt(current["value"]) == flt(original["value"])
 	assert all(row for row in statement[1]), "Blank dividers must be explicitly marked"
 	expected_dividers = sum(not row and any(stock[1][index + 1 :]) for index, row in enumerate(stock[1]))

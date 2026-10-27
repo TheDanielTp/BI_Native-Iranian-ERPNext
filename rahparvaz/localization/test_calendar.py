@@ -1,5 +1,6 @@
 """Pure calendar-boundary tests; no site or accounting records are changed."""
 
+import itertools
 import unittest
 from datetime import date, timedelta
 from io import StringIO
@@ -40,7 +41,7 @@ class TestJalaliPeriods(unittest.TestCase):
 		self.assertEqual((periods[1].from_date, periods[1].to_date), (date(2026, 4, 21), date(2026, 5, 21)))
 		self.assertEqual((periods[-1].from_date, periods[-1].to_date), (date(2026, 9, 23), date(2026, 9, 29)))
 		self.assertEqual(len({period.key for period in periods}), len(periods))
-		for before, after in zip(periods, periods[1:]):
+		for before, after in itertools.pairwise(periods):
 			self.assertEqual(before.to_date + timedelta(days=1), after.from_date)
 
 	def test_partial_month_at_both_ends(self):
@@ -137,7 +138,7 @@ class TestJalaliPeriods(unittest.TestCase):
 	def test_fiscal_quarter_can_start_mid_month(self):
 		periods = self.fiscal_periods("Quarterly", first_day=15)
 		self.assertEqual(periods[0].to_date, from_jalali(1404, 11, 15) - timedelta(days=1))
-		for before, after in zip(periods, periods[1:]):
+		for before, after in itertools.pairwise(periods):
 			self.assertEqual(before.to_date + timedelta(days=1), after.from_date)
 
 	def test_registered_fiscal_year_end_controls_final_period(self):
@@ -177,7 +178,7 @@ class TestJalaliPeriods(unittest.TestCase):
 						self.assertEqual(periods[0].from_date, start)
 						self.assertEqual(periods[-1].to_date, end)
 						self.assertEqual(len({period.key for period in periods}), expected_count)
-						for before, after in zip(periods, periods[1:]):
+						for before, after in itertools.pairwise(periods):
 							self.assertEqual(before.to_date + timedelta(days=1), after.from_date)
 
 	def test_date_range_keeps_calendar_seasons_and_halves(self):

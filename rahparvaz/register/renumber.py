@@ -38,7 +38,7 @@ def plan(company, fiscal_year):
 	tail = _tail(company, fiscal_year)
 	numbers = [row[1] for row in tail]
 	ordered = sorted(tail, key=lambda row: (row[2], row[5], row[4]))
-	return [(row[0], row[1], new) for row, new in zip(ordered, numbers) if row[1] != new]
+	return [(row[0], row[1], new) for row, new in zip(ordered, numbers, strict=False) if row[1] != new]
 
 
 @frappe.whitelist()

@@ -840,7 +840,7 @@ def run_filter_consistency_smoke_test():
 	assert all(row.account == account for row in intersection if row.get("gl_entry"))
 
 	# The description column is part of every balance book and of the daybook's default.
-	columns, rows = accounting_ledger(base)[:2]
+	columns, _rows = accounting_ledger(base)[:2]
 	assert "remarks" in {column["fieldname"] for column in columns}
 	remarked = frappe.db.sql(
 		"""select name, company, posting_date from `tabGL Entry`
@@ -1043,7 +1043,7 @@ def run_opening_period_test():
 def run_journal_branch_test():
 	"""The daybook may filter by account but must refuse another book's leftovers."""
 	base = _sample_filters()
-	moein, kol, detail = _sample_selections()
+	moein, _kol, detail = _sample_selections()
 	assert accounting_ledger({**base, "ledger_type": "Journal"})[1]
 	filtered = accounting_ledger({**base, "ledger_type": "Journal", "account": [moein]})[1]
 	assert filtered and {r["account"] for r in filtered if r.get("gl_entry")} == {moein}
@@ -1157,7 +1157,7 @@ def run_journal_kol_columns_test():
 			parents[line.account] = frappe.db.get_value("Account", parent, ["account_number", "account_name"])
 		assert (line.kol_code, line.kol_title) == tuple(parents[line.account]), line.account
 	# Other books never offer the Kol columns.
-	moein, kol, detail = _sample_selections()
+	_moein, _kol, _detail = _sample_selections()
 	for book in ("Moein", "Kol", "Tafsili"):
 		assert "kol_code" not in {c["fieldname"] for c in column_layout.build_catalog(book, 1)}
 	return {"accounts_checked": len(parents)}
@@ -1462,7 +1462,7 @@ def run_column_layout_test():
 		assert fields() == default  # unknown names are ignored
 
 	# The layout is per book: saving one for the Journal leaves Kol alone.
-	moein, kol, _detail = _sample_selections()
+	_moein, kol, _detail = _sample_selections()
 	kol_filters = {**_sample_filters(), "account": [kol], "ledger_type": "Kol"}
 	kol_default = fields(kol_filters)
 	with _layout("Journal", SAMPLE_COMPANY, hide=("remarks",)):

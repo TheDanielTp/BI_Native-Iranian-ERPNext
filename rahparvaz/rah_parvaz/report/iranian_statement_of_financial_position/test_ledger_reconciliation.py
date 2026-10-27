@@ -117,7 +117,7 @@ def _check_report(company, filters, expected_ends, entries, accounts):
 	chart_values = {item["name"]: item["values"] for item in chart["data"]["datasets"]}
 	assert account_rows, f"No account rows for {company}"
 	assert all(len(values) == len(expected_ends) for values in chart_values.values())
-	for index, (column, cutoff) in enumerate(zip(period_columns, expected_ends)):
+	for index, (column, cutoff) in enumerate(zip(period_columns, expected_ends, strict=False)):
 		period_start = (
 			None
 			if filters.accumulated_values

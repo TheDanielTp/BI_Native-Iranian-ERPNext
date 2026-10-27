@@ -228,7 +228,7 @@ def run_remainder_check():
 	assert remainder["period_debit"] == 70 and remainder["account_title"], remainder
 	# The Tafsili level adds up to the accounts' own level: the leaves plus the remainder are the account.
 	_columns, moein = execute({**base, "report_level": "Moein", "account": account})
-	own = [row for row in moein[:-1] if row.get("account") == account][0]
+	own = next(row for row in moein[:-1] if row.get("account") == account)
 	total = rows[-1]
 	assert abs(own["period_debit"] - 370) < 0.005 and abs(own["period_credit"] - 50) < 0.005
 	# The total of the Tafsili level is exactly the total of the accounts that list the group.

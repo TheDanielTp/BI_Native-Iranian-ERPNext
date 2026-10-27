@@ -105,7 +105,9 @@ def check_balance_sheet():
 	upstream_chart = upstream_balance_sheet(filters.copy())[3]
 	assert _period_labels(columns) == labels, (_period_labels(columns), labels)
 	assert chart["data"]["labels"] == labels
-	for dataset, old_dataset in zip(chart["data"]["datasets"], upstream_chart["data"]["datasets"]):
+	for dataset, old_dataset in zip(
+		chart["data"]["datasets"], upstream_chart["data"]["datasets"], strict=False
+	):
 		assert dataset["values"][-1] == old_dataset["values"][-1]
 	return {"company": year.company, "periods": labels}
 
@@ -440,7 +442,9 @@ def check_fiscal_quarter_report():
 		periodicity="Monthly",
 	)
 	monthly_chart = frappe.get_doc("Report", "Balance Sheet").execute_script_report(monthly_filters)[3]
-	for fiscal_dataset, monthly_dataset in zip(chart["data"]["datasets"], monthly_chart["data"]["datasets"]):
+	for fiscal_dataset, monthly_dataset in zip(
+		chart["data"]["datasets"], monthly_chart["data"]["datasets"], strict=False
+	):
 		assert fiscal_dataset["values"][-1] == monthly_dataset["values"][-1]
 	return {"company": year.company, "periods": labels}
 

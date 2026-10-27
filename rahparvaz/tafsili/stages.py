@@ -141,7 +141,7 @@ def mirror_original(doc):
 	shapes = {tuple(row.get(column) or None for column in settings.layer_fieldnames()) for row in candidates}
 	if len(shapes) != 1:
 		return  # the rows with these keys disagree and none matches the amounts: leave it alone
-	for column, value in zip(settings.layer_fieldnames(), shapes.pop()):
+	for column, value in zip(settings.layer_fieldnames(), shapes.pop(), strict=False):
 		doc.set(column, value)
 
 

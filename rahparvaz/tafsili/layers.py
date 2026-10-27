@@ -384,7 +384,7 @@ def search_leaves(account, layer_number, txt="", start=0, page_len=20):
 		)
 	rows, seen = [], set()
 	for phase_number in range(max((len(plan[3]) for plan in plans.values()), default=0)):
-		for name, (group_code, base, values, phases) in plans.items():
+		for _name, (group_code, base, values, phases) in plans.items():
 			if len(rows) >= wanted:
 				return rows[start:wanted]
 			if phase_number >= len(phases):

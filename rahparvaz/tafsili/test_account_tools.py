@@ -88,7 +88,7 @@ def run_copy_check():
 
 @_isolated
 def run_apply_below_check():
-	people, costs, special, source = _world()
+	_people, costs, _special, source = _world()
 	parent = _account_by_number("110203")
 	parent_group = frappe.db.get_value("Account", parent, "parent_account")
 	assert parent in [row["name"] for row in account_tools.accounts_below(parent_group)]
@@ -137,7 +137,7 @@ def run_apply_below_check():
 
 @_isolated
 def run_inherit_check():
-	people, costs, special, source = _world()
+	_people, costs, _special, source = _world()
 	parent_group = (
 		frappe.get_doc(
 			{

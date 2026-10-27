@@ -470,7 +470,7 @@ def _apply_restatements(company, current_year, columns, context):
 				if account in accounts and code not in layouts.CHECK_ROWS
 			]
 			codes.sort(key=lambda code: (rows[code].get(SCOPE_FIELD) or "") == "Discontinued")
-			for code in codes[:1] + [("ACT_INCOME" if root == "Income" else "ACT_EXPENSE")]:
+			for code in [*codes[:1], "ACT_INCOME" if root == "Income" else "ACT_EXPENSE"]:
 				if code not in summary:
 					continue
 				summary[code][index] += amount

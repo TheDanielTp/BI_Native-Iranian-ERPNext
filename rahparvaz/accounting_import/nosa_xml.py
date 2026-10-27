@@ -75,7 +75,7 @@ def analyze_file(path):
 
 	def walk_accounts(element, parent_key=None, parent_path=()):
 		number = element.get("Num") or ""
-		path_parts = parent_path + (number,)
+		path_parts = (*parent_path, number)
 		payload = dict(element.attrib)
 		payload["path_parts"] = list(path_parts)
 		payload["parent_key"] = parent_key

@@ -26,7 +26,7 @@ def _below_thousand(number):
 
 def persian_words(value):
 	"""The words of a whole number (a fraction is rounded to the nearest whole)."""
-	number = int(round(float(value)))
+	number = round(float(value))
 	if number == 0:
 		return "صفر"
 	sign = "منفی " if number < 0 else ""

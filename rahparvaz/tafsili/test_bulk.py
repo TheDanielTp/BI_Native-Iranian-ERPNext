@@ -126,7 +126,7 @@ def run_disconnect_check():
 	bulk.run(run_name)
 	leaves = [connection.connections("Customer", name)[0]["leaf"] for name in names]
 	off = bulk.start_disconnect(
-		COMPANY, "Customer", group.name, names[:3] + [_customer(f"{PREFIX}never Customer").name]
+		COMPANY, "Customer", group.name, [*names[:3], _customer(f"{PREFIX}never Customer").name]
 	)
 	bulk.run(off)
 	run = frappe.get_doc("Tafsili Bulk Run", off)

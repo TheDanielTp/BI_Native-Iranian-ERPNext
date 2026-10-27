@@ -40,7 +40,7 @@ def run_card_check():
 		accounts.keys()
 	)
 	assert accounts[w.receivable]["balance"] == 700 and accounts[w.payable]["balance"] == -500, accounts
-	total = [row for row in sections["Balances by Account"] if row.get("bold")][0]
+	total = next(row for row in sections["Balances by Account"] if row.get("bold"))
 	assert total["debit"] - total["credit"] == total["balance"]
 	assert {row["reference"] for row in sections["Open Invoices"]} == {invoice.name, purchase.name}
 	assert [row["reference"] for row in sections["Open Cheques"]] == [cheque.name] and sections[

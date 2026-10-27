@@ -101,7 +101,7 @@ def run_statement_check():
 
 @_isolated
 def run_forecast_check():
-	w, made = _world()
+	w, _made = _world()
 	_columns, data = reports.forecast(frappe._dict(company=COMPANY, from_date=nowdate(), bucket="Week"))
 	assert data[0]["period"] == "Overdue" and data[0]["inflow"] == 200 and data[0]["outflow"] == 0, data[0]
 	assert round(sum(row["inflow"] for row in data), 2) == 1700, (
@@ -127,7 +127,7 @@ def run_forecast_check():
 
 @_isolated
 def run_calendar_check():
-	w, made = _world()
+	_w, made = _world()
 	start, end = add_days(nowdate(), -10), add_days(nowdate(), 50)
 	events = reports.calendar_events(start, end)
 	assert {event["name"] for event in events} == {cheque.name for cheque in made.values()}

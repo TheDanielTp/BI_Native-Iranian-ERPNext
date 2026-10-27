@@ -625,7 +625,7 @@ def run_system_row_check():
 	With the layer's setting "use the default leaf" the row is filled; with the default setting (refuse, for a
 	mandatory layer) it is refused and the message names the account. Nothing is posted to a default by itself.
 	"""
-	group, centers, leaves, expense = _cost_center_world(2)
+	group, centers, leaves, _expense = _cost_center_world(2)
 	free_center = (
 		frappe.get_doc(
 			{
@@ -677,7 +677,7 @@ def run_refusal_log_check():
 	frappe.db.delete("Tafsili Refusal Log", {"voucher_no": "ZZ-LOG"})
 	frappe.db.commit()
 	try:
-		group, leaves, masters = _persons()
+		group, _leaves, _masters = _persons()
 		plain = _plain_account(COMPANY, "Zz Stage Log")
 		_set_layers(plain, {1: (1, [(group.name, rules.ALL, [])])})
 		entry = _gl(plain, voucher_no="ZZ-LOG")

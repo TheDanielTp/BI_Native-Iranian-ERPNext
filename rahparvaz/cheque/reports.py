@@ -107,7 +107,7 @@ def forecast(filters):
 	start = getdate(filters.get("from_date") or nowdate())
 	rows = cheques(
 		frappe._dict({**filters, "status": None, "from_date": None, "to_date": filters.get("to_date")}),
-		EXPECTED_IN + (ISSUED_STATUS,),
+		(*EXPECTED_IN, ISSUED_STATUS),
 	)
 	buckets = {}
 	for row in rows:

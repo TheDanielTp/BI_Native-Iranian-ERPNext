@@ -44,7 +44,7 @@ def year_dates(doc):
 def before_problems(doc):
 	"""Problems that stop any step: accounts, fiscal years, drafts, and whether the books balance."""
 	problems = engine.check_accounts(doc.company, accounts(doc))
-	start, end, opening = year_dates(doc)
+	_start, end, opening = year_dates(doc)
 	if opening <= end:
 		problems.append(_("The next fiscal year must start after {0}.").format(end))
 	debit, credit = frappe.db.sql(
@@ -265,7 +265,7 @@ def tie_out_permanent(doc):
 
 def tie_out_opening(doc, closed):
 	"""The opening must hold, per account, party and carried tuple, exactly what the closing reversed."""
-	_start, end, opening = year_dates(doc)
+	_start, _end, opening = year_dates(doc)
 	expected = {}
 	for row in engine.merge_rows(engine.reversal_rows(closed, drop_layers=dropped_layers(doc))):
 		expected[_key(row)] = row["_base"]

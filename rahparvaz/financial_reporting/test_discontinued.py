@@ -96,9 +96,10 @@ def check_discontinued_operations():
 
 		# Before classification, the component is continuing in both years.
 		run = run_statement(filters)
-		moved = lambda code, column, base=before: round(
-			(run.exact[code][column] - base.get(code, [0, 0])[column]) / SCALE, 6
-		)
+
+		def moved(code, column, base=before):
+			return round((run.exact[code][column] - base.get(code, [0, 0])[column]) / SCALE, 6)
+
 		assert moved("REV", 0) == 1050 and moved("DISC", 0) == 0 and moved("NP", 0) == 517, (
 			moved("REV", 0),
 			moved("DISC", 0),

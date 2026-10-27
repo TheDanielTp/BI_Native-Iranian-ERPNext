@@ -10,6 +10,7 @@ the same filters. The printed figures must be whole numbers that foot, and the r
 columns, chart and summary must show the same figures. Everything is rolled back.
 """
 
+import itertools
 from contextlib import contextmanager
 
 import frappe
@@ -373,7 +374,7 @@ def _check_report(run, filters):
 		)
 	assert all(
 		run.columns[a].from_date <= run.columns[b].from_date
-		for a, b in zip(compared, compared[1:])
+		for a, b in itertools.pairwise(compared)
 		if run.columns[a].key.startswith("ytd") == run.columns[b].key.startswith("ytd")
 	), label
 	chart_labels = chart["data"]["labels"]

@@ -31,7 +31,9 @@ def stand_in_attribution(run):
 	code = "CI" if run.kind == "comprehensive_income" else "NP"
 	results = [float(value or 0) for value in run.exact[code]]
 	nci = [value * NCI_SHARE for value in results]
-	owners = [value - share + (1000 if _broken["value"] else 0) for value, share in zip(results, nci)]
+	owners = [
+		value - share + (1000 if _broken["value"] else 0) for value, share in zip(results, nci, strict=False)
+	]
 	return {"owners": owners, "nci": nci}
 
 
