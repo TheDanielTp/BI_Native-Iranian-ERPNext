@@ -1,0 +1,1077 @@
+# AUDIT — everything added on top of stock Frappe / ERPNext on this bench
+
+**Status:** Phases 1–3 delivered (read-only). **The plan was approved on 2026-10-27**, with my recommended defaults for the questions not yet answered. Phase 4 is in progress: see [Phase 4 progress](#phase-4-progress).
+**Date:** 2026-10-27.
+
+### Phase 4 progress
+
+**Step 0 — secure the work: done, except the push.**
+
+- **Base:** the live line `codex/iranian-ledger-reports` @ `183f7ea` (Q1 default). Branches:
+  - `refactor/base` marks the secured baseline.
+  - The work continues on `claude/erpnext-audit-cleanup-995f82`.
+- **Committed on top of `183f7ea`.** All of the main checkout's uncommitted work, split by origin with the help of the pre-upgrade snapshot `update-backup-20261027/code/rahparvaz-20261027.tgz` (10:56):
+  - `49b5661`, `419622f`: the desk-theme commits, cherry-picked from `feat/desk-themes` (identical content).
+  - `c1fbdea`: fund SQL source kinds; retire the fund workbook importer.
+  - `619daa5`: year-end documents left out of flow statements; reports kept interactive.
+  - `b0dc5a7`: Iranian performance statements and account classification (`financial_reporting`).
+  - `7d6edf3`: desk themes adapted to Frappe 16.53, plus the template generator.
+  - `6ab33eb`: fixes after the 16.53 / 16.52.1 upgrade. All of them come from the upgrade-fix session, except the 2-line Percent-digit fix in `persian_digits.js`, which came from the theme-rework session.
+  - `cbd7f15`: ledger stripe shading.
+- **Verified:** the committed tree equals the running checkout, apart from line endings and the items deliberately left out.
+- **Left out (Q11 default):**
+  - `accounting_import/fund_sql.py`, `scripts/extract_fund_sql.py` and `accounting_import/veresk_statement_categories.py` (one-off, company-specific; step 2 moves them out of the package);
+  - `reports/`, `research_notes/`, `docs/sandogh_statement_reconciliation_1404.docx` (real company figures);
+  - folders that are empty or contain only `.pyc` files (git doesn't track them; step 1 deletes them).
+- **Main checkout left as it was:** the main checkout (`apps/rahparvaz`, which the bench runs) was **not touched**. It is still on `codex/iranian-ledger-reports` with the same files uncommitted.
+- **Other sessions:** the two sessions that edit it ("Fix rahparvaz breakages after Frappe/ERPNext upgrade", "ERPNext aesthetic theme") confirmed their work was finished, and they are holding edits.
+- **`feat/desk-themes` deleted.** It was `0b4158d`; its content is in `49b5661` and `419622f`.
+- **Backups:** cron started in the container. The existing 6-hourly `bench --site all backup` job was run once and succeeded for both sites (`logs/backup.log`). It will **stop again if the container is recreated**, until a start command is added to the devcontainer config.
+- **Not done: push to GitLab.** `gitlab.psrai.ir` refuses the TLS handshake from this machine (schannel and OpenSSL both fail; curl too), which looks like the server is reachable only over a VPN or the internal network. Nothing is pushed yet: every commit after `c5fc032` (the remote's newest) exists only on this disk. Once the remote is reachable, run `git push origin refactor/base claude/erpnext-audit-cleanup-995f82 codex/iranian-ledger-reports main codex/financial-position-verification claude/erpnext-stock-bpmn-diagrams-dfa8c7`.
+
+**Conventions**
+- Code paths are relative to the **live checkout** `frappe-bench/apps/rahparvaz/`. This is the code the bench actually runs: branch `codex/iranian-ledger-reports`, HEAD `183f7ea`, **plus 66 uncommitted changes** (§3.3).
+- This audit's own worktree is based on `main` (`e4199ff`), which is 81 commits behind HEAD. It still contains files that the live line deleted long ago, so it must not be used as the base for Phase 4 (see Q1).
+- Every finding has an ID and a rank: **C** = Critical, **H** = High, **M** = Medium, **L** = Low. "Verified" means I confirmed it in the code or the database myself. "Reasoned" means it was established by reading code but not reproduced.
+- No secrets appear in this file. Credentials are only ever referred to by key name (`db_password`, etc.).
+
+---
+
+## Contents
+
+1. [Summary](#1-summary)
+2. [Environment and method](#2-environment-and-method)
+3. [Inventory (Phase 1)](#3-inventory-phase-1)
+4. [What I believe was built (Phase 2)](#4-what-i-believe-was-built-phase-2)
+5. [Feature map](#5-feature-map)
+6. [Necessity verdicts](#6-necessity-verdicts)
+7. [Correctness issues](#7-correctness-issues)
+8. [Best-practice violations](#8-best-practice-violations)
+9. [Code quality](#9-code-quality)
+10. [Security and performance risks, ranked](#10-security-and-performance-risks-ranked)
+11. [Target structure](#11-target-structure)
+12. [Proposed refactor plan](#12-proposed-refactor-plan)
+13. [Questions for you](#13-questions-for-you)
+- [Appendix A — finding index](#appendix-a--finding-index)
+- [Appendix B — evidence queries](#appendix-b--evidence-queries)
+
+---
+
+## 1. Summary
+
+**What exists.** All the custom work lives in **one real custom app, `rahparvaz`**: about 17.5k lines of product Python plus JS and CSS, 12.8k lines of "tests", 40 DocTypes, 14 Script Reports and 2 Print Formats. Its goal is an Iranian accounting layer on ERPNext v16:
+
+- Jalali calendar, Persian digits and RTL
+- layered Tafsili (detail) accounts on every posting
+- memorandum (انتظامی) accounts
+- a gapless voucher register
+- cheques
+- party identity numbers
+- year-end closing
+- Iranian books and statements
+- importers for two real companies' history
+
+**What doesn't need cleaning:**
+- The official apps (frappe 16.53.0, erpnext 16.52.1, hrms 16.52.0) have **no content edits**. Git reports 37 "modified" files, but these are only executable-bit changes caused by the Windows mount.
+- There are no Client Scripts, Server Scripts, Workflows, Webhooks or custom DocTypes in either database.
+
+**Other things on the bench:**
+- A second custom app, `iranian_erpnext`, is an empty scaffold.
+- The second site, `sandogh.localhost`, has never been used: zero transactions, zero page visits, last login 2026-10-04.
+
+**What the usage evidence says.** The only user on `rahparvaz.localhost` is Administrator, so all usage is development and testing. The data consists of:
+
+- **Imported history of two real companies:** Veresk, and the صندوق (the fund), 115k GL rows in total.
+- **Two persistent test companies.**
+
+Sales, purchasing, stock, HR and payroll have never been used. Several features built on 2026-10-20/21 have zero records yet (cheques, year-end, corrections, financial-reporting profiles). That means they are **new, not proven unnecessary**.
+
+**Top findings** (the full list is in [Appendix A](#appendix-a--finding-index)):
+
+| ID | Rank | Finding |
+|---|---|---|
+| C-1 | Critical | The Iranian Statement of Financial Position double-counts history by default. Verified on the fund's data: total assets of **59.42 trillion** Rial with the default "exclude closing documents", against **30.93 trillion** from the raw ledger. |
+| C-2 | Critical | The running code is not under control. 66 changes are uncommitted, including the whole `financial_reporting` package that the uncommitted `hooks.py` depends on. 48 commits were never pushed, and other sessions were editing the same checkout today. |
+| H-1 | High | The Jalali date parser reads Gregorian ISO dates as Jalali: `2024-05-10` becomes year 2645. |
+| H-2 | High | Persian thousands and decimal separators (`٬` `٫`) truncate pasted amounts: `۱٬۲۳۴٬۵۶۷` becomes **1**. |
+| H-3 | High | The Report class extension imports every Jalali adapter for every report on the site. The adapters copy ERPNext internals, and today's upgrade broke two of them (25 logged crashes of the P&L Margin view). |
+| H-5, H-6 | High | The voucher register guard on every doctype blocks ERPNext's own after-submit saves once vouchers are made Permanent. Its counter is fragile under MariaDB snapshot isolation, which is **verified ON**, and 1020 "record has changed" errors already occur. |
+| H-7 | High | Year-end closing posts real اختتامیه/افتتاحیه vouchers, which conflict with ERPNext's stock, AR/AP and PCV logic. |
+| H-10 | High | The Iranian Trial Balance ignores user permissions on GL. |
+| H-12 | High | A submitted cheque's status can be edited directly by Accounts User. |
+| H-15 | High | The "tests" are scripts that run against the live database. They have left permanent test companies and vouchers there, and they create the `zz.*@example.com` user errors in the Error Log. |
+| H-16 | High | Backups don't run: cron isn't running in the container. |
+
+**Recommended shape** (detail in §11 and §12):
+- Keep one custom app (`rahparvaz`).
+- Make schema and settings reproducible from code with `module` set.
+- Move company-specific one-off migration code out of the package.
+- Turn the scripts into real `bench run-tests` tests on a test site.
+- Fix the Critical and High items with tests.
+- Bundle the assets.
+- Get rid of the leftovers: dead code, orphan tables and property setters, and empty folders.
+
+---
+
+## 2. Environment and method
+
+### 2.1 Versions (detected)
+
+| Component | Version / state |
+|---|---|
+| Frappe | 16.53.0, `version-16` @ e8d41dd, upstream `github.com/frappe/frappe` |
+| ERPNext | 16.52.1, `version-16` @ ade850b, upstream `github.com/frappe/erpnext` |
+| HRMS | 16.52.0, `version-16` @ 5c72c06, upstream `github.com/frappe/hrms` |
+| rahparvaz | 0.0.1, `codex/iranian-ledger-reports` @ 183f7ea, plus uncommitted changes; remote `gitlab.psrai.ir/veresk/erp-sandogh-rahahan` |
+| iranian_erpnext | 0.0.1, `version-16` @ fa1e32a (1 commit, no remote) |
+| Python / DB | Python 3.14.2; MariaDB 11.8.8, `innodb_snapshot_isolation=1`, REPEATABLE-READ |
+| Runtime | `frappe_docker` devcontainer (Debian 12), `bench start` via honcho, redis-cache and redis-queue containers |
+
+The conventions checked against are those of Frappe/ERPNext v16: `extend_doctype_class`, `doc_events`, `after_migrate`, IntegrationTestCase, bundles, Financial Report Template, and so on.
+
+### 2.2 Sites
+
+| Site | Apps | Use |
+|---|---|---|
+| `rahparvaz.localhost` | frappe, erpnext, rahparvaz, hrms | All development. 4 companies, 13 fiscal years, 8,168 Journal Entries, 115,454 GL rows. |
+| `sandogh.localhost` | frappe, erpnext, iranian_erpnext | Setup wizard only (2026-10-04): 1 company, 96 accounts, **0 transactions, 0 route history, 0 errors**. |
+
+`sites/apps.json` is stale: it still lists frappe 16.31.0 and erpnext 16.32.3, and has no hrms entry.
+
+### 2.3 Method
+
+1. **Git, for every app:** remote, branch, tag, status and diff, comparing with Windows git (container git reports false changes on the mount).
+2. **Database, both sites:** read-only Python scripts with `frappe.connect()` that run only SELECTs. The scripts are in the session scratchpad, and the queries are summarised in [Appendix B](#appendix-b--evidence-queries).
+3. **Config and infrastructure:** site and common config (secrets redacted), Procfile, crontab, running processes, backups, logs.
+4. **Code:** four parallel read-only reviews of the rahparvaz code, one per area (Tafsili; memorandum/register/cheque/year-end/identity; localization/UI/tooling; reports/financial reporting/import). I then re-checked their key claims myself: C-1, H-1, H-2, H-5, H-6, H-12 and M-6 are verified.
+5. **Cross-check:** today's post-upgrade compatibility audit (`development/update-backup-20261027/compatibility-audit-20261027.md`) and the earlier design documents in `docs/`.
+
+**Caveat.** The live checkout was being edited by another session during this audit: the localization files were modified between 19:02 and 19:16 today to fix upgrade breakages. Line numbers may drift by a few lines.
+
+---
+
+## 3. Inventory (Phase 1)
+
+### 3.1 Apps
+
+| App | Origin | In scope | Notes |
+|---|---|---|---|
+| frappe | official | B (core edits) | clean, see 3.2 |
+| erpnext | official | B | clean |
+| hrms | official | B | clean |
+| **rahparvaz** | custom (Veresk) | **A** | the product |
+| iranian_erpnext | custom scaffold | A | `hooks.py` holds only metadata; there are no modules, files or patches; installed only on `sandogh.localhost` |
+| `archived/apps/*` (outside `apps/`) | removed earlier | A (history) | `erp_sandogh` (2026-08-24, empty scaffold on the same GitLab remote as rahparvaz); `jalali_shamsi_datepicker` ×6 copies; `persian_calendar` (a predecessor of the Jalali report adapters). No code was copied into rahparvaz. |
+
+### 3.2 Edits to official apps
+
+None that matter.
+
+| App | Files reported modified | Content change |
+|---|---|---|
+| frappe | 15 | none: mode `100755 → 100644` only |
+| erpnext | 14 | none: mode only |
+| hrms | 8 | none: mode only |
+
+None of the three has untracked files. Nothing needs moving out of core.
+
+The mode noise comes from `core.fileMode=true` on a Windows mount. Setting `git config core.fileMode false` in those checkouts would silence it (config change; asked in Q14).
+
+`development/erpnext-banking-yarn-lock.patch` is for the `banking` app, which isn't installed, and it isn't applied anywhere.
+
+### 3.3 Custom app `rahparvaz`
+
+**Git state**
+
+- **HEAD and history:** HEAD is `183f7ea` (2026-10-21). There are 89 commits. `origin/main` is at `06b1f1d` (4th commit) and `origin/codex/tafsili-test` at `c5fc032`, so **48 commits exist only on this disk**.
+- **Uncommitted: 66 entries**, including:
+  - `hooks.py`, `patches.txt` and `fa.csv`;
+  - the whole `financial_reporting/` package and 7 new DocTypes;
+  - 3 reports and 3 Financial Report Templates;
+  - the desk themes;
+  - `accounting_import/fund_sql.py` (which memory says must never be committed);
+  - today's upgrade fixes in `localization/*`;
+  - the folders `reports/` and `research_notes/`, and the file `docs/*.docx`.
+- **Other branches:**
+  - `feat/desk-themes` (2 commits) has been superseded by the newer untracked theme files.
+  - `codex/financial-position-verification` and `codex/tafsili-test` are at `c5fc032`, which is old.
+  - `main` is at `e4199ff`.
+  - Worktree branches: `claude/erpnext-stock-bpmn-diagrams-dfa8c7` (docs), `claude/iranian-hr-payroll-design-414068` (no commits), and this audit's branch.
+
+**Size by area** (lines; tests are counted separately)
+
+| Package | Code | "Tests" | Purpose |
+|---|---|---|---|
+| `tafsili/` | 7,280 | 4,575 | layered Tafsili engine, UI back end, tools |
+| `accounting_import/` | 2,382 | 79 | Nosa XML, Behandish SQL and Excel importers; rial capacity |
+| `localization/` | 1,925 | 1,406 | Jalali adapters, exports, prints, themes |
+| `ledger_reports/` | 1,411 | 1,488 | Iranian books engine |
+| `financial_reporting/` (uncommitted) | 1,264 | 1,807 | P&L / CI on ERPNext's template engine, classification, EPS |
+| `memorandum/` | 762 | 655 | memorandum accounts and ledger |
+| `cheque/` | 720 | 594 | cheque lifecycle |
+| `register/` | 717 | 506 | gapless voucher register |
+| `year_end/` | 395 | 194 | year-end close |
+| `party_identity/` | 237 | 123 | Iranian identity numbers |
+| `accounting/` | 235 | 342 | document kinds (opening/closing) |
+| `person_card/` | 158 | 58 | person card |
+
+**Hooks** (`rahparvaz/hooks.py`)
+
+- `app_include_css`: 8 files. `app_include_js`: 9 files plus `jalali.bundle.js`. `web_include_css` and `web_include_js` load the Persian digits on website pages.
+- `extend_doctype_class`:
+  - Report → `localization.report_extension.JalaliReportExtension`
+  - Sales Invoice, Purchase Invoice, Payment Entry → `tafsili.*Extension`
+  - Journal Entry → `memorandum.journal_entry.JournalEntryMemorandumExtension` and `tafsili.posting.TafsiliPostingExtension`
+- `doctype_js`: Account (3 files), Journal Entry (2), Sales Invoice, Purchase Invoice, Payment Entry, Company.
+- `doc_events`, **76 bindings** in total:
+  - Account: before_validate ×2, validate ×3, on_update ×2, before_rename.
+  - Journal Entry: validate ×2, before_update_after_submit, on_submit, on_cancel, on_trash.
+  - Sales Invoice, Purchase Invoice and Payment Entry: validate.
+  - GL Entry: before_validate, validate ×2, after_insert.
+  - **`"*"`: before_cancel, before_update_after_submit, on_cancel** (voucher register).
+  - 12 master doctypes × 4 events (Tafsili connections).
+  - 4 party doctypes: validate (party identity).
+- `ignore_links_on_delete = ["Tafsili Leaf Reference"]`.
+- `after_migrate`, 8 hooks: document_kinds, tafsili.schema (which also creates the cheque and import fields), party_identity, memorandum, financial_reporting, accounting_import.rial_capacity, desk_theme, utils.reports.
+- `override_whitelisted_methods`, 4: query report export, report view export, ERPNext account balance timeline, `switch_theme`.
+- `pdf_body_html`: Jalali dates and Persian digits in PDFs.
+- `jinja.methods`: 5.
+- **No `fixtures`, no `scheduler_events`, no `after_install`.**
+
+**Module Defs:** "Rah Parvaz" (all 40 DocTypes and 14 reports) and "Accounting", which is **empty**: it contains no doctypes or reports, only the `accounting/document_kinds.py` package.
+
+**DocTypes (40)**
+- **Tafsili** (17): Tafsili Group, Group Master, Leaf, Leaf Reference, Type, Type Master; Settings; Correction (+Account, +Line); Bulk Run (+Failure); Connection Skip; Refusal Log; Account Tafsili Layer, Target, Leaf.
+- **Memorandum:** Memorandum Ledger Entry, Journal Entry Memorandum Account.
+- **Register:** Voucher Register Entry, Counter, Settings.
+- **Cheque:** Cheque (submittable), Cheque History, Cheque Invoice, Cheque Settings, Cheque Settings Account.
+- **Year-end:** Year End Closing, Year End Layer Choice, Year End Step.
+- **Import:** Accounting Import Batch, Accounting Import Record.
+- **Financial reporting** (uncommitted): Financial Reporting Profile, Label, Note, Template History; Comparative Restatement (+Line); Dilutive Potential Share; Share Capital Movement.
+
+**Reports (14 Script Reports):**
+- Iranian Accounting Ledger
+- Iranian Trial Balance
+- Iranian Statement of Financial Position
+- Iranian Profit and Loss Statement
+- Iranian Statement of Comprehensive Income
+- Account Classification Review
+- Memorandum Ledger
+- Voucher Register
+- Voucher Register Check
+- Tafsili Health Check
+- Cheque Statement
+- Cheque Cash Forecast
+- Party Identity Check
+- Person Card
+
+A 15th folder, `statement_of_financial_position/`, contains only `__pycache__`.
+
+**Print formats:** Accounting Document («سند حسابداری», on Voucher Register Entry) and Cheque Voucher.
+
+**Financial Report Templates** (uncommitted): P&L by function, P&L by nature, comprehensive income, plus 21 Persian Account Categories.
+
+**Patches** (all 10 executed on `rahparvaz.localhost`, see Patch Log):
+- `check_tafsili_codes` (pre-sync guard)
+- `hide_account_abbreviation`
+- `remove_statement_of_financial_position`
+- `reclassify_imported_documents` (**edited after it ran**)
+- `migrate_memorandum_to_ledger`
+- `remove_old_memorandum_model`
+- `migrate_tafsili_to_layers`
+- `upgrade_tafsili_schema`
+- `backfill_tafsili_title_keys`
+- `backfill_voucher_register` (ran today at 12:40; numbered 7,888 vouchers and **switched the register on**)
+
+**Client assets:**
+- 19 JS files in `public/js`. `vendor/` is empty.
+- 8 CSS files, 2 fonts (Vazirmatn, plus a digit-glyph subset of DejaVu; licences present).
+- `public/dist/` is a build output and is correctly git-ignored.
+
+**Other folders in the repo:**
+- `docs/`: 12 design documents, plus an untracked reconciliation `.docx` holding real fund figures.
+- `scripts/`: a theme generator, `build_persian_input_digits.py`, and the untracked `extract_fund_sql.py`.
+- `tests/`: 3 node `.cjs` tests.
+- `reports/` and `research_notes/` (untracked): AI research output containing real company totals.
+- `import_veresk/`: only `.pyc` files of deleted one-off scripts.
+
+### 3.4 Customizations stored in the site databases
+
+No app has a `fixtures` hook, so nothing below is exported as a fixture. Each item is classified by **where it comes from**. Owner is "Administrator" for everything; creation dates are given in each table.
+
+**`rahparvaz.localhost`**
+
+| Type | Count | Origin | Would a fresh install recreate it? |
+|---|---|---|---|
+| Custom Field | 156 | **107 by rahparvaz code** (after_migrate creators, 2026-09-23 → 10-21; `module` is NULL); 37 by HRMS install (2026-10-09); 12 by ERPNext install | Yes, via `after_migrate`, except leftovers (below) |
+| Property Setter | 231 | **≈30 by rahparvaz code**: 21 `length=30` amount columns; JE `voucher_type` options; JE `accounts` reqd=0; `User.desk_theme` options; Account `title_field` and `show_title_field_in_link`; plus **4 orphans** for the deleted Memorandum Voucher/Line. **1 manual** (`Budget.budget_against` options, 2026-09-12, `is_system_generated=0`). **4 manual** list-view columns on Company (today). The rest come from ERPNext/HRMS installs and settings toggles (dimension hides, rounded total and in-words, naming series, provisional account). | The code ones yes; the manual ones **no** |
+| Client Script / Server Script | 0 | — | — |
+| DocType custom=1 | 0 | 5 experiment DocTypes (Tashilat, Tafsili 1, Tafsili Account, Detail Account, Detail Account Type) were created in the UI, never committed, and deleted on 2026-09-27. **Their tables remain** (8 rows). | — |
+| Custom DocPerm | 477 | Copies of standard perms created by HRMS setup (76 on 2026-10-09) and today's migrate (118); the rest carry original stock creation dates. Not custom work. | yes (by the apps) |
+| Role (custom) | 1 | "Employee Self Service" (HRMS user type) | yes |
+| Workflow / State / Action Master | 0 / 3 / 3 | stock defaults | — |
+| Print Format (custom-app) | 2 | rahparvaz files (standard="Yes") | yes |
+| Letter Head | 2 | setup wizard | no (data) |
+| Report (custom-app) | 14 | rahparvaz files. `keep_reports_interactive` rewrites `prepared_report` on these and on 5 standard reports every migrate. | yes |
+| Notification | 2 non-standard | "Error Log" and "Integration Request" (disabled, install-time, exist on both sites) | — |
+| Webhook / Assignment Rule / Auto Repeat | 0 | — | — |
+| Workspace / Sidebar / Desktop Icon | stock only | synced by migrate; **no workspace links to any rahparvaz report or DocType** | — |
+| Number Card | 3 private | "Sum of Debit", "Sum of Opening_debit", "Sum of Period_0" — created from report views (2026-09-14 → 10-20) | **no** |
+| Web Form / Web Page | stock / 0 | — | — |
+| Translation | 2 | «Accounts Setup → حساب‌ها» (09-05); «Detail Account → حساب تفصیلی» (09-21, for the deleted doctype) | **no** |
+| Kanban Board | 6 | stock boards created on first visit (10-01) | — |
+| Email Account | 1 | "Jobs" (HRMS default, disabled) | — |
+| User | Administrator, Guest | no business users | — |
+| Companies | 4 | شرکت آزمایشی صندوق and شرکت آزمایشی بین‌شرکتی صندوق (persistent **test** companies created by `tafsili/sample_data.py`); شرکت اندیشه راه ورسک; موسسه صندوق پس انداز کارکنان راه آهن | data |
+| Fiscal Years | 13 | Mixed global and company years, and overlaps. ERPNext's daily job created "2025-2026" (global) and "2026-2027" today. See M-21. | data |
+
+**Settings that differ from defaults and look deliberate**
+
+- **System Settings**
+  - Localization: `language=fa`, `country=Iran`, `time_zone=Asia/Tehran`, `currency=IRR`, `date_format=dd-mm-yyyy`, `number_format=#,###`, `first_day_of_the_week=Saturday`, `use_number_format_from_currency=1`, `float_precision=3`, `rounding_method=Banker's Rounding`.
+  - **Production risks:** `allow_error_traceback=1`, `enable_mcp=1`, `session_expiry=170:00`, `login_with_email_link=1`.
+  - Others: `apply_strict_user_permissions=1`, `dormant_days=4`.
+- **Accounts Settings:** `allow_stale=1` with `stale_days=1`, `show_balance_in_coa=1`, `use_legacy_controller_for_pcv=1`, `unlink_payment_on_cancellation_of_invoice=1`, `book_deferred_entries_based_on=Days`.
+- **Voucher Register Settings:** `enabled=1` (set by the patch).
+- **Tafsili Settings and Cheque Settings:** empty, so defaults apply.
+- **Global Defaults:** IRR / Iran.
+- **Print Settings:** wkhtmltopdf, A4, "Redesign", with letterhead.
+- **Currency IRR:** `#,###` with no fraction.
+- **HR and Payroll settings:** HRMS install defaults, `payroll_based_on=Leave`.
+
+**`sandogh.localhost`**
+- 12 Custom Fields, all from the ERPNext install.
+- 177 Property Setters, all created on install day (2026-10-04).
+- 7 Custom DocPerms on Address, from ERPNext setup.
+- The "Iranian ERPNext" Module Def, which is empty.
+- Nothing else.
+
+### 3.5 Config and infrastructure
+
+| Item | Finding |
+|---|---|
+| `common_site_config.json` | `developer_mode=1`, `live_reload`, `serve_default_site`, `use_redis_auth=false`, `gunicorn_workers=33` (unused under `bench serve`), `background_workers=1`, `shallow_clone=true`. The maintenance and pause flags left by the failed `bench update` are cleared again. |
+| `rahparvaz.localhost/site_config.json` | `db_name`, `db_user`, `db_password` (not shown), `developer_mode=1` |
+| `sandogh.localhost/site_config.json` | `db_*` keys only |
+| Procfile | development: `bench serve`, socketio, watch, schedule, one worker |
+| nginx / supervisor | none (devcontainer): **no production deployment config exists yet** |
+| crontab | `bench --site all backup` every 6 h, but **cron is not running** in the container and `logs/backup.log` does not exist (H-16). Only the manual pre-update backups of 2026-10-27 exist, on the same disk. |
+| Locks | stale `rahparvaz.localhost/locks/building_website_search.lock` |
+| Logs | 46 MB, rotated |
+| Extra scripts | `development/installer.py` (frappe_docker), `vscode-example/`, `update-backup-20261027/` (upgrade evidence and scripts), `Guides/خرید.md` |
+| Databases | Earlier notes mention a third MariaDB schema `_eb6c80e2b83313ca` that belongs to no site (not verifiable without root; listed for completeness) |
+
+### 3.6 Git history: the order things were built in
+
+Combining git history, the database's Deleted Documents and Route History:
+
+1. **2026-08-18 to 08-24: false starts.** The bench was created and two third-party Jalali apps were tried (`jalali_shamsi_datepicker`, `persian_calendar`), then archived. `erp_sandogh` was scaffolded and archived. `rahparvaz` was initialized on 08-24 with an "Accounting" module and a Module Def "RP Accounting", which was deleted the same day.
+2. **08-24 to 09-05:** Jalali utilities and an override, hiding the company abbreviation in account names, Persian numerals. This is where `main` ends.
+3. **09-13 to 09-27: DB-only experiments.** The DocTypes Tashilat (loans), Tafsili 1, Tafsili Account, Detail Account and Detail Account Type, plus 3 Accounting Dimensions, were tried and deleted on 09-27. Their routes are still in Route History.
+4. **09-23 to 09-27:** "flexible Tafsili" (an allocation model), accounting import staging, the Nosa XML import of Veresk.
+5. **09-29 to 10-04:**
+   - Iranian Trial Balance; four separate ledgers (General, Tafsili, Moein, Journal); memorandum ledger v1 (the "Memorandum Voucher" doctype).
+   - Two attempts at the Statement of Financial Position.
+   - The legacy Jalali and digit code was removed in favour of `jalali.bundle.js`.
+   - Rial capacity, RTL tables.
+6. **10-11:** the four ledgers were consolidated into "Iranian Accounting Ledger" (the old reports were deleted on 10-06); Jalali periods across reports and exports; Persian digits while typing.
+7. **10-13:** document kinds; memorandum v2 (the `is_memorandum` flag); the fund imported from Behandish SQL. `fund_sql.py` is uncommitted.
+8. **10-18:** memorandum moved into a Journal Entry section with its own ledger, and the v1 doctypes dropped. **Layered Tafsili** replaced the allocation model. Desk themes started on a branch.
+9. **10-20:** Tafsili design v2.2 and phases A, B, C4, D1, E1. Cheque core. Voucher register T1a–c.
+10. **10-21:** accounting-document print, party identity, year-end close, person card (HEAD).
+11. **10-18 to 10-27, uncommitted:** the financial-reporting framework (P&L by function and nature, CI, classification, EPS, restatement), a newer desk-themes version, the fund SQL importer, and today's upgrade fixes.
+12. **10-27:** upgrade to frappe 16.53, erpnext 16.52.1, hrms 16.52. The register backfill ran. A compatibility audit was done.
+
+**Replaced and abandoned work**
+- Two Jalali apps and one scaffold app (archived).
+- Five UI-made DocTypes (tables left behind).
+- Accounting Dimensions as Tafsili.
+- The Tafsili allocation model (remnant: the `tafsili_rules_section` anchor field and `convert.py` vocabulary).
+- Memorandum Voucher v1 (remnant: 4 orphan Property Setters and the dead `memorandum/migration.py`).
+- Four separate ledgers (merged).
+- Two Statement of Financial Position attempts (remnant: a `__pycache__`-only folder).
+- `fund_excel.py` (staged for deletion).
+- `veresk_rial_rescale.py` (remnant: the `source_amount_scale` custom field).
+- `import_veresk/` (`.pyc` only).
+- `account_tree_label.js` (deleted in the working tree; ERPNext 16.52 now does the same thing).
+
+---
+
+## 4. What I believe was built (Phase 2)
+
+All usage below is from `rahparvaz.localhost`. With a single (admin) user, "usage" means **what the developer exercised and what data exists**, not what business users rely on. Zero usage of a feature created after 2026-10-18 is flagged as **new**, not unneeded.
+
+### P1. Run ERPNext in Persian with the Jalali calendar
+
+Every date shows and is entered as Shamsi (picker, list, form, report, Excel export, PDF), every digit is Persian, report tables are right-to-left, and fiscal periods in the standard statements are Jalali months, quarters and years.
+
+- **Code:**
+  - `public/js/jalali.bundle.js` and `persian_digits.js`, `public/css/*`.
+  - `localization/` (`calendar.py`, `report_extension.py`, `standard_reports.py` plus 7 more adapters, `export_dates.py`, `report_export.py`, `list_export.py`, `print_dates.py`, `display_digits.py`).
+  - `translations/fa.csv` (977 lines).
+- **Evidence:** the adapted standard statements are among the most-opened pages: Balance Sheet 175 visits, P&L 97, Cash Flow 40. The Persian translations are applied site-wide (`language=fa`).
+
+### P2. Present the chart of accounts the Iranian way
+
+Account names appear without the company abbreviation (`hide_account_abbreviation` patch: `title_field=account_name`). Accounts are organised as group → Kol → Moein, and classified for statements: expense nature, plus Kol-to-Moein inheritance with a manual override.
+
+- **Code:**
+  - `financial_reporting/inheritance.py`, `validation.py`, `public/js/account_classification.js`.
+  - The Account Classification Review report.
+- **Evidence:**
+  - Tree/Account is the most-visited page (245).
+  - 153 accounts have an expense nature and 61 have their own classification.
+
+### P3. Detail (Tafsili) accounts on every posting
+
+This is the Iranian "تفصیلی" level. An account declares up to 4 (configurable up to 8) layers. Each layer accepts leaves from chosen Tafsili Groups, which can be tied to masters (Customer, Supplier, Employee, Cost Center, Project, Bank Account, Item, Warehouse, Asset, Department, Shareholder, Cheque). Values are entered on JE, SI, PI and PE rows and headers, or derived automatically from party, cost center or project, and carried into every GL Entry. Around it sit:
+
+- health checks and bulk connect tools;
+- a correction document;
+- Excel import and export;
+- opening balances from Excel;
+- the Tafsili trial balance and ledger.
+
+**Code:** `tafsili/` (32 modules), 17 DocTypes, `public/js/tafsili_*.js`, 4 patches.
+
+**Evidence:**
+- 27 groups and 1,460 leaves (1,395 of them in the fund).
+- `GL Entry.tafsili_1` is filled on **73,281 of 115,454** rows (63%).
+- Layers 2 and 3 appear on only 5 rows (tests); layer 4 is never used.
+- SI, PI and PE carry no Tafsili because there are no such documents.
+- Bulk Run, Correction, Connection Skip and Refusal Log have 0 records. They were built on 10-20, so they are **new**.
+
+### P4. Memorandum (انتظامی) accounts
+
+Off-balance-sheet commitments and guarantees. Accounts flagged `is_memorandum` can only be used in a separate section of the Journal Entry. They post to `Memorandum Ledger Entry`, never to the GL, and have their own report.
+
+- **Code:** `memorandum/`, 2 DocTypes, `memorandum_*.js`, `JE.accounts` reqd=0.
+- **Evidence:**
+  - 35 flagged accounts.
+  - **9,350** ledger rows: the fund 9,230, Veresk 116 (58 of them cancelled), test company 4.
+  - 395 historic Versions of the v1 doctype.
+
+### P5. Kinds of accounting documents
+
+Journal Entries are classified as Opening, Closing (اختتامیه) or Account Closing, so books and statements can include or exclude them. Two extra `voucher_type` options are added, and a patch reclassified the imported documents.
+
+- **Code:** `accounting/document_kinds.py` and a patch.
+- **Evidence:** 17 closing-type and 8 opening-type submitted Journal Entries in the two real companies.
+
+### P6. Gapless voucher register (دفتر ثبت اسناد)
+
+Every posting voucher gets an official sequential number per company and fiscal year, plus a daily number. Vouchers move through Temporary → Permanent → Final. Permanent vouchers can only be cancelled or changed with a reason, by a "changer" role. A renumbering tool and the «سند حسابداری» print complete it.
+
+- **Code:** `register/`, 3 DocTypes, `voucher_register.js`, the "*" hooks, a patch.
+- **Evidence:**
+  - **7,888** entries, all created today at 09:10 by the backfill patch.
+  - Register enabled.
+  - 1 visit to each report.
+  - Built on 10-20/21: **new**.
+
+### P7. Cheque management
+
+Received and issued cheques as a submittable document. Submitting creates a Payment Entry; each later step (deposit, collect, bounce, return, …) creates a Journal Entry that can be undone. Around it: statement, cash forecast, calendar, Cheque Voucher print, and open cheques from Excel.
+
+- **Code:** `cheque/`, 5 DocTypes, `cheque*.js`, Journal Entry Account / Payment Entry `cheque` fields.
+- **Evidence:** 0 cheques; 1 test print. Built on 10-20: **new**.
+
+### P8. Iranian identity of parties
+
+National code, legal entity ID, economic code, registration number and postal code on Customer, Supplier, Employee and Shareholder, with checksum validation, a check report, and a Person Card (all roles, balances, open invoices and cheques of one person).
+
+- **Code:** `party_identity/`, `person_card/`.
+- **Evidence:** 0 values filled (4 test customers, 5 test suppliers). Built on 10-21: **new**.
+
+### P9. Year-end closing
+
+Close the temporary accounts into P&L summary and retained earnings, close the balance sheet (اختتامیه), open the next year (افتتاحیه), per account/party/cost-center/Tafsili tuple, with tie-outs and reversal.
+
+- **Code:** `year_end/` and 3 DocTypes.
+- **Evidence:** 0 records. Built on 10-21: **new**. Overlaps ERPNext's Period Closing Voucher (H-7).
+
+### P10. Iranian books and statements
+
+- Iranian Accounting Ledger: journal, Kol, Moein and Tafsili books, with a per-user column editor.
+- Iranian Trial Balance: 2, 4, 6 or 8 columns, by group/Kol/Moein/Tafsili level.
+- Iranian Statement of Financial Position.
+- **Uncommitted:** Iranian P&L by function or nature (Iranian Accounting Standard 1), Statement of Comprehensive Income, EPS (Standard 30), comparative restatement, labels and notes, on ERPNext v16's Financial Report Template engine.
+
+**Code:** `ledger_reports/`, `rah_parvaz/report/iranian_*`, `financial_reporting/`, 3 templates.
+
+**Evidence:**
+
+| Report | Visits | Notes |
+|---|---|---|
+| Iranian Accounting Ledger | 124 | its predecessors had 82 more |
+| Iranian Statement of Financial Position | 93 | |
+| Iranian Trial Balance | 74 | |
+| Iranian P&L | 32 | 0 Financial Reporting Profiles, so it errors with "company has no profile" (13 times) |
+| Iranian Statement of Comprehensive Income | 7 | same profile problem |
+
+### P11. Bring two real companies' history in
+
+- **Veresk:** from Nosa XML, one batch on 09-27 (3,252 staged records).
+- **The fund:** from the Behandish SQL Server database (`fund_sql.py`, uncommitted), years 1403-04 and 1404-05, one Journal Entry per source document. Earlier it came from Excel (`fund_excel.py`, now deleted).
+- Amount columns were widened to DECIMAL(30,9) because the Rial totals overflow ERPNext's 21,9.
+
+**Code:** `accounting_import/` and 2 DocTypes.
+
+**Evidence:** the Veresk and fund Journal Entries are 8,149 of the 8,168 Journal Entries on the site (they carry `accounting_import_source_key`).
+
+### P12. Personalised desk themes
+
+Firuzeh, Lajevard and Zarrin light, dark and automatic themes with the Vazirmatn font.
+
+- **Code:** `localization/desk_theme.py`, theme CSS and JS, a `User.desk_theme` property setter, the `switch_theme` override.
+- **Evidence:** Administrator uses "Lajevard Automatic". The sidebar theming broke with Frappe 16.53 (upgrade audit C2).
+
+---
+
+## 5. Feature map
+
+| Feature | Components (all locations) | Inferred purpose | Usage evidence | Main issues |
+|---|---|---|---|---|
+| Jalali UI | `jalali.bundle.js`, `jalali.css`, `localization/calendar.py`, `report_extension.py`, `standard_reports.py` + 7 adapters, `export_dates.py`, `report_export.py`, `list_export.py`, `print_dates.py`, `account_balance_timeline.py`, override hooks, `pdf_body_html`, jinja | P1 | always on; adapted statements are top pages | H-1, H-3, H-4, M-2, M-3 |
+| Persian digits | `persian_digits.js` (desk and web), `persian_input_digits.css` + font, `display_digits.py`, digit maps in 9 places | P1 | always on | H-2, M-4, L-10 |
+| RTL report tables | `report_tables.js/.css` | P1 | all reports | M-5 |
+| Account presentation and classification | patch `hide_account_abbreviation`, `financial_reporting/inheritance.py`, `validation.py`, `account_classification.js`, Account Classification Review, 2 Account custom fields | P2 | 153 classified accounts; 245 tree visits | M-22, L-1 |
+| Tafsili | `tafsili/*`, 17 DocTypes, 8 JS files, 4 patches, 4 class extensions, 13 doc_event groups, 63 custom fields | P3 | 1,460 leaves; 63% of GL rows | H-8, H-9, M-6, M-11, M-12, M-13, M-16, M-18 |
+| Memorandum | `memorandum/*`, 2 DocTypes, 2 JS files, JE extension, Account/JE/GL hooks, 3 custom fields, `JE.accounts` reqd=0 | P4 | 9,350 ledger rows | M-10, L-1 |
+| Document kinds | `accounting/document_kinds.py`, JE `voucher_type` property setter, monkeypatch, patch | P5 | 25 closing/opening JEs | C-1, M-2, M-9, L-6 |
+| Voucher register | `register/*`, 3 DocTypes, "*" hooks, GL after_insert, print format, `voucher_register.js`, patch | P6 | 7,888 entries (backfill) | H-5, H-6, M-7, M-10 |
+| Cheques | `cheque/*`, 5 DocTypes, 4 JS files, 2 custom fields (created by `tafsili/schema.py`), 2 reports, print format | P7 | 0 (new) | H-12, M-15, M-16 |
+| Party identity / Person card | `party_identity/*`, `person_card/*`, 25 custom fields, 2 reports | P8 | 0 values (new) | M-8, L-13 |
+| Year-end close | `year_end/*`, 3 DocTypes | P9 | 0 (new) | H-7 |
+| Iranian books | `ledger_reports/*`, Iranian Accounting Ledger, Iranian Trial Balance, `ledger_columns.js`, `ledger_navigation.js` | P10 | 124 + 74 visits | H-10, H-11, M-18, M-24 |
+| Iranian statements | Iranian Statement of Financial Position (over the stock Balance Sheet), Iranian P&L, Iranian Statement of Comprehensive Income, `financial_reporting/*`, 3 templates, 7 DocTypes, `performance_statements.js`, 3 custom fields | P10 | 93 / 32 / 7 visits; 0 profiles | **C-1**, M-17, M-19 |
+| Import | `accounting_import/*` (Nosa XML, Behandish SQL, Excel), 2 DocTypes, 9 custom fields, `rial_capacity` | P11 | 8,149 imported JEs | H-13, H-14, M-14 |
+| Desk themes | `desk_theme.py`, 4 CSS files, `desk_themes.js`, fonts, `User.desk_theme` property setter, `switch_theme` override, branch `feat/desk-themes` | P12 | 1 user | M-5 |
+| Report interactivity | `utils/reports.py` (after_migrate) | keep reports out of the prepared-report queue | — | L-5 |
+
+**Where the components overlap** (conflict risk):
+
+| What | What touches it |
+|---|---|
+| Journal Entry | 2 class extensions (Tafsili, Memorandum); the Memorandum and Tafsili `validate` hooks; the Tafsili after-submit hook **and** the register's "*" after-submit guard; on_submit/cancel/trash hooks; 2 doctype JS files; 3 property setters; 17 custom fields |
+| GL Entry | Tafsili before_validate and validate, memorandum validate, register after_insert, the `length=30` setters, the import reclassify patch (raw UPDATE), Tafsili correction (raw UPDATE) |
+| Account | 8 hooks from 3 subsystems (Tafsili, Memorandum, Financial reporting), 3 doctype JS files, 7 custom fields, 2 property setters |
+| `erpnext.accounts.report.financial_statements` | monkeypatched by `standard_reports.py` **and** `document_kinds.py`, with two different "already patched" markers, so the conditions are applied twice (M-2) |
+| Persian digits | converted in 9 places (4 Python, 5 JS) |
+
+---
+
+## 6. Necessity verdicts
+
+**KEEP** = needed as is (bug fixes may still apply). **MERGE** = keep the behaviour but combine or move it. **REMOVE** = delete; this needs your approval, and a patch when data is involved. **ASK ME** = a product decision only you can make.
+
+| Component | Verdict | Evidence / reason |
+|---|---|---|
+| `rahparvaz` app | **KEEP** | It is the product. |
+| `iranian_erpnext` app | **ASK ME** (recommend REMOVE) | An empty scaffold, installed only on the unused site (Q2). |
+| `sandogh.localhost` site | **ASK ME** (recommend REMOVE after backup) | 0 transactions or visits since setup. The fund's data lives on `rahparvaz.localhost` (Q2). |
+| `archived/apps`, `archived/sites` | **ASK ME** (recommend REMOVE) | Outside the apps; history only. |
+| Jalali UI (`jalali.bundle.js`, calendar, exports, prints) | **KEEP** | Core to P1. Fix H-1, H-4, M-3. |
+| Report extension plus accounting adapters (Balance Sheet, P&L, Cash Flow, Gross/Net Profit, Financial Ratios) | **KEEP**, refactor | Most-used pages. Fix H-3 and M-2. |
+| Non-accounting Jalali adapters (Sales/Purchase Analytics, Stock Analytics, Production, Manufacturing Summaries, Issue Analytics, Fixed Asset Register, Forecasting) | **ASK ME** | These modules have never been used on the site (≤ 4 visits each, no transactions), and each copy of ERPNext logic breaks on upgrades (Q8). |
+| `persian_digits.js` value rewriting | **MERGE** into the font-only display (ASK ME, Q7) | The CSS digit font already shows Persian digits. The JS value rewriting causes H-2 and M-4. |
+| `report_tables` | **KEEP** | RTL and number fitting for all reports. |
+| Desk themes | **ASK ME** (Q6) | 66 KB of CSS on every page for every user; partly broken by 16.53. If kept: commit the working-tree version and delete branch `feat/desk-themes`. |
+| `utils/reports.keep_reports_interactive` | **MERGE** | Set `prepared_report` in the app's own report JSON and stop rewriting ERPNext's reports (L-5). |
+| `hide_account_abbreviation` patch | **KEEP** | Consider number + name as the title (M-22, Q13). |
+| Account classification, inheritance, Account Classification Review | **KEEP** | P2, actively used. |
+| Tafsili engine, DocTypes, UI | **KEEP** | P3, central and used. |
+| `tafsili/validation.py`, `convert.py`, `migration.py`, dead functions (L-1) | **REMOVE** | Dead, or one-shot code for a patch that has already run. `convert` vocabulary is still used by the importers, so it gets rewritten there first. |
+| `tafsili/sample_data.py`, `sample_v2.py`, test modules as scripts | **MERGE** into real tests | H-15 |
+| Memorandum | **KEEP** | P4, used. |
+| `memorandum/migration.py` | **REMOVE** | Dead: it refers to dropped tables. |
+| Document kinds | **KEEP** | P5. Restrict who may use the closing types (M-9). |
+| Voucher register | **KEEP**, redesign the guard and counter | P6. Q5 decides synchronous versus asynchronous numbering. |
+| Cheques | **KEEP** | P7, new. Fix H-12 and M-15. |
+| Party identity, Person card | **KEEP** | P8, new. Q12 decides economic code versus `tax_id`. |
+| Year-end close | **ASK ME** (Q4) | Overlaps ERPNext's Period Closing Voucher and conflicts with AR/AP/stock (H-7). New, 0 use. |
+| Iranian books (ledger, Iranian Trial Balance) | **KEEP** | P10, most used. |
+| Iranian Statement of Financial Position | **KEEP**, fix C-1 | Used (93 visits). |
+| Financial reporting framework (uncommitted) | **KEEP**, commit first | Your active work: Standard 1 / CI / EPS. |
+| Nosa XML importer (`service.py`, `nosa_xml.py`, `masters.py`, `vouchers.py`) | **ASK ME** (Q9) | A generic format with Veresk assumptions built in: an onboarding tool, or a finished one-off? |
+| `fund_sql.py`, `scripts/extract_fund_sql.py`, `veresk_statement_categories.py`, `legacy_cleanup.py`, `rial_precision.py`, `ledger_reports/acceptance.py` | **REMOVE from the package** (move to a separate migrations repo or folder) | Company-specific, destructive, not product (H-14). |
+| `rial_capacity` | **MERGE** into a core "accounting schema" setup module and cover all ledger tables | H-13 |
+| `Accounting Import Batch.source_amount_scale` custom field | **REMOVE** (patch) | Leftover of a deleted one-off rescale. |
+| JE `accounting_import_*` fields | **KEEP** | They hold source-voucher keys and numbers for 8,149 JEs. Create them with the importer, not with the Tafsili schema. |
+| Module Def "Accounting" | **REMOVE** (patch) | Empty module. |
+| Empty and `.pyc`-only folders (`import_veresk/`, `report/statement_of_financial_position/`, `public/js/vendor/`, `www/`, `config/`, `templates/pages/`) | **REMOVE** | No content and no data. |
+| `reports/`, `research_notes/`, `docs/sandogh_statement_reconciliation_1404.docx` | **ASK ME** (Q11) | They contain real company figures and don't belong in the app repo. |
+| `tests/*.cjs` | **KEEP** | Wire them into `package.json` and pre-commit. |
+| Orphan tables (5), orphan Property Setters (4), the "Detail Account" Translation, Account `tafsili_rules_section` anchor | **REMOVE** (idempotent patch) | Leftovers of removed models. |
+| Translation «Accounts Setup → حساب‌ها» | **MERGE** into `fa.csv` | Otherwise it is lost on a fresh install. |
+| 3 private Number Cards | **ASK ME** (recommend REMOVE) | Ad-hoc report experiments. |
+| Manual Property Setters (`Budget.budget_against` options; Company list columns) | **ASK ME** | Export to the app if wanted, otherwise leave as site preference. |
+| Persistent test companies and their data | **ASK ME** (Q3) | Left by test scripts. |
+
+---
+
+## 7. Correctness issues
+
+Items in this section were verified unless marked "reasoned".
+
+### C-1 · Critical · The Iranian Statement of Financial Position double-counts every year after the first closed year
+
+- **Where:**
+  - `rah_parvaz/report/iranian_statement_of_financial_position/iranian_statement_of_financial_position.js:86-88` sets `exclude_closing_documents` on by default.
+  - `accounting/document_kinds.py:107-169` applies the exclusion to all GL history.
+  - `localization/standard_reports.py:~296`.
+- **What happens:** with no Period Closing Voucher, ERPNext sums all GL rows up to each column date. Excluding every closing document while keeping every opening document counts the previous year's balances twice (once from its own movements, once via the next year's opening).
+- **Verified:** for the fund, balance-sheet asset rows up to 2026-06-21 are:
+
+  | Document kind | Asset balance (Rial) |
+  |---|---|
+  | All rows | 30.93 trillion |
+  | Without the closing documents | **59.42 trillion** (closing entry contribution −28.49 trillion) |
+
+  Today's upgrade audit made the same observation in its "Design note". The report's exact output was not re-run, because this audit is read-only.
+- **Fix:** exclude a closing document only when it is dated in or after the column's period, or always exclude the closing document together with the following opening document. Add a regression test on synthetic two-year data.
+- A related data consequence comes from your decision that openings keep their source date: the fund's opening documents are dated 1403/07/30 and 1404/07/28. Any balance sheet dated between a closing document (1404/03/31) and the next opening (1404/07/28) has no opening balances. This is a consequence of a decision you already made, recorded here so it isn't a surprise.
+
+### H-1 · High · Gregorian ISO dates are read as Jalali
+
+- **Where:** `public/js/jalali.bundle.js:25-32, 46-59`.
+- **What happens:** `isoFromJalali` accepts `YYYY-MM-DD` with any year from −61 to 3177. `"2024-05-10"` is treated as the Jalali date 2024/05/10, which is Gregorian **2645-08-01**. The ISO fallback after it is unreachable for real years. Three-digit years are also accepted.
+- **Affects:**
+  - typing or pasting ISO dates into Date and Datetime fields;
+  - grid paste (`frappe.datetime.user_to_str`);
+  - date filters in datatables.
+
+  Postings into a non-existent fiscal year are refused, but other date fields (cheque due date, birth date, validity dates) store the wrong date silently.
+- **Fix:** treat `\d{4}-\d{2}-\d{2}` with year ≥ 1700 as Gregorian first; accept Jalali only between 1300 and 1499; add node tests.
+
+### H-2 · High · Persian separators truncate amounts
+
+- **Where:** `public/js/persian_digits.js:13-16` (`toLatin`) and its Int/Float wrappers.
+- **What happens:** digits are converted, but `٬` (U+066C) and `٫` (U+066B) are not. Frappe's `flt` then parses `"۱٬۲۳۴٬۵۶۷"` as **1** and `"۱۲٫۵"` as **12**. The app's own `performance_statements.js` displays amounts with exactly these separators, so copying a figure from a statement into an amount field corrupts it silently.
+- **Fix:** map both separators to the system separators in a single shared converter; add tests.
+
+### H-4 · High · Replacing the date picker breaks HRMS (and loosens ERPNext constraints)
+
+- **Where:** `jalali.bundle.js:195-199` replaces `make_picker`, so `control.datepicker` never exists.
+- **What breaks:**
+  - HRMS `attendance_list.js:141`: the Mark Attendance dialog throws.
+  - `leave_application.js:199-200`: throws when Half Day is used with different dates.
+  - ERPNext buying, sales order and employee forms use `?.`, so they silently lose their min/max dates.
+- **Fix:** expose a shim `datepicker` with `update({minDate, maxDate})`, `selectDate`, `clear` and `destroy`.
+
+### H-5 · High · The register guard runs on every doctype and blocks ERPNext's own flows
+
+- **Where:** `hooks.py:229-233`; `register/status.py:131-146`. The only exemptions are import, patch, migrate, install and setup wizard (`SYSTEM_FLAGS`, line 16).
+- **What happens:** once a period is made Permanent, any after-submit save of a numbered voucher needs a changer role **and** a reason that only `cancel_with_reason` can supply. ERPNext saves submitted vouchers internally in several flows:
+  - Payment Reconciliation (`erpnext/accounts/utils.py:710,768`);
+  - Process Payment Reconciliation (`process_payment_reconciliation.py:429`);
+  - asset updates (`asset.py:1457`).
+
+  These start failing, including in background jobs.
+- **Also:** Final and Permanent don't stop new back-dated postings. `register/core.py:78` numbers them Temporary inside a Final year, and nothing locks the period (no Accounting Period and no `accounts_frozen_till_date` is set).
+- **Fix:**
+  - guard only GL-relevant fields;
+  - exempt `flags.ignore_validate_update_after_submit` and reconciliation contexts;
+  - refuse postings into Final years (GL Entry validate);
+  - have Final set an Accounting Period or freeze date.
+
+### H-6 · High · The gapless counter under MariaDB snapshot isolation
+
+- **Where:** `register/core.py:24-39, 66-84`.
+- **What happens:** the counter row is locked with `SELECT … FOR UPDATE` late in the submit transaction, then held until commit. That serialises all posting per company and fiscal year.
+- **Verified:** `innodb_snapshot_isolation=1`, and the Error Log already holds 36 + 2 + 1 `QueryDeadlockError 1020 Record has changed since last read` errors on other tables. With the variable on, a second concurrent submit in the same company and year gets error 1020 and fails.
+- **Also:** the daily number is computed with a non-locking `count(*)`, so duplicate daily numbers are possible (there is no unique index on it).
+- **Not load-tested here.**
+- **Fix** (Q5): assign numbers asynchronously in a single per-company job, which still produces gapless numbers; or keep synchronous numbering, take the lock first, and accept serialised posting. Add a per-date counter either way.
+
+### H-7 · High · Year-end closing with real vouchers conflicts with ERPNext sub-ledgers (reasoned)
+
+- **Where:** `year_end/closing.py:128-165`, `year_end/engine.py:139-167`.
+- **What happens:**
+  - With perpetual inventory, JE validation refuses rows on stock accounts.
+  - Closing and reopening AR/AP accounts with a party but no reference creates unallocated Payment Ledger Entries. Accounts Receivable/Payable and reconciliation then show phantom outstandings and advances.
+  - `is_opening` JEs are refused once any Period Closing Voucher exists. Elsewhere, `register/backfill.py:41-47` treats PCVs as a valid close, so the two are inconsistent.
+- **Not covered:** custom accounting dimensions, memorandum balances, and blocking on drafts.
+- **Fix** (Q4): make اختتامیه/افتتاحیه presentation documents generated from the ledger, or exclude stock, AR/AP and asset accounts and use proper references.
+
+### H-8 · High · Tafsili goes stale after an after-submit edit and repost on Sales Invoice, Purchase Invoice or Payment Entry (reasoned)
+
+- **Where:** `tafsili/stages.py:322-356` covers only Journal Entry; `stages.py:85-87` makes stage C silent during reposts.
+- **What happens:** change an invoice item's cost center (or income account) after submit and repost. The GL row gets the new cost center with the **old** cost center's leaf, or mandatory layers end up empty, with no error.
+- **Fix:** a generic `before_update_after_submit` recompute for SI, PI and PE over `voucher_rows`.
+
+### H-9 · High · Cancelling a Tafsili Correction corrupts unrelated rows (reasoned)
+
+- **Where:** `tafsili/correction.py:298-299, 357-367`.
+- **What happens:** reversal updates every row of the voucher that now carries the target leaf, including rows that carried it before the merge. Voucher and GL then disagree, and the next repost spreads the error.
+- **Also:** a correction cannot be reversed after any repost, because its lines key on GL row names (`correction.py:281-292`).
+- **Fix:** record the changed child rows, and key lines on voucher, account and `voucher_detail_no`.
+
+### H-11 · High · The Iranian Trial Balance accepts any company's fiscal year
+
+- **Where:** `rah_parvaz/report/iranian_trial_balance/iranian_trial_balance.py:50-64`; the JS default is `erpnext.utils.get_fiscal_year(today)` with no query filter.
+- **What happens:** for the fund (years run July–June), picking the global March-based year shifts the opening/period split across the fund's closing documents, which gives a wrong or unbalanced Trial Balance.
+- **Fix:** validate with `get_fiscal_year(date, company=…)` and reuse the ledger's `fiscal_year_query`.
+
+### H-12 · High · A cheque's status and history can be edited after submit
+
+- **Where:** `rah_parvaz/doctype/cheque/cheque.json` has `allow_on_submit` on `status`, `history`, `opening_voucher_type`, `opening_voucher`, `own_bank_account` and `remarks`. Verified.
+- **What happens:** `read_only` is not enforced server-side, and update-after-submit needs only `submit` permission, which Accounts User has. A PUT can set status to "Collected" without the bank voucher, or delete history rows.
+- **Fix:** remove `allow_on_submit` from status, history and the opening voucher fields (the code already uses `db_set`).
+
+### M-15 · Medium · Cheque lifecycle robustness (reasoned)
+
+- **No lock:** `run_step` takes no lock (`cheque/document.py:133-155`), so two clicks post the step twice.
+- **Wrong in foreign currency:** `vouchers.py:69` hardcodes the exchange rate to 1, and step JEs aren't multi-currency.
+- **Stale status:** a cheque's PE or step JE (and a Year End Step's JEs) can be cancelled from its own form, leaving the cheque or closing state stale.
+- **Fix:** take `for_update` on the status; add currency support or refuse foreign-currency accounts; add a `before_cancel` on JE/PE that refuses linked vouchers unless the call comes from the owning flow.
+
+### M-10 · Medium · Memorandum-only Journal Entries fall outside other controls
+
+- **No register number:** they have no GL rows, so `on_gl_entry` never runs.
+- **No period close:** they skip the Period Closing Voucher check (`memorandum/journal_entry.py:75-84` omits `validate_against_pcv`).
+- **No reversal:** ERPNext's Reverse Journal Entry maps only the `accounts` table.
+- **Layers 5–8 invisible:** the Memorandum Ledger hardcodes 4 layers (`memorandum_ledger.py:21`).
+- **Company currency only.**
+- The print omits memorandum lines on mixed JEs.
+
+### M-16 · Medium · Tafsili edge cases
+
+- **Foreign currency:** the opening-balance import (`tafsili/opening.py:221-274`) and the cheque opening import can't handle foreign-currency accounts, and the tie-out compares account currency against base.
+- **Cost-center allocation (reasoned):** cancelling a JE or PE that used a cost-center allocation may leave allocation-derived leaves unmirrored (`stages.py:69-72, 99-114`).
+- **Period Closing Voucher (reasoned):** ERPNext's PCV on P&L accounts with a mandatory layer and no default is refused at stage C.
+
+### M-17 · Medium · Reuse of the Financial Report Template engine is fragile (uncommitted code)
+
+- **Private methods:** `financial_reporting/statements.py:83-95` calls private engine methods (`_initialize_context`, …).
+- **Formula re-evaluation:** `_rounded_values` re-evaluates formulas with only abs/round/min/max. A template using `ceil(...)`, or dividing by a zero line, crashes the statement.
+- **Template sync:** `layouts.sync_layouts` overwrites the shipped templates on every migrate, duplicating ERPNext's own insert-only sync, and calls `frappe.throw` on validation issues, which can block migrate.
+
+### M-19 · Medium · Share counts are 32-bit integers
+
+- **Where:** `share_capital_movement.number_of_shares` and `dilutive_potential_share.potential_shares` are `Int` (max 2,147,483,647).
+- **Impact:** listed Iranian companies have 10¹⁰–10¹¹ shares, so EPS (Standard 30) can't be recorded for them.
+- **Fix:** use Float, or an Int with a larger length.
+
+### M-24 · Medium · Trial Balance gaps
+
+- **No year-end option:** only the "account closing" kind can be excluded, not اختتامیه.
+- **Double counting at Tafsili level:** a posting carrying two leaves of the same group in different layers is counted twice (`iranian_trial_balance.py:292-300`). The ledger refuses that case instead.
+
+### M-3 · Medium · `frappe.datetime.obj_to_user` override is not compatible
+
+- **Where:** `jalali.bundle.js:77-79` calls `date.getFullYear()`.
+- **What breaks:** ERPNext passes strings (`crm_activities.html:130,176`), which breaks the Lead/Opportunity Activities tab, and passes nothing (`cheque_print_template.js:32`), which breaks the cheque print preview.
+
+### M-21 · Medium · Fiscal-year sprawl (data/config)
+
+- **Auto-created years:** ERPNext 16.52's daily `auto_create_fiscal_year` created "2025-2026" (global, duplicating Veresk's 1404-1405) and "2026-2027" today, and it will keep doing so.
+- **Overlapping global years:** the company-less years 1398-1399 … 1403-1404 overlap the fund's own years.
+- **Evidence:** the Error Log has 38 + 6 + 1 `FiscalYearError` entries and "fiscal year … is not of company" errors.
+- Needs a decision (Q10).
+
+### Upgrade regressions already patched in the working tree (uncommitted, not re-verified by me)
+
+The P&L Margin `TypeError`, the Report View export `TypeError`, and the missing permission checks in the account-balance-timeline override were fixed by another session today. They exist only in uncommitted files (C-2).
+
+---
+
+## 8. Best-practice violations
+
+| ID | Rank | Rule | Where / evidence | Fix |
+|---|---|---|---|---|
+| — | — | Edits to core apps instead of hooks | **None.** Mode bits only (§3.2). | `core.fileMode false` (Q14) |
+| C-2 | Critical | Work kept out of version control | 66 uncommitted entries, including the package that the uncommitted `hooks.py` imports; 48 commits never pushed; concurrent sessions edit the same checkout; the commit procedure ("commit with plumbing on a temporary index") is a workaround for mixing owners' work | Step 0 of the plan |
+| M-1 | Medium | Customizations that exist only in the DB or only as migrate side effects | No `fixtures` hook. 107 custom fields and ~30 property setters are created by 8 after_migrate functions, all with `module=NULL`, so they can't be exported and survive uninstall. `tafsili/schema.after_migrate` also creates the cheque and import fields, so a Tafsili failure skips them. Fresh and upgraded sites differ: the register is only switched on by the backfill patch, which fresh installs skip. Manual DB-only items: §3.4 (Budget options, Company list columns, 2 translations, 3 number cards). | One setup module with `module="Rah Parvaz"`, `after_install` parity, a patch to set `module` on existing rows |
+| — | — | Logic in Server or Client Scripts | **None** (0 / 0). | — |
+| — | — | SQL injection (string-formatted SQL) | **None found.** All 10 f-string SQL calls interpolate constants, `cint` values or validated fieldnames; values are parameterised. | Keep it that way; prefer `frappe.qb` for new code |
+| M-6 | Medium | Whitelisted methods without proper permission checks | `tafsili/api.py:323-374`: `excel_import`, `opening_import` and `cheque_opening_import` read **any** File by `file_url` after only a Company read check (verified). Also: `bulk_cancel` needs only read; `bulk_retry` has no check; `opening_temporary_account` has no check; `get_leaf_labels` crosses companies; `register.backfill.number_existing_vouchers` numbers every company. | Per-record `check_permission`, File ownership check |
+| H-10 | High | Raw queries that skip user permissions | `iranian_trial_balance.py:302-319`, `account_classification_review.py:172-189` and `financial_reporting/statements.gl_result` never apply `build_match_conditions("GL Entry")` (the ledger and ERPNext's engine do). | Add match conditions |
+| M-8 | Medium | `ignore_permissions` / `get_all` for personal data | `party_identity/report.py:25,42,58`, `person_card/card.py:41,88,106` and `cheque/reports.py:41` read national codes and cheques of every party behind a doctype-level check. 39 `ignore_permissions` uses in non-test code. | `frappe.get_list` / `has_permission` |
+| M-7 | Medium | Sensitive settings writable by too broad a role | Voucher Register Settings is writable by Accounts Manager, who can disable the register (leaving gaps) or set the changer role to "All". Tafsili Settings is writable by Accounts Manager, and saving it triggers DDL (M-12). | System Manager only, with a trail |
+| M-11 | Medium | Manual `frappe.db.commit()` in the wrong place | `tafsili/refusals.py:22-29` commits inside an `after_rollback` callback, so Frappe drops the remaining rollback callbacks (cache invalidation, file cleanup). Commits inside request handlers: `accounting_import/vouchers.py:36-86`. DDL plus commit in `after_migrate`: `rial_capacity.py:63-66`. 18 commits in non-test code; the patch and bulk-job commits are justified. | Enqueue the log write; move the imports to jobs |
+| M-12 | Medium | DDL from a form | `tafsili_settings.py:16-17`: ALTER TABLE on GL Entry and 7 child tables, synchronously, on save | Enqueued System Manager job |
+| M-14 | Medium | Heavy synchronous work that should be enqueued | Nosa import (250 MB parse plus mass JE creation in a request; failure status lost on rollback, `service.py:41-49`); corrections up to 5,000 lines; opening imports; year-end steps; `reopen` and renumber loops; `number_existing_vouchers`; link-by-title | `frappe.enqueue` with progress |
+| M-18 | Medium | N+1 queries, full scans, missing set-based SQL | Kol and Tafsili books load all GL since 1900 into Python for openings (`kol.py:23-40`, `tafsili.py:27-48`). The Trial Balance re-scans full history (3× at Tafsili level). The health check runs correlated full-GL subqueries. N+1 in `connection.similar_leaves`, `bulk.propose_pairs`, `preflight`, `health.party_vs_leaf`, `register.reopen/renumber`. `_skip_merge` disables GL row merging for every Tafsili row (GL bloat). | SQL aggregates, batching |
+| — | — | Logic in the wrong hook / side effects in validate | `memorandum/accounts.py:57-67` throws in `on_update` and updates children with raw SQL. `financial_reporting.inheritance.propagate_classification` runs `db.set_value` per descendant, synchronously, with no version. `hooks.py:250-251` assigns `validate` with `=` and would overwrite another validate hook on those doctypes. | Move checks to validate; use set-based updates |
+| M-2 | Medium | Monkeypatching where an extension point exists | Process-wide replacement of `financial_statements.set_gl_entries_by_account`, `apply_additional_conditions` (double-wrapped, two markers), `reportview.build_match_conditions` and `cash_flow.get_account_type_based_gl_data` (`standard_reports.py:192-285`, `document_kinds.py:152-167`). They depend on private pypika state and positional signatures. Two global JS prototype patches (`ControlLink.validate_link_and_fetch`, `QuickEntryForm.process_after_insert`), plus about 25 upstream JS objects patched by the localization layer. | One installer with one sentinel, signature tests, subclass or context var where possible |
+| H-3 | High | Overriding a class where a lighter hook would do / blast radius | The `Report` class extension imports ~10 adapter modules (and ERPNext engine internals) for **every** report before checking the name. An import error breaks every Script Report on the site. | Lazy dotted-path map, fall back to `super()` |
+| H-13 | High | Schema changes in migrate hooks | `rial_capacity` runs ALTER TABLE on GL Entry (rebuilds and locks the table) in every migrate, uses MariaDB-only `information_schema.column_type`, throws on unexpected definitions (which can block migrate), and still leaves Payment Ledger Entry, Account Closing Balance and invoice/PE amounts at 21,9. A year-end PCV for the fund (yearly income ≈ 7.3×10¹² Rial) would overflow Account Closing Balance (reasoned). | Property Setters plus normal schema sync for every monetary ledger column; warn instead of throwing |
+| H-14 | High | Hard-coded companies, paths and destructive helpers in the package | `accounting_import/fund_sql.py:36-40` (company name, abbreviation, site, website, extract path, SHA) and its `delete_previous()` raw-deletes GL, Payment Ledger Entry, JEs and Versions of a company. `legacy_cleanup.delete()` deletes the Veresk company. `veresk_statement_categories.py` assigns one company's categories. `memorandum/migration.py:31` and patch `reclassify_imported_documents` import company-specific mappings. `backfill.py:69,90` hard-code the owner "Administrator". | Move out of the package; generic config instead |
+| L-6 | Low | Non-idempotent or edited patches | All patches are guarded and idempotent. But `reclassify_imported_documents` was **edited after it ran**, so the new mapping never applies on this site. `remove_old_memorandum_model` left 4 orphan Property Setters. `migrate_tafsili_to_layers` used `frappe.db.delete("DocType")`, leaving DocField and DocPerm orphans (reasoned). | Never edit executed patches; add a new one |
+| L-4 | Low | Missing `_()`, inconsistent errors | Hard-coded Persian strings outside `_()` in `ledger_reports/account.py`, `journal.py`, `kol.py`, `columns.py`, `financial_reporting/statements.py`, `eps.py`, `memorandum_ledger.py`, `jalali.bundle.js`, `ledger_columns.js`, `calendar.py`. Some modules use English with `_()`, others raw Persian. `fa.csv` row 323 is malformed (unquoted comma), two rows give conflicting translations for "Source Voucher Line Key", and the legacy CSV format is used (v16 apps ship `locale/fa.po`). | Wrap in `_()`; move to `.po` |
+| L-1, L-2 | Low | Leftover debug code, commented-out blocks, unused files and imports | See §9. No `console.log`; 3 `print()` calls in `fund_sql.py`; duplicate commented "Extend DocType Class" block in `hooks.py:293-299`; `.pyc` files of probe scripts (`_probe*`, `dbg_*`, `mk_user`, `rm_user`, `run_patch`) under `tafsili/__pycache__` show live-site experimentation | Delete |
+| H-15 | High | Tests | 62 `test_*.py` files with 12.8k lines, but only 2 contain a TestCase class (both empty), so `bench run-tests --app rahparvaz` runs **nothing** meaningful. The rest are `bench execute …run_all` scripts against the live site. Some commit persistent data (`sample_data.create()`, `sample_v2.build()`, `test_entries.create()`, `test_search.benchmark()` inserts 100k leaves and runs OPTIMIZE). Some write outside savepoints: `test_document_kinds.check_patch_is_idempotent` re-runs the real patch; `test_standard_reports.check_cash_flow_filters_reach_account_types` submits JEs, despite its "(rolled back)" docstring. They create `zz.*@example.com` users inside savepoints, which leaves 58 `create_contact` "User not found" errors in the Error Log (the latest today). `test_ledgers.py` asserts real fiscal-year and company names. | Real IntegrationTestCase tests on a test site |
+| L-9 | Low | Tooling | `.pre-commit-config.yaml`, `pyproject.toml` (ruff) and `.eslintrc` exist (v16 boilerplate), but **pre-commit isn't installed** and the code isn't ruff-formatted. No `.gitattributes`: theme files are CRLF, contradicting `.editorconfig` (LF). An npm `package-lock.json` sits on a yarn bench; `package.json` has no test scripts; there are no JS tests for the riskiest files (`jalali.bundle.js`, `persian_digits.js`). | Step 1 of the plan |
+| M-5 | Medium | Assets | 8 CSS (~73 KB) and 10 JS (~96 KB) files load raw and unminified on every desk page, the digits also on every website page. Manual `?v=` cache busters are already stale (6 files changed today with old versions). Report-only code is global. | One hashed bundle per type; report JS in report files |
+
+---
+
+## 9. Code quality
+
+**Duplication across sessions**
+- **Persian/Arabic digit conversion: 9 implementations.**
+  - Python: `localization/calendar.py`, `localization/display_digits.py`, `party_identity/checks.py`, `tafsili/text.py`, `financial_reporting/statements.py` (×2 inline).
+  - JS: `jalali.bundle.js`, `persian_digits.js`, `performance_statements.js`, `iranian_statement_of_financial_position.js`.
+  - In addition, the CSS font mechanism and the JS value mechanism both show Persian digits in inputs.
+- **Savepoint pattern:** `tafsili/safety.run_in_savepoint` exists, but at least 8 hand-rolled copies remain (`account_tools`, `opening`, `excel`, `cheque/opening`, `accounting_import/*`, both migrations, the test helper `_isolated`).
+- **"Kol" (group account) derivation: 5 places.** Trial Balance `leaf_to_kol`, `account_classification_review.kol_rows`, `statements._account_rows`, `presentation.add_account_values`, `inheritance`.
+- **Voucher layout knowledge** (header prefixes and row account fields per voucher type): 6 places (`settings.HEADER_COLUMN_DOCTYPES`, `posting.ROW_ACCOUNTS`, `stages.voucher_rows`, `correction.INVOICES`, three subclasses, per-voucher JS). `tafsili_purchase_invoice.js` is a near-copy of `tafsili_sales_invoice.js`.
+- **Master doctype list for Tafsili: 4 places** (`hooks.py`, `registry.py`, `tafsili_masters.js:13-16`, `type_templates.SHIPPED`), which is one cause of M-13.
+- **Other repeats:**
+  - party title maps (3);
+  - open-cheque status lists (4);
+  - "same national code" lookup (2);
+  - the balance-equality check (2);
+  - the Kol and Tafsili opening loops (copy-paste);
+  - two P&L paths (the stock P&L Jalali adapter and `financial_reporting`);
+  - ledger opening logic re-implemented in the Trial Balance.
+- **Import generations:**
+  - Veresk: `import_veresk` → Nosa batch → `veresk_rial_rescale` → `legacy_cleanup`.
+  - Fund: `fund_excel` → `fund_sql`.
+
+**Naming and structure**
+- All 40 DocTypes sit in one module, "Rah Parvaz", next to an empty "Accounting" module.
+- Python packages are by feature, which is good, but setup is scattered across 8 `after_migrate` functions with cross-calls.
+- One-off scripts sit beside product code (`accounting_import`, `ledger_reports/acceptance.py`).
+- Test generators sit in production modules (`party_identity/checks.make_national_code`).
+- `tafsili/types.py` was once a stdlib-shadowing module (lesson recorded in memory).
+
+**Dead code** (verified unused by grep, or one-shot):
+- `memorandum/migration.py` (whole module) and `posting.TAFSILI_COLUMNS`, `posting.balance`, `posting.rebuild_all` (tests only).
+- `register/status.status_of`, `assert_status`, `STATUSES`.
+- `cheque/reports.py:14-15`; `year_end/__init__.STEPS`.
+- `tafsili/validation.py` (3 of 4 functions).
+- `sales_invoice.py:23-42` and `purchase_invoice.py:18-33` (`posting_rows`, `_HeaderRow`).
+- `layers.validate_row`, `utils.natural_layer_sort`.
+- `bulk.LINK` and the unusable "Link pairs" Bulk Run kind (raises `KeyError`).
+- `registry.master_info(row=…)` path.
+- The Memorandum Ledger Entry `memorandum_posting` flag guard.
+- `financial_reporting.inheritance.classification_source` (whitelisted, no caller).
+- `accounting_import/rial_precision.py`; `ledger_reports/acceptance.py`.
+- Three whitelisted methods with no UI caller (`bulk_start_disconnect`, `account_below`, `connection_remove`).
+- `window.rahparvaz.calendar`, `rahparvazReportTables.rtlContent` / `prepareColumns`.
+- `test_native_flows2.py`.
+
+**Files in the wrong place**
+- `reports/` and `research_notes/` (research output with real totals) and `docs/*.docx` (real fund reconciliation) belong outside the app repo.
+- `scripts/extract_fund_sql.py` and `accounting_import/fund_sql.py` belong in a migrations repo.
+
+---
+
+## 10. Security and performance risks, ranked
+
+| # | Rank | Risk | Ref |
+|---|---|---|---|
+| 1 | Critical | Loss of most of the work: uncommitted or unpushed code, with concurrent editors on one checkout | C-2 |
+| 2 | High | No backups running; only same-disk manual backups | H-16 |
+| 3 | High | GL data exposure to restricted users through the Iranian Trial Balance, classification review and statements | H-10 |
+| 4 | High | Integrity: a submitted cheque's status and history can be edited by Accounts User | H-12 |
+| 5 | High | Destructive company-deleting scripts importable with `bench execute` | H-14 |
+| 6 | High | Posting failures under concurrency (snapshot isolation plus the gapless counter); all posting per company serialised | H-6 |
+| 7 | High | Site-wide report outage from a single adapter import error | H-3 |
+| 8 | Medium | Private-file read through the xlsx import endpoints | M-6 |
+| 9 | Medium | PII (national codes) readable without record-level permission | M-8 |
+| 10 | Medium | Accounts Manager can disable the register or hand the changer role to "All"; Closing Entry types open to everyone and hidden from flow statements | M-7, M-9 |
+| 11 | Medium | Production settings: `allow_error_traceback=1` (stack traces to users), `enable_mcp=1`, 170-hour sessions, `developer_mode=1` | M-20 |
+| 12 | Medium | DDL from a settings form and in every migrate (table locks on GL Entry) | M-12, H-13 |
+| 13 | Medium | Heavy synchronous work (imports, corrections, year-end) → request timeouts, lost failure state | M-14 |
+| 14 | Medium | Full-history scans in the Kol/Tafsili ledgers and the Trial Balance; N+1 queries; GL bloat from disabled merging | M-18 |
+| 15 | Medium | ~170 KB of unbundled JS/CSS and a body-wide MutationObserver on every desk **and website** page | M-4, M-5 |
+| 16 | Low | MariaDB-only features (FULLTEXT, `information_schema` checks) | L-11 |
+
+No `allow_guest` endpoints exist, no secrets are committed, and no SQL injection was found.
+
+---
+
+## 11. Target structure
+
+**Apps**
+- **One custom app: `rahparvaz`.** Remove `iranian_erpnext` (pending Q2). No second app is needed: the features are tightly coupled (Tafsili ↔ register ↔ memorandum ↔ reports).
+- If the HR/payroll work starts later, it can be a separate module of the same app, or a second app `rahparvaz_hr` depending on `rahparvaz` (decide then).
+
+**Inside `rahparvaz`** (Python packages; DocTypes stay in module "Rah Parvaz" to avoid moving 40 DocTypes between modules for no user benefit)
+
+```
+rahparvaz/
+  hooks.py                 # thin: points to setup/, events, overrides; no logic in loops
+  setup/                   # NEW: single source of schema and settings
+    custom_fields.py       # every custom field, module="Rah Parvaz"
+    property_setters.py    # every property setter
+    install.py             # after_install == after_migrate parity (register default per Q5)
+    accounting_schema.py   # rial capacity for ALL ledger amount columns (from accounting_import)
+  localization/            # jalali/, digits/ (ONE converter, py), exports, prints, adapters (lazy)
+  tafsili/  memorandum/  register/  cheque/  year_end/  party_identity/  person_card/
+  accounting/              # document_kinds (+ the one patch installer for financial_statements)
+  ledger_reports/  financial_reporting/
+  data_import/             # generic importers only (Nosa XML if kept, Excel openings)
+  public/
+    js/rahparvaz.bundle.js      # one desk bundle (imports jalali, digits, tables, tafsili entry, register)
+    css/rahparvaz.bundle.css
+    js/themes.bundle.js, css/themes.bundle.css   # only if themes are kept (Q6)
+  locale/fa.po             # replaces translations/fa.csv
+  tests/  (or test_*.py per package)   # IntegrationTestCase / UnitTestCase only
+  patches/v1_0, v1_1/      # new cleanup patches (idempotent)
+migrations/ (outside the package, or a separate repo)   # fund_sql, extract_fund_sql, veresk categories, legacy_cleanup
+```
+
+**Database customizations**
+- Generated in code, with `module="Rah Parvaz"` set:
+  - the custom fields, because the number of Tafsili layer columns is dynamic;
+  - the property setters.
+- No Client or Server Scripts, now or later.
+- Manual site preferences (Company list columns, Budget options) stay as site data unless you want them shipped (Q in §6).
+- `fixtures` only for records that must ship and aren't code-generated: e.g. Tafsili Types (currently inserted by code, which is fine), and Account Categories (already shipped as JSON).
+
+**Tests and tooling**
+- `bench run-tests --app rahparvaz` on a dedicated test site, using synthetic companies created per test class.
+- Node tests for the JS converters and the date parser.
+- pre-commit with ruff, eslint and prettier; `.gitattributes` (LF).
+
+**Deployment**
+- A production profile, to be written in Phase 5: nginx and supervisor (or the frappe_docker production compose), `developer_mode=0`, `allow_error_traceback=0`, working scheduled backups.
+
+---
+
+## 12. Proposed refactor plan
+
+Ordered for safety. Each step is one or more small commits, followed by `bench migrate`, `bench build --app rahparvaz` and the tests, plus a check of the Error Log and the browser console.
+
+- **Risk:** L / M / H.
+- **Patch:** whether a migration patch is needed.
+- **Approval:** whether the step needs a decision from §13 or your sign-off on data changes.
+
+| Step | What | Risk | Patch | Approval |
+|---|---|---|---|---|
+| **0. Secure the work** | Agree the base (Q1). Create `refactor/base` from `183f7ea`. Commit the uncommitted work in coherent commits (financial reporting + hooks + fa.csv; desk themes; upgrade fixes; staged deletion of `fund_excel.py`), **excluding** `fund_sql.py`, `reports/`, `research_notes/` and `.docx` (Q11). Push all branches to GitLab. Ask other sessions to stop editing the main checkout during the refactor. Restore the 6-hourly backups (start cron in the container, or a host-side job). Delete the superseded branch `feat/desk-themes`. | L | no | **yes** (Q1, Q11) |
+| **1. Repo hygiene** (no behaviour change) | `.gitattributes` (LF); remove `.pyc`-only and empty folders; install pre-commit; `ruff format` and eslint/prettier as **separate** mechanical commits; wire `tests/*.cjs` into `package.json`. | L | no | — |
+| **2. Move one-off code out** | Move `fund_sql.py`, `extract_fund_sql.py`, `veresk_statement_categories.py`, `legacy_cleanup.py`, `rial_precision.py` and `acceptance.py` to `migrations/` outside the package (or a separate repo). Rewrite the importers' use of the old `convert` vocabulary. | L | no | yes (H-14) |
+| **3. Critical/High correctness fixes**, each with a regression test | C-1 (financial position exclusion), H-1 (date parser), H-2 (separators), H-4 (picker shim), M-3 (`obj_to_user`), H-11 (Trial Balance fiscal year), M-24 (Tafsili-level double count, TB year-end option). | M | no | bug fixes, behaviour as intended |
+| **4. Security fixes** | H-10 (match conditions), H-12 (cheque `allow_on_submit`), M-6 (File permission), M-7 (settings permissions), M-8 (`get_list` for PII), whitelisted method checks, M-9 (restrict the closing types). | L–M | no (DocType JSON changes sync on migrate) | — |
+| **5. Report layer robustness** | H-3 (lazy adapter map with fallback), M-2 (single patch installer, one sentinel, upstream-signature tests), M-17 (use ERPNext `FORMULA_FUNCTIONS`, stop overwriting templates). Drop the non-accounting adapters if Q8 says so. | M | no | Q8 |
+| **6. Register** | H-5 (guard scope plus exemptions for internal flows; refuse postings into Final years; set an Accounting Period on Final), H-6 (counter redesign per Q5), M-10 (number memorandum-only JEs; PCV check), M-7 (`number_existing_vouchers` permissions and lock). | **H** | possibly (if the numbering model changes) | **yes** (Q5) |
+| **7. Tafsili fixes** | H-8 (after-submit recompute for SI/PI/PE), H-9 (row-keyed corrections), M-11 (enqueue the refusal log), M-12 (layer DDL as a job), M-13 (generic master lifecycle handler; one master list built from the server), M-16 (foreign-currency guards). | M | maybe (correction line keys) | — |
+| **8. Cheque and year-end** | M-15 (locks, currency, linked-voucher cancel guard); H-7 per Q4 (redesign or restrict). | M–H | maybe | **yes** (Q4) |
+| **9. Schema as code** | One `setup/` module with every custom field and property setter, `module="Rah Parvaz"`; `after_install` parity; H-13 rial capacity for every ledger amount column through property setters (no raw ALTER); import fields created by the importer; L-5 (report interactivity via JSON). A patch sets `module` on the existing 107 + 30 rows. | M | **yes** (idempotent: update `module` where `fieldname in (…)`) | yes (data) |
+| **10. Database cleanup** | Drop the 5 orphan tables; delete the 4 orphan Property Setters; delete the "Detail Account" Translation and move «Accounts Setup» into `fa.csv`/`fa.po`; remove `source_amount_scale` and the `tafsili_rules_section` anchor (re-anchor the layer tables first); remove the "Accounting" Module Def; per Q3/§6, the private Number Cards. | M | **yes** (idempotent, `exists`-guarded) | **yes** (data) |
+| **11. Dead code removal** | The list in §9. Executed patch modules stay (the Patch Log references them), but their helper modules shrink to what the patch needs. | L | no | yes (deletions) |
+| **12. Real tests** | Convert the `run_all` scripts into IntegrationTestCase classes (synthetic companies, no live-company assumptions, no commits). Keep the live reconciliation checks as an explicit, read-only `bench execute` acceptance tool. Add tests for every Critical/High fix. Decide the persistent test companies (Q3). | M | no | Q3 |
+| **13. Assets and digits** | One hashed desk bundle (and an optional themes bundle); report-only JS moved into the reports; per Q7, font-only digit display (drop the value rewriting); check RTL CSS flipping. | M | no | Q6, Q7 |
+| **14. Performance** | SQL openings for the Kol/Tafsili books; Trial Balance using Account Closing Balance where possible; enqueue imports, corrections, year-end and renumbering; fix the N+1 queries; reconsider `_skip_merge`. | M | no | — |
+| **15. i18n** | `_()` everywhere; migrate `fa.csv` to `locale/fa.po`; fix row 323 and the duplicates. | L | no | — |
+| **16. Config for production** | Per Q10/Q14: `allow_error_traceback=0`, MCP, session expiry, `developer_mode=0` in production; fiscal-year cleanup and the auto-create decision; a production deployment profile. | L–M | data fix for fiscal years (manual or patch) | **yes** |
+| **17. Verify and report** | A fresh site with `rahparvaz` reproduces every approved customization (diff of Custom Field / Property Setter / Report / Print Format against `rahparvaz.localhost`); final `AUDIT.md` update and README. | L | no | — |
+
+**Already applied in the working tree today, to be committed in step 0:** the upgrade fixes for P&L Margin, Report View export and account-balance-timeline permissions.
+
+---
+
+## 13. Questions for you
+
+These are only the questions the code and data can't answer.
+
+1. **Base and concurrency.** The running code is `codex/iranian-ledger-reports` plus 66 uncommitted changes, and another session was editing it today. Shall I branch from `183f7ea` and first commit the uncommitted work as it is? Which of those changes are yours versus other sessions' work-in-progress (the financial reporting package, desk themes, today's upgrade fixes)? Can the other sessions pause on this checkout during the refactor?
+2. **Unused site and app.** May I (after a backup) drop `sandogh.localhost`, uninstall and remove `iranian_erpnext`, and delete `archived/`?
+3. **Test companies.** شرکت آزمایشی صندوق and شرکت آزمایشی بین‌شرکتی صندوق (with their vouchers, now register-numbered) live in the development database. Should tests move to a separate test site and these companies be deleted, or are they kept as demo data?
+4. **Year-end close.** Should اختتامیه/افتتاحیه be real posted vouchers (which conflict with ERPNext's stock, AR/AP and PCV logic and need restrictions), generated presentation documents, or ERPNext's Period Closing Voucher plus an Iranian print?
+5. **Voucher numbering.** Is it acceptable that the official number appears a moment after posting (an asynchronous, gapless job)? The alternative is that all posting in a company is serialised. And should fresh installs have the register **on** by default?
+6. **Desk themes.** Keep them (≈66 KB of CSS on every page; they need upkeep on each Frappe release; the sidebar is already broken by 16.53) or drop them?
+7. **Persian digits.** May I switch to font-only display, so inputs and screens show Persian digits while stored and copied values stay Latin, removing the JS value rewriting behind H-2 and M-4?
+8. **Non-accounting Jalali adapters** (sales/purchase/stock analytics, production, manufacturing summaries, issue analytics, fixed asset register, forecasting): keep them, or drop them until those modules are actually used?
+9. **Nosa XML importer.** Is it a product tool for onboarding more companies (then it gets generalised), or a finished one-off for Veresk (then it moves out with the other migration scripts)?
+10. **Fiscal years and production settings.** May I delete or relink the auto-created "2025-2026" and "2026-2027" and stop ERPNext's auto-creation? Are the company-less years 1398–1403 meant for Veresk only? For production: turn off `allow_error_traceback` and MCP, and shorten the 170-hour session?
+11. **Research and reconciliation files.** `reports/`, `research_notes/` and `docs/sandogh_statement_reconciliation_1404.docx` contain real company figures. Keep them in the repo, move them elsewhere, or delete them?
+12. **Economic code.** Should `ir_economic_code` replace or mirror ERPNext's `tax_id` on Customer and Supplier, so there is one source?
+13. **Account display.** With the abbreviation hidden, links show only the account name, which is ambiguous across companies. Should the title be "number – name"?
+14. **Official-app checkouts.** May I set `git config core.fileMode false` in frappe, erpnext and hrms to silence the 37 false "modified" files?
+
+---
+
+## Appendix A — finding index
+
+| ID | Rank | Area | One line |
+|---|---|---|---|
+| C-1 | Critical | Statements | The Iranian Statement of Financial Position double-counts history when closing docs are excluded (default) |
+| C-2 | Critical | Process | Running code uncommitted and unpushed; concurrent editors |
+| H-1 | High | Jalali | ISO Gregorian dates parsed as Jalali |
+| H-2 | High | Digits | `٬` `٫` truncate pasted amounts |
+| H-3 | High | Reports | The Report extension imports all adapters for every report; adapters copy upstream internals |
+| H-4 | High | Jalali | `make_picker` replacement breaks HRMS dialogs |
+| H-5 | High | Register | "*" after-submit guard blocks ERPNext internal saves; Final doesn't block postings |
+| H-6 | High | Register | Gapless counter fails or serialises under snapshot isolation |
+| H-7 | High | Year-end | Real closing vouchers conflict with stock, AR/AP and PCV |
+| H-8 | High | Tafsili | Stale Tafsili after after-submit edit and repost (SI/PI/PE) |
+| H-9 | High | Tafsili | Correction cancel corrupts rows; irreversible after repost |
+| H-10 | High | Security | Trial Balance and classification queries skip GL user permissions |
+| H-11 | High | Trial Balance | Accepts another company's fiscal year |
+| H-12 | High | Cheque | Status and history editable after submit |
+| H-13 | High | Schema | `rial_capacity`: partial widening, DDL in migrate, can block migrate |
+| H-14 | High | Import | Company-specific destructive scripts in the package |
+| H-15 | High | Tests | Live-DB scripts instead of tests; persistent test data; Error Log noise |
+| H-16 | High | Infra | Backups not running (no cron) |
+| M-1 | Medium | Schema | No fixtures or module on custom fields; setup scattered; fresh ≠ upgraded |
+| M-2 | Medium | Reports | Uncoordinated monkeypatches of ERPNext/Frappe |
+| M-3 | Medium | Jalali | `obj_to_user` override breaks CRM activities and cheque print preview |
+| M-4 | Medium | Digits | Value rewriting: Link mismatch, Persian digits in clipboard, observer cost |
+| M-5 | Medium | Assets | 18 unbundled global files; stale cache busters; themes partly broken |
+| M-6 | Medium | Security | Any private xlsx readable through import endpoints |
+| M-7 | Medium | Register | Settings writable by Accounts Manager; `number_existing_vouchers` unchecked |
+| M-8 | Medium | Security | PII reads ignore record permissions |
+| M-9 | Medium | Kinds | Closing types usable by anyone and hidden from flow statements |
+| M-10 | Medium | Memorandum | Memorandum-only JEs: no number, no PCV check, no reversal, 4-layer cap |
+| M-11 | Medium | Tafsili | Refusal log commits inside a rollback callback |
+| M-12 | Medium | Tafsili | DDL from the settings form |
+| M-13 | Medium | Tafsili | Master lifecycle hooks only on 12 doctypes; list duplicated |
+| M-14 | Medium | Perf | Heavy synchronous work in requests |
+| M-15 | Medium | Cheque | No lock, wrong in foreign currency, linked vouchers cancellable |
+| M-16 | Medium | Tafsili | Foreign-currency opening; allocation mirror; PCV |
+| M-17 | Medium | Statements | Private engine API; formula functions; template overwrite |
+| M-18 | Medium | Perf | Full-history scans; N+1; GL merge disabled |
+| M-19 | Medium | EPS | Share counts are int(11) |
+| M-20 | Medium | Config | Production-unsafe System Settings / developer mode |
+| M-21 | Medium | Data | Fiscal-year sprawl from ERPNext auto-create and overlapping global years |
+| M-22 | Medium | UX | Account title shows name only (ambiguous) |
+| M-23 | Medium | UX | No workspace or navigation to any rahparvaz report or DocType (`/app/rah-parvaz` 404) |
+| M-24 | Medium | Trial Balance | No year-end exclusion; Tafsili-level double count |
+| L-1 | Low | Quality | Dead code (§9) |
+| L-2 | Low | Quality | Empty and `.pyc`-only folders, stale `__pycache__` of probe scripts |
+| L-3 | Low | DB | Orphan tables, orphan Property Setters, stale Translation, Number Cards, leftover fields |
+| L-4 | Low | i18n | Missing `_()`; `fa.csv` defects; CSV vs `.po` |
+| L-5 | Low | Reports | `keep_reports_interactive` overrides admin settings on standard reports |
+| L-6 | Low | Patches | Patch edited after run; patches import company mappings |
+| L-7 | Low | Hooks | `validate =` overwrite; duplicate commented blocks |
+| L-8 | Low | Misc | Year End Step amount is Long Int; `float()` in amount-in-words; digit stripping in registration number; hardcoded "Rial" |
+| L-9 | Low | Tooling | pre-commit not installed; no `.gitattributes`; CRLF/mode noise; npm lock |
+| L-10 | Low | Quality | Duplication (9 digit converters, savepoints, Kol ×5, master list ×4, …) |
+| L-11 | Low | Portability | MariaDB-only FULLTEXT and `information_schema` checks |
+| L-12 | Low | Ops | Error Log noise (74 maintenance-mode scheduler errors from the failed update, 36 deadlocks on tabUser, 58 test-user errors) |
+| L-13 | Low | Identity | `ir_economic_code` duplicates `tax_id` |
+
+---
+
+## Appendix B — evidence queries
+
+All queries were read-only SELECTs, run through `frappe.connect()` from scripts piped into the container; nothing was written. The scripts are `inv.py`, `usage.py`, `tb.py`, `orph.py`, `var.py` and `dbl.py` in the session scratchpad.
+
+- **Inventory:**
+  - Custom Field, Property Setter, Client/Server Script, DocType `custom=1`, DocTypes of non-official modules, Module Def, Custom DocPerm, Custom Role, Role, Workflow*, Print Format, Letter Head, Report, Notification, Webhook, Assignment Rule, Auto Repeat, Workspace (+ Sidebar, Desktop Icon), Dashboard, Dashboard Chart, Number Card, Web Form, Web Page, Translation, Custom HTML Block, Document Naming Rule, Scheduled Job Type, Form Tour, User Type, Kanban Board, List View Settings, User Permission, Email Account (no secrets), Social Login Key, OAuth Client, Data Import.
+  - Settings singles: System, Accounts, Stock, Selling, Buying, Global Defaults, HR, Payroll, Website, Print, Navbar, Manufacturing, Projects, CRM, Support, Delivery, Tafsili, Voucher Register, Cheque, Domain, Portal, Log.
+- **Usage:**
+  - counts and dates per custom DocType and per customized standard DocType;
+  - GL and JE by company, voucher type and docstatus;
+  - fill counts for every non-layout Custom Field;
+  - Route History by route (2,693 rows, 2026-08-24 → today, 1 user);
+  - Error Log by method and by last traceback line (320 rows since 2026-10-13);
+  - Scheduled Job Log by job and status (all Complete apart from the maintenance-mode period);
+  - Version by doctype and owner;
+  - Activity and Access Log;
+  - Deleted Document by doctype (with the names of deleted DocTypes, Reports and Print Formats);
+  - Prepared Report; Patch Log; Installed Application;
+  - orphan `tab*` tables; Property Setters and Custom Fields on missing DocTypes;
+  - report roles and DocPerms of custom DocTypes;
+  - Tafsili, register, memorandum, cheque, year-end and financial-reporting records by company;
+  - `@@innodb_snapshot_isolation`;
+  - balance-sheet totals with and without closing documents (C-1).
+- **Git:**
+  - `git status`, `git diff --summary` and `--ignore-cr-at-eol` in each official app;
+  - `git log --all`, branch ahead/behind counts, and path history for removed models in rahparvaz.
