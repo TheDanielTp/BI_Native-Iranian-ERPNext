@@ -146,7 +146,7 @@ def complete_layer(world, company, account, layer, explicit, ctx, stage="C", aut
 		value = explicit
 	else:
 		value = None
-		for group, doctype, master, strength, leaf, behavior in cands:
+		for _group, _doctype, _master, _strength, leaf, behavior in cands:
 			if leaf and behavior in (CHECK, FILL) and world.allows(layer, leaf):
 				value = leaf
 				break

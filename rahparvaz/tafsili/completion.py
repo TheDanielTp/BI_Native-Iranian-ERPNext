@@ -281,7 +281,7 @@ def complete_layer(directory, company, account, layer, explicit, context, stage,
 		value = explicit
 	else:
 		value = None
-		for group, doctype, master, strength, leaf, behaviour in candidates:
+		for _group, _doctype, _master, _strength, leaf, behaviour in candidates:
 			if leaf and behaviour in (CHECK, FILL) and _layer_allows(directory, layer, leaf):
 				value = leaf
 				break

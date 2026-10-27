@@ -235,7 +235,7 @@ def run_search_check():
 def run_account_validation_check():
 	company = _company()
 	groups, leaves = _world(company)
-	x, y, z = groups["x"], groups["y"], groups["z"]
+	x, y = groups["x"], groups["y"]
 	account = _plain_account(company, "Zz Tafsili Valid")
 
 	def rejected(layers, fragment):

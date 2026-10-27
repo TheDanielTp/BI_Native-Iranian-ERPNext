@@ -35,7 +35,7 @@ def check_fixture():
 		_with_profile(year.company, reporting_unit="Rial")
 		filters = {"company": year.company, "fiscal_year": year.name, "comparative": 0}
 		before = run_statement(filters, "comprehensive_income").exact
-		columns, data, message = report.execute(filters)
+		_columns, data, message = report.execute(filters)
 		if not report.has_other_comprehensive_income(run_statement(filters, "comprehensive_income")):
 			# Without any other item the standard does not ask for the statement.
 			assert data == [] and "ارائه آن مورد ندارد" in message, message

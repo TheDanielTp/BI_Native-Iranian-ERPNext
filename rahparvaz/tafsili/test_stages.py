@@ -477,7 +477,7 @@ def _expense_journal(expense, center, amount=100):
 
 @_isolated
 def run_post_submit_check():
-	group, centers, leaves, expense = _cost_center_world(2)
+	_group, centers, leaves, expense = _cost_center_world(2)
 	doc = _expense_journal(expense, centers[0])
 	doc.insert(ignore_permissions=True)
 	assert doc.accounts[0].tafsili_1 == leaves[0] and doc.accounts[0].tafsili_auto == 1
@@ -527,7 +527,7 @@ def run_post_submit_check():
 
 @_isolated
 def run_allocation_check():
-	group, centers, leaves, expense = _cost_center_world(3)
+	_group, centers, leaves, expense = _cost_center_world(3)
 	pool, part_a, part_b = centers
 	allocation = frappe.get_doc(
 		{

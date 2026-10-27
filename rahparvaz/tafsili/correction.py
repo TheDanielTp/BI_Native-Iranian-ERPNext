@@ -337,7 +337,7 @@ def apply(doc):
 	)
 	from rahparvaz.register import status
 
-	for key, voucher_lines in vouchers.items():
+	for key in vouchers:
 		_comment(
 			doc,
 			key[0],

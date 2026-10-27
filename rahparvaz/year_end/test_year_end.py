@@ -63,7 +63,7 @@ class YearEndWorld(World):
 		receipt.submit()
 		return invoice, purchase, receipt
 
-	def closing(self, **extra):
+	def closing(self, **extra):  # noqa: F811 - a method; function bodies still see the closing module
 		return frappe.get_doc(
 			{
 				"doctype": "Year End Closing",
