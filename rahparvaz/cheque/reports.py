@@ -9,6 +9,7 @@ from frappe import _
 from frappe.utils import add_days, flt, getdate, nowdate
 
 from rahparvaz.cheque import COLLECTED, ENDORSED, GIVEN_BACK, IN_COLLECTION, IN_HAND, ISSUED_STATUS, RECEIVED
+from rahparvaz.utils.permissions import and_match_condition
 
 EXPECTED_IN = (IN_HAND, IN_COLLECTION)
 OPEN_STATUSES = (IN_HAND, IN_COLLECTION, "Returned", ISSUED_STATUS)
@@ -19,6 +20,7 @@ def _company(filters):
 	if not filters.get("company"):
 		frappe.throw(_("Company is required."))
 	frappe.get_doc("Company", filters.company).check_permission("read")
+	frappe.has_permission("Cheque", "read", throw=True)
 
 
 def cheques(filters, statuses=None):
@@ -40,7 +42,7 @@ def cheques(filters, statuses=None):
 		values["to_date"] = filters.to_date
 	return frappe.db.sql(
 		f"""select name, cheque_type, cheque_number, sayad_id, party_type, party, party_name, bank_name, branch, amount, issue_date,
-		due_date, status, own_bank_account from `tabCheque` where {" and ".join(conditions)} order by due_date, name""",  # nosec B608 - fixed text, values bound
+		due_date, status, own_bank_account from `tabCheque` where {" and ".join(conditions)}{and_match_condition("Cheque")} order by due_date, name""",  # nosec B608 - fixed text, values bound
 		values,
 		as_dict=True,
 	)

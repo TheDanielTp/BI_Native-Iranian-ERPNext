@@ -12,6 +12,7 @@ from frappe.utils import flt, getdate, nowdate
 from rahparvaz.party_identity.setup import PARTIES
 from rahparvaz.tafsili import settings
 from rahparvaz.tafsili.leaves import leaf_labels
+from rahparvaz.utils.permissions import and_match_condition
 
 ID_FIELDS = ("ir_national_code", "ir_legal_id")
 OPEN_CHEQUE = ("In Hand", "In Collection", "Returned", "Issued")
@@ -44,7 +45,7 @@ def roles_of(company, leaf=None, party_type=None, party=None):
 				if frappe.get_meta(other).has_field(field) and frappe.has_permission(other, "read"):
 					parties |= {
 						(other, found)
-						for found in frappe.get_all(other, filters={field: value}, pluck="name")
+						for found in frappe.get_list(other, filters={field: value}, pluck="name")
 					}
 	for doctype, name in parties:
 		leaves |= set(
@@ -90,7 +91,7 @@ def balance_rows(company, leaves, as_on):
 	on_leaf = " or ".join(f"gl.`{column}` in %(leaves)s" for column in columns)
 	data = frappe.db.sql(
 		f"""select gl.account, sum(gl.debit) as debit, sum(gl.credit) as credit from `tabGL Entry` gl
-		where gl.company = %(company)s and gl.is_cancelled = 0 and gl.posting_date <= %(as_on)s and ({on_leaf}) group by gl.account order by gl.account""",  # nosec B608
+		where gl.company = %(company)s and gl.is_cancelled = 0 and gl.posting_date <= %(as_on)s and ({on_leaf}){and_match_condition("GL Entry", "gl")} group by gl.account order by gl.account""",  # nosec B608
 		{"company": company, "as_on": getdate(as_on), "leaves": tuple(leaves)},
 		as_dict=True,
 	)
@@ -128,7 +129,7 @@ def invoice_rows(company, parties, as_on):
 		)
 		if not kind or not frappe.has_permission(kind[0], "read"):
 			continue
-		for invoice in frappe.get_all(
+		for invoice in frappe.get_list(
 			kind[0],
 			filters={
 				kind[1]: party,
@@ -161,7 +162,7 @@ def cheque_rows(company, parties, as_on):
 		return []
 	rows = []
 	for doctype, party in sorted(parties):
-		for cheque in frappe.get_all(
+		for cheque in frappe.get_list(
 			"Cheque",
 			filters={
 				"company": company,

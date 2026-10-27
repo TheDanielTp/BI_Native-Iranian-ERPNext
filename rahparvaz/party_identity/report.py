@@ -27,7 +27,7 @@ def run(party_type=None):
 			continue
 		fields = [field for field, _rule, _msg in RULES if meta.has_field(field)]
 		title = TITLES[doctype]
-		parties = frappe.get_all(
+		parties = frappe.get_list(
 			doctype, fields=["name", title, "ir_person_type", *fields], limit_page_length=0
 		)
 		for party in parties:
@@ -60,7 +60,8 @@ def run(party_type=None):
 			for value, count in frappe.db.sql(
 				f"select `{code}`, count(*) from `tab{doctype}` where ifnull(`{code}`, '') != '' group by `{code}` having count(*) > 1"  # nosec B608
 			):
-				names = frappe.get_all(doctype, filters={code: value}, pluck="name", limit_page_length=10)
+				# The count is of every record; only those the user may read are named.
+				names = frappe.get_list(doctype, filters={code: value}, pluck="name", limit_page_length=10)
 				for name in names:
 					rows.append(
 						_row(
@@ -93,9 +94,13 @@ def _same_person():
 			"ir_national_code"
 		):
 			continue
-		for name, code in frappe.db.sql(
-			f"select name, ir_national_code from `tab{doctype}` where ifnull(ir_national_code, '') != ''"
-		):  # nosec B608
+		for name, code in frappe.get_list(
+			doctype,
+			filters={"ir_national_code": ("is", "set")},
+			fields=["name", "ir_national_code"],
+			limit_page_length=0,
+			as_list=True,
+		):
 			seen.setdefault(code, []).append((doctype, name))
 	for code, holders in seen.items():
 		kinds = {doctype for doctype, _name in holders}
