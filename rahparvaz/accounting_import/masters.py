@@ -44,9 +44,7 @@ def import_masters(batch_name):
 		group_map = _create_account_groups(batch, records["Account Group"])
 		account_map = _create_accounts(batch, records["Account"], group_map)
 		tafsili_group_map = _create_tafsili_groups(batch, records["Tafsili Group"])
-		tafsili_leaf_map = _create_tafsili_leaves(
-			batch, records["Tafsili Leaf"], tafsili_group_map
-		)
+		tafsili_leaf_map = _create_tafsili_leaves(batch, records["Tafsili Leaf"], tafsili_group_map)
 		_apply_tafsili_rules(
 			batch,
 			records["Account Tafsili Rule"],
@@ -63,7 +61,9 @@ def import_masters(batch_name):
 		)
 	except Exception:
 		frappe.db.rollback(save_point="accounting_import_masters")
-		batch.db_set({"status": "Failed", "completed_at": now_datetime(), "error_log": frappe.get_traceback()})
+		batch.db_set(
+			{"status": "Failed", "completed_at": now_datetime(), "error_log": frappe.get_traceback()}
+		)
 		raise
 
 	return {
@@ -128,7 +128,11 @@ def _preflight(batch, records):
 	root_codes = {row.source_code for row in records["Account Group"] if not row.parent_source_key}
 	unknown_roots = root_codes - set(ROOT_TYPES)
 	if unknown_roots:
-		frappe.throw(_("No ERPNext root type mapping exists for source roots: {0}").format(", ".join(sorted(unknown_roots))))
+		frappe.throw(
+			_("No ERPNext root type mapping exists for source roots: {0}").format(
+				", ".join(sorted(unknown_roots))
+			)
+		)
 
 	group_codes = {_logical_code(row.source_code) for row in records["Account Group"]}
 	for account in records["Account"]:
@@ -206,7 +210,11 @@ def _create_reference_masters(batch, records):
 	for row in records["Currency"]:
 		currency = CURRENCY_BY_SOURCE_NAME.get(row.payload.get("Name"))
 		if not currency or not frappe.db.exists("Currency", currency):
-			frappe.throw(_("No ERPNext currency mapping exists for source currency {0}.").format(row.payload.get("Name")))
+			frappe.throw(
+				_("No ERPNext currency mapping exists for source currency {0}.").format(
+					row.payload.get("Name")
+				)
+			)
 		frappe.db.set_value("Currency", currency, "enabled", 1, update_modified=False)
 		_mark_reused(row, "Currency", currency)
 

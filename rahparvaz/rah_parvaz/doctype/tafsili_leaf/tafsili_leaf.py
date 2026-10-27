@@ -23,8 +23,10 @@ class TafsiliLeaf(Document):
 			frappe.throw(_("Leaf Title is required."))
 		self.title_key = title_key(self.leaf_title)
 		group = frappe.db.get_value(
-			"Tafsili Group", self.tafsili_group,
-			["company", "disabled", "code_mode", "code_start", "code_width"], as_dict=True,
+			"Tafsili Group",
+			self.tafsili_group,
+			["company", "disabled", "code_mode", "code_start", "code_width"],
+			as_dict=True,
 		)
 		if not group:
 			frappe.throw(_("Tafsili Group does not exist."))
@@ -37,7 +39,11 @@ class TafsiliLeaf(Document):
 			from rahparvaz.tafsili.layers import leaf_in_use
 
 			if leaf_in_use(self.name):
-				frappe.throw(_("A Tafsili account that postings or account setups use cannot move to another group or company."))
+				frappe.throw(
+					_(
+						"A Tafsili account that postings or account setups use cannot move to another group or company."
+					)
+				)
 		if self.disabled and (not before or not before.disabled):
 			self.check_not_a_default()
 		self.set_code(group, before)
@@ -50,7 +56,9 @@ class TafsiliLeaf(Document):
 			if before:
 				frappe.throw(_("Leaf Code is required."))
 			if group.code_mode == "Manual":
-				frappe.throw(_("Leaf Code is required: this group does not number its accounts automatically."))
+				frappe.throw(
+					_("Leaf Code is required: this group does not number its accounts automatically.")
+				)
 			number = numbering.next_number(self.tafsili_group, group.code_start)
 			self.leaf_code = numbering.format_code(number, group.code_width)
 			self.code_number = number
@@ -61,9 +69,15 @@ class TafsiliLeaf(Document):
 		self.code_number = numbering.to_number(self.leaf_code)
 		if frappe.db.exists(
 			"Tafsili Leaf",
-			{"tafsili_group": self.tafsili_group, "code_number": self.code_number, "name": ("!=", self.name or "")},
+			{
+				"tafsili_group": self.tafsili_group,
+				"code_number": self.code_number,
+				"name": ("!=", self.name or ""),
+			},
 		):
-			frappe.throw(_("Leaf Code must be unique within its Tafsili Group (01 and 1 are the same number)."))
+			frappe.throw(
+				_("Leaf Code must be unique within its Tafsili Group (01 and 1 are the same number).")
+			)
 
 	def on_update(self):
 		_forget_caches()
@@ -73,9 +87,13 @@ class TafsiliLeaf(Document):
 
 	def check_not_a_default(self):
 		"""A leaf that a layer names as its default cannot be switched off underneath that setup."""
-		account = frappe.db.get_value("Account Tafsili Layer", {"default_leaf": self.name, "parenttype": "Account"}, "parent")
+		account = frappe.db.get_value(
+			"Account Tafsili Layer", {"default_leaf": self.name, "parenttype": "Account"}, "parent"
+		)
 		if account:
-			frappe.throw(_("This Tafsili account is the default leaf of a layer of account {0}.").format(account))
+			frappe.throw(
+				_("This Tafsili account is the default leaf of a layer of account {0}.").format(account)
+			)
 
 	def db_insert(self, *args, **kwargs):
 		"""Insert; when the allocated number was taken meanwhile, try the next ones (no locks, see numbering)."""
@@ -101,11 +119,16 @@ class TafsiliLeaf(Document):
 		masters = {
 			row.master_doctype: row
 			for row in frappe.get_all(
-				"Tafsili Group Master", filters={"parent": self.tafsili_group, "parenttype": "Tafsili Group"},
-				fields=["master_doctype"], limit_page_length=0,
+				"Tafsili Group Master",
+				filters={"parent": self.tafsili_group, "parenttype": "Tafsili Group"},
+				fields=["master_doctype"],
+				limit_page_length=0,
 			)
 		}
-		old = {(row.reference_doctype, row.reference_name) for row in (before.get("references") if before else None) or []}
+		old = {
+			(row.reference_doctype, row.reference_name)
+			for row in (before.get("references") if before else None) or []
+		}
 		for row in self.get("references") or []:
 			row.tafsili_group = self.tafsili_group
 			key = (row.reference_doctype, row.reference_name)
@@ -114,18 +137,27 @@ class TafsiliLeaf(Document):
 			seen.add(key)
 			if row.reference_doctype not in masters:
 				frappe.throw(
-					_("Row {0}: group {1} is not set up for {2} records. Add {2} to the group's connectable masters first.").format(
-						row.idx, self.tafsili_group, row.reference_doctype
-					)
+					_(
+						"Row {0}: group {1} is not set up for {2} records. Add {2} to the group's connectable masters first."
+					).format(row.idx, self.tafsili_group, row.reference_doctype)
 				)
 			if not frappe.db.exists(row.reference_doctype, row.reference_name):
-				frappe.throw(_("Row {0}: {1} {2} does not exist.").format(row.idx, row.reference_doctype, row.reference_name))
+				frappe.throw(
+					_("Row {0}: {1} {2} does not exist.").format(
+						row.idx, row.reference_doctype, row.reference_name
+					)
+				)
 			if key not in old:
 				self.check_eligible(row)
 			other = frappe.db.get_value(
 				"Tafsili Leaf Reference",
-				{"tafsili_group": self.tafsili_group, "reference_doctype": row.reference_doctype,
-				"reference_name": row.reference_name, "parent": ("!=", self.name or ""), "parenttype": "Tafsili Leaf"},
+				{
+					"tafsili_group": self.tafsili_group,
+					"reference_doctype": row.reference_doctype,
+					"reference_name": row.reference_name,
+					"parent": ("!=", self.name or ""),
+					"parenttype": "Tafsili Leaf",
+				},
 				"parent",
 			)
 			if other:
@@ -149,7 +181,10 @@ class TafsiliLeaf(Document):
 					)
 				)
 		for field, wanted in info["eligible"].items():
-			if meta.has_field(field) and cint(frappe.db.get_value(row.reference_doctype, row.reference_name, field)) != wanted:
+			if (
+				meta.has_field(field)
+				and cint(frappe.db.get_value(row.reference_doctype, row.reference_name, field)) != wanted
+			):
 				frappe.throw(
 					_("Row {0}: {1} {2} cannot be connected ({3}).").format(
 						row.idx, row.reference_doctype, row.reference_name, _(meta.get_label(field))
@@ -158,9 +193,13 @@ class TafsiliLeaf(Document):
 
 
 def on_doctype_update():
-	frappe.db.add_unique("Tafsili Leaf", ["tafsili_group", "code_number"], constraint_name="unique_tafsili_leaf_code")
+	frappe.db.add_unique(
+		"Tafsili Leaf", ["tafsili_group", "code_number"], constraint_name="unique_tafsili_leaf_code"
+	)
 	# A word inside a title, found without scanning the table (the search uses it above 20,000 leaves).
-	frappe.db.sql_ddl("alter table `tabTafsili Leaf` add fulltext index if not exists tafsili_leaf_title_ft (title_key)")
+	frappe.db.sql_ddl(
+		"alter table `tabTafsili Leaf` add fulltext index if not exists tafsili_leaf_title_ft (title_key)"
+	)
 
 
 def _forget_caches():

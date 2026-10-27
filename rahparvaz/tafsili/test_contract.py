@@ -21,8 +21,14 @@ from rahparvaz.tafsili.test_layers import _group, _leaf, _plain_account, _set_la
 def run_all():
 	results = {}
 	for check in (
-		run_gl_dict_contract, run_ledger_pipeline_contract, run_repost_contract, run_voucher_contract,
-		run_frappe_contract, run_constraint_contract, run_savepoint_hygiene_check, run_preflight_check,
+		run_gl_dict_contract,
+		run_ledger_pipeline_contract,
+		run_repost_contract,
+		run_voucher_contract,
+		run_frappe_contract,
+		run_constraint_contract,
+		run_savepoint_hygiene_check,
+		run_preflight_check,
 	):
 		results[check.__name__] = check()
 	return results
@@ -41,7 +47,12 @@ def run_gl_dict_contract():
 	from erpnext.controllers import accounts_controller
 
 	# Stage B wraps get_gl_dict: the signature and the way it is called are what the extension assumes.
-	assert _params(accounts_controller.AccountsController.get_gl_dict) == ["self", "args", "account_currency", "item"]
+	assert _params(accounts_controller.AccountsController.get_gl_dict) == [
+		"self",
+		"args",
+		"account_currency",
+		"item",
+	]
 	assert _params(accounts_controller.update_gl_dict_with_app_based_fields) == ["doc", "gl_dict"], (
 		"the app hook sees the document and the dict only, never the account (why stage B is an extension)"
 	)
@@ -53,9 +64,9 @@ def run_gl_dict_contract():
 	hooks = frappe.get_hooks("extend_doctype_class") or {}
 	for doctype in ("Journal Entry", "Sales Invoice", "Purchase Invoice"):
 		assert doctype in hooks, f"{doctype} is no longer extended"
-		assert any(
-			"Tafsili" in cls.__name__ for cls in type(frappe.new_doc(doctype)).__mro__
-		), f"{doctype} does not run our get_gl_dict"
+		assert any("Tafsili" in cls.__name__ for cls in type(frappe.new_doc(doctype)).__mro__), (
+			f"{doctype} does not run our get_gl_dict"
+		)
 	return "ok"
 
 
@@ -64,10 +75,12 @@ def run_ledger_pipeline_contract():
 
 	# make_entry submits the GL Entry, so before_validate runs on every insert.
 	assert "gle.submit()" in _source(general_ledger.make_entry)
-	assert 'gle.flags.from_repost' in _source(general_ledger.make_entry)
+	assert "gle.flags.from_repost" in _source(general_ledger.make_entry)
 	# Cost-center allocation comes before the merge and works on deep copies; the round-off row takes the first part.
 	process = _source(general_ledger.process_gl_map)
-	assert process.index("distribute_gl_based_on_cost_center_allocation") < process.index("merge_similar_entries")
+	assert process.index("distribute_gl_based_on_cost_center_allocation") < process.index(
+		"merge_similar_entries"
+	)
 	distribute = _source(general_ledger.distribute_gl_based_on_cost_center_allocation)
 	assert "copy.deepcopy" in distribute and "round_off_account" in distribute
 	# An accounting-dimension offsetting row is a copy of the original with the account swapped.
@@ -76,7 +89,9 @@ def run_ledger_pipeline_contract():
 	reverse = _source(general_ledger.make_reverse_gl_entries)
 	assert '"On cancellation of " + new_gle["voucher_no"]' in reverse
 	assert "immutable_ledger_enabled" in reverse and '"is_cancelled"] = 0' in reverse
-	assert "copy.deepcopy(entry)" in reverse, "mirror rows are copies of the rows they mirror (stored values included)"
+	assert "copy.deepcopy(entry)" in reverse, (
+		"mirror rows are copies of the rows they mirror (stored values included)"
+	)
 	return "ok"
 
 
@@ -117,7 +132,11 @@ def run_frappe_contract():
 
 	# The refusal can carry a button; rollbacks run callbacks; a saved document remembers how it was.
 	assert "primary_action" in _params(frappe.throw)
-	assert hasattr(frappe.db, "after_rollback") and hasattr(frappe.db, "add_unique") and hasattr(frappe.db, "add_index")
+	assert (
+		hasattr(frappe.db, "after_rollback")
+		and hasattr(frappe.db, "add_unique")
+		and hasattr(frappe.db, "add_index")
+	)
 	assert hasattr(Document, "get_doc_before_save")
 	# before_update_after_submit exists and update-after-submit compares with the database (the post-submit design).
 	assert "before_update_after_submit" in _source(Document.run_before_save_methods)
@@ -165,7 +184,9 @@ def run_savepoint_hygiene_check():
 	before = len(frappe.local.message_log)
 	result, error = safety.run_in_savepoint("refused", refused)
 	assert result is None and isinstance(error, frappe.ValidationError)
-	assert not frappe.db.exists("Tafsili Leaf", {"tafsili_group": group.name, "leaf_title": "undone"}), "writes undone"
+	assert not frappe.db.exists("Tafsili Leaf", {"tafsili_group": group.name, "leaf_title": "undone"}), (
+		"writes undone"
+	)
 	assert len(frappe.local.message_log) == before, "no red dialog follows"
 	assert frappe.db.exists("Tafsili Leaf", made), "the work before the savepoint stays"
 

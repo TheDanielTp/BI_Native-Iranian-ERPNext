@@ -26,9 +26,15 @@ class FinancialReportingProfile(Document):
 			("oci_template", "Custom Financial Statement"),
 		):
 			template = self.get(fieldname)
-			if template and frappe.db.get_value("Financial Report Template", template, "report_type") != report_type:
-				frappe.throw(_("{0} must be a layout of type {1}.").format(
-					_(self.meta.get_label(fieldname)), _(report_type)))
+			if (
+				template
+				and frappe.db.get_value("Financial Report Template", template, "report_type") != report_type
+			):
+				frappe.throw(
+					_("{0} must be a layout of type {1}.").format(
+						_(self.meta.get_label(fieldname)), _(report_type)
+					)
+				)
 
 	def _validate_unique(self, table, keys, label):
 		seen = set()
@@ -58,7 +64,9 @@ def default_profile(company):
 		if field.fieldtype == "Table":
 			profile[field.fieldname] = []
 		elif field.fieldtype not in ("Section Break", "Column Break", "Tab Break"):
-			profile[field.fieldname] = frappe.utils.cint(field.default) if field.fieldtype == "Check" else (field.default or None)
+			profile[field.fieldname] = (
+				frappe.utils.cint(field.default) if field.fieldtype == "Check" else (field.default or None)
+			)
 	profile.company = company
 	return profile
 

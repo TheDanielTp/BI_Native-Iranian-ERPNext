@@ -40,10 +40,14 @@ def validate_account(doc, method=None):
 		if row.leaf_scope not in rules.SCOPES:
 			frappe.throw(_("Row {0}: unknown scope {1}.").format(row.idx, row.leaf_scope))
 		if row.tafsili_group in groups:
-			frappe.throw(_("A Tafsili group can be used only once per account: {0}.").format(row.tafsili_group))
+			frappe.throw(
+				_("A Tafsili group can be used only once per account: {0}.").format(row.tafsili_group)
+			)
 		info = frappe.db.get_value("Tafsili Group", row.tafsili_group, ["company", "disabled"], as_dict=True)
 		if not info or info.company != doc.company:
-			frappe.throw(_("Row {0}: the Tafsili group must belong to the account's company.").format(row.idx))
+			frappe.throw(
+				_("Row {0}: the Tafsili group must belong to the account's company.").format(row.idx)
+			)
 		known = before and any(
 			target.tafsili_group == row.tafsili_group and cint(target.layer_number) == row.layer_number
 			for target in before.get("tafsili_targets") or []
@@ -60,12 +64,18 @@ def validate_account(doc, method=None):
 		row.layer_number = cint(row.layer_number)
 		target = groups.get(row.tafsili_group)
 		if not target or target.layer_number != row.layer_number:
-			frappe.throw(_("Row {0}: {1} is not a group of layer {2}.").format(row.idx, row.tafsili_group, row.layer_number))
+			frappe.throw(
+				_("Row {0}: {1} is not a group of layer {2}.").format(
+					row.idx, row.tafsili_group, row.layer_number
+				)
+			)
 		if target.leaf_scope == rules.ALL:
 			frappe.throw(_("Row {0}: a group with all leaves allowed lists none.").format(row.idx))
 		identity = rules.leaf_identity(row.tafsili_leaf)
 		if not identity or identity.company != doc.company or identity.tafsili_group != row.tafsili_group:
-			frappe.throw(_("Row {0}: the Tafsili account is not a leaf of {1}.").format(row.idx, row.tafsili_group))
+			frappe.throw(
+				_("Row {0}: the Tafsili account is not a leaf of {1}.").format(row.idx, row.tafsili_group)
+			)
 		known = before and any(
 			leaf.tafsili_leaf == row.tafsili_leaf and cint(leaf.layer_number) == row.layer_number
 			for leaf in before.get("tafsili_leaves") or []
@@ -115,22 +125,41 @@ def _check_layer_settings(doc, layer_rows, groups, leaf_rows, before):
 			continue
 		identity = rules.leaf_identity(leaf)
 		if not identity or identity.company != doc.company:
-			frappe.throw(_("Layer {0}: the default leaf must be a Tafsili account of the account's company.").format(row.layer_number))
+			frappe.throw(
+				_("Layer {0}: the default leaf must be a Tafsili account of the account's company.").format(
+					row.layer_number
+				)
+			)
 		old = before and any(
 			cint(old_row.layer_number) == row.layer_number and old_row.get("default_leaf") == leaf
 			for old_row in before.get("tafsili_layers") or []
 		)
 		if identity.disabled and not old:
 			frappe.throw(_("Layer {0}: the default leaf is disabled.").format(row.layer_number))
-		target = next((t for t in groups.values() if t.layer_number == row.layer_number and t.tafsili_group == identity.tafsili_group), None)
-		listed = {r.tafsili_leaf for r in leaf_rows if r.layer_number == row.layer_number and r.tafsili_group == identity.tafsili_group}
+		target = next(
+			(
+				t
+				for t in groups.values()
+				if t.layer_number == row.layer_number and t.tafsili_group == identity.tafsili_group
+			),
+			None,
+		)
+		listed = {
+			r.tafsili_leaf
+			for r in leaf_rows
+			if r.layer_number == row.layer_number and r.tafsili_group == identity.tafsili_group
+		}
 		allowed = bool(target) and (
 			target.leaf_scope == rules.ALL
 			or (target.leaf_scope == rules.ONLY and leaf in listed)
 			or (target.leaf_scope == rules.EXCEPT and leaf not in listed)
 		)
 		if not allowed:
-			frappe.throw(_("Layer {0}: the default leaf {1} is not one the layer accepts.").format(row.layer_number, leaf))
+			frappe.throw(
+				_("Layer {0}: the default leaf {1} is not one the layer accepts.").format(
+					row.layer_number, leaf
+				)
+			)
 
 
 def _before(doc):
@@ -145,14 +174,22 @@ def _check_removed(doc, before, kept_layers, kept_groups):
 	for row in before.get("tafsili_layers") or []:
 		number = cint(row.layer_number)
 		if number not in kept_layers and rules.layer_in_use(doc.name, number):
-			frappe.throw(_("Tafsili layer {0} is used by postings of {1} and cannot be removed.").format(number, doc.name))
+			frappe.throw(
+				_("Tafsili layer {0} is used by postings of {1} and cannot be removed.").format(
+					number, doc.name
+				)
+			)
 	for row in before.get("tafsili_targets") or []:
 		number = cint(row.layer_number)
-		if number in kept_layers and row.tafsili_group not in kept_groups and rules.layer_in_use(
-			doc.name, number, row.tafsili_group
+		if (
+			number in kept_layers
+			and row.tafsili_group not in kept_groups
+			and rules.layer_in_use(doc.name, number, row.tafsili_group)
 		):
 			frappe.throw(
-				_("Postings of {0} use {1} in layer {2}; it cannot be removed.").format(doc.name, row.tafsili_group, number)
+				_("Postings of {0} use {1} in layer {2}; it cannot be removed.").format(
+					doc.name, row.tafsili_group, number
+				)
 			)
 
 
@@ -171,7 +208,7 @@ def before_rename_account(doc, method=None, old=None, new=None, merge=False):
 			identity = rules.leaf_identity(leaf)
 			if not accepted or not identity or not accepted.allows(identity.tafsili_group, leaf):
 				frappe.throw(
-					_("Account {0} cannot be merged into {1}: its postings carry Tafsili accounts in layer {2} that {1} does not accept.").format(
-						old, new, layer
-					)
+					_(
+						"Account {0} cannot be merged into {1}: its postings carry Tafsili accounts in layer {2} that {1} does not accept."
+					).format(old, new, layer)
 				)

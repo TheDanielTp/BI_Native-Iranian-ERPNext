@@ -29,9 +29,16 @@ def create_account_layer_fields():
 	fields = []
 	previous = "tafsili_rules_section"
 	for fieldname, label, options in tables:
-		fields.append({
-			"fieldname": fieldname, "label": label, "fieldtype": "Table", "options": options,
-			"insert_after": previous, "hidden": 1, "no_copy": 0,
-		})
+		fields.append(
+			{
+				"fieldname": fieldname,
+				"label": label,
+				"fieldtype": "Table",
+				"options": options,
+				"insert_after": previous,
+				"hidden": 1,
+				"no_copy": 0,
+			}
+		)
 		previous = fieldname
 	create_custom_fields({"Account": fields}, update=True)

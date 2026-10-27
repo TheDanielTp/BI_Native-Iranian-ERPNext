@@ -12,7 +12,8 @@ class JalaliReportExtension:
 				execute_profit_and_loss,
 			)
 			from rahparvaz.localization.transaction_analytics import (
-				execute_purchase, execute_sales,
+				execute_purchase,
+				execute_sales,
 			)
 			from rahparvaz.localization.stock_analytics import execute as execute_stock_analytics
 			from rahparvaz.localization.production_analytics import execute as execute_production_analytics

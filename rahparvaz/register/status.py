@@ -33,6 +33,7 @@ def _trail(entry_name, line):
 
 # --- Making a period permanent -----------------------------------------------------------------------------------------
 
+
 def _scope(company, fiscal_year, up_to_date):
 	if not (company and fiscal_year and up_to_date):
 		frappe.throw(_("Company, fiscal year and date are required."))
@@ -53,7 +54,11 @@ def preview_permanent(company, fiscal_year, up_to_date):
 		scope,
 	)[0]
 	return {
-		"documents": cint(row[0]), "first_number": row[1], "last_number": row[2], "debit": flt(debit), "credit": flt(credit),
+		"documents": cint(row[0]),
+		"first_number": row[1],
+		"last_number": row[2],
+		"debit": flt(debit),
+		"credit": flt(credit),
 		"balanced": abs(flt(debit) - flt(credit)) < 0.5,
 	}
 
@@ -62,12 +67,18 @@ def preview_permanent(company, fiscal_year, up_to_date):
 def make_permanent(company, fiscal_year, up_to_date, reason=None):
 	"""Lock the Temporary documents of the fiscal year up to a date. The company's books must balance up to that date."""
 	if not may_change():
-		frappe.throw(_("Only {0} can make documents permanent.").format(changer_role()), frappe.PermissionError)
+		frappe.throw(
+			_("Only {0} can make documents permanent.").format(changer_role()), frappe.PermissionError
+		)
 	preview = preview_permanent(company, fiscal_year, up_to_date)
 	if not preview["documents"]:
 		frappe.throw(_("There is nothing temporary up to that date."))
 	if not preview["balanced"]:
-		frappe.throw(_("The books do not balance up to {0}: debit {1}, credit {2}.").format(up_to_date, preview["debit"], preview["credit"]))
+		frappe.throw(
+			_("The books do not balance up to {0}: debit {1}, credit {2}.").format(
+				up_to_date, preview["debit"], preview["credit"]
+			)
+		)
 	scope = _scope(company, fiscal_year, up_to_date)
 	names = frappe.db.sql_list(
 		f"select name from `tab{ENTRY}` where company = %(company)s and fiscal_year = %(fiscal_year)s and status = 'Temporary' and posting_date <= %(up_to)s",  # nosec B608
@@ -92,7 +103,11 @@ def make_final(company, fiscal_year):
 	frappe.get_doc("Company", company).check_permission("read")
 	left = frappe.db.count(ENTRY, {"company": company, "fiscal_year": fiscal_year, "status": TEMPORARY})
 	if left:
-		frappe.throw(_("{0} documents of {1} are still temporary: make them permanent first.").format(left, fiscal_year))
+		frappe.throw(
+			_("{0} documents of {1} are still temporary: make them permanent first.").format(
+				left, fiscal_year
+			)
+		)
 	now = now_datetime()
 	frappe.db.sql(
 		f"update `tab{ENTRY}` set status = 'Final', locked_by = %s, locked_on = %s where company = %s and fiscal_year = %s and status = 'Permanent'",  # nosec B608
@@ -110,11 +125,15 @@ def reopen(company, fiscal_year, to_status, reason, from_number=None, to_number=
 		frappe.throw(_("Choose Temporary or Permanent and give a reason."))
 	rank = {TEMPORARY: 0, PERMANENT: 1, FINAL: 2}
 	names = [
-		row.name for row in frappe.get_all(
-			ENTRY, filters={"company": company, "fiscal_year": fiscal_year}, fields=["name", "status", "register_number"],
+		row.name
+		for row in frappe.get_all(
+			ENTRY,
+			filters={"company": company, "fiscal_year": fiscal_year},
+			fields=["name", "status", "register_number"],
 		)
 		if rank[row.status] > rank[to_status]
-		and (not from_number or row.register_number >= cint(from_number)) and (not to_number or row.register_number <= cint(to_number))
+		and (not from_number or row.register_number >= cint(from_number))
+		and (not to_number or row.register_number <= cint(to_number))
 	]
 	for name in names:
 		frappe.db.set_value(ENTRY, name, "status", to_status, update_modified=False)
@@ -123,6 +142,7 @@ def reopen(company, fiscal_year, to_status, reason, from_number=None, to_number=
 
 
 # --- Guards ---------------------------------------------------------------------------------------------------------------
+
 
 def _system_context():
 	return any(getattr(frappe.flags, flag, False) for flag in SYSTEM_FLAGS)
@@ -135,14 +155,24 @@ def guard(doc, action):
 	entry = entry_of(doc.doctype, doc.name)
 	if not entry or entry.status == TEMPORARY:
 		return
-	where = _("{0} {1} is document number {2} of {3} and is {4}.").format(_(doc.doctype), doc.name, entry.register_number, entry.fiscal_year, _(entry.status))
+	where = _("{0} {1} is document number {2} of {3} and is {4}.").format(
+		_(doc.doctype), doc.name, entry.register_number, entry.fiscal_year, _(entry.status)
+	)
 	if entry.status == FINAL:
 		frappe.throw(where + " " + _("The fiscal year is closed: a System Manager must reopen it first."))
 	reason = (frappe.flags.get("register_reason") or "").strip()
 	if not may_change():
-		frappe.throw(where + " " + _("Only {0} can change it.").format(changer_role()), frappe.PermissionError)
+		frappe.throw(
+			where + " " + _("Only {0} can change it.").format(changer_role()), frappe.PermissionError
+		)
 	if not reason:
-		frappe.throw(where + " " + _("Use the reasoned change on the voucher (it asks for the reason and writes it to the register)."))
+		frappe.throw(
+			where
+			+ " "
+			+ _(
+				"Use the reasoned change on the voucher (it asks for the reason and writes it to the register)."
+			)
+		)
 	_trail(entry.name, _("{0}: {1}").format(_(action), reason))
 
 
@@ -153,7 +183,9 @@ def correction_problem(voucher_type, voucher_no):
 	entry = entry_of(voucher_type, voucher_no)
 	if not entry or entry.status == TEMPORARY:
 		return None
-	where = _("{0} {1} is document number {2} of {3} and is {4}.").format(_(voucher_type), voucher_no, entry.register_number, entry.fiscal_year, _(entry.status))
+	where = _("{0} {1} is document number {2} of {3} and is {4}.").format(
+		_(voucher_type), voucher_no, entry.register_number, entry.fiscal_year, _(entry.status)
+	)
 	if entry.status == FINAL:
 		return where + " " + _("The fiscal year is closed: a System Manager must reopen it first.")
 	if not may_change():
@@ -205,6 +237,17 @@ def entry_info(doctype, name):
 	if not frappe.has_permission(doctype, "read", name):
 		return None
 	return frappe.db.get_value(
-		ENTRY, {"voucher_type": doctype, "voucher_no": name},
-		["name", "register_number", "daily_number", "fiscal_year", "status", "state", "reference_number", "reference_voucher_no"], as_dict=True,
+		ENTRY,
+		{"voucher_type": doctype, "voucher_no": name},
+		[
+			"name",
+			"register_number",
+			"daily_number",
+			"fiscal_year",
+			"status",
+			"state",
+			"reference_number",
+			"reference_voucher_no",
+		],
+		as_dict=True,
 	)

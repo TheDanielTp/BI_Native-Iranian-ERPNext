@@ -21,9 +21,18 @@ def _dates(from_date, to_date, interval):
 	if start > end:
 		frappe.throw("To Date cannot be less than From Date")
 	if interval in ("Monthly", "Quarterly", "Half-Yearly", "Yearly"):
-		return [period.to_date for period in get_jalali_period_list(
-			None, None, start, end, "Date Range", interval, ignore_fiscal_year=True,
-		)]
+		return [
+			period.to_date
+			for period in get_jalali_period_list(
+				None,
+				None,
+				start,
+				end,
+				"Date Range",
+				interval,
+				ignore_fiscal_year=True,
+			)
+		]
 	if interval == "Weekly":
 		start -= timedelta(days=(start.weekday() - 5) % 7)
 		result = []
@@ -40,8 +49,14 @@ def _dates(from_date, to_date, interval):
 @frappe.whitelist()
 @cache_source
 def get(
-	chart_name=None, chart=None, no_cache=None, filters=None,
-	from_date=None, to_date=None, timespan=None, time_interval=None,
+	chart_name=None,
+	chart=None,
+	no_cache=None,
+	filters=None,
+	from_date=None,
+	to_date=None,
+	timespan=None,
+	time_interval=None,
 	heatmap_year=None,
 ):
 	if chart_name:

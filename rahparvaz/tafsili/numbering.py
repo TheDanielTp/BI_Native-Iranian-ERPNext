@@ -28,7 +28,9 @@ def format_code(number, width=0):
 
 
 def highest_number(group):
-	value = frappe.db.sql("select max(code_number) from `tabTafsili Leaf` where tafsili_group = %s", group)[0][0]
+	value = frappe.db.sql("select max(code_number) from `tabTafsili Leaf` where tafsili_group = %s", group)[
+		0
+	][0]
 	return cint(value) if value is not None else 0
 
 

@@ -22,7 +22,8 @@ def backfill(company=None):
 
 def unnumbered_dates(company):
 	return [
-		row[0] for row in frappe.db.sql(
+		row[0]
+		for row in frappe.db.sql(
 			f"""select distinct gl.posting_date from `tabGL Entry` gl where gl.company = %s and not exists (
 			select 1 from `tab{ENTRY}` e where e.voucher_type = gl.voucher_type and e.voucher_no = gl.voucher_no)""",  # nosec B608
 			(company,),
@@ -39,7 +40,8 @@ def _backfill_company(company):
 	# A fiscal year is closed when it has a closing document: ERPNext's Period Closing Voucher or the account-closing entry
 	# (اختتامیه) an imported or hand-made year-end leaves. Its numbers are then Permanent; the others stay Temporary.
 	closed = {
-		fiscal_year_of(company, row[0]) for row in frappe.db.sql(
+		fiscal_year_of(company, row[0])
+		for row in frappe.db.sql(
 			"""select distinct posting_date from `tabGL Entry` where company = %s and is_cancelled = 0
 			and (voucher_type = 'Period Closing Voucher' or voucher_subtype = 'Account Closing Entry')""",
 			(company,),
@@ -60,7 +62,9 @@ def _backfill_company(company):
 	for index, (date, fiscal_year, status) in enumerate(rows):
 		params[f"d{index}"], params[f"f{index}"], params[f"s{index}"] = date, fiscal_year, status
 		alias = " as posting_date" if index == 0 else ""
-		terms.append(f"select %(d{index})s{alias}, %(f{index})s{' as fiscal_year' if index == 0 else ''}, %(s{index})s{' as status' if index == 0 else ''}")
+		terms.append(
+			f"select %(d{index})s{alias}, %(f{index})s{' as fiscal_year' if index == 0 else ''}, %(s{index})s{' as status' if index == 0 else ''}"
+		)
 	derived = " union all ".join(terms)
 	before = frappe.db.count(ENTRY, {"company": company})
 	frappe.db.sql(
@@ -101,7 +105,9 @@ def _references(company):
 	setting asks for it, the number an imported voucher had in the old system."""
 	from rahparvaz.register import REFERENCE_FIELDS
 
-	for voucher_type in frappe.db.sql_list(f"select distinct voucher_type from `tab{ENTRY}` where company = %s", (company,)):  # nosec B608
+	for voucher_type in frappe.db.sql_list(
+		f"select distinct voucher_type from `tab{ENTRY}` where company = %s", (company,)
+	):  # nosec B608
 		meta = frappe.get_meta(voucher_type)
 		for field in REFERENCE_FIELDS:
 			if not meta.has_field(field):
@@ -113,7 +119,9 @@ def _references(company):
 				where e.company = %s and e.voucher_type = %s and e.reference_voucher_no is null""",  # nosec B608 - names come from metadata
 				(company, voucher_type),
 			)
-		if frappe.db.get_single_value("Voucher Register Settings", "source_number_as_reference") and meta.has_field("accounting_import_voucher_number"):
+		if frappe.db.get_single_value(
+			"Voucher Register Settings", "source_number_as_reference"
+		) and meta.has_field("accounting_import_voucher_number"):
 			frappe.db.sql(
 				f"""update `tab{ENTRY}` e inner join `tab{voucher_type}` d on d.name = e.voucher_no
 				set e.reference_number = cast(d.accounting_import_voucher_number as unsigned)

@@ -9,7 +9,11 @@ from erpnext.accounts.utils import get_fiscal_year
 from erpnext.selling.report.sales_analytics import sales_analytics as upstream
 
 from rahparvaz.localization.calendar import (
-	PERSIAN_DIGITS, _bucket_start, _label, format_jalali, get_jalali_period_list,
+	PERSIAN_DIGITS,
+	_bucket_start,
+	_label,
+	format_jalali,
+	get_jalali_period_list,
 )
 
 
@@ -18,8 +22,13 @@ class JalaliAnalytics(upstream.Analytics):
 		frequency = self.filters.range
 		if frequency in ("Monthly", "Quarterly"):
 			periods = get_jalali_period_list(
-				None, None, self.filters.from_date, self.filters.to_date,
-				"Date Range", frequency, ignore_fiscal_year=True,
+				None,
+				None,
+				self.filters.from_date,
+				self.filters.to_date,
+				"Date Range",
+				frequency,
+				ignore_fiscal_year=True,
 			)
 			self.periodic_daterange = [period.to_date for period in periods]
 		elif frequency == "Weekly":
@@ -63,8 +72,12 @@ def execute_sales(filters=None):
 		filters.curves = "total"
 		result = None
 		for doctype in (
-			"Quotation", "Sales Order", "Delivery Note", "Sales Invoice",
-			"Sales Invoice (due)", "Payment Entry",
+			"Quotation",
+			"Sales Order",
+			"Delivery Note",
+			"Sales Invoice",
+			"Sales Invoice (due)",
+			"Payment Entry",
 		):
 			filters.doc_type = doctype
 			result = upstream.append_report(doctype, result, JalaliAnalytics(filters).run())

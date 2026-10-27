@@ -34,7 +34,9 @@ def execute(filters):
 		if not entry.selected_tafsili_leaf:
 			frappe.throw(_("A selected Tafsili posting has no matching Tafsili account."))
 	from_date = getdate(filters.from_date)
-	currency = filters.get("presentation_currency") or frappe.db.get_value("Company", filters.company, "default_currency")
+	currency = filters.get("presentation_currency") or frappe.db.get_value(
+		"Company", filters.company, "default_currency"
+	)
 	by_account = defaultdict(lambda: {"opening": amount(0), "lines": []})
 	for entry in entries:
 		group = by_account[(entry.selected_tafsili_leaf, entry.account)]
@@ -47,10 +49,15 @@ def execute(filters):
 		else:
 			group["lines"].append(entry)
 
-	account_codes = dict(frappe.get_all(
-		"Account", filters={"company": filters.company},
-		fields=["name", "account_number"], as_list=True, limit_page_length=0,
-	))
+	account_codes = dict(
+		frappe.get_all(
+			"Account",
+			filters={"company": filters.company},
+			fields=["name", "account_number"],
+			as_list=True,
+			limit_page_length=0,
+		)
+	)
 	leaves = leaf_labels({leaf for leaf, _account in by_account})
 	rows = []
 	previous_leaf = None
@@ -58,18 +65,21 @@ def execute(filters):
 		by_account,
 		key=lambda key: (
 			(_code_order(leaves[key[0]]) if key[0] in leaves else ()),
-			account_codes.get(key[1]) or "", key[1],
+			account_codes.get(key[1]) or "",
+			key[1],
 		),
 	):
 		if not selected_leaf and leaf != previous_leaf:
 			identity = leaves.get(leaf)
-			rows.append({
-				"ledger_row_type": "tafsili_section",
-				"remarks": "تفصیلی: {0} - {1}".format(
-					identity.code or "", identity.title or ""
-				) if identity else "تفصیلی",
-				"selected_tafsili_leaf": leaf,
-			})
+			rows.append(
+				{
+					"ledger_row_type": "tafsili_section",
+					"remarks": "تفصیلی: {0} - {1}".format(identity.code or "", identity.title or "")
+					if identity
+					else "تفصیلی",
+					"selected_tafsili_leaf": leaf,
+				}
+			)
 		previous_leaf = leaf
 		group = by_account[(leaf, account)]
 		running = group["opening"]
@@ -121,11 +131,17 @@ def _group_leaf_lookup(entries, filters):
 	leaves = {entry.get(column) for entry in entries for column in columns if entry.get(column)}
 	in_group = set()
 	for start in range(0, len(leaves), 500):
-		in_group.update(frappe.get_all(
-			"Tafsili Leaf",
-			filters={"name": ("in", list(leaves)[start : start + 500]), "tafsili_group": filters.tafsili_group},
-			pluck="name", limit_page_length=0,
-		))
+		in_group.update(
+			frappe.get_all(
+				"Tafsili Leaf",
+				filters={
+					"name": ("in", list(leaves)[start : start + 500]),
+					"tafsili_group": filters.tafsili_group,
+				},
+				pluck="name",
+				limit_page_length=0,
+			)
+		)
 	return columns, in_group
 
 
@@ -134,8 +150,10 @@ def _group_leaf(entry, filters, lookup):
 	columns, in_group = lookup
 	found = {entry.get(column) for column in columns if entry.get(column) in in_group}
 	if len(found) > 1:
-		frappe.throw(_(
-			"Some postings contain multiple Tafsili accounts from this group. "
-			"Select a Tafsili layer or a specific Tafsili account to avoid double counting."
-		))
+		frappe.throw(
+			_(
+				"Some postings contain multiple Tafsili accounts from this group. "
+				"Select a Tafsili layer or a specific Tafsili account to avoid double counting."
+			)
+		)
 	return next(iter(found)) if found else None

@@ -70,8 +70,10 @@ def _export_query(form_params, csv_params, populate_response=True):
 		for key in ("page_length", "limit_page_length", "start"):
 			params.pop(key, None)
 	make_access_log(
-		doctype=doctype, file_type=file_format,
-		report_name=report_name, filters=params.filters,
+		doctype=doctype,
+		file_type=file_format,
+		report_name=report_name,
+		filters=params.filters,
 	)
 	query = DatabaseQuery(doctype)
 	rows = query.execute(**params)
@@ -81,7 +83,9 @@ def _export_query(form_params, csv_params, populate_response=True):
 		if frappe.permissions.can_export(doctype, is_owner=True):
 			for row in rows:
 				if row[-1] != frappe.session.user:
-					raise frappe.PermissionError(_("You are not allowed to export {} doctype").format(doctype))
+					raise frappe.PermissionError(
+						_("You are not allowed to export {} doctype").format(doctype)
+					)
 		else:
 			raise frappe.PermissionError(_("You are not allowed to export {} doctype").format(doctype))
 	if add_totals_row:
@@ -94,10 +98,7 @@ def _export_query(form_params, csv_params, populate_response=True):
 	else:
 		translatable = [field["translatable"] for field in fields_info]
 		data.extend(
-			[index + 1, *[
-				_(value) if translatable[index] else value
-				for index, value in enumerate(row)
-			]]
+			[index + 1, *[_(value) if translatable[index] else value for index, value in enumerate(row)]]
 			for index, row in enumerate(rows)
 		)
 	data = reportview.handle_duration_fieldtype_values(doctype, data, query.fields)
@@ -105,14 +106,15 @@ def _export_query(form_params, csv_params, populate_response=True):
 	if file_format == "CSV":
 		extension = "csv"
 		content = get_csv_bytes(
-			[[handle_html(value) if isinstance(value, str) else value for value in row]
-			 for row in data], csv_params,
+			[[handle_html(value) if isinstance(value, str) else value for value in row] for row in data],
+			csv_params,
 		)
 	elif file_format == "Excel":
 		extension = "xlsx"
 		styles = get_default_xlsx_styles(
 			columns=[{"fieldname": "sr", "label": sr_label, "fieldtype": "Int"}, *fields_info],
-			data=data[1:], has_total_row=add_totals_row,
+			data=data[1:],
+			has_total_row=add_totals_row,
 		)
 		content = make_xlsx(data, doctype, styles=styles).getvalue()
 	else:

@@ -27,7 +27,13 @@ class TestAccountBalanceTimeline(unittest.TestCase):
 	def test_account_permission_is_checked(self):
 		"""Like ERPNext's source, the timeline authorises the account itself (ERPNext 16.52)."""
 		account = frappe.db.get_value("Account", {"is_group": 0}, "name")
-		chart = json.dumps({"timespan": "Last Month", "time_interval": "Daily", "filters_json": json.dumps({"account": account})})
+		chart = json.dumps(
+			{
+				"timespan": "Last Month",
+				"time_interval": "Daily",
+				"filters_json": json.dumps({"account": account}),
+			}
+		)
 		user = frappe.session.user
 		frappe.set_user("Guest")
 		try:
@@ -38,7 +44,13 @@ class TestAccountBalanceTimeline(unittest.TestCase):
 
 	def test_missing_account_names_the_company(self):
 		company = frappe.db.get_value("Company", {}, "name")
-		chart = json.dumps({"timespan": "Last Month", "time_interval": "Daily", "filters_json": json.dumps({"company": company})})
+		chart = json.dumps(
+			{
+				"timespan": "Last Month",
+				"time_interval": "Daily",
+				"filters_json": json.dumps({"company": company}),
+			}
+		)
 		with self.assertRaises(frappe.ValidationError) as raised:
 			get(chart=chart, no_cache=1)
 		self.assertIn(company, str(raised.exception))
@@ -56,8 +68,10 @@ def run_tests():
 
 def check_live_chart():
 	entry = frappe.db.get_value(
-		"GL Entry", {"posting_date": [">=", "2026-03-21"], "is_cancelled": 0},
-		["company", "account"], as_dict=True,
+		"GL Entry",
+		{"posting_date": [">=", "2026-03-21"], "is_cancelled": 0},
+		["company", "account"],
+		as_dict=True,
 	)
 	chart = {
 		"timespan": "Select Date Range",

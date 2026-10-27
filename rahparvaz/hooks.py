@@ -236,15 +236,27 @@ doc_events = {
 # The masters a Tafsili account can be connected to keep their connections consistent: the title follows, a merge is
 # checked, a deleted master drops its connections (the registry of masters is rahparvaz.tafsili.registry).
 for _master in (
-	"Customer", "Supplier", "Shareholder", "Employee", "Cost Center", "Project", "Bank Account", "Item", "Warehouse",
-	"Asset", "Department", "Cheque",
+	"Customer",
+	"Supplier",
+	"Shareholder",
+	"Employee",
+	"Cost Center",
+	"Project",
+	"Bank Account",
+	"Item",
+	"Warehouse",
+	"Asset",
+	"Department",
+	"Cheque",
 ):
-	doc_events.setdefault(_master, {}).update({
-		"on_update": "rahparvaz.tafsili.connection.master_on_update",
-		"before_rename": "rahparvaz.tafsili.connection.master_before_rename",
-		"after_rename": "rahparvaz.tafsili.connection.master_after_rename",
-		"on_trash": "rahparvaz.tafsili.connection.master_on_trash",
-	})
+	doc_events.setdefault(_master, {}).update(
+		{
+			"on_update": "rahparvaz.tafsili.connection.master_on_update",
+			"before_rename": "rahparvaz.tafsili.connection.master_before_rename",
+			"after_rename": "rahparvaz.tafsili.connection.master_after_rename",
+			"on_trash": "rahparvaz.tafsili.connection.master_on_trash",
+		}
+	)
 
 # The identity numbers of the parties are validated on save (national code, legal id, economic, registration and postal code).
 for _party in ("Customer", "Supplier", "Employee", "Shareholder"):

@@ -29,7 +29,9 @@ def check_fixture():
 	year, groups, balancing = _fixture_target()
 	frappe.db.savepoint("ci_fixture")
 	try:
-		frappe.db.set_value("Account", {"company": year.company}, "account_category", None, update_modified=False)
+		frappe.db.set_value(
+			"Account", {"company": year.company}, "account_category", None, update_modified=False
+		)
 		_with_profile(year.company, reporting_unit="Rial")
 		filters = {"company": year.company, "fiscal_year": year.name, "comparative": 0}
 		before = run_statement(filters, "comprehensive_income").exact
@@ -40,22 +42,29 @@ def check_fixture():
 
 		_post_fixture(year, groups, balancing)
 		run = run_statement(filters, "comprehensive_income")
-		moved = {code: round((run.exact[code][0] - before.get(code, [0])[0]) / SCALE, 6)
-			for code in run.exact if run.exact[code] and not isinstance(run.exact[code][0], str)}
+		moved = {
+			code: round((run.exact[code][0] - before.get(code, [0])[0]) / SCALE, 6)
+			for code in run.exact
+			if run.exact[code] and not isinstance(run.exact[code][0], str)
+		}
 		expected = {"NP": 447, "OCI_REVAL": 200, "OCI_FX": -30, "OCI_TAX": -50, "OCI_TOT": 120, "CI": 567}
 		for code, value in expected.items():
 			assert moved[code] == value, (code, moved[code], value)
 		columns, data, message = report.execute(filters)
 		order = [row["reference_code"] for row in data]
 		# Empty optional items are not shown; both OCI groups keep their headings.
-		assert order == ["NP", "H_OCI", "H_NR", "OCI_REVAL", "H_R", "OCI_FX", "OCI_TAX", "OCI_TOT", "CI"], order
+		assert order == ["NP", "H_OCI", "H_NR", "OCI_REVAL", "H_R", "OCI_FX", "OCI_TAX", "OCI_TOT", "CI"], (
+			order
+		)
 		assert [row["indent"] for row in data if row["reference_code"] in ("H_NR", "OCI_REVAL")] == [1, 2]
 
 		_with_profile(year.company, entity_type="Non-profit", reporting_unit="Rial")
 		run = run_statement(filters, "comprehensive_income")
 		assert run.title == "صورت درآمد و هزینه جامع"
 		labels = {line.reference_code: line.label for line in run.lines}
-		assert labels["NP"] == "مازاد (کسری) درآمد بر هزینه" and labels["CI"] == "مازاد (کسری) جامع دوره", labels
+		assert labels["NP"] == "مازاد (کسری) درآمد بر هزینه" and labels["CI"] == "مازاد (کسری) جامع دوره", (
+			labels
+		)
 	finally:
 		frappe.db.rollback(save_point="ci_fixture")
 		frappe.clear_cache()
@@ -85,4 +94,8 @@ def check_real_data_omission():
 
 
 def run_all():
-	return {"registered": check_registered(), "fixture": check_fixture(), "real_data": check_real_data_omission()}
+	return {
+		"registered": check_registered(),
+		"fixture": check_fixture(),
+		"real_data": check_real_data_omission(),
+	}

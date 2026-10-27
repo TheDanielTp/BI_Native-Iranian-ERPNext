@@ -31,7 +31,12 @@ POSTING_TABLES = ("GL Entry", "Journal Entry Account")
 OLD_CUSTOM_FIELDS = {
 	"Account": ("tafsili_layer_rules",),
 	"Journal Entry Account": ("tafsili_allocation", "select_tafsili", "tafsili_summary", "tafsili_section"),
-	"Sales Invoice": ("receivable_tafsili_allocation", "select_tafsili", "tafsili_summary", "tafsili_allocation"),
+	"Sales Invoice": (
+		"receivable_tafsili_allocation",
+		"select_tafsili",
+		"tafsili_summary",
+		"tafsili_allocation",
+	),
 	"Sales Invoice Item": ("tafsili_allocation", "select_tafsili", "tafsili_summary"),
 	"Sales Taxes and Charges": ("tafsili_allocation", "select_tafsili", "tafsili_summary"),
 }
@@ -77,7 +82,11 @@ def dry_run():
 	savepoint = "tafsili_dry_run"
 	frappe.db.savepoint(savepoint)
 	try:
-		return {"rules": _migrate_rules(), "postings": _migrate_postings(), "checks": (_verify_rules(), _verify_postings())}
+		return {
+			"rules": _migrate_rules(),
+			"postings": _migrate_postings(),
+			"checks": (_verify_rules(), _verify_postings()),
+		}
 	finally:
 		frappe.db.rollback(save_point=savepoint)
 
@@ -85,7 +94,8 @@ def dry_run():
 def _refuse_unsupported_data():
 	"""Documents other than Journal Entries have no Tafsili screen yet: do not lose their values."""
 	for table, column in (
-		("Sales Invoice", "receivable_tafsili_allocation"), ("Sales Invoice Item", "tafsili_allocation"),
+		("Sales Invoice", "receivable_tafsili_allocation"),
+		("Sales Invoice Item", "tafsili_allocation"),
 		("Sales Taxes and Charges", "tafsili_allocation"),
 	):
 		if frappe.db.has_column(table, column) and frappe.db.sql(
@@ -97,10 +107,15 @@ def _refuse_unsupported_data():
 		and tafsili_allocation != '' and voucher_type != 'Journal Entry' group by voucher_type"""
 	)
 	if other:
-		frappe.throw(_("GL entries of {0} carry Tafsili allocations; port those vouchers before migrating.").format(other))
+		frappe.throw(
+			_("GL entries of {0} carry Tafsili allocations; port those vouchers before migrating.").format(
+				other
+			)
+		)
 
 
 # --- Phase 1: the data ----------------------------------------------------------------------
+
 
 def _migrate_rules():
 	by_account = defaultdict(list)
@@ -114,12 +129,23 @@ def _migrate_rules():
 	for account, old in by_account.items():
 		layer_rows, target_rows, leaf_rows = rules_to_tables(old)
 		for fieldname, doctype in CHILD_TABLES:
-			converted = {"tafsili_layers": layer_rows, "tafsili_targets": target_rows, "tafsili_leaves": leaf_rows}[fieldname]
+			converted = {
+				"tafsili_layers": layer_rows,
+				"tafsili_targets": target_rows,
+				"tafsili_leaves": leaf_rows,
+			}[fieldname]
 			for index, row in enumerate(converted, 1):
-				frappe.get_doc({
-					"doctype": doctype, "name": frappe.generate_hash(length=10), "parent": account,
-					"parenttype": "Account", "parentfield": fieldname, "idx": index, **row,
-				}).db_insert()
+				frappe.get_doc(
+					{
+						"doctype": doctype,
+						"name": frappe.generate_hash(length=10),
+						"parent": account,
+						"parenttype": "Account",
+						"parentfield": fieldname,
+						"idx": index,
+						**row,
+					}
+				).db_insert()
 	return {"accounts": len(by_account)}
 
 
@@ -128,7 +154,11 @@ def _migrate_postings():
 		"select coalesce(max(layer_number), 0) from `tabTafsili Allocation Detail` where tafsili_leaf is not null"
 	)[0][0]
 	if int(count_layers) > settings.max_layers():
-		frappe.throw(_("Allocations use layer {0}, beyond the {1} columns.").format(count_layers, settings.max_layers()))
+		frappe.throw(
+			_("Allocations use layer {0}, beyond the {1} columns.").format(
+				count_layers, settings.max_layers()
+			)
+		)
 	result = {}
 	for table in POSTING_TABLES:
 		changed = 0
@@ -155,10 +185,17 @@ def _rule_signature(layer_rows, target_rows, leaf_rows):
 	signature = {}
 	for layer in layer_rows:
 		number = int(layer["layer_number"])
-		signature[number] = (int(layer["mandatory"] or 0), {
-			target["tafsili_group"]: (target["leaf_scope"], frozenset(leaves.get((number, target["tafsili_group"]), ())))
-			for target in target_rows if int(target["layer_number"]) == number
-		})
+		signature[number] = (
+			int(layer["mandatory"] or 0),
+			{
+				target["tafsili_group"]: (
+					target["leaf_scope"],
+					frozenset(leaves.get((number, target["tafsili_group"]), ())),
+				)
+				for target in target_rows
+				if int(target["layer_number"]) == number
+			},
+		)
 	return signature
 
 
@@ -172,7 +209,8 @@ def _verify_rules():
 	):
 		old[row.parent].append(row)
 	new_accounts = {
-		name for name in frappe.get_all(
+		name
+		for name in frappe.get_all(
 			"Account Tafsili Layer", filters={"parenttype": "Account"}, pluck="parent", limit_page_length=0
 		)
 	}
@@ -182,7 +220,10 @@ def _verify_rules():
 		expected = _rule_signature(*rules_to_tables(rows))
 		loaded = rules.load_layers("Account", account)
 		actual = {
-			number: (int(layer.mandatory), {group: (target.scope, target.leaves) for group, target in layer.targets.items()})
+			number: (
+				int(layer.mandatory),
+				{group: (target.scope, target.leaves) for group, target in layer.targets.items()},
+			)
 			for number, layer in loaded.items()
 		}
 		if expected != actual:
@@ -191,7 +232,9 @@ def _verify_rules():
 		for row in rows:
 			if row.restriction_type == "Specific Leaf":
 				if not loaded[int(row.layer_number)].allows(row.tafsili_group, row.tafsili_leaf):
-					frappe.throw(_("Account {0}: a leaf of the old rules is no longer accepted.").format(account))
+					frappe.throw(
+						_("Account {0}: a leaf of the old rules is no longer accepted.").format(account)
+					)
 	return {"accounts_checked": len(old)}
 
 
@@ -207,24 +250,30 @@ def _totals(rows):
 
 def _verify_postings():
 	"""Per account and layer, the amounts that carried a leaf before carry it now."""
-	layers = int(frappe.db.sql(
-		"select coalesce(max(layer_number), 0) from `tabTafsili Allocation Detail` where tafsili_leaf is not null"
-	)[0][0])
+	layers = int(
+		frappe.db.sql(
+			"select coalesce(max(layer_number), 0) from `tabTafsili Allocation Detail` where tafsili_leaf is not null"
+		)[0][0]
+	)
 	checked = {}
 	for table, amounts in (("GL Entry", ("debit", "credit")), ("Journal Entry Account", ("debit", "credit"))):
 		for layer in range(1, layers + 1):
-			before = _totals(frappe.db.sql(
-				f"""select concat(posting.account, '|', detail.tafsili_leaf), posting.{amounts[0]}, posting.{amounts[1]}
+			before = _totals(
+				frappe.db.sql(
+					f"""select concat(posting.account, '|', detail.tafsili_leaf), posting.{amounts[0]}, posting.{amounts[1]}
 				from `tab{table}` posting
 				inner join `tabTafsili Allocation Detail` detail
 					on detail.parent = posting.tafsili_allocation and detail.parenttype = 'Tafsili Allocation'
 					and detail.layer_number = {layer} and detail.tafsili_leaf is not null and detail.tafsili_leaf != ''
 				where posting.tafsili_allocation is not null and posting.tafsili_allocation != ''""",  # nosec B608
-			))
-			after = _totals(frappe.db.sql(
-				f"""select concat(account, '|', `tafsili_{layer}`), {amounts[0]}, {amounts[1]} from `tab{table}`
+				)
+			)
+			after = _totals(
+				frappe.db.sql(
+					f"""select concat(account, '|', `tafsili_{layer}`), {amounts[0]}, {amounts[1]} from `tab{table}`
 				where `tafsili_{layer}` is not null and `tafsili_{layer}` != ''""",  # nosec B608
-			))
+				)
+			)
 			if before != after:
 				frappe.throw(_("{0}: layer {1} differs after the move.").format(table, layer))
 			checked[f"{table}.{layer}"] = len(before)
@@ -240,11 +289,14 @@ def _verify_postings():
 			and d.tafsili_leaf is not null and d.tafsili_leaf != '')"""
 	)[0][0]
 	if unfilled != empty_allocations:
-		frappe.throw(_("{0} GL entries lost their Tafsili accounts in the move.").format(unfilled - empty_allocations))
+		frappe.throw(
+			_("{0} GL entries lost their Tafsili accounts in the move.").format(unfilled - empty_allocations)
+		)
 	return checked
 
 
 # --- Phase 2: removing the allocation machinery ------------------------------------------------
+
 
 def remove_old_model():
 	"""Delete the Accounting Dimension, the old custom fields, their columns and the old tables."""
@@ -285,7 +337,9 @@ def _remove_dimension():
 	frappe.db.delete("Accounting Dimension Detail", {"parenttype": "Accounting Dimension", "parent": name})
 	# What the dimension's own deletion does (its custom fields and the budget option), without
 	# queueing it a second time.
-	delete_accounting_dimension(doc=frappe._dict(fieldname=dimension.fieldname, document_type=dimension.document_type))
+	delete_accounting_dimension(
+		doc=frappe._dict(fieldname=dimension.fieldname, document_type=dimension.document_type)
+	)
 	frappe.db.delete("Accounting Dimension", {"name": name})
 	frappe.db.commit()
 
@@ -321,7 +375,9 @@ def clear_user_settings():
 	for user, doctype, data in frappe.db.sql(
 		"select user, doctype, data from `__UserSettings` where doctype like 'Tafsili%%' or doctype = 'Account'"
 	):
-		if doctype in OLD_TABLES or (doctype.startswith("Tafsili") and any(name in (data or "") for name in gone)):
+		if doctype in OLD_TABLES or (
+			doctype.startswith("Tafsili") and any(name in (data or "") for name in gone)
+		):
 			frappe.db.sql("delete from `__UserSettings` where user = %s and doctype = %s", (user, doctype))
 			count += 1
 	return count

@@ -24,7 +24,12 @@ class JalaliIssueAnalytics(IssueAnalytics):
 			frappe.throw("To Date cannot be less than From Date")
 		if self.filters.range in ("Monthly", "Quarterly"):
 			periods = get_jalali_period_list(
-				None, None, start, end, "Date Range", self.filters.range,
+				None,
+				None,
+				start,
+				end,
+				"Date Range",
+				self.filters.range,
 				ignore_fiscal_year=True,
 			)
 			self.periodic_daterange = [period.to_date for period in periods]
@@ -52,7 +57,9 @@ class JalaliIssueAnalytics(IssueAnalytics):
 		if frequency == "Weekly":
 			day = getdate(date)
 			start = day - timedelta(days=(day.weekday() - 5) % 7)
-			return f"هفته {format_jalali(start)} تا {format_jalali(start + timedelta(days=6))}".translate(PERSIAN_DIGITS)
+			return f"هفته {format_jalali(start)} تا {format_jalali(start + timedelta(days=6))}".translate(
+				PERSIAN_DIGITS
+			)
 		return str(get_fiscal_year(date, company=self.filters.company)[0]).translate(PERSIAN_DIGITS)
 
 

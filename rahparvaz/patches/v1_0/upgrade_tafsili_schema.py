@@ -17,7 +17,9 @@ def execute():
 		"update `tabTafsili Group` set tafsili_type = %s where tafsili_type is null or tafsili_type = ''",
 		general_type(),
 	)
-	frappe.db.sql("update `tabTafsili Group` set code_mode = 'Auto number' where code_mode is null or code_mode = ''")
+	frappe.db.sql(
+		"update `tabTafsili Group` set code_mode = 'Auto number' where code_mode is null or code_mode = ''"
+	)
 	frappe.db.sql("update `tabTafsili Group` set code_start = 1 where code_start is null or code_start < 1")
 	frappe.db.sql("update `tabTafsili Group` set code_width = 0 where code_width is null")
 	frappe.db.sql(
@@ -27,7 +29,11 @@ def execute():
 		"""update `tabTafsili Leaf Reference` ref inner join `tabTafsili Leaf` leaf on leaf.name = ref.parent
 		set ref.tafsili_group = leaf.tafsili_group where ref.tafsili_group is null or ref.tafsili_group = ''"""
 	)
-	for doctype, column in (("Tafsili Leaf", "full_code"), ("Tafsili Leaf", "group_code"), ("Tafsili Group", "master_doctype")):
+	for doctype, column in (
+		("Tafsili Leaf", "full_code"),
+		("Tafsili Leaf", "group_code"),
+		("Tafsili Group", "master_doctype"),
+	):
 		if frappe.db.has_column(doctype, column):
 			frappe.db.sql_ddl(f"alter table `tab{doctype}` drop column `{column}`")
 
@@ -43,5 +49,7 @@ def convert_group_master_types():
 			continue
 		group = frappe.get_doc("Tafsili Group", name)
 		group.flags.keep_masters = True
-		group.append("masters", {"master_doctype": doctype, "voucher_behavior": "Fill and check", "title_follows": 1})
+		group.append(
+			"masters", {"master_doctype": doctype, "voucher_behavior": "Fill and check", "title_follows": 1}
+		)
 		group.save(ignore_permissions=True)

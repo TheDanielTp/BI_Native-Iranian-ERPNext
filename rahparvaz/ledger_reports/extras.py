@@ -29,15 +29,20 @@ def add_source_document_number(rows):
 	"""The original accounting-system voucher number of imported Journal Entries."""
 	if not frappe.get_meta("Journal Entry").has_field("accounting_import_voucher_number"):
 		return
-	names = sorted({
-		row["voucher_no"] for row in rows
-		if row.get("voucher_type") == "Journal Entry" and row.get("voucher_no")
-	})
+	names = sorted(
+		{
+			row["voucher_no"]
+			for row in rows
+			if row.get("voucher_type") == "Journal Entry" and row.get("voucher_no")
+		}
+	)
 	numbers = {}
 	for start in range(0, len(names), 500):
 		for entry in frappe.get_all(
-			"Journal Entry", filters={"name": ("in", names[start : start + 500])},
-			fields=["name", "accounting_import_voucher_number"], limit_page_length=0,
+			"Journal Entry",
+			filters={"name": ("in", names[start : start + 500])},
+			fields=["name", "accounting_import_voucher_number"],
+			limit_page_length=0,
 		):
 			if entry.accounting_import_voucher_number:
 				numbers[entry.name] = entry.accounting_import_voucher_number

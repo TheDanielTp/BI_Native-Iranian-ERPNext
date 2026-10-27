@@ -17,12 +17,20 @@ HEADER = ["Group Code", "Leaf Code", "Title", "Disabled", "Connected Masters"]
 
 
 def run_all():
-	return {check.__name__: check() for check in (run_export_check, run_import_check, run_file_round_trip_check)}
+	return {
+		check.__name__: check() for check in (run_export_check, run_import_check, run_file_round_trip_check)
+	}
 
 
 def _leaves(group):
-	return {row.leaf_code: row for row in frappe.get_all(
-		"Tafsili Leaf", filters={"tafsili_group": group}, fields=["name", "leaf_code", "leaf_title", "disabled"])}
+	return {
+		row.leaf_code: row
+		for row in frappe.get_all(
+			"Tafsili Leaf",
+			filters={"tafsili_group": group},
+			fields=["name", "leaf_code", "leaf_title", "disabled"],
+		)
+	}
 
 
 @_isolated
@@ -36,8 +44,13 @@ def run_export_check():
 	frappe.db.set_value("Tafsili Leaf", second.name, "disabled", 1)
 	rows = excel.export_rows(COMPANY, group.name)
 	assert rows[0] == HEADER
-	assert rows[1:] == [["9801", "0100", "first", 0, ""], ["9801", "0200", "second", 1, f"Customer:{customer}"]], rows
-	assert all(isinstance(cell, str) for row in rows[1:] for cell in row[:3]), "codes are text: leading zeros survive"
+	assert rows[1:] == [
+		["9801", "0100", "first", 0, ""],
+		["9801", "0200", "second", 1, f"Customer:{customer}"],
+	], rows
+	assert all(isinstance(cell, str) for row in rows[1:] for cell in row[:3]), (
+		"codes are text: leading zeros survive"
+	)
 	everything = excel.export_rows(COMPANY)
 	assert len(everything) > len(rows), "no group: every account of the company"
 	return "ok"
@@ -56,15 +69,15 @@ def run_import_check():
 
 	rows = [
 		HEADER,
-		["9802", "", "auto numbered", "", ""],                      # created: the group's next number
+		["9802", "", "auto numbered", "", ""],  # created: the group's next number
 		["۹۸۰۲", "0300", "typed code, Persian group digits", "", ""],  # created with its typed code
-		["9802", 400, "excel numeric code", "", ""],                 # numeric cell: the group's width restores 0400
+		["9802", 400, "excel numeric code", "", ""],  # numeric cell: the group's width restores 0400
 		["9802", "0100", "new title", "", f"Customer:{customers[0]}"],  # updated: title and connection
-		["9802", "0100", "new title", "", ""],                      # unchanged (same title, connection present)
-		["9802", "0300", "", "1", ""],                              # existing, only the flag
-		["9899", "", "nobody", "", ""],                             # unknown group
-		["9802", "12a", "letters", "", ""],                         # not digits
-		["", None, "", "", None],                                   # empty row: skipped silently
+		["9802", "0100", "new title", "", ""],  # unchanged (same title, connection present)
+		["9802", "0300", "", "1", ""],  # existing, only the flag
+		["9899", "", "nobody", "", ""],  # unknown group
+		["9802", "12a", "letters", "", ""],  # not digits
+		["", None, "", "", None],  # empty row: skipped silently
 		["9802", "", "has a missing master", "", "Customer:no such customer"],
 		["9802", "", "master of another account", "", f"Customer:{customers[1]}"],
 		["9803", "", "manual group needs a code", "", ""],
@@ -76,8 +89,14 @@ def run_import_check():
 	assert by_row[2]["status"] == "created" and by_row[2]["code"].startswith("9802/")
 	assert by_row[3]["status"] == "created" and by_row[3]["code"] == "9802/0300"
 	assert by_row[4]["status"] == "created" and by_row[4]["code"] == "9802/0400", by_row[4]
-	assert by_row[5]["status"] == "updated" and "title" in by_row[5]["changed"] and customers[0] in by_row[5]["changed"]
-	assert by_row[6]["status"] == "unchanged", "the second row for 0100 finds the title and connection already done"
+	assert (
+		by_row[5]["status"] == "updated"
+		and "title" in by_row[5]["changed"]
+		and customers[0] in by_row[5]["changed"]
+	)
+	assert by_row[6]["status"] == "unchanged", (
+		"the second row for 0100 finds the title and connection already done"
+	)
 	assert by_row[7]["status"] == "updated" and by_row[7]["changed"] == "disabled"
 	assert by_row[8]["status"] == "error" and "does not exist" in by_row[8]["message"]
 	assert by_row[9]["status"] == "error" and "digits only" in by_row[9]["message"]
@@ -92,13 +111,17 @@ def run_import_check():
 	assert not applied["dry_run"] and applied["totals"] == dry["totals"], (applied["totals"], dry["totals"])
 	leaves = _leaves(group.name)
 	assert set(leaves) >= {"0100", "0300", "0400", "0900"} and leaves["0100"].leaf_title == "new title"
-	assert any(code.isdigit() and code not in ("0100", "0300", "0400", "0900") for code in leaves), "the auto number was given"
+	assert any(code.isdigit() and code not in ("0100", "0300", "0400", "0900") for code in leaves), (
+		"the auto number was given"
+	)
 	assert leaves["0300"].disabled == 1
 	assert connection_of("Customer", customers[0], group.name) == existing.name
 	assert _leaves(manual.name)["0001"].leaf_title == "manual group typed"
 	# Running the same sheet again changes nothing it already did.
 	again = excel.import_leaves(COMPANY, rows, dry_run=False)
-	assert again["totals"].get("updated", 0) == 0 and again["totals"].get("created", 0) >= 1  # the blank-code row makes another
+	assert (
+		again["totals"].get("updated", 0) == 0 and again["totals"].get("created", 0) >= 1
+	)  # the blank-code row makes another
 	_expect_error(lambda: excel.import_leaves(COMPANY, [], dry_run=True), "empty")
 	_expect_error(lambda: excel.import_leaves(COMPANY, [["Title"], ["x"]], dry_run=True), "needs the columns")
 	return "ok"
@@ -106,7 +129,9 @@ def run_import_check():
 
 def connection_of(doctype, name, group):
 	return frappe.db.get_value(
-		"Tafsili Leaf Reference", {"tafsili_group": group, "reference_doctype": doctype, "reference_name": name}, "parent"
+		"Tafsili Leaf Reference",
+		{"tafsili_group": group, "reference_doctype": doctype, "reference_name": name},
+		"parent",
 	)
 
 

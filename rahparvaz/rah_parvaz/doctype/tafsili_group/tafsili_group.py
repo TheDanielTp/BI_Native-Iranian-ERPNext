@@ -56,15 +56,23 @@ class TafsiliGroup(Document):
 		if before or self.flags.keep_masters or self.get("masters"):
 			return
 		for row in frappe.get_all(
-			"Tafsili Type Master", filters={"parent": self.tafsili_type, "parenttype": "Tafsili Type"},
-			fields=["master_doctype"], order_by="idx", limit_page_length=0,
+			"Tafsili Type Master",
+			filters={"parent": self.tafsili_type, "parenttype": "Tafsili Type"},
+			fields=["master_doctype"],
+			order_by="idx",
+			limit_page_length=0,
 		):
-			self.append("masters", {
-				"master_doctype": row.master_doctype,
-				"default_for_company": 0 if self.disabled or default_group(self.company, row.master_doctype) else 1,
-				"title_follows": 1,
-				"voucher_behavior": "Fill and check",
-			})
+			self.append(
+				"masters",
+				{
+					"master_doctype": row.master_doctype,
+					"default_for_company": 0
+					if self.disabled or default_group(self.company, row.master_doctype)
+					else 1,
+					"title_follows": 1,
+					"voucher_behavior": "Fill and check",
+				},
+			)
 
 	def validate_masters(self, before):
 		seen = set()
@@ -87,8 +95,10 @@ class TafsiliGroup(Document):
 				other = default_group(self.company, row.master_doctype, exclude=self.name)
 				if other:
 					frappe.throw(
-						_("Row {0}: group {1} is already the default group for {2} in this company. "
-						"Untick it there first.").format(row.idx, other, row.master_doctype)
+						_(
+							"Row {0}: group {1} is already the default group for {2} in this company. "
+							"Untick it there first."
+						).format(row.idx, other, row.master_doctype)
 					)
 				row.default_key = default_key(self.company, row.master_doctype)
 			else:
@@ -96,9 +106,13 @@ class TafsiliGroup(Document):
 		if before:
 			gone = {row.master_doctype for row in before.get("masters") or []} - seen
 			for doctype in sorted(gone):
-				if frappe.db.exists("Tafsili Leaf Reference", {"tafsili_group": self.name, "reference_doctype": doctype}):
+				if frappe.db.exists(
+					"Tafsili Leaf Reference", {"tafsili_group": self.name, "reference_doctype": doctype}
+				):
 					frappe.throw(
-						_("{0} cannot be taken out of the group: Tafsili accounts of the group are connected to {0} records.").format(doctype)
+						_(
+							"{0} cannot be taken out of the group: Tafsili accounts of the group are connected to {0} records."
+						).format(doctype)
 					)
 
 
@@ -117,4 +131,6 @@ def default_group(company, master_doctype, exclude=None):
 
 
 def on_doctype_update():
-	frappe.db.add_unique("Tafsili Group", ["company", "group_code"], constraint_name="unique_tafsili_group_code")
+	frappe.db.add_unique(
+		"Tafsili Group", ["company", "group_code"], constraint_name="unique_tafsili_group_code"
+	)

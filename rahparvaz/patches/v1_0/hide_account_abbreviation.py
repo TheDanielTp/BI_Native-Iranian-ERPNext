@@ -28,12 +28,8 @@ from frappe.custom.doctype.property_setter.property_setter import make_property_
 
 def execute():
 	# Use the clean account name as the doctype's title field.
-	make_property_setter(
-		"Account", None, "title_field", "account_name", "Data", for_doctype=True
-	)
+	make_property_setter("Account", None, "title_field", "account_name", "Data", for_doctype=True)
 	# Display that title (instead of the abbreviated docname) in link fields.
-	make_property_setter(
-		"Account", None, "show_title_field_in_link", "1", "Check", for_doctype=True
-	)
+	make_property_setter("Account", None, "show_title_field_in_link", "1", "Check", for_doctype=True)
 
 	frappe.clear_cache(doctype="Account")

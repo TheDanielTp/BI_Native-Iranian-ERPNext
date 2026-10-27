@@ -41,7 +41,9 @@ def execute(filters=None):
 		frappe.throw(_("Company is required."))
 	frappe.get_doc("Company", filters.company).check_permission("read")
 	level = filters.get("level") or MOEIN
-	rows = (kol_rows if level == KOL else review_rows)(filters.company, filters.get("from_date"), filters.get("to_date"))
+	rows = (kol_rows if level == KOL else review_rows)(
+		filters.company, filters.get("from_date"), filters.get("to_date")
+	)
 	if cint(filters.get("only_issues")):
 		rows = [row for row in rows if row["status"] != CLASSIFIED]
 	return get_columns(level), rows, None, None, _summary(rows)
@@ -65,8 +67,14 @@ def _status(account, category_roots, iranian, count=0):
 def _sources(company):
 	"""{account: the account its classification is set on}: itself, or the nearest parent
 	that set it (inheritance.py)."""
-	accounts = {row.name: row for row in frappe.get_all("Account", filters={"company": company},
-		fields=["name", "parent_account", OWN_FIELD, "account_category", NATURE_FIELD])}
+	accounts = {
+		row.name: row
+		for row in frappe.get_all(
+			"Account",
+			filters={"company": company},
+			fields=["name", "parent_account", OWN_FIELD, "account_category", NATURE_FIELD],
+		)
+	}
 	sources = {}
 
 	def source(name):
@@ -103,8 +111,12 @@ def kol_rows(company, from_date=None, to_date=None):
 		as_dict=True,
 	)
 	children = {}
-	for name, parent, own in frappe.get_all("Account", filters={"company": company, "is_group": 0},
-			fields=["name", "parent_account", OWN_FIELD], as_list=True):
+	for name, parent, own in frappe.get_all(
+		"Account",
+		filters={"company": company, "is_group": 0},
+		fields=["name", "parent_account", OWN_FIELD],
+		as_list=True,
+	):
 		children.setdefault(parent, []).append((name, cint(own)))
 	rows = []
 	for kol in kols:
@@ -112,13 +124,24 @@ def kol_rows(company, from_date=None, to_date=None):
 		count = sum(movement.get(name, (0, 0))[0] for name, _own in moeins)
 		net = sum(movement.get(name, (0, 0))[1] for name, _own in moeins)
 		status = _status(kol, category_roots, iranian)
-		rows.append({
-			"status": status, "status_label": _(status), "account": kol.name,
-			"account_number": kol.account_number, "account_name": kol.account_name, "parent_name": kol.parent_name,
-			"root_type": kol.root_type, "account_category": kol.account_category, "expense_nature": kol.expense_nature,
-			"disabled": kol.disabled, "moein_accounts": len(moeins), "own_moein_accounts": sum(own for _name, own in moeins),
-			"postings": count, "net_movement": net,
-		})
+		rows.append(
+			{
+				"status": status,
+				"status_label": _(status),
+				"account": kol.name,
+				"account_number": kol.account_number,
+				"account_name": kol.account_name,
+				"parent_name": kol.parent_name,
+				"root_type": kol.root_type,
+				"account_category": kol.account_category,
+				"expense_nature": kol.expense_nature,
+				"disabled": kol.disabled,
+				"moein_accounts": len(moeins),
+				"own_moein_accounts": sum(own for _name, own in moeins),
+				"postings": count,
+				"net_movement": net,
+			}
+		)
 	order = {status: index for index, status in enumerate(STATUSES)}
 	rows.sort(key=lambda row: (order[row["status"]], -abs(row["net_movement"])))
 	return rows
@@ -148,22 +171,24 @@ def review_rows(company, from_date=None, to_date=None):
 		category = account.account_category
 		status = _status(account, category_roots, iranian, count)
 		source = sources.get(account.name)
-		rows.append({
-			"status": status,
-			"status_label": _(status),
-			"account": account.name,
-			"account_number": account.account_number,
-			"account_name": account.account_name,
-			"parent_name": account.parent_name,
-			"root_type": account.root_type,
-			"account_category": category,
-			"expense_nature": account.expense_nature,
-			"classified_on": source,
-			"own_classification": 1 if source == account.name else 0,
-			"disabled": account.disabled,
-			"postings": count,
-			"net_movement": net,
-		})
+		rows.append(
+			{
+				"status": status,
+				"status_label": _(status),
+				"account": account.name,
+				"account_number": account.account_number,
+				"account_name": account.account_name,
+				"parent_name": account.parent_name,
+				"root_type": account.root_type,
+				"account_category": category,
+				"expense_nature": account.expense_nature,
+				"classified_on": source,
+				"own_classification": 1 if source == account.name else 0,
+				"disabled": account.disabled,
+				"postings": count,
+				"net_movement": net,
+			}
+		)
 	order = {status: index for index, status in enumerate(STATUSES)}
 	rows.sort(key=lambda row: (order[row["status"]], -abs(row["net_movement"])))
 	return rows
@@ -194,9 +219,12 @@ def _summary(rows):
 	for row in rows:
 		counts[row["status"]] += 1
 	return [
-		{"label": _(status), "value": counts[status],
+		{
+			"label": _(status),
+			"value": counts[status],
 			"indicator": "green" if status == CLASSIFIED else ("red" if counts[status] else "green"),
-			"datatype": "Int"}
+			"datatype": "Int",
+		}
 		for status in STATUSES
 	]
 
@@ -204,25 +232,53 @@ def _summary(rows):
 def get_columns(level=MOEIN):
 	columns = [
 		{"fieldname": "status_label", "label": _("Status"), "fieldtype": "Data", "width": 170},
-		{"fieldname": "account", "label": _("Account"), "fieldtype": "Link", "options": "Account", "width": 260},
+		{
+			"fieldname": "account",
+			"label": _("Account"),
+			"fieldtype": "Link",
+			"options": "Account",
+			"width": 260,
+		},
 		{"fieldname": "account_number", "label": _("Account Number"), "fieldtype": "Data", "width": 110},
 		{"fieldname": "parent_name", "label": _("Parent Account"), "fieldtype": "Data", "width": 200},
 		{"fieldname": "root_type", "label": _("Root Type"), "fieldtype": "Data", "width": 90},
-		{"fieldname": "account_category", "label": _("Account Category"), "fieldtype": "Link",
-			"options": "Account Category", "width": 220},
+		{
+			"fieldname": "account_category",
+			"label": _("Account Category"),
+			"fieldtype": "Link",
+			"options": "Account Category",
+			"width": 220,
+		},
 		{"fieldname": "expense_nature", "label": _("Expense Nature"), "fieldtype": "Data", "width": 200},
 	]
 	if level == KOL:
 		columns += [
 			{"fieldname": "moein_accounts", "label": _("Moein Accounts"), "fieldtype": "Int", "width": 110},
-			{"fieldname": "own_moein_accounts", "label": _("Moein Accounts With Own Classification"), "fieldtype": "Int", "width": 150},
+			{
+				"fieldname": "own_moein_accounts",
+				"label": _("Moein Accounts With Own Classification"),
+				"fieldtype": "Int",
+				"width": 150,
+			},
 		]
 	else:
-		columns.append({"fieldname": "classified_on", "label": _("Classified On"), "fieldtype": "Link",
-			"options": "Account", "width": 220})
+		columns.append(
+			{
+				"fieldname": "classified_on",
+				"label": _("Classified On"),
+				"fieldtype": "Link",
+				"options": "Account",
+				"width": 220,
+			}
+		)
 	columns += [
 		{"fieldname": "postings", "label": _("Postings"), "fieldtype": "Int", "width": 90},
-		{"fieldname": "net_movement", "label": _("Net Movement (Debit - Credit)"), "fieldtype": "Currency", "width": 170},
+		{
+			"fieldname": "net_movement",
+			"label": _("Net Movement (Debit - Credit)"),
+			"fieldtype": "Currency",
+			"width": 170,
+		},
 	]
 	return columns
 

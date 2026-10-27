@@ -26,6 +26,7 @@ INVOICES = {"Sales Invoice": ("debit_to", "receivable_"), "Purchase Invoice": ("
 
 # --- The scope ---------------------------------------------------------------------------------------------------------
 
+
 def correction_role():
 	"""The role that may submit (apply) a correction; Accounts Manager unless the company chose another."""
 	return frappe.db.get_single_value("Tafsili Settings", "correction_role") or "Accounts Manager"
@@ -36,21 +37,33 @@ def check_header(doc):
 	if doc.from_leaf == doc.to_leaf:
 		frappe.throw(_("The two Tafsili accounts must be different."))
 	source = frappe.db.get_value("Tafsili Leaf", doc.from_leaf, ["company", "tafsili_group"], as_dict=True)
-	target = frappe.db.get_value("Tafsili Leaf", doc.to_leaf, ["company", "tafsili_group", "disabled"], as_dict=True)
+	target = frappe.db.get_value(
+		"Tafsili Leaf", doc.to_leaf, ["company", "tafsili_group", "disabled"], as_dict=True
+	)
 	if not source or not target:
 		frappe.throw(_("Tafsili account does not exist."))
 	if source.company != doc.company or target.company != doc.company:
 		frappe.throw(_("Both Tafsili accounts must belong to company {0}.").format(doc.company))
 	if doc.correction_type == "Merge" and source.tafsili_group != target.tafsili_group:
-		frappe.throw(_("A merge joins two accounts of the same group; use Move for an account of another group."))
+		frappe.throw(
+			_("A merge joins two accounts of the same group; use Move for an account of another group.")
+		)
 	if doc.correction_type == "Move" and source.tafsili_group == target.tafsili_group:
-		frappe.throw(_("A move is for an account that sits in the wrong group; use Replace or Merge inside one group."))
+		frappe.throw(
+			_("A move is for an account that sits in the wrong group; use Replace or Merge inside one group.")
+		)
 	if cint(doc.layer) < 0 or cint(doc.layer) > settings.max_layers():
-		frappe.throw(_("Tafsili layers are numbered 1 to {0}; 0 means every layer.").format(settings.max_layers()))
+		frappe.throw(
+			_("Tafsili layers are numbered 1 to {0}; 0 means every layer.").format(settings.max_layers())
+		)
 	from erpnext.accounts.utils import is_immutable_ledger_enabled
 
 	if is_immutable_ledger_enabled():
-		frappe.throw(_("The immutable ledger is on: a Tafsili Correction would have to post reversing rows, which is not supported yet."))
+		frappe.throw(
+			_(
+				"The immutable ledger is on: a Tafsili Correction would have to post reversing rows, which is not supported yet."
+			)
+		)
 
 
 def layer_numbers(doc):
@@ -66,9 +79,13 @@ def candidate_rows(doc):
 			column = f"tafsili_{layer}"
 			if not frappe.db.has_column(ledger, column):
 				continue
-			conditions, values = ["company = %(company)s", "is_cancelled = 0", f"`{column}` = %(leaf)s"], {
-				"company": doc.company, "leaf": doc.from_leaf,
-			}
+			conditions, values = (
+				["company = %(company)s", "is_cancelled = 0", f"`{column}` = %(leaf)s"],
+				{
+					"company": doc.company,
+					"leaf": doc.from_leaf,
+				},
+			)
 			if doc.from_date:
 				conditions.append("posting_date >= %(from_date)s")
 				values["from_date"] = doc.from_date
@@ -84,9 +101,10 @@ def candidate_rows(doc):
 			party = ", party_type, party" if ledger == GL else ", null as party_type, null as party"
 			for row in frappe.db.sql(
 				f"""select name, voucher_type, voucher_no, posting_date, account, debit, credit{party}
-				from `tab{ledger}` where {' and '.join(conditions)} order by posting_date, voucher_no, name
+				from `tab{ledger}` where {" and ".join(conditions)} order by posting_date, voucher_no, name
 				limit {MAX_LINES + 1}""",  # nosec B608 - column names are fixed, values bound
-				values, as_dict=True,
+				values,
+				as_dict=True,
 			):
 				rows.append({**row, "ledger": ledger, "layer": layer})
 	return rows
@@ -97,15 +115,30 @@ def build_lines(doc):
 	check_header(doc)
 	rows = candidate_rows(doc)
 	if len(rows) > MAX_LINES:
-		frappe.throw(_("More than {0} postings match: narrow the dates, the accounts or the voucher type, and correct in several documents.").format(MAX_LINES))
+		frappe.throw(
+			_(
+				"More than {0} postings match: narrow the dates, the accounts or the voucher type, and correct in several documents."
+			).format(MAX_LINES)
+		)
 	doc.set("lines", [])
 	for row in rows:
-		line = doc.append("lines", {
-			"apply": 1, "ledger": row["ledger"], "voucher_type": row["voucher_type"], "voucher_no": row["voucher_no"],
-			"posting_date": row["posting_date"], "account": row["account"], "layer": row["layer"],
-			"old_leaf": doc.from_leaf, "new_leaf": doc.to_leaf, "debit": flt(row["debit"]), "credit": flt(row["credit"]),
-			"ledger_row": row["name"],
-		})
+		line = doc.append(
+			"lines",
+			{
+				"apply": 1,
+				"ledger": row["ledger"],
+				"voucher_type": row["voucher_type"],
+				"voucher_no": row["voucher_no"],
+				"posting_date": row["posting_date"],
+				"account": row["account"],
+				"layer": row["layer"],
+				"old_leaf": doc.from_leaf,
+				"new_leaf": doc.to_leaf,
+				"debit": flt(row["debit"]),
+				"credit": flt(row["credit"]),
+				"ledger_row": row["name"],
+			},
+		)
 		line.problem = problem_of(doc, line)
 		line.note = party_note(doc, line, row)
 	doc.line_count = len(doc.lines)
@@ -115,6 +148,7 @@ def build_lines(doc):
 
 
 # --- Checking a line -------------------------------------------------------------------------------------------------------
+
 
 def problem_of(doc, line):
 	"""Why a line cannot be corrected, or None."""
@@ -128,8 +162,12 @@ def problem_of(doc, line):
 	if not layer:
 		return _("Account {0} has no Tafsili layer {1}.").format(line.account, line.layer)
 	if not allowed_after(doc, layer, target.tafsili_group):
-		return _("Layer {0} of account {1} does not accept the new Tafsili account.").format(line.layer, line.account)
-	return period_problem(doc.company, line.posting_date) or register_problem(line.voucher_type, line.voucher_no)
+		return _("Layer {0} of account {1} does not accept the new Tafsili account.").format(
+			line.layer, line.account
+		)
+	return period_problem(doc.company, line.posting_date) or register_problem(
+		line.voucher_type, line.voucher_no
+	)
 
 
 def register_problem(voucher_type, voucher_no):
@@ -145,7 +183,12 @@ def allowed_after(doc, layer, target_group):
 	if layer.allows(target_group, doc.to_leaf):
 		return True
 	target = layer.targets.get(target_group)
-	return bool(doc.correction_type == "Merge" and target and target.scope == rules.ONLY and doc.from_leaf in target.leaves)
+	return bool(
+		doc.correction_type == "Merge"
+		and target
+		and target.scope == rules.ONLY
+		and doc.from_leaf in target.leaves
+	)
 
 
 def period_problem(company, posting_date):
@@ -169,15 +212,23 @@ def party_note(doc, line, row):
 	group = frappe.db.get_value("Tafsili Leaf", doc.to_leaf, "tafsili_group")
 	expected = frappe.db.get_value(
 		"Tafsili Leaf Reference",
-		{"tafsili_group": group, "reference_doctype": row["party_type"], "reference_name": row["party"], "parenttype": "Tafsili Leaf"},
+		{
+			"tafsili_group": group,
+			"reference_doctype": row["party_type"],
+			"reference_name": row["party"],
+			"parenttype": "Tafsili Leaf",
+		},
 		"parent",
 	)
 	if expected and expected != doc.to_leaf:
-		return _("{0} {1} is connected to Tafsili account {2}, not to the new one.").format(_(row["party_type"]), row["party"], expected)
+		return _("{0} {1} is connected to Tafsili account {2}, not to the new one.").format(
+			_(row["party_type"]), row["party"], expected
+		)
 	return None
 
 
 # --- Tie-out -----------------------------------------------------------------------------------------------------------------
+
 
 def tie_out(lines, which):
 	"""{"account|layer|leaf": [debit, credit]} over the included lines with the old or the new leaf."""
@@ -216,6 +267,7 @@ def ledger_totals(lines):
 
 # --- Applying and reversing --------------------------------------------------------------------------------------------------
 
+
 def included(doc):
 	return [line for line in doc.get("lines") or [] if cint(line.apply)]
 
@@ -223,20 +275,28 @@ def included(doc):
 def before_submit(doc):
 	"""Who may apply, and a last look at every included line against the ledger as it is now."""
 	if correction_role() not in frappe.get_roles():
-		frappe.throw(_("Only users with the role {0} can apply a Tafsili Correction.").format(correction_role()))
+		frappe.throw(
+			_("Only users with the role {0} can apply a Tafsili Correction.").format(correction_role())
+		)
 	check_header(doc)
 	lines = included(doc)
 	if not lines:
 		frappe.throw(_("Preview the postings and keep at least one line before submitting."))
 	blocked = [line for line in lines if problem_of(doc, line)]
 	if blocked:
-		frappe.throw(_("{0} included postings cannot be corrected (see the Problem column): untick them or fix the cause.").format(len(blocked)))
+		frappe.throw(
+			_(
+				"{0} included postings cannot be corrected (see the Problem column): untick them or fix the cause."
+			).format(len(blocked))
+		)
 	for line in lines:
 		column = f"tafsili_{cint(line.layer)}"
 		current = frappe.db.get_value(line.ledger, line.ledger_row, [column, "is_cancelled"], as_dict=True)
 		if not current or current.is_cancelled or current.get(column) != line.old_leaf:
 			frappe.throw(
-				_("Row {0}: the ledger row {1} no longer carries Tafsili account {2}; preview again.").format(line.idx, line.ledger_row, line.old_leaf)
+				_("Row {0}: the ledger row {1} no longer carries Tafsili account {2}; preview again.").format(
+					line.idx, line.ledger_row, line.old_leaf
+				)
 			)
 
 
@@ -247,7 +307,10 @@ def apply(doc):
 	vouchers = {}
 	for line in lines:
 		column = f"tafsili_{cint(line.layer)}"
-		frappe.db.sql(f"update `tab{line.ledger}` set `{column}` = %s where name = %s and `{column}` = %s", (line.new_leaf, line.ledger_row, line.old_leaf))  # nosec B608
+		frappe.db.sql(
+			f"update `tab{line.ledger}` set `{column}` = %s where name = %s and `{column}` = %s",
+			(line.new_leaf, line.ledger_row, line.old_leaf),
+		)  # nosec B608
 		vouchers.setdefault((line.voucher_type, line.voucher_no), []).append(line)
 	for (voucher_type, voucher_no), voucher_lines in vouchers.items():
 		changed = _change_voucher(doc, voucher_type, voucher_no, voucher_lines, forward=True)
@@ -269,11 +332,20 @@ def apply(doc):
 		expected[target] = [round(old[0] + debit, 6), round(old[1] + credit, 6)]
 	if {key: value for key, value in after_figures.items()} != expected:
 		frappe.throw(_("The ledger does not match what the correction promised: it was stopped."))
-	doc.db_set("tie_out", json.dumps({"before": before_figures, "after": after_figures}), update_modified=False)
+	doc.db_set(
+		"tie_out", json.dumps({"before": before_figures, "after": after_figures}), update_modified=False
+	)
 	from rahparvaz.register import status
 
 	for key, voucher_lines in vouchers.items():
-		_comment(doc, key[0], key[1], _("Tafsili account {0} replaced by {1} (correction {2}: {3})").format(doc.from_leaf, doc.to_leaf, doc.name, doc.reason))
+		_comment(
+			doc,
+			key[0],
+			key[1],
+			_("Tafsili account {0} replaced by {1} (correction {2}: {3})").format(
+				doc.from_leaf, doc.to_leaf, doc.name, doc.reason
+			),
+		)
 		status.note_correction(key[0], key[1], _("Tafsili correction {0}: {1}").format(doc.name, doc.reason))
 	rules.clear_cache()
 
@@ -286,18 +358,26 @@ def reverse(doc):
 		current = frappe.db.get_value(line.ledger, line.ledger_row, column)
 		if current != line.new_leaf:
 			frappe.throw(
-				_("Row {0}: the ledger row {1} now carries {2}, not {3}; the correction cannot be reversed without undoing a later change first.").format(
-					line.idx, line.ledger_row, current, line.new_leaf
-				)
+				_(
+					"Row {0}: the ledger row {1} now carries {2}, not {3}; the correction cannot be reversed without undoing a later change first."
+				).format(line.idx, line.ledger_row, current, line.new_leaf)
 			)
 	vouchers = {}
 	for line in lines:
 		column = f"tafsili_{cint(line.layer)}"
-		frappe.db.sql(f"update `tab{line.ledger}` set `{column}` = %s where name = %s and `{column}` = %s", (line.old_leaf, line.ledger_row, line.new_leaf))  # nosec B608
+		frappe.db.sql(
+			f"update `tab{line.ledger}` set `{column}` = %s where name = %s and `{column}` = %s",
+			(line.old_leaf, line.ledger_row, line.new_leaf),
+		)  # nosec B608
 		vouchers.setdefault((line.voucher_type, line.voucher_no), []).append(line)
 	for (voucher_type, voucher_no), voucher_lines in vouchers.items():
 		_change_voucher(doc, voucher_type, voucher_no, voucher_lines, forward=False)
-		_comment(doc, voucher_type, voucher_no, _("Correction {0} reversed: Tafsili account {1} restored").format(doc.name, doc.from_leaf))
+		_comment(
+			doc,
+			voucher_type,
+			voucher_no,
+			_("Correction {0} reversed: Tafsili account {1} restored").format(doc.name, doc.from_leaf),
+		)
 	if doc.correction_type == "Merge" and doc.merge_state:
 		unmerge_leaves(doc, json.loads(doc.merge_state))
 	rules.clear_cache()
@@ -305,10 +385,15 @@ def reverse(doc):
 
 def _comment(doc, voucher_type, voucher_no, text):
 	if frappe.db.exists(voucher_type, voucher_no):
-		frappe.get_doc({
-			"doctype": "Comment", "comment_type": "Info", "reference_doctype": voucher_type, "reference_name": voucher_no,
-			"content": text,
-		}).insert(ignore_permissions=True)
+		frappe.get_doc(
+			{
+				"doctype": "Comment",
+				"comment_type": "Info",
+				"reference_doctype": voucher_type,
+				"reference_name": voucher_no,
+				"content": text,
+			}
+		).insert(ignore_permissions=True)
 
 
 def _change_voucher(doc, voucher_type, voucher_no, lines, forward):
@@ -324,33 +409,68 @@ def _change_voucher(doc, voucher_type, voucher_no, lines, forward):
 		column = f"tafsili_{layer}"
 		bit = 1 << (layer - 1)
 		if forward and any(
-			frappe.db.exists(ledger, {"voucher_type": voucher_type, "voucher_no": voucher_no, "account": account, column: old, "is_cancelled": 0})
+			frappe.db.exists(
+				ledger,
+				{
+					"voucher_type": voucher_type,
+					"voucher_no": voucher_no,
+					"account": account,
+					column: old,
+					"is_cancelled": 0,
+				},
+			)
 			for ledger in (GL, MEMORANDUM)
 		):
 			continue  # a ledger row of this account in this voucher keeps the old account: the voucher rows stay as typed
 		if not forward and not any(cint(line.voucher_rows_changed) for line in lines):
 			continue
 		if voucher_type == JOURNAL:
-			changed += _update_rows("Journal Entry Account", voucher_no, "account", account, column, old, new, bit)
-			changed += _update_rows("Journal Entry Memorandum Account", voucher_no, "account", account, column, old, new, bit)
+			changed += _update_rows(
+				"Journal Entry Account", voucher_no, "account", account, column, old, new, bit
+			)
+			changed += _update_rows(
+				"Journal Entry Memorandum Account", voucher_no, "account", account, column, old, new, bit
+			)
 		elif voucher_type == "Sales Invoice":
 			if frappe.db.get_value(voucher_type, voucher_no, "debit_to") == account:
-				changed += _update_header(voucher_type, voucher_no, f"receivable_{column}", "receivable_tafsili_auto", old, new, bit)
-			changed += _update_rows("Sales Invoice Item", voucher_no, "income_account", account, column, old, new, bit)
-			changed += _update_rows("Sales Invoice Item", voucher_no, "deferred_revenue_account", account, column, old, new, bit)
-			changed += _update_rows("Sales Taxes and Charges", voucher_no, "account_head", account, column, old, new, bit)
+				changed += _update_header(
+					voucher_type, voucher_no, f"receivable_{column}", "receivable_tafsili_auto", old, new, bit
+				)
+			changed += _update_rows(
+				"Sales Invoice Item", voucher_no, "income_account", account, column, old, new, bit
+			)
+			changed += _update_rows(
+				"Sales Invoice Item", voucher_no, "deferred_revenue_account", account, column, old, new, bit
+			)
+			changed += _update_rows(
+				"Sales Taxes and Charges", voucher_no, "account_head", account, column, old, new, bit
+			)
 		elif voucher_type == "Purchase Invoice":
 			if frappe.db.get_value(voucher_type, voucher_no, "credit_to") == account:
-				changed += _update_header(voucher_type, voucher_no, f"payable_{column}", "payable_tafsili_auto", old, new, bit)
-			changed += _update_rows("Purchase Invoice Item", voucher_no, "expense_account", account, column, old, new, bit)
-			changed += _update_rows("Purchase Taxes and Charges", voucher_no, "account_head", account, column, old, new, bit)
+				changed += _update_header(
+					voucher_type, voucher_no, f"payable_{column}", "payable_tafsili_auto", old, new, bit
+				)
+			changed += _update_rows(
+				"Purchase Invoice Item", voucher_no, "expense_account", account, column, old, new, bit
+			)
+			changed += _update_rows(
+				"Purchase Taxes and Charges", voucher_no, "account_head", account, column, old, new, bit
+			)
 		elif voucher_type == "Payment Entry":
-			sides = frappe.db.get_value(voucher_type, voucher_no, ["paid_from", "paid_to"], as_dict=True) or {}
+			sides = (
+				frappe.db.get_value(voucher_type, voucher_no, ["paid_from", "paid_to"], as_dict=True) or {}
+			)
 			for prefix, field in (("paid_from_", "paid_from"), ("paid_to_", "paid_to")):
 				if sides.get(field) == account:
-					changed += _update_header(voucher_type, voucher_no, f"{prefix}{column}", f"{prefix}tafsili_auto", old, new, bit)
-			changed += _update_rows("Payment Entry Deduction", voucher_no, "account", account, column, old, new, bit)
-			changed += _update_rows("Advance Taxes and Charges", voucher_no, "account_head", account, column, old, new, bit)
+					changed += _update_header(
+						voucher_type, voucher_no, f"{prefix}{column}", f"{prefix}tafsili_auto", old, new, bit
+					)
+			changed += _update_rows(
+				"Payment Entry Deduction", voucher_no, "account", account, column, old, new, bit
+			)
+			changed += _update_rows(
+				"Advance Taxes and Charges", voucher_no, "account_head", account, column, old, new, bit
+			)
 	return changed
 
 
@@ -370,12 +490,18 @@ def _update_rows(table, parent, account_field, account, column, old, new, bit):
 def _update_header(doctype, name, column, marker, old, new, bit):
 	if not frappe.db.has_column(doctype, column):
 		return 0
-	extra = f", `{marker}` = ifnull(`{marker}`, 0) & ~{int(bit)}" if frappe.db.has_column(doctype, marker) else ""
-	frappe.db.sql(f"update `tab{doctype}` set `{column}` = %s{extra} where name = %s and `{column}` = %s", (new, name, old))  # nosec B608
+	extra = (
+		f", `{marker}` = ifnull(`{marker}`, 0) & ~{int(bit)}" if frappe.db.has_column(doctype, marker) else ""
+	)
+	frappe.db.sql(
+		f"update `tab{doctype}` set `{column}` = %s{extra} where name = %s and `{column}` = %s",
+		(new, name, old),
+	)  # nosec B608
 	return frappe.db.sql("select row_count()")[0][0]
 
 
 # --- Merge: the rest of what joining two accounts means --------------------------------------------------------------------------
+
 
 def merge_leaves(doc):
 	"""The old account's connections join the new one, the account lists that named it name the new one, the old is disabled.
@@ -391,7 +517,14 @@ def merge_leaves(doc):
 		if (row.reference_doctype, row.reference_name) not in taken:
 			moved.append((row.reference_doctype, row.reference_name))
 	if moved:
-		source.set("references", [row for row in source.references if (row.reference_doctype, row.reference_name) not in set(moved)])
+		source.set(
+			"references",
+			[
+				row
+				for row in source.references
+				if (row.reference_doctype, row.reference_name) not in set(moved)
+			],
+		)
 		source.flags.ignore_permissions = True
 		source.save()
 		target.reload()
@@ -402,18 +535,44 @@ def merge_leaves(doc):
 		state["references"] = moved
 	for row in frappe.db.sql(
 		"select name, parent, layer_number, tafsili_group from `tabAccount Tafsili Leaf` where tafsili_leaf = %s and parenttype = 'Account'",
-		doc.from_leaf, as_dict=True,
+		doc.from_leaf,
+		as_dict=True,
 	):
-		duplicate = frappe.db.exists("Account Tafsili Leaf", {
-			"parent": row.parent, "layer_number": row.layer_number, "tafsili_group": row.tafsili_group, "tafsili_leaf": doc.to_leaf,
-		})
+		duplicate = frappe.db.exists(
+			"Account Tafsili Leaf",
+			{
+				"parent": row.parent,
+				"layer_number": row.layer_number,
+				"tafsili_group": row.tafsili_group,
+				"tafsili_leaf": doc.to_leaf,
+			},
+		)
 		if duplicate:
 			frappe.db.delete("Account Tafsili Leaf", {"name": row.name})
-			state["lists"].append({"name": row.name, "parent": row.parent, "layer": row.layer_number, "group": row.tafsili_group, "removed": 1})
+			state["lists"].append(
+				{
+					"name": row.name,
+					"parent": row.parent,
+					"layer": row.layer_number,
+					"group": row.tafsili_group,
+					"removed": 1,
+				}
+			)
 		else:
 			frappe.db.set_value("Account Tafsili Leaf", row.name, "tafsili_leaf", doc.to_leaf)
-			state["lists"].append({"name": row.name, "parent": row.parent, "layer": row.layer_number, "group": row.tafsili_group, "removed": 0})
-	for name in frappe.db.sql_list("select name from `tabAccount Tafsili Layer` where default_leaf = %s and parenttype = 'Account'", doc.from_leaf):
+			state["lists"].append(
+				{
+					"name": row.name,
+					"parent": row.parent,
+					"layer": row.layer_number,
+					"group": row.tafsili_group,
+					"removed": 0,
+				}
+			)
+	for name in frappe.db.sql_list(
+		"select name from `tabAccount Tafsili Layer` where default_leaf = %s and parenttype = 'Account'",
+		doc.from_leaf,
+	):
 		frappe.db.set_value("Account Tafsili Layer", name, "default_leaf", doc.to_leaf)
 		state["defaults"].append(name)
 	if not frappe.db.get_value("Tafsili Leaf", doc.from_leaf, "disabled"):
@@ -427,16 +586,27 @@ def unmerge_leaves(doc, state):
 		frappe.db.set_value("Account Tafsili Layer", name, "default_leaf", doc.from_leaf)
 	for row in state.get("lists", []):
 		if row["removed"]:
-			frappe.get_doc({
-				"doctype": "Account Tafsili Leaf", "name": row["name"], "parent": row["parent"], "parenttype": "Account",
-				"parentfield": "tafsili_leaves", "layer_number": row["layer"], "tafsili_group": row["group"], "tafsili_leaf": doc.from_leaf,
-			}).db_insert()
+			frappe.get_doc(
+				{
+					"doctype": "Account Tafsili Leaf",
+					"name": row["name"],
+					"parent": row["parent"],
+					"parenttype": "Account",
+					"parentfield": "tafsili_leaves",
+					"layer_number": row["layer"],
+					"tafsili_group": row["group"],
+					"tafsili_leaf": doc.from_leaf,
+				}
+			).db_insert()
 		else:
 			frappe.db.set_value("Account Tafsili Leaf", row["name"], "tafsili_leaf", doc.from_leaf)
 	if state.get("references"):
 		target = frappe.get_doc("Tafsili Leaf", doc.to_leaf)
 		back = set(map(tuple, state["references"]))
-		target.set("references", [row for row in target.references if (row.reference_doctype, row.reference_name) not in back])
+		target.set(
+			"references",
+			[row for row in target.references if (row.reference_doctype, row.reference_name) not in back],
+		)
 		target.flags.ignore_permissions = True
 		target.save()
 		source = frappe.get_doc("Tafsili Leaf", doc.from_leaf)

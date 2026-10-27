@@ -32,9 +32,9 @@ def validate(doc, method=None):
 	for row in doc.get("accounts") or []:
 		if is_memorandum_account(row.account):
 			frappe.throw(
-				_("Row {0}: {1} is a memorandum account. Enter it in the Memorandum Accounts section.").format(
-					row.idx, row.account
-				)
+				_(
+					"Row {0}: {1} is a memorandum account. Enter it in the Memorandum Accounts section."
+				).format(row.idx, row.account)
 			)
 	validate_section(doc)
 
@@ -68,7 +68,9 @@ def validate_section(doc):
 		credit += Decimal(str(row.credit))
 	if debit != credit:
 		frappe.throw(
-			_("The memorandum accounts must balance on their own: debit {0}, credit {1}.").format(debit, credit)
+			_("The memorandum accounts must balance on their own: debit {0}, credit {1}.").format(
+				debit, credit
+			)
 		)
 
 
@@ -92,7 +94,9 @@ def on_submit(doc, method=None):
 
 
 def on_cancel(doc, method=None):
-	if frappe.db.exists(posting.LEDGER, {"voucher_type": doc.doctype, "voucher_no": doc.name, "is_cancelled": 0}):
+	if frappe.db.exists(
+		posting.LEDGER, {"voucher_type": doc.doctype, "voucher_no": doc.name, "is_cancelled": 0}
+	):
 		_check_period(doc)
 		posting.cancel(doc.name)
 

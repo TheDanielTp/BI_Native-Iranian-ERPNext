@@ -67,22 +67,20 @@ def run_smoke_test(company=None):
 
 	group_rows = execute({**base, "report_level": "Group", "column_format": "8"})[1]
 	selected_group = group_rows[0]["account"]
-	kol_rows = execute(
-		{**base, "report_level": "Kol", "column_format": "8", "account": selected_group}
-	)[1][:-1]
+	kol_rows = execute({**base, "report_level": "Kol", "column_format": "8", "account": selected_group})[1][
+		:-1
+	]
 	assert kol_rows
 	assert all(
-		frappe.db.get_value("Account", row["account"], "parent_account") == selected_group
-		for row in kol_rows
+		frappe.db.get_value("Account", row["account"], "parent_account") == selected_group for row in kol_rows
 	)
 	selected_kol = kol_rows[0]["account"]
-	moein_rows = execute(
-		{**base, "report_level": "Moein", "column_format": "8", "account": selected_kol}
-	)[1][:-1]
+	moein_rows = execute({**base, "report_level": "Moein", "column_format": "8", "account": selected_kol})[1][
+		:-1
+	]
 	assert moein_rows
 	assert all(
-		frappe.db.get_value("Account", row["account"], "parent_account") == selected_kol
-		for row in moein_rows
+		frappe.db.get_value("Account", row["account"], "parent_account") == selected_kol for row in moein_rows
 	)
 
 	group = _get_tafsili_group_with_entries(company, from_date, to_date)
@@ -105,7 +103,9 @@ def run_smoke_test(company=None):
 		assert flt(leaf_rows[-1]["period_debit"]) or flt(leaf_rows[-1]["period_credit"])
 		expected_tafsili_period = _get_tafsili_period_movement(company, group, from_date, to_date)
 		leaves_debit = flt(leaf_rows[-1]["period_debit"]) - sum(flt(row["period_debit"]) for row in remainder)
-		leaves_credit = flt(leaf_rows[-1]["period_credit"]) - sum(flt(row["period_credit"]) for row in remainder)
+		leaves_credit = flt(leaf_rows[-1]["period_credit"]) - sum(
+			flt(row["period_credit"]) for row in remainder
+		)
 		assert abs(leaves_debit - flt(expected_tafsili_period[0])) < 0.005
 		assert abs(leaves_credit - flt(expected_tafsili_period[1])) < 0.005
 
@@ -243,19 +243,27 @@ def check_account_closing_exclusion():
 	checked = []
 	for year in _company_years():
 		base = {
-			"company": year.company, "fiscal_year": year.name,
-			"from_date": year.year_start_date, "to_date": year.year_end_date,
-			"report_level": "Group", "column_format": "8", "show_zero_values": 1,
-			"include_default_book_entries": 1, "with_period_closing_entry_for_opening": 1,
+			"company": year.company,
+			"fiscal_year": year.name,
+			"from_date": year.year_start_date,
+			"to_date": year.year_end_date,
+			"report_level": "Group",
+			"column_format": "8",
+			"show_zero_values": 1,
+			"include_default_book_entries": 1,
+			"with_period_closing_entry_for_opening": 1,
 		}
 		results = {}
 		for with_closing in (1, 0):
 			rows = execute({**base, "with_period_closing_entry_for_current_period": with_closing})[1]
 			results[with_closing] = sum(
-				flt(row["period_credit"]) - flt(row["period_debit"]) for row in rows[:-1]
+				flt(row["period_credit"]) - flt(row["period_debit"])
+				for row in rows[:-1]
 				if frappe.db.get_value("Account", row["account"], "root_type") in ("Income", "Expense")
 			)
-		without = gl_result(year.company, year.year_start_date, year.year_end_date, kinds={"opening", "account_closing"})
+		without = gl_result(
+			year.company, year.year_start_date, year.year_end_date, kinds={"opening", "account_closing"}
+		)
 		every = gl_result(year.company, year.year_start_date, year.year_end_date, kinds={"opening"})
 		assert abs(results[0] - without) < 0.01, (year.company, year.name, results[0], without)
 		assert abs(results[1] - every) < 0.01, (year.company, year.name, results[1], every)

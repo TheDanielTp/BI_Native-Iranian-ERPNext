@@ -22,6 +22,7 @@ CONNECT, DISCONNECT, CREATE, LINK = "Connect masters", "Disconnect masters", "Cr
 
 # --- Which masters are left --------------------------------------------------------------------------------------
 
+
 def _master_conditions(company, doctype):
 	info = registry.master_info(doctype)
 	meta = frappe.get_meta(doctype)
@@ -41,14 +42,22 @@ def unconnected(company, doctype, group, limit=BATCH, after=None, names=None, co
 	"""
 	info, conditions = _master_conditions(company, doctype)
 	title_field = info["title_field"]
-	values = {"company": company, "group": group, "doctype": doctype, "after": after or "", "limit": cint(limit)}
+	values = {
+		"company": company,
+		"group": group,
+		"doctype": doctype,
+		"after": after or "",
+		"limit": cint(limit),
+	}
 	if names is not None:
 		conditions.append("m.name in %(names)s")
 		values["names"] = tuple(names) or ("",)
 	if after:
 		conditions.append("m.name > %(after)s")
 	where = (" and " + " and ".join(conditions)) if conditions else ""
-	select = "count(*)" if count else f"m.name, m.`{title_field}`" if title_field != "name" else "m.name, m.name"
+	select = (
+		"count(*)" if count else f"m.name, m.`{title_field}`" if title_field != "name" else "m.name, m.name"
+	)
 	rows = frappe.db.sql(
 		f"""select {select} from `tab{doctype}` m
 		left join `tabTafsili Leaf Reference` ref on ref.tafsili_group = %(group)s
@@ -56,7 +65,7 @@ def unconnected(company, doctype, group, limit=BATCH, after=None, names=None, co
 		left join `tabTafsili Connection Skip` skip on skip.company = %(company)s
 			and skip.master_doctype = %(doctype)s and skip.master_name = m.name
 		where ref.name is null and skip.name is null {where}
-		{'' if count else 'order by m.name limit %(limit)s'}""",  # nosec B608 - doctype from a validated link
+		{"" if count else "order by m.name limit %(limit)s"}""",  # nosec B608 - doctype from a validated link
 		values,
 	)
 	return cint(rows[0][0]) if count else [(row[0], row[1] or row[0]) for row in rows]
@@ -67,7 +76,9 @@ def preview_connect(company, doctype, group):
 	_check(company, doctype, group)
 	return {
 		"count": unconnected(company, doctype, group, count=True),
-		"sample": [{"name": name, "title": title} for name, title in unconnected(company, doctype, group, limit=10)],
+		"sample": [
+			{"name": name, "title": title} for name, title in unconnected(company, doctype, group, limit=10)
+		],
 	}
 
 
@@ -79,11 +90,19 @@ def _check(company, doctype, group):
 
 # --- Runs -------------------------------------------------------------------------------------------------------------
 
+
 def _make_run(kind, company, doctype, group, options=None):
-	run = frappe.get_doc({
-		"doctype": "Tafsili Bulk Run", "company": company, "kind": kind, "master_doctype": doctype, "tafsili_group": group,
-		"status": "Queued", "options": json.dumps(options or {}),
-	})
+	run = frappe.get_doc(
+		{
+			"doctype": "Tafsili Bulk Run",
+			"company": company,
+			"kind": kind,
+			"master_doctype": doctype,
+			"tafsili_group": group,
+			"status": "Queued",
+			"options": json.dumps(options or {}),
+		}
+	)
 	run.insert(ignore_permissions=True)
 	return run
 
@@ -122,7 +141,9 @@ def _commit():
 def _enqueue(run_name):
 	if not BACKGROUND:
 		return
-	frappe.enqueue("rahparvaz.tafsili.bulk.run", run_name=run_name, queue="long", timeout=3600, enqueue_after_commit=True)
+	frappe.enqueue(
+		"rahparvaz.tafsili.bulk.run", run_name=run_name, queue="long", timeout=3600, enqueue_after_commit=True
+	)
 
 
 def cancel(run_name):
@@ -150,7 +171,10 @@ def run(run_name):
 	if doc.status != "Queued":
 		return
 	options = json.loads(doc.options or "{}")
-	doc.db_set({"status": "Running", "started_at": now_datetime(), "done": 0, "failed": 0, "skipped": 0}, commit=BACKGROUND)
+	doc.db_set(
+		{"status": "Running", "started_at": now_datetime(), "done": 0, "failed": 0, "skipped": 0},
+		commit=BACKGROUND,
+	)
 	try:
 		{CONNECT: _run_connect, DISCONNECT: _run_disconnect, CREATE: _run_create}[doc.kind](doc, options)
 	except Exception:
@@ -161,7 +185,11 @@ def run(run_name):
 		frappe.log_error(title="Tafsili bulk run")
 		raise
 	state = frappe.db.get_value("Tafsili Bulk Run", run_name, ["status", "failed"], as_dict=True)
-	status = state.status if state.status == "Cancelled" else ("Completed with failures" if cint(state.failed) else "Completed")
+	status = (
+		state.status
+		if state.status == "Cancelled"
+		else ("Completed with failures" if cint(state.failed) else "Completed")
+	)
 	frappe.db.set_value("Tafsili Bulk Run", run_name, {"status": status, "finished_at": now_datetime()})
 	_commit()
 
@@ -173,10 +201,18 @@ def _cancelled(run_name):
 def _fail(run_name, doctype, name, error):
 	count = frappe.db.count("Tafsili Bulk Run Failure", {"parent": run_name})
 	if count < MAX_FAILURES:
-		frappe.get_doc({
-			"doctype": "Tafsili Bulk Run Failure", "parent": run_name, "parenttype": "Tafsili Bulk Run", "parentfield": "failures",
-			"master_doctype": doctype, "master_name": name, "message": str(error)[:500], "idx": count + 1,
-		}).db_insert()
+		frappe.get_doc(
+			{
+				"doctype": "Tafsili Bulk Run Failure",
+				"parent": run_name,
+				"parenttype": "Tafsili Bulk Run",
+				"parentfield": "failures",
+				"master_doctype": doctype,
+				"master_name": name,
+				"message": str(error)[:500],
+				"idx": count + 1,
+			}
+		).db_insert()
 
 
 def _progress(run_name, done=0, failed=0, skipped=0):
@@ -185,7 +221,9 @@ def _progress(run_name, done=0, failed=0, skipped=0):
 		(done, failed, skipped, run_name),
 	)
 	_commit()
-	frappe.publish_realtime("tafsili_bulk_run", {"run": run_name}, doctype="Tafsili Bulk Run", docname=run_name)
+	frappe.publish_realtime(
+		"tafsili_bulk_run", {"run": run_name}, doctype="Tafsili Bulk Run", docname=run_name
+	)
 
 
 def _run_connect(doc, options):
@@ -200,7 +238,9 @@ def _run_connect(doc, options):
 		done = failed = 0
 		for name, title in rows:
 			after = name
-			_leaf, error = safety.run_in_savepoint("bulk", connection.create_leaf, doc.tafsili_group, title, doc.master_doctype, name)
+			_leaf, error = safety.run_in_savepoint(
+				"bulk", connection.create_leaf, doc.tafsili_group, title, doc.master_doctype, name
+			)
 			if error:
 				failed += 1
 				_fail(doc.name, doc.master_doctype, name, error)
@@ -231,7 +271,8 @@ def _run_create(doc, options):
 		where leaf.tafsili_group = %s and leaf.disabled = 0 and not exists (
 			select 1 from `tabTafsili Leaf Reference` ref where ref.parent = leaf.name and ref.reference_doctype = %s)
 		order by leaf.code_number""",
-		(doc.tafsili_group, doc.master_doctype), pluck=True,
+		(doc.tafsili_group, doc.master_doctype),
+		pluck=True,
 	)
 	frappe.db.set_value("Tafsili Bulk Run", doc.name, "total", len(leaves))
 	for start in range(0, len(leaves), BATCH):
@@ -239,7 +280,9 @@ def _run_create(doc, options):
 			break
 		done = failed = skipped = 0
 		for leaf in leaves[start : start + BATCH]:
-			result, error = safety.run_in_savepoint("bulk_master", connection.create_master, leaf, doc.master_doctype)
+			result, error = safety.run_in_savepoint(
+				"bulk_master", connection.create_master, leaf, doc.master_doctype
+			)
 			if error:
 				failed += 1
 				_fail(doc.name, "Tafsili Leaf", leaf, error)
@@ -247,11 +290,14 @@ def _run_create(doc, options):
 				done += 1
 			else:
 				skipped += 1  # needs its own form: listed for one-at-a-time work
-				_fail(doc.name, "Tafsili Leaf", leaf, result.get("message") or _("Needs the master's own form."))
+				_fail(
+					doc.name, "Tafsili Leaf", leaf, result.get("message") or _("Needs the master's own form.")
+				)
 		_progress(doc.name, done=done, failed=failed, skipped=skipped)
 
 
 # --- Linking by title ---------------------------------------------------------------------------------------------
+
 
 def propose_pairs(company, doctype, group, limit=500):
 	"""[{leaf, master, leaf_title, master_title}] pairs of an unconnected master and an unconnected account of the group
@@ -274,10 +320,14 @@ def propose_pairs(company, doctype, group, limit=500):
 			after = name
 			leaves = unmatched.get(normalize_text(title)) or []
 			if len(leaves) == 1:  # a title shared by two accounts is ambiguous: left for a person
-				pairs.append({
-					"leaf": leaves[0], "master": name, "master_title": title,
-					"leaf_title": frappe.db.get_value("Tafsili Leaf", leaves[0], "leaf_title"),
-				})
+				pairs.append(
+					{
+						"leaf": leaves[0],
+						"master": name,
+						"master_title": title,
+						"leaf_title": frappe.db.get_value("Tafsili Leaf", leaves[0], "leaf_title"),
+					}
+				)
 	return pairs[:limit]
 
 
@@ -286,7 +336,9 @@ def apply_pairs(company, doctype, group, pairs):
 	_check(company, doctype, group)
 	linked, failed = 0, []
 	for pair in pairs:
-		_result, error = safety.run_in_savepoint("pair", connection.link_master, pair["leaf"], doctype, pair["master"])
+		_result, error = safety.run_in_savepoint(
+			"pair", connection.link_master, pair["leaf"], doctype, pair["master"]
+		)
 		if error:
 			failed.append((pair["master"], str(error)))
 		else:

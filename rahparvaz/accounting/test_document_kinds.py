@@ -45,11 +45,13 @@ def check_voucher_types():
 	assert dk.ensure_voucher_types() is False  # already in place, and stays so
 	options = (frappe.get_meta("Journal Entry").get_field("voucher_type").options or "").split("\n")
 	assert {dk.OPENING_ENTRY, dk.CLOSING_ENTRY, dk.ACCOUNT_CLOSING_ENTRY} <= set(options)
-	with open(frappe.get_app_path("erpnext", "accounts", "doctype", "journal_entry", "journal_entry.json"),
-			encoding="utf-8") as handle:
-		erpnext_options = next(
-			f for f in json.load(handle)["fields"] if f["fieldname"] == "voucher_type"
-		)["options"].split("\n")
+	with open(
+		frappe.get_app_path("erpnext", "accounts", "doctype", "journal_entry", "journal_entry.json"),
+		encoding="utf-8",
+	) as handle:
+		erpnext_options = next(f for f in json.load(handle)["fields"] if f["fieldname"] == "voucher_type")[
+			"options"
+		].split("\n")
 	assert set(erpnext_options) <= set(options), "ERPNext's own types must all remain"
 	# ERPNext itself copies the type onto every GL row of the voucher.
 	for voucher_type in (dk.CLOSING_ENTRY, dk.ACCOUNT_CLOSING_ENTRY, dk.OPENING_ENTRY):
@@ -68,7 +70,11 @@ def check_importer_mapping():
 	from rahparvaz.accounting_import.vouchers import voucher_type_for_source_kind
 
 	assert [voucher_type_for_source_kind(kind) for kind in ("1", "2", "3", "0", None)] == [
-		dk.OPENING_ENTRY, dk.CLOSING_ENTRY, dk.ACCOUNT_CLOSING_ENTRY, "Journal Entry", "Journal Entry",
+		dk.OPENING_ENTRY,
+		dk.CLOSING_ENTRY,
+		dk.ACCOUNT_CLOSING_ENTRY,
+		"Journal Entry",
+		"Journal Entry",
 	]
 	assert [
 		voucher_type_for(FUND_SQL_SOURCE_KINDS, kind)
@@ -115,17 +121,28 @@ def check_reclassify():
 	frappe.db.savepoint("kinds_reclassify")
 	try:
 		for kind, expected in (
-			("closing", dk.CLOSING_ENTRY), ("account_closing", dk.ACCOUNT_CLOSING_ENTRY),
-			("opening", dk.OPENING_ENTRY), ("regular", "Journal Entry"),
+			("closing", dk.CLOSING_ENTRY),
+			("account_closing", dk.ACCOUNT_CLOSING_ENTRY),
+			("opening", dk.OPENING_ENTRY),
+			("regular", "Journal Entry"),
 		):
 			assert dk.reclassify_journal_entry(name, kind, comment=False) is True
 			assert frappe.db.get_value("Journal Entry", name, "voucher_type") == expected
-			subtypes = set(frappe.get_all(
-				"GL Entry", filters={"voucher_type": "Journal Entry", "voucher_no": name},
-				pluck="voucher_subtype"))
+			subtypes = set(
+				frappe.get_all(
+					"GL Entry",
+					filters={"voucher_type": "Journal Entry", "voucher_no": name},
+					pluck="voucher_subtype",
+				)
+			)
 			assert subtypes == {expected}, (kind, subtypes)
-			opening = set(frappe.get_all(
-				"GL Entry", filters={"voucher_type": "Journal Entry", "voucher_no": name}, pluck="is_opening"))
+			opening = set(
+				frappe.get_all(
+					"GL Entry",
+					filters={"voucher_type": "Journal Entry", "voucher_no": name},
+					pluck="is_opening",
+				)
+			)
 			assert opening == {"Yes" if kind == "opening" else "No"}
 			assert dk.reclassify_journal_entry(name, kind, comment=False) is False  # nothing to do
 		try:
@@ -148,14 +165,26 @@ def check_ledger_exclusion():
 		"select min(posting_date), max(posting_date) from `tabGL Entry` where company = %s and is_cancelled = 0",
 		company,
 	)[0]
-	base = {"company": company, "from_date": str(first), "to_date": str(last), "include_default_book_entries": 1}
+	base = {
+		"company": company,
+		"from_date": str(first),
+		"to_date": str(last),
+		"include_default_book_entries": 1,
+	}
 	rows = frappe.db.sql(
 		"""select name, is_opening, voucher_type, voucher_subtype from `tabGL Entry`
 		where company = %s and is_cancelled = 0 and (finance_book is null or finance_book = '')""",
-		company, as_dict=True,
+		company,
+		as_dict=True,
 	)
 	checked = []
-	for excluded in ({"closing"}, {"account_closing"}, {"opening"}, {"closing", "account_closing"}, set(dk.KINDS)):
+	for excluded in (
+		{"closing"},
+		{"account_closing"},
+		{"opening"},
+		{"closing", "account_closing"},
+		set(dk.KINDS),
+	):
 		flags = {dk.EXCLUDE_FILTERS[kind]: 1 for kind in excluded}
 		expected = {row.name for row in rows if dk.entry_kind(row) not in excluded}
 		if not expected or expected == {row.name for row in rows}:
@@ -164,12 +193,17 @@ def check_ledger_exclusion():
 		assert {r["gl_entry"] for r in journal if r.get("gl_entry")} == expected, excluded
 		checked.append(sorted(excluded))
 		# Balance books: the closing balance is the net of what was left in.
-		account = frappe.db.get_value(
-			"GL Entry", {"company": company, "is_cancelled": 0}, "account")
+		account = frappe.db.get_value("GL Entry", {"company": company, "is_cancelled": 0}, "account")
 		net = sum(
-			(_amount(r.debit) - _amount(r.credit) for r in frappe.get_all(
-				"GL Entry", filters={"name": ("in", list(expected)), "account": account},
-				fields=["debit", "credit"], limit_page_length=0)),
+			(
+				_amount(r.debit) - _amount(r.credit)
+				for r in frappe.get_all(
+					"GL Entry",
+					filters={"name": ("in", list(expected)), "account": account},
+					fields=["debit", "credit"],
+					limit_page_length=0,
+				)
+			),
 			Decimal(0),
 		)
 		moein = accounting_ledger({**base, **flags, "ledger_type": "Moein", "account": [account]})[1]
@@ -187,7 +221,8 @@ def _expected_roots(company, through_date, excluded):
 			and (g.finance_book is null or g.finance_book = '')
 			{dk.exclusion_sql(excluded, prefix="g.")}
 		group by a.root_type""",
-		(company, through_date), as_dict=True,
+		(company, through_date),
+		as_dict=True,
 	)
 	return {row.root_type: _amount(row.net) for row in rows}
 
@@ -208,13 +243,20 @@ def _check_statement_exclusion(company):
 
 	year_end = frappe.db.sql(
 		"""select max(posting_date) from `tabGL Entry` where company = %s and is_cancelled = 0
-		and voucher_subtype = %s""", (company, dk.CLOSING_ENTRY))[0][0]
+		and voucher_subtype = %s""",
+		(company, dk.CLOSING_ENTRY),
+	)[0][0]
 	year_start = get_fiscal_year(year_end, company=company)[1]
 	report = frappe.get_doc("Report", STATEMENT)
 	base = frappe._dict(
-		company=company, filter_based_on="Date Range", period_start_date=str(year_start),
-		period_end_date=str(year_end), periodicity="Yearly", accumulated_values=1,
-		include_default_book_entries=1, selected_view="Report",
+		company=company,
+		filter_based_on="Date Range",
+		period_start_date=str(year_start),
+		period_end_date=str(year_end),
+		periodicity="Yearly",
+		accumulated_values=1,
+		include_default_book_entries=1,
+		selected_view="Report",
 	)
 
 	def run(**flags):
@@ -222,7 +264,9 @@ def _check_statement_exclusion(company):
 		columns, rows, message = result[0], result[1], result[2]
 		# A fiscal year that does not follow the Jalali year spans several columns;
 		# the last one is the balance at the end date.
-		key = [c["fieldname"] for c in columns if c.get("fieldtype") == "Currency" and c["fieldname"] != "total"][-1]
+		key = [
+			c["fieldname"] for c in columns if c.get("fieldtype") == "Currency" and c["fieldname"] != "total"
+		][-1]
 		totals = {r["account_title"]: _amount(r.get(key)) for r in rows if r.get("statement_total")}
 		return rows, message, totals, key
 
@@ -246,9 +290,13 @@ def _check_statement_exclusion(company):
 		# Whatever income and expense remain open appear as the provisional result
 		# (or as prior years' unclosed result), credit-positive.
 		open_result = roots.get("Income", Decimal(0)) + roots.get("Expense", Decimal(0))
-		shown = totals.get("سود (زیان) دوره", Decimal(0)) + totals.get("سود (زیان) سنوات قبل بسته‌نشده", Decimal(0))
+		shown = totals.get("سود (زیان) دوره", Decimal(0)) + totals.get(
+			"سود (زیان) سنوات قبل بسته‌نشده", Decimal(0)
+		)
 		assert abs(shown + open_result) < Decimal("0.01"), (excluded, shown, open_result)
-		assert not any(not r.get("account_title") for r in rows if r.get("statement_total")), "nameless total row"
+		assert not any(not r.get("account_title") for r in rows if r.get("statement_total")), (
+			"nameless total row"
+		)
 	return {"year_end": str(year_end)}
 
 
@@ -260,10 +308,18 @@ def check_statement_hook_scope():
 
 	company = _company_with(["closing"]) or frappe.db.get_value("GL Entry", {"is_cancelled": 0}, "company")
 	filters = frappe._dict(
-		company=company, filter_based_on="Date Range",
-		period_start_date=str(frappe.db.sql("select min(posting_date) from `tabGL Entry` where company=%s", company)[0][0]),
-		period_end_date=str(frappe.db.sql("select max(posting_date) from `tabGL Entry` where company=%s", company)[0][0]),
-		periodicity="Yearly", accumulated_values=1, include_default_book_entries=1, selected_view="Report",
+		company=company,
+		filter_based_on="Date Range",
+		period_start_date=str(
+			frappe.db.sql("select min(posting_date) from `tabGL Entry` where company=%s", company)[0][0]
+		),
+		period_end_date=str(
+			frappe.db.sql("select max(posting_date) from `tabGL Entry` where company=%s", company)[0][0]
+		),
+		periodicity="Yearly",
+		accumulated_values=1,
+		include_default_book_entries=1,
+		selected_view="Report",
 	)
 	before = execute_balance_sheet(filters.copy())[1]
 	execute_balance_sheet(frappe._dict(filters, exclude_closing_documents=1, exclude_opening_documents=1))
@@ -286,19 +342,28 @@ def check_template_statement():
 
 	year_end = frappe.db.sql(
 		"select max(posting_date) from `tabGL Entry` where company = %s and voucher_subtype = %s",
-		(company, dk.CLOSING_ENTRY))[0][0]
+		(company, dk.CLOSING_ENTRY),
+	)[0][0]
 	filters = frappe._dict(
-		company=company, filter_based_on="Date Range",
-		period_start_date=str(get_fiscal_year(year_end, company=company)[1]), period_end_date=str(year_end),
-		periodicity="Yearly", accumulated_values=1, include_default_book_entries=1,
-		report_template="Standard Balance Sheet (IFRS)", selected_view="Report",
+		company=company,
+		filter_based_on="Date Range",
+		period_start_date=str(get_fiscal_year(year_end, company=company)[1]),
+		period_end_date=str(year_end),
+		periodicity="Yearly",
+		accumulated_values=1,
+		include_default_book_entries=1,
+		report_template="Standard Balance Sheet (IFRS)",
+		selected_view="Report",
 	)
 	report = frappe.get_doc("Report", STATEMENT)
 
 	def magnitude(**flags):
 		result = report.execute_script_report(frappe._dict(filters, **flags))
 		return sum(
-			abs(value) for row in result[1] if row for key, value in row.items()
+			abs(value)
+			for row in result[1]
+			if row
+			for key, value in row.items()
 			if isinstance(value, (int, float)) and key.startswith(("j", "fy", "m", "q", "h"))
 		)
 

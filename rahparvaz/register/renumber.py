@@ -57,7 +57,15 @@ def apply(company, fiscal_year, reason):
 	changes = plan(company, fiscal_year)
 	if not changes:
 		return 0
-	offset = cint(frappe.db.sql(f"select ifnull(max(register_number), 0) from `tab{ENTRY}` where company = %s and fiscal_year = %s", (company, fiscal_year))[0][0]) + 1  # nosec B608
+	offset = (
+		cint(
+			frappe.db.sql(
+				f"select ifnull(max(register_number), 0) from `tab{ENTRY}` where company = %s and fiscal_year = %s",
+				(company, fiscal_year),
+			)[0][0]
+		)
+		+ 1
+	)  # nosec B608
 	# Two phases: the unique number is never held by two entries at once.
 	for name, _old, new in changes:
 		frappe.db.set_value(ENTRY, name, "register_number", offset + new, update_modified=False)
@@ -70,11 +78,14 @@ def apply(company, fiscal_year, reason):
 
 def _renumber_days(company, names):
 	"""The daily numbers of the dates the changed entries are on, in number order."""
-	dates = {row[0] for row in frappe.db.sql(f"select posting_date from `tab{ENTRY}` where name in %s", (tuple(names),))}  # nosec B608
+	dates = {
+		row[0]
+		for row in frappe.db.sql(f"select posting_date from `tab{ENTRY}` where name in %s", (tuple(names),))
+	}  # nosec B608
 	for date in dates:
 		rows = frappe.db.sql(
-			f"select name from `tab{ENTRY}` where company = %s and posting_date = %s order by fiscal_year, register_number", (company, date),  # nosec B608
+			f"select name from `tab{ENTRY}` where company = %s and posting_date = %s order by fiscal_year, register_number",
+			(company, date),  # nosec B608
 		)
 		for position, (name,) in enumerate(rows, start=1):
 			frappe.db.set_value(ENTRY, name, "daily_number", position, update_modified=False)
-

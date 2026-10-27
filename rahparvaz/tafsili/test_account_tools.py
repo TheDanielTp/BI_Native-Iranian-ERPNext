@@ -24,10 +24,13 @@ def _world():
 	costs = _group(COMPANY, "9642", "tools costs")
 	special = _leaf(COMPANY, people.name, "1", "special")
 	source = _plain_account(COMPANY, "Zz Tools Source")
-	doc = _set_layers(source, {
-		1: (1, [(people.name, rules.ONLY, [special.name])]),
-		2: (0, [(costs.name, rules.ALL, [])]),
-	})
+	doc = _set_layers(
+		source,
+		{
+			1: (1, [(people.name, rules.ONLY, [special.name])]),
+			2: (0, [(costs.name, rules.ALL, [])]),
+		},
+	)
 	doc.tafsili_layers[0].default_leaf = special.name
 	doc.tafsili_layers[0].if_master_has_no_leaf = rules.USE_DEFAULT
 	doc.save(ignore_permissions=True)
@@ -41,10 +44,18 @@ def run_copy_check():
 	assert not rules.get_layers(one)
 	result = account_tools.copy_layers(source, [one, two, source, one])
 	assert result["copied"] == [one, two] and not result["failed"], result
-	assert account_tools.signature(one) == account_tools.signature(two) == account_tools.signature(source) != ()
+	assert (
+		account_tools.signature(one) == account_tools.signature(two) == account_tools.signature(source) != ()
+	)
 	copied = rules.get_layers(one)
-	assert copied[1].mandatory and copied[1].default_leaf == special.name and copied[1].if_no_leaf == rules.USE_DEFAULT
-	assert copied[1].targets[people.name].scope == rules.ONLY and copied[1].targets[people.name].leaves == {special.name}
+	assert (
+		copied[1].mandatory
+		and copied[1].default_leaf == special.name
+		and copied[1].if_no_leaf == rules.USE_DEFAULT
+	)
+	assert copied[1].targets[people.name].scope == rules.ONLY and copied[1].targets[people.name].leaves == {
+		special.name
+	}
 	assert not copied[2].mandatory and costs.name in copied[2].targets
 
 	# One failing target does not stop the others: a group account, another company's account, an account whose layer is in use.
@@ -65,8 +76,13 @@ def run_copy_check():
 	assert result["copied"] == [fresh], result
 	assert "group" in failed[group_account] and "another company" in failed[foreign]
 	assert "cannot be removed" in failed[used] or "used by postings" in failed[used], failed[used]
-	assert account_tools.signature(used) != account_tools.signature(source), "a refused target is left as it was"
-	_expect_error(lambda: account_tools.copy_layers(_plain_account(COMPANY, "Zz Tools Empty"), [one]), "no Tafsili layers")
+	assert account_tools.signature(used) != account_tools.signature(source), (
+		"a refused target is left as it was"
+	)
+	_expect_error(
+		lambda: account_tools.copy_layers(_plain_account(COMPANY, "Zz Tools Empty"), [one]),
+		"no Tafsili layers",
+	)
 	return "ok"
 
 
@@ -76,11 +92,31 @@ def run_apply_below_check():
 	parent = _account_by_number("110203")
 	parent_group = frappe.db.get_value("Account", parent, "parent_account")
 	assert parent in [row["name"] for row in account_tools.accounts_below(parent_group)]
-	holder = frappe.get_doc({
-		"doctype": "Account", "company": COMPANY, "account_name": "Zz Tools Folder", "parent_account": parent_group, "is_group": 1,
-	}).insert(ignore_permissions=True).name
+	holder = (
+		frappe.get_doc(
+			{
+				"doctype": "Account",
+				"company": COMPANY,
+				"account_name": "Zz Tools Folder",
+				"parent_account": parent_group,
+				"is_group": 1,
+			}
+		)
+		.insert(ignore_permissions=True)
+		.name
+	)
 	children = [
-		frappe.get_doc({"doctype": "Account", "company": COMPANY, "account_name": f"Zz Tools Child {i}", "parent_account": holder, "is_group": 0}).insert(ignore_permissions=True).name
+		frappe.get_doc(
+			{
+				"doctype": "Account",
+				"company": COMPANY,
+				"account_name": f"Zz Tools Child {i}",
+				"parent_account": holder,
+				"is_group": 0,
+			}
+		)
+		.insert(ignore_permissions=True)
+		.name
 		for i in range(3)
 	]
 	preset = _set_layers(children[0], {1: (0, [(costs.name, rules.ALL, [])])})
@@ -88,7 +124,9 @@ def run_apply_below_check():
 	assert listing == {children[0]: 1, children[1]: 0, children[2]: 0}, listing
 	result = account_tools.apply_below(source, holder)  # only the accounts without layers
 	assert sorted(result["copied"]) == sorted(children[1:]) and not result["failed"], result
-	assert account_tools.signature(children[0]) != account_tools.signature(source), "an account that has its own layers is kept"
+	assert account_tools.signature(children[0]) != account_tools.signature(source), (
+		"an account that has its own layers is kept"
+	)
 	assert account_tools.signature(children[1]) == account_tools.signature(source)
 	result = account_tools.apply_below(source, holder, only_empty=False)
 	assert sorted(result["copied"]) == sorted(children), result
@@ -100,13 +138,36 @@ def run_apply_below_check():
 @_isolated
 def run_inherit_check():
 	people, costs, special, source = _world()
-	parent_group = frappe.get_doc({
-		"doctype": "Account", "company": COMPANY, "account_name": "Zz Tools Inherit Folder",
-		"parent_account": frappe.db.get_value("Account", _account_by_number("110203"), "parent_account"), "is_group": 1,
-	}).insert(ignore_permissions=True).name
+	parent_group = (
+		frappe.get_doc(
+			{
+				"doctype": "Account",
+				"company": COMPANY,
+				"account_name": "Zz Tools Inherit Folder",
+				"parent_account": frappe.db.get_value(
+					"Account", _account_by_number("110203"), "parent_account"
+				),
+				"is_group": 1,
+			}
+		)
+		.insert(ignore_permissions=True)
+		.name
+	)
 
 	def new_child(name):
-		return frappe.get_doc({"doctype": "Account", "company": COMPANY, "account_name": name, "parent_account": parent_group, "is_group": 0}).insert(ignore_permissions=True).name
+		return (
+			frappe.get_doc(
+				{
+					"doctype": "Account",
+					"company": COMPANY,
+					"account_name": name,
+					"parent_account": parent_group,
+					"is_group": 0,
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
 
 	# Off by default: the company decides each account.
 	first = new_child("Zz Tools Inherit 1")
@@ -115,17 +176,38 @@ def run_inherit_check():
 	frappe.db.set_value("Tafsili Settings", None, "inherit_layers_on_create", 1)
 	try:
 		second = new_child("Zz Tools Inherit 2")
-		assert account_tools.signature(second) == account_tools.signature(source), "siblings all share one setup: inherited"
+		assert account_tools.signature(second) == account_tools.signature(source), (
+			"siblings all share one setup: inherited"
+		)
 		# Siblings that differ: nothing to inherit.
 		_set_layers(second, {1: (0, [(costs.name, rules.ALL, [])])})
 		third = new_child("Zz Tools Inherit 3")
 		assert not rules.get_layers(third), "no common setup"
 		# A new account under a folder with no layered account, and a group account, inherit nothing.
-		empty_folder = frappe.get_doc({
-			"doctype": "Account", "company": COMPANY, "account_name": "Zz Tools Empty Folder",
-			"parent_account": frappe.db.get_value("Account", _account_by_number("110203"), "parent_account"), "is_group": 1,
-		}).insert(ignore_permissions=True).name
-		child = frappe.get_doc({"doctype": "Account", "company": COMPANY, "account_name": "Zz Tools Lone", "parent_account": empty_folder, "is_group": 0}).insert(ignore_permissions=True)
+		empty_folder = (
+			frappe.get_doc(
+				{
+					"doctype": "Account",
+					"company": COMPANY,
+					"account_name": "Zz Tools Empty Folder",
+					"parent_account": frappe.db.get_value(
+						"Account", _account_by_number("110203"), "parent_account"
+					),
+					"is_group": 1,
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
+		child = frappe.get_doc(
+			{
+				"doctype": "Account",
+				"company": COMPANY,
+				"account_name": "Zz Tools Lone",
+				"parent_account": empty_folder,
+				"is_group": 0,
+			}
+		).insert(ignore_permissions=True)
 		assert not rules.get_layers(child.name)
 	finally:
 		frappe.db.set_value("Tafsili Settings", None, "inherit_layers_on_create", 0)

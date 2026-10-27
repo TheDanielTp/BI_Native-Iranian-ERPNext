@@ -15,15 +15,28 @@ from rahparvaz.tafsili.text import normalize_digits, normalize_text
 
 HEADERS = ["Group Code", "Leaf Code", "Title", "Disabled", "Connected Masters"]
 SYNONYMS = {
-	"group code": 0, "کد گروه": 0, "گروه": 0,
-	"leaf code": 1, "code": 1, "کد": 1, "کد حساب": 1, "کد تفصیلی": 1,
-	"title": 2, "عنوان": 2, "نام": 2,
-	"disabled": 3, "غیرفعال": 3,
-	"connected masters": 4, "masters": 4, "اصل‌های وصل‌شده": 4, "اصل ها": 4,
+	"group code": 0,
+	"کد گروه": 0,
+	"گروه": 0,
+	"leaf code": 1,
+	"code": 1,
+	"کد": 1,
+	"کد حساب": 1,
+	"کد تفصیلی": 1,
+	"title": 2,
+	"عنوان": 2,
+	"نام": 2,
+	"disabled": 3,
+	"غیرفعال": 3,
+	"connected masters": 4,
+	"masters": 4,
+	"اصل‌های وصل‌شده": 4,
+	"اصل ها": 4,
 }
 
 
 # --- Export ------------------------------------------------------------------------------------------------------------------
+
 
 def export_rows(company, group=None):
 	"""[header] + one row per Tafsili account of the company (or one group), in code order."""
@@ -34,22 +47,31 @@ def export_rows(company, group=None):
 	leaves = frappe.db.sql(
 		f"""select leaf.name, grp.group_code, leaf.leaf_code, leaf.leaf_title, leaf.disabled
 		from `tabTafsili Leaf` leaf inner join `tabTafsili Group` grp on grp.name = leaf.tafsili_group
-		where {' and '.join(conditions)} order by grp.group_code, leaf.code_number""",  # nosec B608 - fixed text, values bound
-		values, as_dict=True,
+		where {" and ".join(conditions)} order by grp.group_code, leaf.code_number""",  # nosec B608 - fixed text, values bound
+		values,
+		as_dict=True,
 	)
 	refs = {}
 	for row in frappe.db.sql(
 		"""select ref.parent, ref.reference_doctype, ref.reference_name from `tabTafsili Leaf Reference` ref
-		inner join `tabTafsili Leaf` leaf on leaf.name = ref.parent where leaf.company = %s""", company,
+		inner join `tabTafsili Leaf` leaf on leaf.name = ref.parent where leaf.company = %s""",
+		company,
 	):
 		refs.setdefault(row[0], []).append(f"{row[1]}:{row[2]}")
 	return [HEADERS] + [
-		[leaf.group_code, leaf.leaf_code, leaf.leaf_title, 1 if leaf.disabled else 0, "; ".join(refs.get(leaf.name, []))]
+		[
+			leaf.group_code,
+			leaf.leaf_code,
+			leaf.leaf_title,
+			1 if leaf.disabled else 0,
+			"; ".join(refs.get(leaf.name, [])),
+		]
 		for leaf in leaves
 	]
 
 
 # --- Import ------------------------------------------------------------------------------------------------------------------
+
 
 def _text(value):
 	"""A cell as text: a number from Excel is a whole number written without its zeros."""
@@ -79,16 +101,22 @@ def import_leaves(company, rows, dry_run=True):
 		frappe.throw(_("The sheet is empty."))
 	mapping = _columns(rows[0])
 	groups = {
-		row.group_code: row for row in frappe.get_all(
-			"Tafsili Group", filters={"company": company, "disabled": 0},
-			fields=["name", "group_code", "code_mode", "code_width"], limit_page_length=0,
+		row.group_code: row
+		for row in frappe.get_all(
+			"Tafsili Group",
+			filters={"company": company, "disabled": 0},
+			fields=["name", "group_code", "code_mode", "code_width"],
+			limit_page_length=0,
 		)
 	}
 	results, savepoint = [], "tafsili_excel_import"
 	frappe.db.savepoint(savepoint)
 	try:
 		for number, row in enumerate(rows[1:], start=2):
-			cells = [row[mapping[position]] if position in mapping and mapping[position] < len(row) else None for position in range(5)]
+			cells = [
+				row[mapping[position]] if position in mapping and mapping[position] < len(row) else None
+				for position in range(5)
+			]
 			if not any(_text(cell) for cell in cells):
 				continue
 			outcome, error = safety.run_in_savepoint("excel_row", _import_row, company, groups, cells)
@@ -108,23 +136,31 @@ def _import_row(company, groups, cells):
 	group_code, leaf_code_cell, title, disabled, masters = cells
 	group = groups.get(_text(group_code))
 	if not group:
-		frappe.throw(_("Group {0} does not exist in this company (or is disabled).").format(_text(group_code)))
+		frappe.throw(
+			_("Group {0} does not exist in this company (or is disabled).").format(_text(group_code))
+		)
 	typed = _text(leaf_code_cell)
 	title = _text(title)
 	if typed and not typed.isdigit():
 		frappe.throw(_("The code {0} must contain digits only.").format(typed))
 	if typed and isinstance(leaf_code_cell, (int, float)) and cint(group.code_width):
-		typed = numbering.format_code(int(typed), group.code_width)  # Excel dropped the zeros: restore the group's width
+		typed = numbering.format_code(
+			int(typed), group.code_width
+		)  # Excel dropped the zeros: restore the group's width
 	existing = None
 	if typed:
-		existing = frappe.db.get_value("Tafsili Leaf", {"tafsili_group": group.name, "code_number": numbering.to_number(typed)}, "name")
+		existing = frappe.db.get_value(
+			"Tafsili Leaf", {"tafsili_group": group.name, "code_number": numbering.to_number(typed)}, "name"
+		)
 	status = "unchanged"
 	if existing:
 		leaf = frappe.get_doc("Tafsili Leaf", existing)
 	else:
 		if not title:
 			frappe.throw(_("A new Tafsili account needs a title."))
-		leaf = frappe.get_doc({"doctype": "Tafsili Leaf", "company": company, "tafsili_group": group.name, "leaf_title": title})
+		leaf = frappe.get_doc(
+			{"doctype": "Tafsili Leaf", "company": company, "tafsili_group": group.name, "leaf_title": title}
+		)
 		if typed:
 			leaf.leaf_code = typed
 		status = "created"
@@ -147,13 +183,26 @@ def _import_row(company, groups, cells):
 		if (doctype, name) not in existing_refs:
 			other = frappe.db.get_value(
 				"Tafsili Leaf Reference",
-				{"tafsili_group": group.name, "reference_doctype": doctype, "reference_name": name, "parenttype": "Tafsili Leaf"}, "parent",
+				{
+					"tafsili_group": group.name,
+					"reference_doctype": doctype,
+					"reference_name": name,
+					"parenttype": "Tafsili Leaf",
+				},
+				"parent",
 			)
 			if other and other != leaf.name:
-				frappe.throw(_("{0} is already connected to Tafsili account {1} in this group.").format(token, other))
+				frappe.throw(
+					_("{0} is already connected to Tafsili account {1} in this group.").format(token, other)
+				)
 			leaf.append("references", {"reference_doctype": doctype, "reference_name": name})
 			changed.append(token)
 	if status == "created" or changed:
 		leaf.save() if existing else leaf.insert()
 		status = "created" if status == "created" else "updated"
-	return {"status": status, "code": f"{group.group_code}/{leaf.leaf_code}", "title": leaf.leaf_title, "changed": ", ".join(changed)}
+	return {
+		"status": status,
+		"code": f"{group.group_code}/{leaf.leaf_code}",
+		"title": leaf.leaf_title,
+		"changed": ", ".join(changed),
+	}

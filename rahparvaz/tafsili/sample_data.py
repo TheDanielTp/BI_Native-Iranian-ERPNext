@@ -5,7 +5,9 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import getdate, nowdate
 
-from rahparvaz.rah_parvaz.report.iranian_accounting_ledger.iranian_accounting_ledger import execute as execute_report
+from rahparvaz.rah_parvaz.report.iranian_accounting_ledger.iranian_accounting_ledger import (
+	execute as execute_report,
+)
 from rahparvaz.tafsili import layers as rules
 from rahparvaz.tafsili.convert import set_account_layers
 from rahparvaz.tafsili.leaves import leaf_labels
@@ -42,7 +44,10 @@ def get_editor_data(account, company=None):
 			{
 				"layer_number": layer["layer"],
 				"mandatory": layer["mandatory"],
-				"allowed_targets": [{"restriction_type": target["scope"], "tafsili_group": target["group"]} for target in layer["targets"]],
+				"allowed_targets": [
+					{"restriction_type": target["scope"], "tafsili_group": target["group"]}
+					for target in layer["targets"]
+				],
 			}
 			for layer in rules.describe(account)["layers"]
 		]
@@ -201,17 +206,15 @@ def verify():
 		"All Leaves",
 		"Only Selected",
 	}
-	assert get_or_create_allocation(
-		COMPANY, accounts["alternative_restricted"], {"1": leaves["person_b"]}
-	)["name"]
-	assert get_or_create_allocation(
-		COMPANY, accounts["alternative_restricted"], {"1": leaves["contract_a"]}
-	)["name"]
+	assert get_or_create_allocation(COMPANY, accounts["alternative_restricted"], {"1": leaves["person_b"]})[
+		"name"
+	]
+	assert get_or_create_allocation(COMPANY, accounts["alternative_restricted"], {"1": leaves["contract_a"]})[
+		"name"
+	]
 	restricted_leaf_rejected = False
 	try:
-		get_or_create_allocation(
-			COMPANY, accounts["alternative_restricted"], {"1": leaves["contract_b"]}
-		)
+		get_or_create_allocation(COMPANY, accounts["alternative_restricted"], {"1": leaves["contract_b"]})
 	except frappe.ValidationError:
 		restricted_leaf_rejected = True
 	assert restricted_leaf_rejected
@@ -289,8 +292,7 @@ def verify():
 			fields=["account", *TAFSILI_FIELDS, "is_cancelled"],
 		)
 		assert any(
-			row.account == accounts["multiple_mandatory"]
-			and _carried(row) == mandatory_allocation["name"]
+			row.account == accounts["multiple_mandatory"] and _carried(row) == mandatory_allocation["name"]
 			for row in gl_rows
 		)
 		assert any(row.account == accounts["none"] and not _carried(row) for row in gl_rows)
@@ -312,8 +314,7 @@ def verify():
 			fields=[*TAFSILI_FIELDS, "is_cancelled"],
 		)
 		assert any(
-			_carried(row) == mandatory_allocation["name"] and row.is_cancelled
-			for row in cancelled_rows
+			_carried(row) == mandatory_allocation["name"] and row.is_cancelled for row in cancelled_rows
 		)
 	finally:
 		frappe.db.rollback(save_point="sample_tafsili_verification")
@@ -889,7 +890,9 @@ def verify_inter_company_journal_entries():
 			message = str(error)
 			# The source account has more layers than the target, and the leaves belong to the
 			# other company: either is enough to refuse the selection.
-			cross_company_allocation_rejected = "another company" in message or "has no Tafsili layer" in message
+			cross_company_allocation_rejected = (
+				"another company" in message or "has no Tafsili layer" in message
+			)
 		assert cross_company_allocation_rejected, message
 
 		counterpart.accounts[0].update({field: None for field in TAFSILI_FIELDS})
@@ -1126,7 +1129,9 @@ def _assert_gl_allocations(voucher_no, expected_allocations):
 def _create_sample_sales_invoice(customer, accounts, masters, rate, receivable_allocation="auto"):
 	if receivable_allocation == "auto":
 		receivable_allocation = get_or_create_allocation(
-			COMPANY, accounts["receivable"], {"1": _leaf_names()["person_a"]},
+			COMPANY,
+			accounts["receivable"],
+			{"1": _leaf_names()["person_a"]},
 			voucher_doctype="Sales Invoice",
 		)["name"]
 	invoice = frappe.get_doc(
@@ -1667,28 +1672,45 @@ def _configure_account_cases(accounts, groups, leaves):
 	for key, case in ACCOUNT_CASES.items():
 		account = frappe.get_doc("Account", accounts[key])
 		if key == "alternative_restricted":
-			set_account_layers(account, [
-				{"layer_number": 1, "mandatory": 1, "restriction_type": "Entire Group", "tafsili_group": groups["people"]},
-				{
-					"layer_number": 1, "mandatory": 1, "restriction_type": "Specific Leaf",
-					"tafsili_group": groups["contracts"], "tafsili_leaf": leaves["contract_a"],
-				},
-			])
+			set_account_layers(
+				account,
+				[
+					{
+						"layer_number": 1,
+						"mandatory": 1,
+						"restriction_type": "Entire Group",
+						"tafsili_group": groups["people"],
+					},
+					{
+						"layer_number": 1,
+						"mandatory": 1,
+						"restriction_type": "Specific Leaf",
+						"tafsili_group": groups["contracts"],
+						"tafsili_leaf": leaves["contract_a"],
+					},
+				],
+			)
 		else:
-			set_account_layers(account, [
-				{"layer_number": number, "tafsili_group": groups[group_key], "mandatory": mandatory}
-				for number, (group_key, mandatory) in enumerate(case["rules"], 1)
-			])
+			set_account_layers(
+				account,
+				[
+					{"layer_number": number, "tafsili_group": groups[group_key], "mandatory": mandatory}
+					for number, (group_key, mandatory) in enumerate(case["rules"], 1)
+				],
+			)
 		account.save(ignore_permissions=True)
 
 
 def _configure_transaction_account_rules(accounts, groups):
 	for account_key, account_rules in TRANSACTION_ACCOUNT_RULES.items():
 		account = frappe.get_doc("Account", accounts[account_key])
-		set_account_layers(account, [
-			{"layer_number": number, "tafsili_group": groups[group_key], "mandatory": mandatory}
-			for number, (group_key, mandatory) in enumerate(account_rules, 1)
-		])
+		set_account_layers(
+			account,
+			[
+				{"layer_number": number, "tafsili_group": groups[group_key], "mandatory": mandatory}
+				for number, (group_key, mandatory) in enumerate(account_rules, 1)
+			],
+		)
 		account.save(ignore_permissions=True)
 
 

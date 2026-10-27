@@ -13,13 +13,15 @@ from rahparvaz.localization.transaction_analytics import JalaliAnalytics
 
 class TestTransactionAnalytics(unittest.TestCase):
 	def report(self, frequency):
-		return JalaliAnalytics({
-			"range": frequency,
-			"from_date": from_jalali(1405, 1, 10),
-			"to_date": from_jalali(1405, 7, 7),
-			"doc_type": "Sales Invoice",
-			"company": "Test Company",
-		})
+		return JalaliAnalytics(
+			{
+				"range": frequency,
+				"from_date": from_jalali(1405, 1, 10),
+				"to_date": from_jalali(1405, 7, 7),
+				"doc_type": "Sales Invoice",
+				"company": "Test Company",
+			}
+		)
 
 	def test_months_use_jalali_month_ends(self):
 		report = self.report("Monthly")
@@ -47,15 +49,25 @@ class TestTransactionAnalytics(unittest.TestCase):
 					return f"{year}-{year + 1}", start, end
 			raise AssertionError(day)
 
-		with patch("rahparvaz.localization.transaction_analytics.get_fiscal_year", side_effect=financial_year):
-			report = JalaliAnalytics({
-				"range": "Yearly", "from_date": from_jalali(1404, 8, 15),
-				"to_date": from_jalali(1405, 10, 1), "doc_type": "Sales Invoice",
-				"company": "Test Company",
-			})
-		self.assertEqual(report.periodic_daterange, [
-			from_jalali(1405, 8, 1) - timedelta(days=1), from_jalali(1405, 10, 1),
-		])
+		with patch(
+			"rahparvaz.localization.transaction_analytics.get_fiscal_year", side_effect=financial_year
+		):
+			report = JalaliAnalytics(
+				{
+					"range": "Yearly",
+					"from_date": from_jalali(1404, 8, 15),
+					"to_date": from_jalali(1405, 10, 1),
+					"doc_type": "Sales Invoice",
+					"company": "Test Company",
+				}
+			)
+		self.assertEqual(
+			report.periodic_daterange,
+			[
+				from_jalali(1405, 8, 1) - timedelta(days=1),
+				from_jalali(1405, 10, 1),
+			],
+		)
 
 
 def run_tests():
@@ -80,7 +92,9 @@ def check_live_reports():
 		("Purchase Analytics", "Purchase Invoice", "Supplier"),
 	):
 		report = frappe.get_doc("Report", name)
-		assert report.get_module_method("execute").__module__ == "rahparvaz.localization.transaction_analytics"
+		assert (
+			report.get_module_method("execute").__module__ == "rahparvaz.localization.transaction_analytics"
+		)
 		checked[name] = {}
 		for frequency, expected in (
 			("Monthly", "فروردین ۱۴۰۵"),
@@ -88,9 +102,14 @@ def check_live_reports():
 			("Weekly", "هفته ۱۴۰۵/"),
 		):
 			filters = frappe._dict(
-				company=company, doc_type=doctype, tree_type=tree_type,
-				value_quantity="Value", from_date=from_jalali(1405, 1, 1),
-				to_date=from_jalali(1405, 7, 7), range=frequency, curves="total",
+				company=company,
+				doc_type=doctype,
+				tree_type=tree_type,
+				value_quantity="Value",
+				from_date=from_jalali(1405, 1, 1),
+				to_date=from_jalali(1405, 7, 7),
+				range=frequency,
+				curves="total",
 			)
 			columns, _rows, _message, chart, *_rest = report.execute_script_report(filters)
 			labels = [column["label"] for column in columns if column.get("label", "").startswith(expected)]

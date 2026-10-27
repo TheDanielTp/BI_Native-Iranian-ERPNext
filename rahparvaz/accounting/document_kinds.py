@@ -60,15 +60,24 @@ INCLUDE_FILTERS = {
 
 def excluded_kinds(filters):
 	"""The kinds a report was asked to leave out."""
-	return {kind for kind, fieldname in EXCLUDE_FILTERS.items() if frappe.utils.cint((filters or {}).get(fieldname))}
+	return {
+		kind
+		for kind, fieldname in EXCLUDE_FILTERS.items()
+		if frappe.utils.cint((filters or {}).get(fieldname))
+	}
 
 
 def flow_excluded_kinds(filters):
 	"""The kinds a flow statement leaves out: all of them, except those explicitly included."""
-	return {kind for kind, fieldname in INCLUDE_FILTERS.items() if not frappe.utils.cint((filters or {}).get(fieldname))}
+	return {
+		kind
+		for kind, fieldname in INCLUDE_FILTERS.items()
+		if not frappe.utils.cint((filters or {}).get(fieldname))
+	}
 
 
 # --- Classification -------------------------------------------------------------------------
+
 
 def entry_kind(entry):
 	"""The kind of a GL row (a dict with is_opening, voucher_type, voucher_subtype), or None."""
@@ -119,13 +128,16 @@ def exclusion_query(query, table, kinds, doctype="GL Entry"):
 		query = query.where(IfNull(table.voucher_subtype, "") != CLOSING_ENTRY)
 	if "account_closing" in kinds:
 		query = query.where(
-			~((IfNull(table.voucher_subtype, "") == ACCOUNT_CLOSING_ENTRY)
-				| (table.voucher_type == PERIOD_CLOSING_VOUCHER))
+			~(
+				(IfNull(table.voucher_subtype, "") == ACCOUNT_CLOSING_ENTRY)
+				| (table.voucher_type == PERIOD_CLOSING_VOUCHER)
+			)
 		)
 	return query
 
 
 # --- ERPNext's financial-statement queries ---------------------------------------------------
+
 
 @contextmanager
 def excluding(kinds):
@@ -169,6 +181,7 @@ def _install_statement_hook():
 
 # --- The Journal Entry types ----------------------------------------------------------------
 
+
 def ensure_voucher_types():
 	"""Offer the two closing types on Journal Entry, keeping ERPNext's own list intact.
 
@@ -187,7 +200,11 @@ def ensure_voucher_types():
 	if options == current:
 		return False
 	make_property_setter(
-		"Journal Entry", "voucher_type", "options", "\n".join(options), "Text",
+		"Journal Entry",
+		"voucher_type",
+		"options",
+		"\n".join(options),
+		"Text",
 		validate_fields_for_doctype=False,
 	)
 	frappe.clear_cache(doctype="Journal Entry")
@@ -199,6 +216,7 @@ def after_migrate():
 
 
 # --- Changing the kind of an existing document -------------------------------------------------
+
 
 def reclassify_journal_entry(name, kind, *, comment=True):
 	"""Set the kind of a Journal Entry and of the GL rows it posted.
@@ -216,7 +234,9 @@ def reclassify_journal_entry(name, kind, *, comment=True):
 		return False
 	# The documents are submitted; this changes classification only, never amounts.
 	frappe.db.set_value(
-		"Journal Entry", name, {"voucher_type": voucher_type, "is_opening": is_opening},
+		"Journal Entry",
+		name,
+		{"voucher_type": voucher_type, "is_opening": is_opening},
 		update_modified=False,
 	)
 	frappe.db.sql(

@@ -22,7 +22,11 @@ def execute(filters=None):
 		# «چنانچه اجزای صورت سود و زیان جامع محدود به سود خالص باشد، ارائه آن مورد ندارد.»
 		result = layouts.line_labels(run.profile, run.template).get("NP", "سود (زیان) خالص")
 		notice = f"اجزای {run.title} محدود به {result} است و ارائه آن مورد ندارد."
-		return columns, [], message + f'<div class="alert alert-info" style="text-align:center">{escape_html(notice)}</div>'
+		return (
+			columns,
+			[],
+			message + f'<div class="alert alert-info" style="text-align:center">{escape_html(notice)}</div>',
+		)
 	return columns, get_data(run, filters), message
 
 

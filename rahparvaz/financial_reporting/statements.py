@@ -21,7 +21,9 @@ from rahparvaz.localization.standard_reports import (
 	SCOPE_FIELD,
 	JalaliFinancialReportEngine,
 )
-from rahparvaz.rah_parvaz.doctype.financial_reporting_profile.financial_reporting_profile import get_reporting_profile
+from rahparvaz.rah_parvaz.doctype.financial_reporting_profile.financial_reporting_profile import (
+	get_reporting_profile,
+)
 
 UNITS = {"Rial": 1, "Thousand Rial": 1_000, "Million Rial": 1_000_000}
 UNIT_LABELS = {"Rial": "ریال", "Thousand Rial": "هزار ریال", "Million Rial": "میلیون ریال"}
@@ -66,7 +68,9 @@ def run_statement(filters, kind="profit_and_loss"):
 	fiscal_year = filters.get("fiscal_year")
 	if view == PERIOD:
 		fiscal_year = _resolve_period(company, filters)
-	years = statement_years(company, fiscal_year, comparative=frappe.utils.cint(filters.get("comparative", 1)))
+	years = statement_years(
+		company, fiscal_year, comparative=frappe.utils.cint(filters.get("comparative", 1))
+	)
 	columns = statement_columns(view, years, filters)
 	template = frappe.get_doc("Financial Report Template", layouts.profile_layout(profile, kind))
 	engine_filters = frappe._dict(filters)
@@ -74,8 +78,10 @@ def run_statement(filters, kind="profit_and_loss"):
 		filter_based_on="Date Range",
 		period_start_date=str(min(column.from_date for column in columns)),
 		period_end_date=str(max(column.to_date for column in columns)),
-		from_fiscal_year=years[-1].name, to_fiscal_year=years[0].name,
-		periodicity="Yearly", accumulated_values=0,
+		from_fiscal_year=years[-1].name,
+		to_fiscal_year=years[0].name,
+		periodicity="Yearly",
+		accumulated_values=0,
 		include_default_book_entries=frappe.utils.cint(filters.get("include_default_book_entries", 1)),
 		report_template=template.name,
 	)
@@ -85,8 +91,14 @@ def run_statement(filters, kind="profit_and_loss"):
 	# The engine needs its periods in date order; each column is one engine period, read
 	# back by its key, so columns may overlap (a quarter and its year-to-date).
 	context.period_list = [
-		frappe._dict(key=column.key, label=column.label, from_date=column.from_date, to_date=column.to_date,
-			year_start_date=column.year_start_date, year_end_date=column.year_end_date)
+		frappe._dict(
+			key=column.key,
+			label=column.label,
+			from_date=column.from_date,
+			to_date=column.to_date,
+			year_start_date=column.year_start_date,
+			year_end_date=column.year_end_date,
+		)
 		for column in sorted(columns, key=lambda column: (column.from_date, column.to_date))
 	]
 	context.raw_data["period_keys"] = [period.key for period in context.period_list]
@@ -96,16 +108,30 @@ def run_statement(filters, kind="profit_and_loss"):
 
 	unit = filters.get("unit") or profile.reporting_unit or "Million Rial"
 	run = StatementRun(
-		kind=kind, view=view, company=company, profile=profile, template=template, years=years,
-		columns=columns, periods=columns, unit=unit, divisor=UNITS[unit], filters=engine_filters,
-		restated=restated, basis=basis, title=layouts.statement_title(profile, "books" if basis == BOOKS else kind),
+		kind=kind,
+		view=view,
+		company=company,
+		profile=profile,
+		template=template,
+		years=years,
+		columns=columns,
+		periods=columns,
+		unit=unit,
+		divisor=UNITS[unit],
+		filters=engine_filters,
+		restated=restated,
+		basis=basis,
+		title=layouts.statement_title(profile, "books" if basis == BOOKS else kind),
 		revenue_code="TOTAL_INCOME" if basis == BOOKS else "REV",
 	)
 	position = {period.key: index for index, period in enumerate(context.period_list)}
 	run.exact = {
-		row.row.reference_code: [row.values[position[column.key]] if position[column.key] < len(row.values) else ""
-			for column in columns]
-		for row in context.processed_rows if row.row.reference_code
+		row.row.reference_code: [
+			row.values[position[column.key]] if position[column.key] < len(row.values) else ""
+			for column in columns
+		]
+		for row in context.processed_rows
+		if row.row.reference_code
 	}
 	if basis == BOOKS:
 		# The books need no classification, so they are complete by construction.
@@ -117,10 +143,18 @@ def run_statement(filters, kind="profit_and_loss"):
 	run.warnings = integrity_warnings(run, context)
 	if profile.statement_scope == "Consolidated":
 		_add_attribution(run)
-	if kind == "profit_and_loss" and view != MANAGEMENT and frappe.utils.cint(filters.get("show_nature_disclosure")):
+	if (
+		kind == "profit_and_loss"
+		and view != MANAGEMENT
+		and frappe.utils.cint(filters.get("show_nature_disclosure"))
+	):
 		run.lines.extend(_nature_disclosure(run, context))
-	if (kind == "profit_and_loss" and view != MANAGEMENT and profile.present_eps
-			and profile.entity_type != layouts.NON_PROFIT):
+	if (
+		kind == "profit_and_loss"
+		and view != MANAGEMENT
+		and profile.present_eps
+		and profile.entity_type != layouts.NON_PROFIT
+	):
 		from rahparvaz.financial_reporting.eps import eps_lines
 
 		run.lines.extend(eps_lines(run))
@@ -145,7 +179,9 @@ def _book_lines(run, context, show_moein):
 	keys = [column.key for column in run.columns]
 	width = len(keys)
 	details = context.raw_data.get("account_details") or {}
-	balance_types = {row.reference_code: row.balance_type for row in context.template.rows if row.reference_code}
+	balance_types = {
+		row.reference_code: row.balance_type for row in context.template.rows if row.reference_code
+	}
 	exact = {}
 	for code in ("ACT_INCOME", "ACT_EXPENSE"):
 		for account, data in (details.get(code) or {}).items():
@@ -153,9 +189,16 @@ def _book_lines(run, context, show_moein):
 	fields = ["name", "parent_account", "is_group", "account_number", "account_name", "root_type"]
 	if frappe.get_meta("Account").has_field("is_memorandum"):
 		fields.append("is_memorandum")
-	accounts = [account for account in frappe.get_all("Account", filters={
-		"company": run.company, "root_type": ("in", ("Income", "Expense"))}, fields=fields, order_by="lft")
-		if not frappe.utils.cint(account.get("is_memorandum"))]
+	accounts = [
+		account
+		for account in frappe.get_all(
+			"Account",
+			filters={"company": run.company, "root_type": ("in", ("Income", "Expense"))},
+			fields=fields,
+			order_by="lft",
+		)
+		if not frappe.utils.cint(account.get("is_memorandum"))
+	]
 	by_name = {account.name: account for account in accounts}
 	shown, total, leaves = {}, {}, {}
 	# Children come after their parent in tree order, so in reverse each account is complete
@@ -184,33 +227,69 @@ def _book_lines(run, context, show_moein):
 	sections = (("Income", "TOTAL_INCOME", "جمع درآمدها"), ("Expense", "TOTAL_EXPENSE", "جمع هزینه‌ها"))
 	section_totals = {}
 	for root_type, code, label in sections:
-		roots = [account for account in accounts if account.root_type == root_type and account.parent_account not in by_name]
+		roots = [
+			account
+			for account in accounts
+			if account.root_type == root_type and account.parent_account not in by_name
+		]
 		section_totals[code] = (
 			[sum(shown[root.name][index] for root in roots) for index in range(width)],
 			[sum(total[root.name][index] for root in roots) for index in range(width)],
 		)
 		for account in accounts:
-			if account.root_type != root_type or not any(abs(value) > TOLERANCE for value in total[account.name]):
+			if account.root_type != root_type or not any(
+				abs(value) > TOLERANCE for value in total[account.name]
+			):
 				continue
 			if not account.is_group and not show_moein:
 				continue
 			line_code = f"ACC:{account.name}"
 			run.exact[line_code] = total[account.name]
-			lines.append(frappe._dict(
-				reference_code=line_code, note="", amounts=shown[account.name], bold=depth[account.name] == 0,
-				label=f"{account.account_number.strip()} - {account.account_name.strip()}" if (account.account_number or "").strip() else (account.account_name or "").strip(),
-				indent=depth[account.name], heading=False, content=True, drill_only=True,
-				accounts=[frappe._dict(account=leaf) for leaf in leaves[account.name]],
-				# A group's amount is its whole subtree, as the Kol ledger of that group shows it.
-				group_account=account.name if account.is_group else "",
-			))
+			lines.append(
+				frappe._dict(
+					reference_code=line_code,
+					note="",
+					amounts=shown[account.name],
+					bold=depth[account.name] == 0,
+					label=f"{account.account_number.strip()} - {account.account_name.strip()}"
+					if (account.account_number or "").strip()
+					else (account.account_name or "").strip(),
+					indent=depth[account.name],
+					heading=False,
+					content=True,
+					drill_only=True,
+					accounts=[frappe._dict(account=leaf) for leaf in leaves[account.name]],
+					# A group's amount is its whole subtree, as the Kol ledger of that group shows it.
+					group_account=account.name if account.is_group else "",
+				)
+			)
 		run.exact[code] = section_totals[code][1]
-		lines.append(frappe._dict(reference_code=code, label=label, note="", amounts=section_totals[code][0], bold=True,
-			indent=0, heading=False, accounts=[]))
+		lines.append(
+			frappe._dict(
+				reference_code=code,
+				label=label,
+				note="",
+				amounts=section_totals[code][0],
+				bold=True,
+				indent=0,
+				heading=False,
+				accounts=[],
+			)
+		)
 	income, expense = section_totals["TOTAL_INCOME"], section_totals["TOTAL_EXPENSE"]
 	run.exact["NP"] = [income[1][index] + expense[1][index] for index in range(width)]
-	lines.append(frappe._dict(reference_code="NP", label=labels.get("NP", "سود (زیان) خالص"), note="", bold=True,
-		amounts=[income[0][index] + expense[0][index] for index in range(width)], indent=0, heading=False, accounts=[]))
+	lines.append(
+		frappe._dict(
+			reference_code="NP",
+			label=labels.get("NP", "سود (زیان) خالص"),
+			note="",
+			bold=True,
+			amounts=[income[0][index] + expense[0][index] for index in range(width)],
+			indent=0,
+			heading=False,
+			accounts=[],
+		)
+	)
 	return lines
 
 
@@ -219,8 +298,10 @@ def statement_columns(view, years, filters=None):
 	filters = filters or {}
 	current, prior = years[0], (years[1] if len(years) > 1 else None)
 	if view == STATUTORY:
-		return [_column(f"y{index}", period_heading(year), year.year_start_date, year.year_end_date, year)
-			for index, year in enumerate(years)]
+		return [
+			_column(f"y{index}", period_heading(year), year.year_start_date, year.year_end_date, year)
+			for index, year in enumerate(years)
+		]
 	if view == INTERIM:
 		quarter = frappe.utils.cint(filters.get("interim_quarter")) or latest_ended_quarter(current)
 		if not 1 <= quarter <= 4:
@@ -235,7 +316,15 @@ def statement_columns(view, years, filters=None):
 			for key, year in (("ytd", current), ("ytdp", prior)):
 				if year:
 					start, end = _months(year, 0, 3 * quarter)
-					columns.append(_column(key, f"دوره {_persian(3 * quarter)} ماهه منتهی به {_jalali(end)}", start, end, year))
+					columns.append(
+						_column(
+							key,
+							f"دوره {_persian(3 * quarter)} ماهه منتهی به {_jalali(end)}",
+							start,
+							end,
+							year,
+						)
+					)
 		return columns
 	if view == PERIOD:
 		start, end = getdate(filters.get("from_date")), getdate(filters.get("to_date"))
@@ -251,11 +340,25 @@ def statement_columns(view, years, filters=None):
 		for index in range(12 // width):
 			start, end = _months(current, index * width, width)
 			jalali = to_jalali(start)
-			label = (MONTH_NAMES[jalali.month - 1] + " " + _persian(jalali.year)) if width == 1 else f"سه‌ماهه {_persian(index + 1)}"
+			label = (
+				(MONTH_NAMES[jalali.month - 1] + " " + _persian(jalali.year))
+				if width == 1
+				else f"سه‌ماهه {_persian(index + 1)}"
+			)
 			columns.append(_column(f"m{index}", label, start, end, current))
-		columns.append(_column("total", "جمع " + period_heading(current), current.year_start_date, current.year_end_date, current))
+		columns.append(
+			_column(
+				"total",
+				"جمع " + period_heading(current),
+				current.year_start_date,
+				current.year_end_date,
+				current,
+			)
+		)
 		if prior:
-			columns.append(_column("prior", period_heading(prior), prior.year_start_date, prior.year_end_date, prior))
+			columns.append(
+				_column("prior", period_heading(prior), prior.year_start_date, prior.year_end_date, prior)
+			)
 		return columns
 	frappe.throw(_("Unknown statement view {0}.").format(view))
 
@@ -288,9 +391,17 @@ def period_range_heading(from_date, to_date):
 
 
 def _column(key, label, from_date, to_date, year):
-	return frappe._dict(key=key, label=label, from_date=getdate(from_date), to_date=getdate(to_date),
-		fiscal_year=year.name, year_start_date=getdate(year.year_start_date), year_end_date=getdate(year.year_end_date),
-		full_year=getdate(from_date) == getdate(year.year_start_date) and getdate(to_date) == getdate(year.year_end_date))
+	return frappe._dict(
+		key=key,
+		label=label,
+		from_date=getdate(from_date),
+		to_date=getdate(to_date),
+		fiscal_year=year.name,
+		year_start_date=getdate(year.year_start_date),
+		year_end_date=getdate(year.year_end_date),
+		full_year=getdate(from_date) == getdate(year.year_start_date)
+		and getdate(to_date) == getdate(year.year_end_date),
+	)
 
 
 def _months(year, offset, count):
@@ -303,8 +414,11 @@ def _months(year, offset, count):
 	start = to_jalali(year.year_start_date)
 	first = _next_bucket(start.year, start.month, offset)
 	after = _next_bucket(start.year, start.month, offset + count)
-	end = getdate(year.year_end_date) if offset + count >= 12 else min(
-		add_days(from_jalali(after[0], after[1], 1), -1), getdate(year.year_end_date))
+	end = (
+		getdate(year.year_end_date)
+		if offset + count >= 12
+		else min(add_days(from_jalali(after[0], after[1], 1), -1), getdate(year.year_end_date))
+	)
 	return max(from_jalali(first[0], first[1], 1), getdate(year.year_start_date)), end
 
 
@@ -333,7 +447,9 @@ def _apply_restatements(company, current_year, columns, context):
 	to the account's own detail, and to the control rows, so the statement still reconciles.
 	Returns {fiscal year: total effect} of the years restated.
 	"""
-	from rahparvaz.rah_parvaz.doctype.comparative_restatement.comparative_restatement import approved_restatements
+	from rahparvaz.rah_parvaz.doctype.comparative_restatement.comparative_restatement import (
+		approved_restatements,
+	)
 
 	summary, details = context.raw_data["summary"], context.raw_data["account_details"]
 	rows = {row.reference_code: row for row in context.template.rows if row.reference_code}
@@ -348,7 +464,11 @@ def _apply_restatements(company, current_year, columns, context):
 		index = position[column.key]
 		for account, amount in effects.items():
 			root = frappe.get_cached_value("Account", account, "root_type")
-			codes = [code for code, accounts in details.items() if account in accounts and code not in layouts.CHECK_ROWS]
+			codes = [
+				code
+				for code, accounts in details.items()
+				if account in accounts and code not in layouts.CHECK_ROWS
+			]
 			codes.sort(key=lambda code: (rows[code].get(SCOPE_FIELD) or "") == "Discontinued")
 			for code in codes[:1] + [("ACT_INCOME" if root == "Income" else "ACT_EXPENSE")]:
 				if code not in summary:
@@ -365,7 +485,9 @@ def statement_years(company, fiscal_year=None, comparative=True):
 	from erpnext.accounts.utils import get_fiscal_year
 
 	if fiscal_year:
-		current = frappe.db.get_value("Fiscal Year", fiscal_year, ["name", "year_start_date", "year_end_date"], as_dict=True)
+		current = frappe.db.get_value(
+			"Fiscal Year", fiscal_year, ["name", "year_start_date", "year_end_date"], as_dict=True
+		)
 		if not current:
 			frappe.throw(_("Fiscal Year {0} does not exist.").format(fiscal_year))
 		if get_fiscal_year(current.year_end_date, company=company)[0] != current.name:
@@ -389,31 +511,51 @@ def _present(run, context):
 	labels = layouts.line_labels(run.profile, run.template)
 	notes = {(row.fiscal_year, row.reference_code): row.note_number for row in run.profile.notes}
 	rounded = _rounded_values(run, context)
-	parents = dict(frappe.get_all("Account", filters={"company": run.company, "is_group": 0},
-		fields=["name", "parent_account"], as_list=True))
+	parents = dict(
+		frappe.get_all(
+			"Account",
+			filters={"company": run.company, "is_group": 0},
+			fields=["name", "parent_account"],
+			as_list=True,
+		)
+	)
 	lines = []
 	for processed in sorted(context.processed_rows, key=lambda row: row.row.idx):
 		row = processed.row
 		code = row.reference_code or ""
-		if row.hidden_calculation or code in layouts.CHECK_ROWS or row.data_source in ("Column Break", "Section Break"):
+		if (
+			row.hidden_calculation
+			or code in layouts.CHECK_ROWS
+			or row.data_source in ("Column Break", "Section Break")
+		):
 			continue
 		heading = row.data_source == "Blank Line"
 		values = rounded.get(code, [0.0] * len(run.periods)) if not heading else []
 		if row.hide_when_empty and not heading and not any(run.exact.get(code, [])):
 			continue
 		line = frappe._dict(
-			reference_code=code, label=labels.get(code, row.display_name) if code else (row.display_name or ""),
+			reference_code=code,
+			label=labels.get(code, row.display_name) if code else (row.display_name or ""),
 			note=notes.get((run.years[0].name, code), "") if code and run.view != MANAGEMENT else "",
-			amounts=values, bold=bool(row.bold_text), indent=row.indentation_level or 0,
-			heading=heading, accounts=[], content=row.data_source == "Account Data",
+			amounts=values,
+			bold=bool(row.bold_text),
+			indent=row.indentation_level or 0,
+			heading=heading,
+			accounts=[],
+			content=row.data_source == "Account Data",
 		)
 		if processed.account_details and not heading:
 			for account, data in processed.account_details.items():
 				exact = data.get_ordered_values([column.key for column in run.columns], row.balance_type)
-				line.accounts.append(frappe._dict(
-					account=account, account_number=data.account_number or "", account_name=data.account_name or "",
-					parent_account=parents.get(account) or "", amounts=[_scale(value, run.divisor) for value in exact],
-				))
+				line.accounts.append(
+					frappe._dict(
+						account=account,
+						account_number=data.account_number or "",
+						account_name=data.account_name or "",
+						parent_account=parents.get(account) or "",
+						amounts=[_scale(value, run.divisor) for value in exact],
+					)
+				)
 			line.accounts.sort(key=lambda detail: (detail.account_number, detail.account_name))
 		lines.append(line)
 	return [line for index, line in enumerate(lines) if not line.heading or _has_content(lines, index)]
@@ -429,16 +571,26 @@ def _nature_disclosure(run, context):
 
 	if run.profile.expense_analysis == "By Nature":
 		return []
-	natures = dict(frappe.get_all("Account", filters={"company": run.company, "root_type": "Expense", "is_group": 0},
-		fields=["name", NATURE_FIELD], as_list=True))
+	natures = dict(
+		frappe.get_all(
+			"Account",
+			filters={"company": run.company, "root_type": "Expense", "is_group": 0},
+			fields=["name", NATURE_FIELD],
+			as_list=True,
+		)
+	)
 	keys = [column.key for column in run.columns]
 	totals = {nature: [0.0] * len(keys) for nature in (EMPLOYEE_BENEFITS, DEPRECIATION, AMORTISATION)}
 	accounts = {nature: [] for nature in totals}
 	without_nature = []
 	for processed in context.processed_rows:
 		row = processed.row
-		if (row.data_source != "Account Data" or row.hidden_calculation or row.reference_code in layouts.CHECK_ROWS
-				or (row.get(SCOPE_FIELD) or "") == "Discontinued"):
+		if (
+			row.data_source != "Account Data"
+			or row.hidden_calculation
+			or row.reference_code in layouts.CHECK_ROWS
+			or (row.get(SCOPE_FIELD) or "") == "Discontinued"
+		):
 			continue
 		for account, data in (processed.account_details or {}).items():
 			nature = natures.get(account)
@@ -450,18 +602,45 @@ def _nature_disclosure(run, context):
 			elif account in natures and not nature and any(abs(flt(value)) > TOLERANCE for value in values):
 				without_nature.append(account)
 	if without_nature:
-		run.warnings.append(_("Expense accounts with postings but no expense nature are left out of the disclosure by nature: {0}").format(
-			"، ".join(sorted(without_nature)[:20])))
-	lines = [frappe._dict(reference_code="H_NATURE", label="اقلام منظورشده در سطرهای فوق بر حسب ماهیت (بند ۹۸ استاندارد حسابداری ۱)",
-		note="", amounts=[], bold=False, indent=0, heading=True, accounts=[])]
+		run.warnings.append(
+			_(
+				"Expense accounts with postings but no expense nature are left out of the disclosure by nature: {0}"
+			).format("، ".join(sorted(without_nature)[:20]))
+		)
+	lines = [
+		frappe._dict(
+			reference_code="H_NATURE",
+			label="اقلام منظورشده در سطرهای فوق بر حسب ماهیت (بند ۹۸ استاندارد حسابداری ۱)",
+			note="",
+			amounts=[],
+			bold=False,
+			indent=0,
+			heading=True,
+			accounts=[],
+		)
+	]
 	for code, nature, label in (
 		("NAT_EMP", EMPLOYEE_BENEFITS, "هزینه مزایای کارکنان"),
 		("NAT_DEP", DEPRECIATION, "استهلاک دارایی‌های ثابت مشهود"),
 		("NAT_AMORT", AMORTISATION, "استهلاک دارایی‌های نامشهود"),
 	):
-		lines.append(frappe._dict(reference_code=code, label=label, note="", indent=1, bold=False, heading=False,
-			amounts=[_scale(value, run.divisor) for value in totals[nature]], content=True, drill_only=True,
-			accounts=[frappe._dict(account=account, account_number="", account_name=account, amounts=[]) for account in sorted(set(accounts[nature]))]))
+		lines.append(
+			frappe._dict(
+				reference_code=code,
+				label=label,
+				note="",
+				indent=1,
+				bold=False,
+				heading=False,
+				amounts=[_scale(value, run.divisor) for value in totals[nature]],
+				content=True,
+				drill_only=True,
+				accounts=[
+					frappe._dict(account=account, account_number="", account_name=account, amounts=[])
+					for account in sorted(set(accounts[nature]))
+				],
+			)
+		)
 	return lines
 
 
@@ -473,31 +652,72 @@ def _add_attribution(run):
 	the consolidation module, through the hook named in the Financial Reporting Profile
 	doctype; they must add up to the result of each column.
 	"""
-	from rahparvaz.rah_parvaz.doctype.financial_reporting_profile.financial_reporting_profile import CONSOLIDATION_HOOK
+	from rahparvaz.rah_parvaz.doctype.financial_reporting_profile.financial_reporting_profile import (
+		CONSOLIDATION_HOOK,
+	)
 
 	hooks = frappe.get_hooks(CONSOLIDATION_HOOK)
 	if not hooks:
-		run.issues.append(_("The consolidated statement needs a consolidation module, which is not installed."))
+		run.issues.append(
+			_("The consolidated statement needs a consolidation module, which is not installed.")
+		)
 		return
 	attribution = frappe.get_attr(hooks[-1])(run=run)
 	result_code = "CI" if run.kind == "comprehensive_income" else "NP"
 	owners, nci = attribution.get("owners") or [], attribution.get("nci") or []
 	if len(owners) != len(run.columns) or len(nci) != len(run.columns):
-		frappe.throw(_("The consolidation module returned an attribution that does not match the statement columns."))
+		frappe.throw(
+			_("The consolidation module returned an attribution that does not match the statement columns.")
+		)
 	for index, column in enumerate(run.columns):
 		result = flt(run.exact.get(result_code, [0] * len(run.columns))[index])
 		if abs(flt(owners[index]) + flt(nci[index]) - result) > TOLERANCE:
-			run.issues.append(_("{0}: owners' and non-controlling shares ({1}) do not add up to the result ({2}).").format(
-				column.label, f"{flt(owners[index]) + flt(nci[index]):,.0f}", f"{result:,.0f}"))
+			run.issues.append(
+				_("{0}: owners' and non-controlling shares ({1}) do not add up to the result ({2}).").format(
+					column.label, f"{flt(owners[index]) + flt(nci[index]):,.0f}", f"{result:,.0f}"
+				)
+			)
 	run.attribution = frappe._dict(owners=[flt(value) for value in owners], nci=[flt(value) for value in nci])
-	position = next((index for index, line in enumerate(run.lines) if line.reference_code == result_code), len(run.lines) - 1) + 1
+	position = (
+		next(
+			(index for index, line in enumerate(run.lines) if line.reference_code == result_code),
+			len(run.lines) - 1,
+		)
+		+ 1
+	)
 	run.lines[position:position] = [
-		frappe._dict(reference_code="H_ATTR", label="قابل انتساب به:", note="", amounts=[], bold=False,
-			indent=0, heading=True, accounts=[]),
-		frappe._dict(reference_code="ATTR_OWN", label="مالکان شرکت اصلی", note="", indent=1, bold=False, heading=False,
-			amounts=[_scale(value, run.divisor) for value in run.attribution.owners], accounts=[], content=True),
-		frappe._dict(reference_code="ATTR_NCI", label="منافع فاقد حق کنترل", note="", indent=1, bold=False, heading=False,
-			amounts=[_scale(value, run.divisor) for value in run.attribution.nci], accounts=[], content=True),
+		frappe._dict(
+			reference_code="H_ATTR",
+			label="قابل انتساب به:",
+			note="",
+			amounts=[],
+			bold=False,
+			indent=0,
+			heading=True,
+			accounts=[],
+		),
+		frappe._dict(
+			reference_code="ATTR_OWN",
+			label="مالکان شرکت اصلی",
+			note="",
+			indent=1,
+			bold=False,
+			heading=False,
+			amounts=[_scale(value, run.divisor) for value in run.attribution.owners],
+			accounts=[],
+			content=True,
+		),
+		frappe._dict(
+			reference_code="ATTR_NCI",
+			label="منافع فاقد حق کنترل",
+			note="",
+			indent=1,
+			bold=False,
+			heading=False,
+			amounts=[_scale(value, run.divisor) for value in run.attribution.nci],
+			accounts=[],
+			content=True,
+		),
 	]
 
 
@@ -567,16 +787,27 @@ def _rounded_values(run, context):
 			continue
 		if row.data_source == "Calculated Amount":
 			values[code] = [
-				flt(frappe.safe_eval(row.calculation_formula, {
-					**{key: value[index] for key, value in values.items()},
-					"abs": abs, "round": round, "min": min, "max": max,
-				})) * (-1 if row.reverse_sign else 1)
+				flt(
+					frappe.safe_eval(
+						row.calculation_formula,
+						{
+							**{key: value[index] for key, value in values.items()},
+							"abs": abs,
+							"round": round,
+							"min": min,
+							"max": max,
+						},
+					)
+				)
+				* (-1 if row.reverse_sign else 1)
 				for index in range(len(run.periods))
 			]
 		elif by_code[code].account_details:
 			keys = [column.key for column in run.columns]
-			rounded = [[_scale(value, run.divisor) for value in data.get_ordered_values(keys, row.balance_type)]
-				for data in by_code[code].account_details.values()]
+			rounded = [
+				[_scale(value, run.divisor) for value in data.get_ordered_values(keys, row.balance_type)]
+				for data in by_code[code].account_details.values()
+			]
 			values[code] = [sum(amounts[index] for amounts in rounded) for index in range(len(keys))]
 		else:
 			values[code] = [_scale(value, run.divisor) for value in run.exact.get(code, [])]
@@ -592,15 +823,23 @@ def integrity_issues(run, context):
 		# overlaps every scoped line.
 		scopes = [scope for scope, _code in uses]
 		if len(scopes) != len(set(scopes)) or ("" in scopes and len(scopes) > 1):
-			issues.append(_("Account {0} is counted in more than one line: {1}.").format(
-				account, ", ".join(code for _scope, code in uses)))
+			issues.append(
+				_("Account {0} is counted in more than one line: {1}.").format(
+					account, ", ".join(code for _scope, code in uses)
+				)
+			)
 
 	if not {"ACT_INCOME", "ACT_EXPENSE"} <= set(run.exact):
-		issues.append(_("The layout {0} has no control rows ACT_INCOME and ACT_EXPENSE, so the statement cannot be checked against the ledger.").format(
-			run.template.name))
+		issues.append(
+			_(
+				"The layout {0} has no control rows ACT_INCOME and ACT_EXPENSE, so the statement cannot be checked against the ledger."
+			).format(run.template.name)
+		)
 		return issues
 	# The discontinued line takes every account by design, so it does not place one.
-	placed = {account for account, uses in covered.items() if any(scope != "Discontinued" for scope, _code in uses)}
+	placed = {
+		account for account, uses in covered.items() if any(scope != "Discontinued" for scope, _code in uses)
+	}
 	for index, column in enumerate(run.columns):
 		# The control rows hold all income and expense under the statement's own filters
 		# (cost center, project, finance book, dimensions) and restatements.
@@ -609,8 +848,17 @@ def integrity_issues(run, context):
 		if abs(statement - ledger) > TOLERANCE:
 			missing = _unplaced_accounts(run, context, placed, index)
 			detail = "، ".join(f"{account} ({flt(amount):,.0f})" for account, amount in missing[:20])
-			issues.append(_("Fiscal Year {0}: the statement result {1} differs from the ledger {2} by {3}. Accounts not placed in any line: {4}").format(
-				column.label, f"{statement:,.0f}", f"{ledger:,.0f}", f"{statement - ledger:,.0f}", detail or "-"))
+			issues.append(
+				_(
+					"Fiscal Year {0}: the statement result {1} differs from the ledger {2} by {3}. Accounts not placed in any line: {4}"
+				).format(
+					column.label,
+					f"{statement:,.0f}",
+					f"{ledger:,.0f}",
+					f"{statement - ledger:,.0f}",
+					detail or "-",
+				)
+			)
 	return issues
 
 
@@ -631,9 +879,15 @@ def integrity_warnings(run, context):
 		if used:
 			used.sort(key=lambda item: [-abs(flt(value)) for value in item[1]])
 			# Each account with its amount in every column, current period first.
-			detail = "، ".join(f"{account} ({' / '.join(f'{flt(value):,.0f}' for value in values)})" for account, values in used[:20])
-			warnings.append(_("{0} accounts with postings are not classified for any line of this layout; until they are, they are shown as «{1}»: {2}").format(
-				len(used), labels.get(row.reference_code, row.display_name), detail))
+			detail = "، ".join(
+				f"{account} ({' / '.join(f'{flt(value):,.0f}' for value in values)})"
+				for account, values in used[:20]
+			)
+			warnings.append(
+				_(
+					"{0} accounts with postings are not classified for any line of this layout; until they are, they are shown as «{1}»: {2}"
+				).format(len(used), labels.get(row.reference_code, row.display_name), detail)
+			)
 	return warnings
 
 
@@ -642,7 +896,11 @@ def _placed_accounts(context):
 	covered = {}
 	for processed in context.processed_rows:
 		row = processed.row
-		if row.data_source == "Account Data" and not row.hidden_calculation and row.reference_code not in layouts.CHECK_ROWS:
+		if (
+			row.data_source == "Account Data"
+			and not row.hidden_calculation
+			and row.reference_code not in layouts.CHECK_ROWS
+		):
 			for account in processed.account_details or {}:
 				covered.setdefault(account, []).append((row.get(SCOPE_FIELD) or "", row.reference_code))
 	return covered
@@ -650,13 +908,15 @@ def _placed_accounts(context):
 
 def gl_result(company, from_date, to_date, filters=None):
 	"""Income less expense straight from the GL, as a flow statement counts it."""
-	return flt(frappe.db.sql(
-		f"""select sum(gle.credit - gle.debit)
+	return flt(
+		frappe.db.sql(
+			f"""select sum(gle.credit - gle.debit)
 		from `tabGL Entry` gle inner join tabAccount account on account.name = gle.account
 		where gle.company = %s and gle.is_cancelled = 0 and gle.posting_date between %s and %s
 			and account.root_type in ('Income', 'Expense'){exclusion_sql(flow_excluded_kinds(filters or {}), "gle.")}""",
-		(company, from_date, to_date),
-	)[0][0])
+			(company, from_date, to_date),
+		)[0][0]
+	)
 
 
 def _unplaced_accounts(run, context, placed, index):
@@ -669,8 +929,10 @@ def _unplaced_accounts(run, context, placed, index):
 		for account, data in (details.get(code) or {}).items():
 			if account not in placed:
 				amounts[account] = flt(data.get_ordered_values(keys, row.balance_type)[index])
-	return sorted(((account, amount) for account, amount in amounts.items() if abs(amount) > TOLERANCE),
-		key=lambda item: -abs(item[1]))
+	return sorted(
+		((account, amount) for account, amount in amounts.items() if abs(amount) > TOLERANCE),
+		key=lambda item: -abs(item[1]),
+	)
 
 
 @frappe.whitelist()
@@ -680,8 +942,13 @@ def default_fiscal_year(company):
 
 	frappe.get_doc("Company", company).check_permission("read")
 	today = getdate()
-	for name, end in frappe.get_all("Fiscal Year", filters={"disabled": 0, "year_end_date": ("<", today)},
-			fields=["name", "year_end_date"], order_by="year_end_date desc", as_list=True):
+	for name, end in frappe.get_all(
+		"Fiscal Year",
+		filters={"disabled": 0, "year_end_date": ("<", today)},
+		fields=["name", "year_end_date"],
+		order_by="year_end_date desc",
+		as_list=True,
+	):
 		# The company's own year for that date, as ERPNext resolves it.
 		if (get_fiscal_year(end, company=company, raise_on_missing=False) or [None])[0] == name:
 			return name
@@ -691,4 +958,6 @@ def default_fiscal_year(company):
 
 def period_heading(year):
 	"""«سال مالی منتهی به ۱۴۰۴/۰۳/۳۱»."""
-	return f"سال مالی منتهی به {format_jalali(year.year_end_date)}".translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+	return f"سال مالی منتهی به {format_jalali(year.year_end_date)}".translate(
+		str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
+	)

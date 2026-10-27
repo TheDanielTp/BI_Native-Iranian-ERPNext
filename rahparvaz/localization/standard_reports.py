@@ -19,7 +19,9 @@ from erpnext.accounts.report.financial_ratios import financial_ratios as upstrea
 from erpnext.accounts.report.gross_and_net_profit_report import (
 	gross_and_net_profit_report as upstream_gross_profit,
 )
-from erpnext.accounts.report.profit_and_loss_statement import profit_and_loss_statement as upstream_profit_and_loss
+from erpnext.accounts.report.profit_and_loss_statement import (
+	profit_and_loss_statement as upstream_profit_and_loss,
+)
 
 from rahparvaz.accounting.document_kinds import (
 	active_exclusions,
@@ -120,6 +122,7 @@ class JalaliDataCollector(DataCollector):
 		Rows of continuing (or all) operations place accounts for each other; a row of
 		discontinued operations places them only for the discontinued rows.
 		"""
+
 		def discontinued(request):
 			return (request["row"].get(SCOPE_FIELD) or "") == "Discontinued"
 
@@ -129,8 +132,10 @@ class JalaliDataCollector(DataCollector):
 			placed = {
 				account.name
 				for other in self.account_requests
-				if other is not request and not other["row"].get(REMAINING_FIELD)
-				and not other["row"].hidden_calculation and discontinued(other) == discontinued(request)
+				if other is not request
+				and not other["row"].get(REMAINING_FIELD)
+				and not other["row"].hidden_calculation
+				and discontinued(other) == discontinued(request)
 				for account in other["accounts"]
 			}
 			request["accounts"] = [account for account in request["accounts"] if account.name not in placed]
@@ -219,14 +224,29 @@ def _install_fast_query_hooks():
 		return
 	original_conditions = financial_statements.apply_additional_conditions
 
-	def set_gl_entries_by_account(company, from_date, to_date, filters, gl_entries_by_account,
-			root_lft=None, root_rgt=None, *args, **kwargs):
-		if (frappe.flags.get(_FAST_FLAG) and root_lft and root_rgt
-				and not frappe.db.exists("Account", {
-					"company": company, "lft": (">=", root_lft), "rgt": ("<=", root_rgt)})):
+	def set_gl_entries_by_account(
+		company,
+		from_date,
+		to_date,
+		filters,
+		gl_entries_by_account,
+		root_lft=None,
+		root_rgt=None,
+		*args,
+		**kwargs,
+	):
+		if (
+			frappe.flags.get(_FAST_FLAG)
+			and root_lft
+			and root_rgt
+			and not frappe.db.exists(
+				"Account", {"company": company, "lft": (">=", root_lft), "rgt": ("<=", root_rgt)}
+			)
+		):
 			return gl_entries_by_account
-		return original_entries(company, from_date, to_date, filters, gl_entries_by_account,
-			root_lft, root_rgt, *args, **kwargs)
+		return original_entries(
+			company, from_date, to_date, filters, gl_entries_by_account, root_lft, root_rgt, *args, **kwargs
+		)
 
 	def apply_additional_conditions(doctype, query, from_date, ignore_closing_entries, filters):
 		query = original_conditions(doctype, query, from_date, ignore_closing_entries, filters)
@@ -300,22 +320,39 @@ def execute_balance_sheet(filters=None):
 			"Company", filters.company, "default_currency"
 		)
 		asset = financial_statements.get_data(
-			filters.company, "Asset", "Debit", period_list,
-			only_current_fiscal_year=False, filters=filters,
+			filters.company,
+			"Asset",
+			"Debit",
+			period_list,
+			only_current_fiscal_year=False,
+			filters=filters,
 			accumulated_values=filters.accumulated_values,
 		)
 		liability = financial_statements.get_data(
-			filters.company, "Liability", "Credit", period_list,
-			only_current_fiscal_year=False, filters=filters,
+			filters.company,
+			"Liability",
+			"Credit",
+			period_list,
+			only_current_fiscal_year=False,
+			filters=filters,
 			accumulated_values=filters.accumulated_values,
 		)
 		equity = financial_statements.get_data(
-			filters.company, "Equity", "Credit", period_list,
-			only_current_fiscal_year=False, filters=filters,
+			filters.company,
+			"Equity",
+			"Credit",
+			period_list,
+			only_current_fiscal_year=False,
+			filters=filters,
 			accumulated_values=filters.accumulated_values,
 		)
 		provisional, total_credit = upstream_balance_sheet.get_provisional_profit_loss(
-			asset, liability, equity, period_list, filters.company, currency,
+			asset,
+			liability,
+			equity,
+			period_list,
+			filters.company,
+			currency,
 			accumulated_values=filters.accumulated_values,
 		)
 		message, opening_balance = upstream_balance_sheet.check_opening_balance(asset, liability, equity)
@@ -339,7 +376,10 @@ def execute_balance_sheet(filters=None):
 		if total_credit:
 			data.append(total_credit)
 		columns = financial_statements.get_columns(
-			filters.periodicity, period_list, filters.accumulated_values, company=filters.company,
+			filters.periodicity,
+			period_list,
+			filters.accumulated_values,
+			company=filters.company,
 			selected_view=filters.get("selected_view"),
 		)
 		chart = upstream_balance_sheet.get_chart_data(
@@ -385,14 +425,21 @@ def execute_profit_and_loss(filters=None):
 			ignore_closing_entries=True,
 		)
 	net_profit_loss = upstream_profit_and_loss.get_net_profit_loss(
-		income, expense, period_list, filters.company, filters.presentation_currency,
+		income,
+		expense,
+		period_list,
+		filters.company,
+		filters.presentation_currency,
 		accumulated_values=bool(filters.accumulated_values),
 	)
 	data = [*(income or []), *(expense or [])]
 	if net_profit_loss:
 		data.append(net_profit_loss)
 	columns = financial_statements.get_columns(
-		filters.periodicity, period_list, filters.accumulated_values, filters.company,
+		filters.periodicity,
+		period_list,
+		filters.accumulated_values,
+		filters.company,
 		selected_view=filters.get("selected_view"),
 	)
 	currency = filters.presentation_currency or frappe.get_cached_value(
@@ -431,17 +478,30 @@ def _execute_cash_flow(filters):
 	period_list = _periods(filters)
 	sections = upstream_cash_flow.get_cash_flow_accounts()
 	income = financial_statements.get_data(
-		filters.company, "Income", "Credit", period_list,
-		filters=filters, accumulated_values=filters.accumulated_values,
-		ignore_closing_entries=True, ignore_accumulated_values_for_fy=True,
+		filters.company,
+		"Income",
+		"Credit",
+		period_list,
+		filters=filters,
+		accumulated_values=filters.accumulated_values,
+		ignore_closing_entries=True,
+		ignore_accumulated_values_for_fy=True,
 	)
 	expense = financial_statements.get_data(
-		filters.company, "Expense", "Debit", period_list,
-		filters=filters, accumulated_values=filters.accumulated_values,
-		ignore_closing_entries=True, ignore_accumulated_values_for_fy=True,
+		filters.company,
+		"Expense",
+		"Debit",
+		period_list,
+		filters=filters,
+		accumulated_values=filters.accumulated_values,
+		ignore_closing_entries=True,
+		ignore_accumulated_values_for_fy=True,
 	)
 	profit = upstream_profit_and_loss.get_net_profit_loss(
-		income, expense, period_list, filters.company,
+		income,
+		expense,
+		period_list,
+		filters.company,
 		accumulated_values=bool(filters.accumulated_values),
 	)
 	data = []
@@ -449,54 +509,72 @@ def _execute_cash_flow(filters):
 	currency = frappe.get_cached_value("Company", filters.company, "default_currency")
 	for section in sections:
 		section_data = []
-		data.append({
-			"section_name": "'" + section["section_header"] + "'",
-			"parent_section": None,
-			"indent": 0.0,
-			"section": section["section_header"],
-			"currency": currency,
-		})
+		data.append(
+			{
+				"section_name": "'" + section["section_header"] + "'",
+				"parent_section": None,
+				"indent": 0.0,
+				"section": section["section_header"],
+				"currency": currency,
+			}
+		)
 		if len(data) == 1 and profit:
-			profit.update({
-				"indent": 1,
-				"parent_section": sections[0]["section_header"],
-				"section": profit["account"],
-			})
+			profit.update(
+				{
+					"indent": 1,
+					"parent_section": sections[0]["section_header"],
+					"section": profit["account"],
+				}
+			)
 			data.append(profit)
 			section_data.append(profit)
 		for row in section["account_types"]:
 			row_data = upstream_cash_flow.get_account_type_based_data(
-				filters.company, row["account_type"], period_list,
-				filters.accumulated_values, filters,
+				filters.company,
+				row["account_type"],
+				period_list,
+				filters.accumulated_values,
+				filters,
 			)
 			accounts = frappe.get_all(
 				"Account",
 				filters={"account_type": row["account_type"], "is_group": 0, "company": filters.company},
 				pluck="name",
 			)
-			row_data.update({
-				"section_name": row["label"],
-				"section": row["label"],
-				"indent": 1,
-				"accounts": accounts,
-				"parent_section": section["section_header"],
-				"currency": currency,
-			})
+			row_data.update(
+				{
+					"section_name": row["label"],
+					"section": row["label"],
+					"indent": 1,
+					"accounts": accounts,
+					"parent_section": section["section_header"],
+					"currency": currency,
+				}
+			)
 			data.append(row_data)
 			section_data.append(row_data)
 		upstream_cash_flow.add_total_row_account(
-			data, section_data, section["section_footer"], period_list,
-			currency, summary_data, filters,
+			data,
+			section_data,
+			section["section_footer"],
+			period_list,
+			currency,
+			summary_data,
+			filters,
 		)
 
 	change = upstream_cash_flow.add_total_row_account(
-		data, data, _("Net Change in Cash"), period_list,
-		currency, summary_data, filters, add_blank_row=False,
+		data,
+		data,
+		_("Net Change in Cash"),
+		period_list,
+		currency,
+		summary_data,
+		filters,
+		add_blank_row=False,
 	)
 	if filters.show_opening_and_closing_balance:
-		upstream_cash_flow.show_opening_and_closing_balance(
-			data, period_list, currency, change, filters
-		)
+		upstream_cash_flow.show_opening_and_closing_balance(data, period_list, currency, change, filters)
 	columns = financial_statements.get_columns(
 		filters.periodicity, period_list, filters.accumulated_values, filters.company, True
 	)
@@ -518,14 +596,26 @@ def execute_gross_and_net_profit(filters=None):
 def _execute_gross_and_net_profit(filters):
 	period_list = _periods(filters)
 	income = financial_statements.get_data(
-		filters.company, "Income", "Credit", period_list,
-		filters=filters, accumulated_values=filters.accumulated_values,
-		ignore_closing_entries=True, ignore_accumulated_values_for_fy=True, total=False,
+		filters.company,
+		"Income",
+		"Credit",
+		period_list,
+		filters=filters,
+		accumulated_values=filters.accumulated_values,
+		ignore_closing_entries=True,
+		ignore_accumulated_values_for_fy=True,
+		total=False,
 	)
 	expense = financial_statements.get_data(
-		filters.company, "Expense", "Debit", period_list,
-		filters=filters, accumulated_values=filters.accumulated_values,
-		ignore_closing_entries=True, ignore_accumulated_values_for_fy=True, total=False,
+		filters.company,
+		"Expense",
+		"Debit",
+		period_list,
+		filters=filters,
+		accumulated_values=filters.accumulated_values,
+		ignore_closing_entries=True,
+		ignore_accumulated_values_for_fy=True,
+		total=False,
 	)
 	columns = financial_statements.get_columns(
 		filters.periodicity, period_list, filters.accumulated_values, filters.company
@@ -541,19 +631,32 @@ def _execute_gross_and_net_profit(filters):
 		gross_expense = [{}]
 	label = "'" + _("Included in Gross Profit") + "'"
 	data = [{"account_name": label, "account": label}, {}, *gross_income, {}, *gross_expense, {}]
-	data.append(upstream_gross_profit.get_profit(
-		gross_income, gross_expense, period_list, filters.company,
-		"Gross Profit", filters.presentation_currency,
-	))
+	data.append(
+		upstream_gross_profit.get_profit(
+			gross_income,
+			gross_expense,
+			period_list,
+			filters.company,
+			"Gross Profit",
+			filters.presentation_currency,
+		)
+	)
 	non_gross_income = upstream_gross_profit.get_revenue(income, period_list, 0)
 	data.extend([{}, *non_gross_income])
 	non_gross_expense = upstream_gross_profit.get_revenue(expense, period_list, 0)
 	data.extend([{}, *non_gross_expense])
 	data.append({})
-	data.append(upstream_gross_profit.get_net_profit(
-		non_gross_income, gross_income, gross_expense, non_gross_expense,
-		period_list, filters.company, filters.presentation_currency,
-	))
+	data.append(
+		upstream_gross_profit.get_net_profit(
+			non_gross_income,
+			gross_income,
+			gross_expense,
+			non_gross_expense,
+			period_list,
+			filters.company,
+			filters.presentation_currency,
+		)
+	)
 	return columns, data
 
 
@@ -587,31 +690,34 @@ def _get_ratios_data(filters, period_list, keys):
 			upstream_ratios.update_balances(
 				target, total, account_type, key, entries or [], root, net, initial
 			)
-	upstream_ratios.add_liquidity_ratios(
-		data, keys, current_asset, current_liability, quick_asset
-	)
+	upstream_ratios.add_liquidity_ratios(data, keys, current_asset, current_liability, quick_asset)
 	upstream_ratios.add_solvency_ratios(
-		data, keys, total_asset, total_liability, net_sales,
-		cogs, total_income, total_expense,
+		data,
+		keys,
+		total_asset,
+		total_liability,
+		net_sales,
+		cogs,
+		total_income,
+		total_expense,
 	)
-	_add_safe_turnover_ratios(
-		data, keys, period_list, filters, fixed_asset, net_sales, cogs, direct_expense
-	)
+	_add_safe_turnover_ratios(data, keys, period_list, filters, fixed_asset, net_sales, cogs, direct_expense)
 	return data
 
 
-def _add_safe_turnover_ratios(
-	data, keys, period_list, filters, fixed_asset, net_sales, cogs, direct_expense
-):
+def _add_safe_turnover_ratios(data, keys, period_list, filters, fixed_asset, net_sales, cogs, direct_expense):
 	precision = frappe.db.get_single_value("System Settings", "float_precision")
 	data.append({"ratio": _("Turnover Ratios")})
 	averages = {}
 	for account_type in ("Receivable", "Payable", "Stock"):
-		if frappe.db.exists("Account", {
-			"company": filters.company,
-			"account_type": account_type,
-			"is_group": 0,
-		}):
+		if frappe.db.exists(
+			"Account",
+			{
+				"company": filters.company,
+				"account_type": account_type,
+				"is_group": 0,
+			},
+		):
 			averages[account_type] = upstream_ratios.avg_ratio_balance(
 				account_type, period_list, precision, filters
 			)

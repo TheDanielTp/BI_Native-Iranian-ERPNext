@@ -40,19 +40,31 @@ MANDATORY = {
 	"Moein": ("posting_date", "voucher_no", "debit", "credit", "balance", "remarks"),
 	"Kol": ("posting_date", "voucher_no", "debit", "credit", "balance", "remarks"),
 	"Tafsili": (
-		"posting_date", "voucher_no", "account_code", "account_title", "debit", "credit",
-		"balance", "remarks",
+		"posting_date",
+		"voucher_no",
+		"account_code",
+		"account_title",
+		"debit",
+		"credit",
+		"balance",
+		"remarks",
 	),
 }
 AUTO = {"source_document_number", "entry_status", "party_type", "party"}
 NEVER = {
-	"voucher_difference", "debit_in_transaction_currency", "credit_in_transaction_currency",
-	"transaction_currency", "project", "cost_center",
+	"voucher_difference",
+	"debit_in_transaction_currency",
+	"credit_in_transaction_currency",
+	"transaction_currency",
+	"project",
+	"cost_center",
 }
 # One account per report: its identity is already in the filters.
 SINGLE_ACCOUNT_BOOKS = {"Moein", "Kol"}
 TRANSACTION_FIELDS = (
-	"debit_in_transaction_currency", "credit_in_transaction_currency", "transaction_currency",
+	"debit_in_transaction_currency",
+	"credit_in_transaction_currency",
+	"transaction_currency",
 )
 
 
@@ -103,23 +115,40 @@ def build_catalog(book, max_layers):
 	columns += [
 		_column("remarks", "شرح ردیف", "text", width=300),
 		_column("voucher_type_title", "نوع سند", "text", width=140),
-		_column("debit_in_transaction_currency", _("Debit in Transaction Currency"), "extra",
-			"Currency", 150, "transaction_currency"),
-		_column("credit_in_transaction_currency", _("Credit in Transaction Currency"), "extra",
-			"Currency", 150, "transaction_currency"),
+		_column(
+			"debit_in_transaction_currency",
+			_("Debit in Transaction Currency"),
+			"extra",
+			"Currency",
+			150,
+			"transaction_currency",
+		),
+		_column(
+			"credit_in_transaction_currency",
+			_("Credit in Transaction Currency"),
+			"extra",
+			"Currency",
+			150,
+			"transaction_currency",
+		),
 		_column("transaction_currency", _("Transaction Currency"), "extra", "Link", 100, "Currency"),
 		_column("project", _("Project"), "extra", "Link", 140, "Project"),
 		_column("cost_center", _("Cost Center"), "extra", "Link", 140, "Cost Center"),
 	]
 	for dimension in get_visible_dimensions():
-		columns.append(_column(
-			dimension.fieldname, _(dimension.label), "extra", "Link", 140, dimension.document_type,
-		))
+		columns.append(
+			_column(
+				dimension.fieldname,
+				_(dimension.label),
+				"extra",
+				"Link",
+				140,
+				dimension.document_type,
+			)
+		)
 
 	mandatory = set(MANDATORY[book])
-	hidden_by_default = set(NEVER) | {
-		column["fieldname"] for column in columns if column["group"] == "extra"
-	}
+	hidden_by_default = set(NEVER) | {column["fieldname"] for column in columns if column["group"] == "extra"}
 	if book in SINGLE_ACCOUNT_BOOKS:
 		hidden_by_default |= {"account_code", "account_title"}
 	if book == "Journal":
@@ -128,9 +157,7 @@ def build_catalog(book, max_layers):
 	for column in columns:
 		name = column["fieldname"]
 		column["mandatory"] = name in mandatory
-		column["default"] = (
-			"never" if name in hidden_by_default else "auto" if name in AUTO else "always"
-		)
+		column["default"] = "never" if name in hidden_by_default else "auto" if name in AUTO else "always"
 	return columns
 
 
@@ -140,6 +167,7 @@ def public_column(column):
 
 
 # --- Stored layouts -------------------------------------------------------------------------
+
 
 def _read_layouts():
 	raw = get_user_settings(SETTINGS_KEY)
@@ -211,6 +239,7 @@ def apply_layout(book, catalog, rows):
 
 # --- Dialog API -----------------------------------------------------------------------------
 
+
 def _catalog_for(ledger_type, company, categorize_by=None):
 	if ledger_type not in BOOKS:
 		frappe.throw(_("Invalid ledger type."))
@@ -257,7 +286,9 @@ def save_column_layout(ledger_type, company, order, explicit=None, categorize_by
 	# Choices about columns this catalog does not contain (for example Tafsili layers
 	# while consolidated) are kept for the views that do.
 	kept_order = [name for name in previous.get("order", []) if name not in names]
-	kept_explicit = {name: value for name, value in (previous.get("explicit") or {}).items() if name not in names}
+	kept_explicit = {
+		name: value for name, value in (previous.get("explicit") or {}).items() if name not in names
+	}
 	merged = {name: value for name, value in (previous.get("explicit") or {}).items() if name in names}
 	for name, value in explicit.items():
 		if name in names and name not in mandatory:

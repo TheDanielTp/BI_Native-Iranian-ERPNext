@@ -60,8 +60,11 @@ def _chart_columns(columns):
 	return [
 		{"fieldname": "account_title", "label": "عنوان حساب", "fieldtype": "Data", "width": 300},
 		{"fieldname": "account_code", "label": "کد حساب", "fieldtype": "Data", "width": 130},
-		*(column for column in columns if column.get("fieldname") not in
-			("account", "acc_name", "acc_number")),
+		*(
+			column
+			for column in columns
+			if column.get("fieldname") not in ("account", "acc_name", "acc_number")
+		),
 	]
 
 
@@ -69,9 +72,14 @@ def _chart_rows(company, source_rows):
 	"""Keep ERPNext's amounts and tree, displaying Account master codes and titles."""
 	# Memorandum (انتظامی) accounts never carry balances here (the GL refuses them), but
 	# they sit in the account tree: the statement does not list them.
-	memorandum = set(frappe.get_all(
-		"Account", filters={"company": company, "is_memorandum": 1}, pluck="name", limit_page_length=0,
-	))
+	memorandum = set(
+		frappe.get_all(
+			"Account",
+			filters={"company": company, "is_memorandum": 1},
+			pluck="name",
+			limit_page_length=0,
+		)
+	)
 	output = []
 	for source in source_rows or []:
 		if not source:

@@ -13,8 +13,10 @@ def execute():
 	for mapping in (VERESK_SOURCE_KINDS, FUND_SQL_SOURCE_KINDS):
 		for source_kind, kind in mapping.items():
 			names = frappe.get_all(
-				"Journal Entry", filters={"accounting_import_source_kind": source_kind},
-				pluck="name", limit_page_length=0,
+				"Journal Entry",
+				filters={"accounting_import_source_kind": source_kind},
+				pluck="name",
+				limit_page_length=0,
 			)
 			for name in names:
 				reclassify_journal_entry(name, kind, comment=False)

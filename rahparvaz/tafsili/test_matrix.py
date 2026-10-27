@@ -39,68 +39,133 @@ def run_all():
 
 # --- The world ------------------------------------------------------------------------------------------------
 
+
 class World:
 	"""Persons and cost centers connected to their Tafsili accounts, and the accounts that carry the layers."""
 
 	def __init__(self):
 		self.group, self.leaves, self.masters = _persons()
-		self.costs = _group(COMPANY, "9621", "matrix cost centers", masters=[{"master_doctype": "Cost Center"}])
+		self.costs = _group(
+			COMPANY, "9621", "matrix cost centers", masters=[{"master_doctype": "Cost Center"}]
+		)
 		self.center = self.masters["cost_center"]
 		self.center_leaf = self._connect_center(self.center, "main")
-		self.receivable = self._party_account("Zz Matrix Receivable", "Receivable", {
-			1: (1, [(self.group.name, rules.ALL, [])]), 2: (0, [(self.costs.name, rules.ALL, [])]),
-		})
-		self.payable = self._party_account("Zz Matrix Payable", "Payable", {1: (1, [(self.group.name, rules.ALL, [])])})
+		self.receivable = self._party_account(
+			"Zz Matrix Receivable",
+			"Receivable",
+			{
+				1: (1, [(self.group.name, rules.ALL, [])]),
+				2: (0, [(self.costs.name, rules.ALL, [])]),
+			},
+		)
+		self.payable = self._party_account(
+			"Zz Matrix Payable", "Payable", {1: (1, [(self.group.name, rules.ALL, [])])}
+		)
 		parent_income = frappe.db.get_value("Account", _account_by_number("410101"), "parent_account")
 		parent_expense = frappe.db.get_value("Account", _account_by_number("510101"), "parent_account")
-		self.income = self._account("Zz Matrix Income", parent_income, {1: (1, [(self.costs.name, rules.ALL, [])])})
-		self.expense = self._account("Zz Matrix Expense", parent_expense, {1: (1, [(self.costs.name, rules.ALL, [])])})
+		self.income = self._account(
+			"Zz Matrix Income", parent_income, {1: (1, [(self.costs.name, rules.ALL, [])])}
+		)
+		self.expense = self._account(
+			"Zz Matrix Expense", parent_expense, {1: (1, [(self.costs.name, rules.ALL, [])])}
+		)
 		self.cash = _account_by_number("110202")
 		self.layered = [self.receivable, self.payable, self.income, self.expense]
 
 	def _connect_center(self, center, title):
-		leaf = _leaf(COMPANY, self.costs.name, str(len(frappe.get_all("Tafsili Leaf", filters={"tafsili_group": self.costs.name})) + 1), title)
+		leaf = _leaf(
+			COMPANY,
+			self.costs.name,
+			str(len(frappe.get_all("Tafsili Leaf", filters={"tafsili_group": self.costs.name})) + 1),
+			title,
+		)
 		leaf.append("references", {"reference_doctype": "Cost Center", "reference_name": center})
 		leaf.save(ignore_permissions=True)
 		return leaf.name
 
 	def _account(self, name, parent, layers, account_type=None):
-		account = frappe.get_doc({
-			"doctype": "Account", "company": COMPANY, "account_name": name, "parent_account": parent,
-			"account_type": account_type, "is_group": 0,
-		}).insert(ignore_permissions=True).name
+		account = (
+			frappe.get_doc(
+				{
+					"doctype": "Account",
+					"company": COMPANY,
+					"account_name": name,
+					"parent_account": parent,
+					"account_type": account_type,
+					"is_group": 0,
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
 		_set_layers(account, layers)
 		return account
 
 	def _party_account(self, name, account_type, layers):
-		parent = frappe.db.get_value("Account", _account_by_number("110203" if account_type == "Receivable" else "210101"), "parent_account")
+		parent = frappe.db.get_value(
+			"Account",
+			_account_by_number("110203" if account_type == "Receivable" else "210101"),
+			"parent_account",
+		)
 		return self._account(name, parent, layers, account_type)
 
 	def sales_invoice(self, customer=None, rate=1000, **extra):
 		masters = self.masters
-		doc = frappe.get_doc({
-			"doctype": "Sales Invoice", "company": COMPANY, "customer": customer or masters["customer"],
-			"debit_to": self.receivable, "cost_center": self.center, "currency": "IRR", "conversion_rate": 1,
-			"posting_date": nowdate(), "due_date": nowdate(),
-			"items": [{
-				"item_code": masters["service_item"], "qty": 1, "rate": rate, "warehouse": masters["warehouse"],
-				"income_account": self.income, "expense_account": _account_by_number("510101"), "cost_center": self.center,
-			}], **extra,
-		})
+		doc = frappe.get_doc(
+			{
+				"doctype": "Sales Invoice",
+				"company": COMPANY,
+				"customer": customer or masters["customer"],
+				"debit_to": self.receivable,
+				"cost_center": self.center,
+				"currency": "IRR",
+				"conversion_rate": 1,
+				"posting_date": nowdate(),
+				"due_date": nowdate(),
+				"items": [
+					{
+						"item_code": masters["service_item"],
+						"qty": 1,
+						"rate": rate,
+						"warehouse": masters["warehouse"],
+						"income_account": self.income,
+						"expense_account": _account_by_number("510101"),
+						"cost_center": self.center,
+					}
+				],
+				**extra,
+			}
+		)
 		return doc.insert(ignore_permissions=True)
 
 	def purchase_invoice(self, supplier=None, rate=500, **extra):
 		masters = self.masters
-		doc = frappe.get_doc({
-			"doctype": "Purchase Invoice", "company": COMPANY, "supplier": supplier or masters["supplier"],
-			"credit_to": self.payable, "cost_center": self.center, "currency": "IRR", "conversion_rate": 1,
-			"posting_date": nowdate(), "due_date": nowdate(), "bill_no": f"ZZ-{frappe.generate_hash(length=6)}",
-			"bill_date": nowdate(),
-			"items": [{
-				"item_code": masters["service_item"], "qty": 1, "rate": rate, "warehouse": masters["warehouse"],
-				"expense_account": self.expense, "cost_center": self.center,
-			}], **extra,
-		})
+		doc = frappe.get_doc(
+			{
+				"doctype": "Purchase Invoice",
+				"company": COMPANY,
+				"supplier": supplier or masters["supplier"],
+				"credit_to": self.payable,
+				"cost_center": self.center,
+				"currency": "IRR",
+				"conversion_rate": 1,
+				"posting_date": nowdate(),
+				"due_date": nowdate(),
+				"bill_no": f"ZZ-{frappe.generate_hash(length=6)}",
+				"bill_date": nowdate(),
+				"items": [
+					{
+						"item_code": masters["service_item"],
+						"qty": 1,
+						"rate": rate,
+						"warehouse": masters["warehouse"],
+						"expense_account": self.expense,
+						"cost_center": self.center,
+					}
+				],
+				**extra,
+			}
+		)
 		return doc.insert(ignore_permissions=True)
 
 	def journal_entry(self, rows, **extra):
@@ -152,6 +217,7 @@ def assert_complete(world, voucher_type, name):
 
 # --- Cases ----------------------------------------------------------------------------------------------------
 
+
 @case
 @_isolated
 def sales_invoice_lifecycle():
@@ -188,7 +254,9 @@ def sales_return():
 	note.insert(ignore_permissions=True)
 	note.submit()
 	assert_complete(w, "Sales Invoice", note.name)
-	assert_zero([("Sales Invoice", invoice.name), ("Sales Invoice", note.name)], w.layered, "invoice and credit note")
+	assert_zero(
+		[("Sales Invoice", invoice.name), ("Sales Invoice", note.name)], w.layered, "invoice and credit note"
+	)
 	return "ok"
 
 
@@ -208,7 +276,11 @@ def purchase_invoice_lifecycle():
 	note = make_return_doc("Purchase Invoice", invoice.name)
 	note.insert(ignore_permissions=True)
 	note.submit()
-	assert_zero([("Purchase Invoice", invoice.name), ("Purchase Invoice", note.name)], w.layered, "invoice and debit note")
+	assert_zero(
+		[("Purchase Invoice", invoice.name), ("Purchase Invoice", note.name)],
+		w.layered,
+		"invoice and debit note",
+	)
 	other = w.purchase_invoice(rate=700)
 	other.submit()
 	other.cancel()
@@ -224,9 +296,13 @@ def _payment(w, kind, party_type, party, source_doctype=None, source=None, amoun
 	else:
 		payment = frappe.new_doc("Payment Entry")
 		payment.update({"payment_type": kind, "company": COMPANY, "party_type": party_type, "party": party})
-	payment.update({
-		"posting_date": nowdate(), "reference_no": "ZZ-" + frappe.generate_hash(length=5), "reference_date": nowdate(),
-	})
+	payment.update(
+		{
+			"posting_date": nowdate(),
+			"reference_no": "ZZ-" + frappe.generate_hash(length=5),
+			"reference_date": nowdate(),
+		}
+	)
 	if kind == "Receive":
 		payment.paid_to = w.cash
 		if not source:
@@ -253,7 +329,10 @@ def receipt_against_invoice():
 	assert_complete(w, "Payment Entry", receipt.name)
 	assert frappe.db.get_value("Sales Invoice", invoice.name, "outstanding_amount") == 400
 	voucher_nets = nets([("Sales Invoice", invoice.name), ("Payment Entry", receipt.name)], {w.receivable})
-	assert voucher_nets == {(w.receivable, w.leaves["customer"], w.center_leaf): 400.0} or sum(voucher_nets.values()) == 400, voucher_nets
+	assert (
+		voucher_nets == {(w.receivable, w.leaves["customer"], w.center_leaf): 400.0}
+		or sum(voucher_nets.values()) == 400
+	), voucher_nets
 	receipt.cancel()
 	assert_zero([("Payment Entry", receipt.name)], w.layered, "cancelled receipt")
 	assert frappe.db.get_value("Sales Invoice", invoice.name, "outstanding_amount") == 1000
@@ -275,7 +354,9 @@ def payment_to_supplier_and_advance():
 	advance.submit()
 	assert_complete(w, "Payment Entry", advance.name)
 	advance.cancel()
-	assert_zero([("Payment Entry", advance.name), ("Payment Entry", payment.name)][:1], w.layered, "cancelled advance")
+	assert_zero(
+		[("Payment Entry", advance.name), ("Payment Entry", payment.name)][:1], w.layered, "cancelled advance"
+	)
 	return "ok"
 
 
@@ -286,11 +367,18 @@ def journal_entries():
 	from erpnext.accounts.doctype.journal_entry.journal_entry import make_reverse_journal_entry
 
 	w = World()
-	voucher = w.journal_entry([
-		{"account": w.receivable, "party_type": "Customer", "party": w.masters["customer_b"], "cost_center": w.center,
-		"debit_in_account_currency": 500},
-		{"account": w.cash, "credit_in_account_currency": 500},
-	])
+	voucher = w.journal_entry(
+		[
+			{
+				"account": w.receivable,
+				"party_type": "Customer",
+				"party": w.masters["customer_b"],
+				"cost_center": w.center,
+				"debit_in_account_currency": 500,
+			},
+			{"account": w.cash, "credit_in_account_currency": 500},
+		]
+	)
 	voucher.submit()
 	rows = {account: (t1, t2) for account, t1, t2, _d, _c in ledger("Journal Entry", voucher.name)}
 	assert rows[w.receivable] == (w.leaves["customer_b"], w.center_leaf), rows
@@ -298,12 +386,18 @@ def journal_entries():
 	reverse.posting_date = nowdate()
 	reverse.insert(ignore_permissions=True)
 	reverse.submit()
-	assert_zero([("Journal Entry", voucher.name), ("Journal Entry", reverse.name)], w.layered, "voucher and its reversal")
+	assert_zero(
+		[("Journal Entry", voucher.name), ("Journal Entry", reverse.name)],
+		w.layered,
+		"voucher and its reversal",
+	)
 	copy = frappe.copy_doc(frappe.get_doc("Journal Entry", voucher.name))
 	copy.accounts[0].party = w.masters["customer"]
 	copy.insert(ignore_permissions=True)
 	copy.submit()
-	assert {account: (t1, t2) for account, t1, t2, _d, _c in ledger("Journal Entry", copy.name)}[w.receivable][0] == w.leaves["customer"]
+	assert {account: (t1, t2) for account, t1, t2, _d, _c in ledger("Journal Entry", copy.name)}[
+		w.receivable
+	][0] == w.leaves["customer"]
 	return "ok"
 
 
@@ -316,18 +410,33 @@ def repost_reproduces_the_ledger():
 	invoice.submit()
 	receipt = _payment(w, "Receive", "Customer", w.masters["customer"], "Sales Invoice", invoice.name, 400)
 	receipt.submit()
-	voucher = w.journal_entry([
-		{"account": w.receivable, "party_type": "Customer", "party": w.masters["customer"], "cost_center": w.center,
-		"debit_in_account_currency": 100},
-		{"account": w.cash, "credit_in_account_currency": 100},
-	])
+	voucher = w.journal_entry(
+		[
+			{
+				"account": w.receivable,
+				"party_type": "Customer",
+				"party": w.masters["customer"],
+				"cost_center": w.center,
+				"debit_in_account_currency": 100,
+			},
+			{"account": w.cash, "credit_in_account_currency": 100},
+		]
+	)
 	voucher.submit()
-	vouchers = [("Sales Invoice", invoice.name), ("Payment Entry", receipt.name), ("Journal Entry", voucher.name)]
+	vouchers = [
+		("Sales Invoice", invoice.name),
+		("Payment Entry", receipt.name),
+		("Journal Entry", voucher.name),
+	]
 	before = {key: ledger(*key) for key in vouchers}
-	repost = frappe.get_doc({
-		"doctype": "Repost Accounting Ledger", "company": COMPANY,
-		"vouchers": [{"voucher_type": key[0], "voucher_no": key[1]} for key in vouchers], "delete_cancelled_entries": 1,
-	}).insert(ignore_permissions=True)
+	repost = frappe.get_doc(
+		{
+			"doctype": "Repost Accounting Ledger",
+			"company": COMPANY,
+			"vouchers": [{"voucher_type": key[0], "voucher_no": key[1]} for key in vouchers],
+			"delete_cancelled_entries": 1,
+		}
+	).insert(ignore_permissions=True)
 	in_test = frappe.in_test
 	frappe.in_test = True  # the repost runs in the foreground in tests
 	try:
@@ -344,10 +453,19 @@ def repost_reproduces_the_ledger():
 
 
 def _second_center(w, title="second"):
-	center = frappe.get_doc({
-		"doctype": "Cost Center", "cost_center_name": f"Zz matrix {title}", "company": COMPANY, "is_group": 0,
-		"parent_cost_center": frappe.db.get_value("Cost Center", w.center, "parent_cost_center"),
-	}).insert(ignore_permissions=True).name
+	center = (
+		frappe.get_doc(
+			{
+				"doctype": "Cost Center",
+				"cost_center_name": f"Zz matrix {title}",
+				"company": COMPANY,
+				"is_group": 0,
+				"parent_cost_center": frappe.db.get_value("Cost Center", w.center, "parent_cost_center"),
+			}
+		)
+		.insert(ignore_permissions=True)
+		.name
+	)
 	return center, w._connect_center(center, title)
 
 
@@ -360,21 +478,39 @@ def invoice_with_taxes_and_two_cost_centers():
 	tax_parent = frappe.db.get_value("Account", _account_by_number("210101"), "parent_account")
 	tax_account = w._account("Zz Matrix Tax", tax_parent, {1: (1, [(w.costs.name, rules.ALL, [])])}, "Tax")
 	invoice = w.sales_invoice(rate=1000)
-	invoice.append("items", {
-		"item_code": w.masters["service_item"], "qty": 1, "rate": 2000, "warehouse": w.masters["warehouse"],
-		"income_account": w.income, "expense_account": _account_by_number("510101"), "cost_center": center_b,
-	})
-	invoice.append("taxes", {
-		"charge_type": "On Net Total", "account_head": tax_account, "rate": 10, "description": "VAT", "cost_center": center_b,
-	})
+	invoice.append(
+		"items",
+		{
+			"item_code": w.masters["service_item"],
+			"qty": 1,
+			"rate": 2000,
+			"warehouse": w.masters["warehouse"],
+			"income_account": w.income,
+			"expense_account": _account_by_number("510101"),
+			"cost_center": center_b,
+		},
+	)
+	invoice.append(
+		"taxes",
+		{
+			"charge_type": "On Net Total",
+			"account_head": tax_account,
+			"rate": 10,
+			"description": "VAT",
+			"cost_center": center_b,
+		},
+	)
 	invoice.save(ignore_permissions=True)
 	invoice.submit()
 	rows = frappe.get_all(
-		"GL Entry", filters={"voucher_no": invoice.name, "is_cancelled": 0, "account": ["in", [w.income, tax_account]]},
+		"GL Entry",
+		filters={"voucher_no": invoice.name, "is_cancelled": 0, "account": ["in", [w.income, tax_account]]},
 		fields=["account", "cost_center", "tafsili_1", "credit"],
 	)
 	by_center = {(r.account, r.cost_center): r.tafsili_1 for r in rows}
-	assert by_center[(w.income, w.center)] == w.center_leaf and by_center[(w.income, center_b)] == leaf_b, by_center
+	assert by_center[(w.income, w.center)] == w.center_leaf and by_center[(w.income, center_b)] == leaf_b, (
+		by_center
+	)
 	assert by_center[(tax_account, center_b)] == leaf_b, by_center
 	assert_complete(w, "Sales Invoice", invoice.name)
 	invoice.cancel()
@@ -394,17 +530,34 @@ def payment_with_deduction_and_transfer():
 	receipt.append("deductions", {"account": w.expense, "cost_center": w.center, "amount": 50})
 	receipt.save(ignore_permissions=True)
 	receipt.submit()
-	rows = {r.account: r.tafsili_1 for r in frappe.get_all(
-		"GL Entry", filters={"voucher_no": receipt.name, "is_cancelled": 0}, fields=["account", "tafsili_1"])}
+	rows = {
+		r.account: r.tafsili_1
+		for r in frappe.get_all(
+			"GL Entry",
+			filters={"voucher_no": receipt.name, "is_cancelled": 0},
+			fields=["account", "tafsili_1"],
+		)
+	}
 	assert rows[w.expense] == w.center_leaf and rows[w.receivable] == w.leaves["customer"], rows
 	receipt.cancel()
 	assert_zero([("Payment Entry", receipt.name)], w.layered, "cancelled receipt with a deduction")
 	other = _plain_account(COMPANY, "Zz Matrix Other Bank")
-	transfer = frappe.get_doc({
-		"doctype": "Payment Entry", "payment_type": "Internal Transfer", "company": COMPANY, "posting_date": nowdate(),
-		"paid_from": w.cash, "paid_to": other, "paid_amount": 100, "received_amount": 100,
-		"source_exchange_rate": 1, "target_exchange_rate": 1, "reference_no": "ZZ-T", "reference_date": nowdate(),
-	}).insert(ignore_permissions=True)
+	transfer = frappe.get_doc(
+		{
+			"doctype": "Payment Entry",
+			"payment_type": "Internal Transfer",
+			"company": COMPANY,
+			"posting_date": nowdate(),
+			"paid_from": w.cash,
+			"paid_to": other,
+			"paid_amount": 100,
+			"received_amount": 100,
+			"source_exchange_rate": 1,
+			"target_exchange_rate": 1,
+			"reference_no": "ZZ-T",
+			"reference_date": nowdate(),
+		}
+	).insert(ignore_permissions=True)
 	transfer.submit()
 	assert len(ledger("Payment Entry", transfer.name)) == 2
 	return "ok"
@@ -418,17 +571,26 @@ def invoice_on_an_allocated_cost_center():
 	pool, pool_leaf = _second_center(w, "pool")
 	part_a, leaf_a = _second_center(w, "part a")
 	part_b, leaf_b = _second_center(w, "part b")
-	frappe.get_doc({
-		"doctype": "Cost Center Allocation", "company": COMPANY, "main_cost_center": pool, "valid_from": nowdate(),
-		"allocation_percentages": [{"cost_center": part_a, "percentage": 70}, {"cost_center": part_b, "percentage": 30}],
-	}).insert(ignore_permissions=True).submit()
+	frappe.get_doc(
+		{
+			"doctype": "Cost Center Allocation",
+			"company": COMPANY,
+			"main_cost_center": pool,
+			"valid_from": nowdate(),
+			"allocation_percentages": [
+				{"cost_center": part_a, "percentage": 70},
+				{"cost_center": part_b, "percentage": 30},
+			],
+		}
+	).insert(ignore_permissions=True).submit()
 	invoice = w.sales_invoice(rate=1000)
 	invoice.items[0].cost_center = pool
 	invoice.save(ignore_permissions=True)
 	assert not invoice.items[0].tafsili_1, "deferred at the voucher"
 	invoice.submit()
 	rows = frappe.get_all(
-		"GL Entry", filters={"voucher_no": invoice.name, "is_cancelled": 0, "account": w.income},
+		"GL Entry",
+		filters={"voucher_no": invoice.name, "is_cancelled": 0, "account": w.income},
 		fields=["cost_center", "tafsili_1", "credit"],
 	)
 	assert {(r.cost_center, r.tafsili_1) for r in rows} == {(part_a, leaf_a), (part_b, leaf_b)}, rows
@@ -444,7 +606,15 @@ def large_journal_entry():
 	w = World()
 	rows = []
 	for index in range(60):
-		rows.append({"account": w.receivable, "party_type": "Customer", "party": w.masters["customer"], "cost_center": w.center, "debit_in_account_currency": 1})
+		rows.append(
+			{
+				"account": w.receivable,
+				"party_type": "Customer",
+				"party": w.masters["customer"],
+				"cost_center": w.center,
+				"debit_in_account_currency": 1,
+			}
+		)
 		rows.append({"account": w.income, "cost_center": w.center, "credit_in_account_currency": 1})
 	voucher = w.journal_entry(rows)
 	assert all(row.tafsili_1 for row in voucher.accounts), "every row completed at validate"

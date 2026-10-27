@@ -26,8 +26,13 @@ class JalaliForecastingReport(ForecastingReport):
 		self.period_wise_data = {}
 		start = _historical_start(self.filters.from_date, cint(self.filters.no_of_years))
 		self.period_list = get_jalali_period_list(
-			None, None, start, self.filters.to_date, "Date Range",
-			self.filters.periodicity, ignore_fiscal_year=True,
+			None,
+			None,
+			start,
+			self.filters.to_date,
+			"Date Range",
+			self.filters.periodicity,
+			ignore_fiscal_year=True,
 		)
 		for entry in self.get_data_for_forecast() or []:
 			key = (entry.item_code, entry.warehouse)

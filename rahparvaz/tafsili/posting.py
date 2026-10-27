@@ -51,16 +51,21 @@ class TafsiliPostingExtension:
 		# (an invoice item also posts inventory, cost-of-sales and discount rows).
 		carried = (
 			completion.carry(
-				completion.DbDirectory(), entry.get("company") or self.get("company"),
-				rules.get_layers(entry.get("account")), stored,
+				completion.DbDirectory(),
+				entry.get("company") or self.get("company"),
+				rules.get_layers(entry.get("account")),
+				stored,
 			)
-			if stored else {}
+			if stored
+			else {}
 		)
 		for number, column in enumerate(settings.layer_fieldnames(), start=1):
 			entry[column] = carried.get(number)
 		if carried:
 			entry["_skip_merge"] = 1
-			bits = cint(args.get("_tafsili_auto_in")) or cint(source.get("tafsili_auto") if source is not None else 0)
+			bits = cint(args.get("_tafsili_auto_in")) or cint(
+				source.get("tafsili_auto") if source is not None else 0
+			)
 			entry["_tafsili_auto"] = bits & completion.auto_bits(carried)
 			# The keys the automatic cells were derived from: stage C recomputes them only if these change
 			# (a cost-center allocation part, an offsetting copy).

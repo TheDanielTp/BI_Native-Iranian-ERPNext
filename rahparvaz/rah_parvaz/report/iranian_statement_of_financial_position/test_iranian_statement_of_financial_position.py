@@ -16,9 +16,11 @@ def test_translated_total_labels():
 		("Liability", "Credit", "مجموع بدهی‌ها"),
 		("Equity", "Credit", "مجموع حقوق مالکانه"),
 	):
-		row = {"account_name": "'" + frappe._("Total {0} ({1})").format(
-			frappe._(root_type), frappe._(balance_type)
-		) + "'"}
+		row = {
+			"account_name": "'"
+			+ frappe._("Total {0} ({1})").format(frappe._(root_type), frappe._(balance_type))
+			+ "'"
+		}
 		_translate_total(row)
 		assert row["account_name"] == expected
 
@@ -42,30 +44,31 @@ def check_live():
 	statement = report.execute_script_report(base)
 	assert [c["fieldname"] for c in statement[0]][:2] == ["account_title", "account_code"]
 	assert [c["fieldname"] for c in statement[0]][2:] == [
-		c["fieldname"] for c in stock[0]
-		if c["fieldname"] not in ("account", "acc_name", "acc_number")
+		c["fieldname"] for c in stock[0] if c["fieldname"] not in ("account", "acc_name", "acc_number")
 	]
 	assert statement[3]["data"]["labels"] == stock[3]["data"]["labels"]
 	for current, original in zip(statement[4], stock[4]):
 		assert flt(current["value"]) == flt(original["value"])
 	assert all(row for row in statement[1]), "Blank dividers must be explicitly marked"
-	expected_dividers = sum(
-		not row and any(stock[1][index + 1:]) for index, row in enumerate(stock[1])
-	)
+	expected_dividers = sum(not row and any(stock[1][index + 1 :]) for index, row in enumerate(stock[1]))
 	dividers = [row for row in statement[1] if row.get("statement_separator")]
 	assert len(dividers) == expected_dividers
 	assert all(not row.get("statement_account") and not row.get("statement_total") for row in dividers)
 	assert all(row.get("account_title") == "" and row.get("account_code") == "" for row in dividers)
-	memorandum_accounts = set(frappe.get_all(
-		"Account", filters={"company": company, "is_memorandum": 1}, pluck="name", limit_page_length=0,
-	))
+	memorandum_accounts = set(
+		frappe.get_all(
+			"Account",
+			filters={"company": company, "is_memorandum": 1},
+			pluck="name",
+			limit_page_length=0,
+		)
+	)
 	stock_accounts = {
-		row["account"]: row for row in stock[1]
+		row["account"]: row
+		for row in stock[1]
 		if row and row.get("acc_name") is not None and row.get("account") not in memorandum_accounts
 	}
-	statement_accounts = {
-		row["account"]: row for row in statement[1] if row and row.get("statement_account")
-	}
+	statement_accounts = {row["account"]: row for row in statement[1] if row and row.get("statement_account")}
 	assert stock_accounts.keys() == statement_accounts.keys()
 	assert not any(str(row.get("account") or "").startswith("position::") for row in statement[1] if row)
 	period_keys = [col["fieldname"] for col in statement[0] if col.get("fieldtype") == "Currency"]
@@ -94,7 +97,8 @@ def check_live():
 	# remove an account from a report based on the original tree.
 	stock_all = execute_balance_sheet(frappe._dict(base, show_zero_values=1))
 	assert {
-		row["account"] for row in stock_all[1]
+		row["account"]
+		for row in stock_all[1]
 		if row and row.get("acc_name") is not None and row.get("account") not in memorandum_accounts
 	} <= {row["account"] for row in all_accounts[1] if row and row.get("statement_account")}
 	growth_filters = frappe._dict(base, selected_view="Growth")
@@ -102,7 +106,8 @@ def check_live():
 	growth_statement = report.execute_script_report(growth_filters)
 	assert growth_statement[3]["data"]["labels"] == growth_stock[3]["data"]["labels"]
 	stock_growth_rows = {
-		row["account"]: row for row in growth_stock[1]
+		row["account"]: row
+		for row in growth_stock[1]
 		if row and row.get("acc_name") is not None and row.get("account") not in memorandum_accounts
 	}
 	for row in growth_statement[1]:
@@ -115,9 +120,5 @@ def check_live():
 		"chart_accounts": len(statement_accounts),
 		"growth_view_checked": True,
 		"sections": [row["account_title"] for row in sections],
-		"sample_account": {
-			"code": sections[0]["account_code"], "title": sections[0]["account_title"]
-		},
+		"sample_account": {"code": sections[0]["account_code"], "title": sections[0]["account_title"]},
 	}
-
-

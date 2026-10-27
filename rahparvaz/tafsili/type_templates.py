@@ -9,8 +9,13 @@ import frappe
 # (type_key, English name, Persian name, description, master doctypes)
 SHIPPED = (
 	("general", "General", "عمومی", "Tafsili accounts that are not connected to any master.", ()),
-	("person", "Person", "اشخاص", "Customers, suppliers, employees and shareholders in one group.",
-		("Customer", "Supplier", "Employee", "Shareholder")),
+	(
+		"person",
+		"Person",
+		"اشخاص",
+		"Customers, suppliers, employees and shareholders in one group.",
+		("Customer", "Supplier", "Employee", "Shareholder"),
+	),
 	("employee", "Employee", "پرسنل", "Employees.", ("Employee",)),
 	("cost_center", "Cost Center", "مرکز هزینه", "Cost centers.", ("Cost Center",)),
 	("project", "Project", "پروژه", "Projects.", ("Project",)),
@@ -43,11 +48,18 @@ def ensure_shipped_types():
 		name = farsi if persian else english
 		if frappe.db.exists("Tafsili Type", name):
 			name = english if persian else farsi
-		doc = frappe.get_doc({
-			"doctype": "Tafsili Type", "type_name": name, "type_key": key, "is_system": 1,
-			"description": description,
-			"masters": [{"master_doctype": doctype} for doctype in masters if frappe.db.exists("DocType", doctype)],
-		})
+		doc = frappe.get_doc(
+			{
+				"doctype": "Tafsili Type",
+				"type_name": name,
+				"type_key": key,
+				"is_system": 1,
+				"description": description,
+				"masters": [
+					{"master_doctype": doctype} for doctype in masters if frappe.db.exists("DocType", doctype)
+				],
+			}
+		)
 		doc.flags.ignore_permissions = True
 		doc.insert()
 		made.append(doc.name)

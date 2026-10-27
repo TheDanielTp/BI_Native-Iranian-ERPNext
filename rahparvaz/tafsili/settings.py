@@ -13,13 +13,24 @@ HARD_MAX_LAYERS = 8
 # Doctypes whose columns come from a custom field, and the ones that define them in their own
 # JSON for the first DEFAULT_MAX_LAYERS layers (a higher limit adds custom fields to those too).
 CUSTOM_COLUMN_DOCTYPES = (
-	"GL Entry", "Journal Entry Account", "Sales Invoice Item", "Sales Taxes and Charges",
-	"Payment Entry Deduction", "Advance Taxes and Charges", "Purchase Invoice Item", "Purchase Taxes and Charges",
+	"GL Entry",
+	"Journal Entry Account",
+	"Sales Invoice Item",
+	"Sales Taxes and Charges",
+	"Payment Entry Deduction",
+	"Advance Taxes and Charges",
+	"Purchase Invoice Item",
+	"Purchase Taxes and Charges",
 )
 # Posting rows that carry an automatic marker (every voucher row except the ledger itself).
 ROW_DOCTYPES = (
-	"Journal Entry Account", "Sales Invoice Item", "Sales Taxes and Charges", "Payment Entry Deduction", "Advance Taxes and Charges",
-	"Purchase Invoice Item", "Purchase Taxes and Charges",
+	"Journal Entry Account",
+	"Sales Invoice Item",
+	"Sales Taxes and Charges",
+	"Payment Entry Deduction",
+	"Advance Taxes and Charges",
+	"Purchase Invoice Item",
+	"Purchase Taxes and Charges",
 )
 # Header-level posting rows (an invoice's receivable, a payment's two sides) take their layers from fields of the
 # header: (column prefix, the header's account field, caption).
@@ -32,7 +43,10 @@ OWN_COLUMN_DOCTYPES = ("Journal Entry Memorandum Account", "Memorandum Ledger En
 
 
 def max_layers():
-	return min(cint(frappe.db.get_single_value("Tafsili Settings", "max_layers")) or DEFAULT_MAX_LAYERS, HARD_MAX_LAYERS)
+	return min(
+		cint(frappe.db.get_single_value("Tafsili Settings", "max_layers")) or DEFAULT_MAX_LAYERS,
+		HARD_MAX_LAYERS,
+	)
 
 
 def layer_fieldnames(count=None):
@@ -59,8 +73,11 @@ def ensure_layer_columns():
 		for prefix, after, caption in headers:
 			fields[doctype] += [
 				{
-					"fieldname": f"{prefix}tafsili_{layer}", "label": f"{caption} Tafsili {layer}", "fieldtype": "Link",
-					"options": "Tafsili Leaf", "insert_after": after if layer == 1 else f"{prefix}tafsili_{layer - 1}",
+					"fieldname": f"{prefix}tafsili_{layer}",
+					"label": f"{caption} Tafsili {layer}",
+					"fieldtype": "Link",
+					"options": "Tafsili Leaf",
+					"insert_after": after if layer == 1 else f"{prefix}tafsili_{layer - 1}",
 					"no_copy": 1,
 				}
 				for layer in range(1, count + 1)
@@ -70,7 +87,9 @@ def ensure_layer_columns():
 		fields[doctype].append(_marker(doctype, "tafsili_auto", f"tafsili_{count}", copy=True))
 	for doctype, headers in HEADER_COLUMN_DOCTYPES.items():
 		for prefix, _after, _caption in headers:
-			fields[doctype].append(_marker(doctype, f"{prefix}tafsili_auto", f"{prefix}tafsili_{count}", copy=False))
+			fields[doctype].append(
+				_marker(doctype, f"{prefix}tafsili_auto", f"{prefix}tafsili_{count}", copy=False)
+			)
 	create_custom_fields(fields, update=True)
 	for doctype in fields:
 		frappe.clear_cache(doctype=doctype)
@@ -86,9 +105,12 @@ def _column(doctype, layer):
 	}
 	if layer == 1:
 		field["insert_after"] = {
-			"Journal Entry Account": "account", "Sales Invoice Item": "income_account",
-			"Sales Taxes and Charges": "account_head", "Payment Entry Deduction": "account",
-			"Advance Taxes and Charges": "account_head", "Purchase Invoice Item": "expense_account",
+			"Journal Entry Account": "account",
+			"Sales Invoice Item": "income_account",
+			"Sales Taxes and Charges": "account_head",
+			"Payment Entry Deduction": "account",
+			"Advance Taxes and Charges": "account_head",
+			"Purchase Invoice Item": "expense_account",
 			"Purchase Taxes and Charges": "account_head",
 		}.get(doctype)
 	else:
@@ -105,6 +127,11 @@ def _column(doctype, layer):
 
 def _marker(doctype, fieldname, after, *, copy):
 	return {
-		"fieldname": fieldname, "label": "Tafsili Filled Automatically", "fieldtype": "Int", "hidden": 1,
-		"read_only": 1, "no_copy": 0 if copy else 1, "insert_after": after,
+		"fieldname": fieldname,
+		"label": "Tafsili Filled Automatically",
+		"fieldtype": "Int",
+		"hidden": 1,
+		"read_only": 1,
+		"no_copy": 0 if copy else 1,
+		"insert_after": after,
 	}

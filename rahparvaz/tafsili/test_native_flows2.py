@@ -24,21 +24,38 @@ def run_all():
 def run_write_off_check():
 	"""A write-off posts to its own account with the invoice's cost center: the Tafsili account derives at the ledger."""
 	w = World()
-	mode = frappe.db.get_value("Mode of Payment", {"type": "Cash"}, "name") or frappe.db.get_value("Mode of Payment", {}, "name")
+	mode = frappe.db.get_value("Mode of Payment", {"type": "Cash"}, "name") or frappe.db.get_value(
+		"Mode of Payment", {}, "name"
+	)
 	if not frappe.db.exists("Mode of Payment Account", {"parent": mode, "company": COMPANY}):
 		# The site's other rows of this mode of payment point at accounts of other companies, so the parent is not saved.
-		frappe.get_doc({
-			"doctype": "Mode of Payment Account", "parent": mode, "parenttype": "Mode of Payment", "parentfield": "accounts",
-			"company": COMPANY, "default_account": w.cash,
-		}).insert(ignore_permissions=True)
+		frappe.get_doc(
+			{
+				"doctype": "Mode of Payment Account",
+				"parent": mode,
+				"parenttype": "Mode of Payment",
+				"parentfield": "accounts",
+				"company": COMPANY,
+				"default_account": w.cash,
+			}
+		).insert(ignore_permissions=True)
 	invoice = w.sales_invoice(
-		rate=1000, is_pos=1, write_off_amount=50, write_off_account=w.expense, write_off_cost_center=w.center,
+		rate=1000,
+		is_pos=1,
+		write_off_amount=50,
+		write_off_account=w.expense,
+		write_off_cost_center=w.center,
 		payments=[{"mode_of_payment": mode, "amount": 950, "account": w.cash}],
 	)
 	invoice.submit()
-	rows = {(account, debit, credit): (t1, t2) for account, t1, t2, debit, credit in ledger("Sales Invoice", invoice.name)}
+	rows = {
+		(account, debit, credit): (t1, t2)
+		for account, t1, t2, debit, credit in ledger("Sales Invoice", invoice.name)
+	}
 	assert (w.expense, 50.0, 0.0) in rows, rows
-	assert rows[(w.expense, 50.0, 0.0)][0] == w.center_leaf, "the write-off row derives its cost center's Tafsili account"
+	assert rows[(w.expense, 50.0, 0.0)][0] == w.center_leaf, (
+		"the write-off row derives its cost center's Tafsili account"
+	)
 	assert_complete(w, "Sales Invoice", invoice.name)
 	assert frappe.db.get_value("Sales Invoice", invoice.name, "outstanding_amount") == 0
 	invoice.cancel()
@@ -68,7 +85,9 @@ def run_payment_reconciliation_check():
 	assert payments and invoices, "the receipt and the invoice are offered"
 	reconciliation.allocate_entries(frappe._dict({"payments": payments, "invoices": invoices}))
 	reconciliation.reconcile()
-	assert frappe.db.get_value("Sales Invoice", invoice.name, "outstanding_amount") == 0, "the invoice is settled"
+	assert frappe.db.get_value("Sales Invoice", invoice.name, "outstanding_amount") == 0, (
+		"the invoice is settled"
+	)
 	after = ledger("Payment Entry", receipt.name) + ledger("Sales Invoice", invoice.name)
 	assert after == before, "reconciling posts nothing to the ledger"
 	assert_complete(w, "Payment Entry", receipt.name)

@@ -57,6 +57,7 @@ def resolve_leaf(text, filters):
 
 # --- The account editor ---------------------------------------------------------------------
 
+
 @frappe.whitelist()
 def get_editor_groups(company):
 	"""The company's enabled Tafsili groups, with their leaf counts, for the layer editor."""
@@ -67,13 +68,16 @@ def get_editor_groups(company):
 		left join `tabTafsili Leaf` leaf on leaf.tafsili_group = grp.name and leaf.disabled = 0
 		where grp.company = %s and grp.disabled = 0
 		group by grp.name order by grp.group_code""",
-		company, as_dict=True,
+		company,
+		as_dict=True,
 	)
 	# A manual group has no master row, or only Off ones: the layer option "fill the only possible leaf" is for those.
 	behaviours = {}
 	for row in frappe.get_all(
-		"Tafsili Group Master", filters={"parent": ["in", [group.name for group in groups] or [""]]},
-		fields=["parent", "voucher_behavior"], limit_page_length=0,
+		"Tafsili Group Master",
+		filters={"parent": ["in", [group.name for group in groups] or [""]]},
+		fields=["parent", "voucher_behavior"],
+		limit_page_length=0,
 	):
 		behaviours.setdefault(row.parent, []).append(row.voucher_behavior)
 	for group in groups:
@@ -85,9 +89,13 @@ def get_editor_groups(company):
 def search_group_leaves(company, group, txt="", start=0, page_len=50, selected=None):
 	"""Leaves of a group for the editor's checklist, with the total number that match."""
 	frappe.get_doc("Company", company).check_permission("read")
-	conditions, values = ["leaf.company = %(company)s", "leaf.tafsili_group = %(group)s", "leaf.disabled = 0"], {
-		"company": company, "group": group,
-	}
+	conditions, values = (
+		["leaf.company = %(company)s", "leaf.tafsili_group = %(group)s", "leaf.disabled = 0"],
+		{
+			"company": company,
+			"group": group,
+		},
+	)
 	if txt:
 		conditions.append("(leaf.leaf_code like %(like)s or leaf.leaf_title like %(like)s)")
 		values["like"] = f"%{txt}%"
@@ -97,7 +105,8 @@ def search_group_leaves(company, group, txt="", start=0, page_len=50, selected=N
 	rows = frappe.db.sql(
 		f"""select leaf.name, leaf.leaf_code, leaf.leaf_title from `tabTafsili Leaf` leaf where {where}
 		order by leaf.code_number limit %(start)s, %(page_len)s""",  # nosec B608
-		values, as_dict=True,
+		values,
+		as_dict=True,
 	)
 	return {"total": total, "rows": rows}
 
@@ -110,7 +119,9 @@ def match_group_leaves(company, group, txt=""):
 	or_filters = None
 	if txt:
 		or_filters = {"leaf_code": ["like", f"%{txt}%"], "leaf_title": ["like", f"%{txt}%"]}
-	return frappe.get_all("Tafsili Leaf", filters=filters, or_filters=or_filters, pluck="name", limit_page_length=0)
+	return frappe.get_all(
+		"Tafsili Leaf", filters=filters, or_filters=or_filters, pluck="name", limit_page_length=0
+	)
 
 
 @frappe.whitelist()
@@ -136,7 +147,9 @@ def complete_row(company, account, values=None, context=None, auto=0, posting_da
 	frappe.has_permission("Tafsili Leaf", "read", throw=True)
 	values = {cint(layer): leaf for layer, leaf in (frappe.parse_json(values) or {}).items() if leaf}
 	context = dict(frappe.parse_json(context) or {})
-	if context.get("cost_center") and completion.has_active_allocation(company, posting_date or frappe.utils.nowdate(), context["cost_center"]):
+	if context.get("cost_center") and completion.has_active_allocation(
+		company, posting_date or frappe.utils.nowdate(), context["cost_center"]
+	):
 		context["will_split"] = True
 	result = completion.complete_row(company, account, values, context, completion.STAGE_A, cint(auto))
 	return {
@@ -148,6 +161,7 @@ def complete_row(company, account, values=None, context=None, auto=0, posting_da
 
 
 # --- Connecting masters and Tafsili accounts ------------------------------------------------------------------
+
 
 def _master_readable(doctype, name):
 	if not frappe.db.exists(doctype, name):
@@ -223,7 +237,8 @@ def connection_connected_names(doctype):
 	"""Names of the masters of ``doctype`` connected to some Tafsili account (the list filter "without one")."""
 	frappe.has_permission(doctype, "read", throw=True)
 	return frappe.db.sql_list(
-		"select distinct reference_name from `tabTafsili Leaf Reference` where reference_doctype = %s limit 50000", doctype
+		"select distinct reference_name from `tabTafsili Leaf Reference` where reference_doctype = %s limit 50000",
+		doctype,
 	)
 
 
@@ -238,16 +253,21 @@ def type_masters(tafsili_type, company=None):
 		{
 			"master_doctype": row.master_doctype,
 			"default_for_company": 0 if not company or default_group(company, row.master_doctype) else 1,
-			"title_follows": 1, "voucher_behavior": "Fill and check",
+			"title_follows": 1,
+			"voucher_behavior": "Fill and check",
 		}
 		for row in frappe.get_all(
-			"Tafsili Type Master", filters={"parent": tafsili_type, "parenttype": "Tafsili Type"},
-			fields=["master_doctype"], order_by="idx", limit_page_length=0,
+			"Tafsili Type Master",
+			filters={"parent": tafsili_type, "parenttype": "Tafsili Type"},
+			fields=["master_doctype"],
+			order_by="idx",
+			limit_page_length=0,
 		)
 	]
 
 
 # --- Bulk connection ------------------------------------------------------------------------------------------------
+
 
 @frappe.whitelist()
 def bulk_preview(company, doctype, group):
@@ -307,6 +327,7 @@ def bulk_apply_pairs(company, doctype, group, pairs):
 
 # --- Excel ------------------------------------------------------------------------------------------------------------
 
+
 @frappe.whitelist()
 def excel_export(company, group=None):
 	"""Download the Tafsili accounts of a company (or one group) as an Excel sheet, codes as text."""
@@ -332,6 +353,7 @@ def excel_import(company, file_url, dry_run=1):
 
 
 # --- Opening balances --------------------------------------------------------------------------------------------------
+
 
 @frappe.whitelist()
 def opening_template(company):
@@ -393,6 +415,7 @@ def cheque_opening_reconcile(company, as_on=None):
 
 
 # --- Account tools ---------------------------------------------------------------------------------------------------
+
 
 @frappe.whitelist()
 def account_copy_layers(source, targets):

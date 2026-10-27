@@ -27,7 +27,9 @@ def find_problems():
 		"""select tafsili_group, cast(leaf_code as unsigned), count(*) from `tabTafsili Leaf`
 		where leaf_code regexp '^[0-9]+$' group by tafsili_group, cast(leaf_code as unsigned) having count(*) > 1"""
 	):
-		problems.append(f"{count} leaves of group {group} have the number {number} (01 and 1 are the same number)")
+		problems.append(
+			f"{count} leaves of group {group} have the number {number} (01 and 1 are the same number)"
+		)
 	for name, code in frappe.db.sql(
 		"select name, leaf_code from `tabTafsili Leaf` where leaf_code is null or leaf_code not regexp '^[0-9]{1,15}$'"
 	):

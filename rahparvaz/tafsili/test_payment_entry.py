@@ -17,7 +17,10 @@ from rahparvaz.tafsili.test_matrix import World, assert_complete, assert_zero, l
 def run_all():
 	results = {}
 	for check in (
-		run_typed_bank_side_check, run_derived_bank_side_check, run_internal_transfer_check, run_deduction_and_tax_check,
+		run_typed_bank_side_check,
+		run_derived_bank_side_check,
+		run_internal_transfer_check,
+		run_deduction_and_tax_check,
 		run_repost_and_correction_check,
 	):
 		results[check.__name__] = check()
@@ -40,12 +43,25 @@ class PaymentWorld(World):
 
 
 def _receipt(w, account, **extra):
-	doc = frappe.get_doc({
-		"doctype": "Payment Entry", "payment_type": "Receive", "company": COMPANY, "posting_date": nowdate(),
-		"party_type": "Customer", "party": w.masters["customer"], "paid_from": w.receivable, "paid_to": account,
-		"paid_amount": 700, "received_amount": 700, "source_exchange_rate": 1, "target_exchange_rate": 1,
-		"reference_no": "ZZ-" + frappe.generate_hash(length=5), "reference_date": nowdate(), **extra,
-	})
+	doc = frappe.get_doc(
+		{
+			"doctype": "Payment Entry",
+			"payment_type": "Receive",
+			"company": COMPANY,
+			"posting_date": nowdate(),
+			"party_type": "Customer",
+			"party": w.masters["customer"],
+			"paid_from": w.receivable,
+			"paid_to": account,
+			"paid_amount": 700,
+			"received_amount": 700,
+			"source_exchange_rate": 1,
+			"target_exchange_rate": 1,
+			"reference_no": "ZZ-" + frappe.generate_hash(length=5),
+			"reference_date": nowdate(),
+			**extra,
+		}
+	)
 	return doc.insert(ignore_permissions=True)
 
 
@@ -53,18 +69,34 @@ def _receipt(w, account, **extra):
 def run_typed_bank_side_check():
 	w = PaymentWorld()
 	# The bank side is mandatory and a manual group offers two leaves: nothing can fill it, the receipt names the side.
-	missing = frappe.get_doc({
-		"doctype": "Payment Entry", "payment_type": "Receive", "company": COMPANY, "posting_date": nowdate(),
-		"party_type": "Customer", "party": w.masters["customer"], "paid_from": w.receivable, "paid_to": w.account_a,
-		"paid_amount": 700, "received_amount": 700, "source_exchange_rate": 1, "target_exchange_rate": 1,
-		"reference_no": "ZZ-M", "reference_date": nowdate(),
-	})
+	missing = frappe.get_doc(
+		{
+			"doctype": "Payment Entry",
+			"payment_type": "Receive",
+			"company": COMPANY,
+			"posting_date": nowdate(),
+			"party_type": "Customer",
+			"party": w.masters["customer"],
+			"paid_from": w.receivable,
+			"paid_to": w.account_a,
+			"paid_amount": 700,
+			"received_amount": 700,
+			"source_exchange_rate": 1,
+			"target_exchange_rate": 1,
+			"reference_no": "ZZ-M",
+			"reference_date": nowdate(),
+		}
+	)
 	message = _expect_error(lambda: missing.insert(ignore_permissions=True), "nothing can fill")
 	assert message.startswith("Paid To"), message
 
 	receipt = _receipt(w, w.account_a, paid_to_tafsili_1=w.bank_a)
-	assert receipt.paid_to_tafsili_1 == w.bank_a and not receipt.paid_to_tafsili_auto, "a typed cell stays typed"
-	assert receipt.paid_from_tafsili_1 == w.leaves["customer"] and receipt.paid_from_tafsili_auto == 1, "the party side derives"
+	assert receipt.paid_to_tafsili_1 == w.bank_a and not receipt.paid_to_tafsili_auto, (
+		"a typed cell stays typed"
+	)
+	assert receipt.paid_from_tafsili_1 == w.leaves["customer"] and receipt.paid_from_tafsili_auto == 1, (
+		"the party side derives"
+	)
 	receipt.submit()
 	rows = {account: leaf for account, leaf, _t2, _d, _c in ledger("Payment Entry", receipt.name)}
 	assert rows[w.account_a] == w.bank_a and rows[w.receivable] == w.leaves["customer"], rows
@@ -88,7 +120,12 @@ def run_derived_bank_side_check():
 	bank = frappe.get_doc("Tafsili Group", w.banks.name)
 	bank.append("masters", {"master_doctype": "Bank Account"})
 	bank.save(ignore_permissions=True)
-	company_bank = frappe.db.get_value("Bank Account", {"company": COMPANY, "is_company_account": 1, "account": ["is", "set"]}, ["name", "account"], as_dict=True)
+	company_bank = frappe.db.get_value(
+		"Bank Account",
+		{"company": COMPANY, "is_company_account": 1, "account": ["is", "set"]},
+		["name", "account"],
+		as_dict=True,
+	)
 	if not company_bank:
 		return "skipped: no company bank account"
 	_set_layers(company_bank.account, {1: (1, [(w.banks.name, rules.ALL, [])])})
@@ -96,12 +133,17 @@ def run_derived_bank_side_check():
 	linked.append("references", {"reference_doctype": "Bank Account", "reference_name": company_bank.name})
 	linked.save(ignore_permissions=True)
 	receipt = _receipt(w, company_bank.account)
-	assert receipt.paid_to_tafsili_1 == w.bank_b and receipt.paid_to_tafsili_auto == 1, "derived from the account's Bank Account"
+	assert receipt.paid_to_tafsili_1 == w.bank_b and receipt.paid_to_tafsili_auto == 1, (
+		"derived from the account's Bank Account"
+	)
 	# Typing another bank on that account is allowed (the account lookup is a weak source) ...
 	other = _receipt(w, company_bank.account, paid_to_tafsili_1=w.bank_a)
 	assert other.paid_to_tafsili_1 == w.bank_a
 	# ... but the entry's own bank account is strong: the other bank contradicts it.
-	_expect_error(lambda: _receipt(w, company_bank.account, bank_account=company_bank.name, paid_to_tafsili_1=w.bank_a), "has the Tafsili account")
+	_expect_error(
+		lambda: _receipt(w, company_bank.account, bank_account=company_bank.name, paid_to_tafsili_1=w.bank_a),
+		"has the Tafsili account",
+	)
 	return "ok"
 
 
@@ -110,14 +152,30 @@ def run_internal_transfer_check():
 	w = PaymentWorld()
 
 	def transfer(**extra):
-		return frappe.get_doc({
-			"doctype": "Payment Entry", "payment_type": "Internal Transfer", "company": COMPANY, "posting_date": nowdate(),
-			"paid_from": w.account_a, "paid_to": w.account_b, "paid_amount": 300, "received_amount": 300,
-			"source_exchange_rate": 1, "target_exchange_rate": 1, "reference_no": "ZZ-T", "reference_date": nowdate(), **extra,
-		})
+		return frappe.get_doc(
+			{
+				"doctype": "Payment Entry",
+				"payment_type": "Internal Transfer",
+				"company": COMPANY,
+				"posting_date": nowdate(),
+				"paid_from": w.account_a,
+				"paid_to": w.account_b,
+				"paid_amount": 300,
+				"received_amount": 300,
+				"source_exchange_rate": 1,
+				"target_exchange_rate": 1,
+				"reference_no": "ZZ-T",
+				"reference_date": nowdate(),
+				**extra,
+			}
+		)
 
-	assert _expect_error(lambda: transfer(paid_to_tafsili_1=w.bank_b).insert(ignore_permissions=True), "nothing can fill").startswith("Paid From")
-	assert _expect_error(lambda: transfer(paid_from_tafsili_1=w.bank_a).insert(ignore_permissions=True), "nothing can fill").startswith("Paid To")
+	assert _expect_error(
+		lambda: transfer(paid_to_tafsili_1=w.bank_b).insert(ignore_permissions=True), "nothing can fill"
+	).startswith("Paid From")
+	assert _expect_error(
+		lambda: transfer(paid_from_tafsili_1=w.bank_a).insert(ignore_permissions=True), "nothing can fill"
+	).startswith("Paid To")
 	doc = transfer(paid_from_tafsili_1=w.bank_a, paid_to_tafsili_1=w.bank_b).insert(ignore_permissions=True)
 	doc.submit()
 	rows = {(account): leaf for account, leaf, _t2, _d, _c in ledger("Payment Entry", doc.name)}
@@ -141,10 +199,16 @@ def run_deduction_and_tax_check():
 	receipt.append("deductions", {"account": w.expense, "cost_center": w.center, "amount": 50})
 	receipt.save(ignore_permissions=True)
 	row = receipt.deductions[0]
-	assert row.tafsili_1 == w.center_leaf and row.tafsili_auto == 1, "the deduction row derives from its cost center"
+	assert row.tafsili_1 == w.center_leaf and row.tafsili_auto == 1, (
+		"the deduction row derives from its cost center"
+	)
 	receipt.submit()
 	rows = {account: leaf for account, leaf, _t2, _d, _c in ledger("Payment Entry", receipt.name)}
-	assert rows[w.expense] == w.center_leaf and rows[w.account_a] == w.bank_a and rows[w.receivable] == w.leaves["customer"], rows
+	assert (
+		rows[w.expense] == w.center_leaf
+		and rows[w.account_a] == w.bank_a
+		and rows[w.receivable] == w.leaves["customer"]
+	), rows
 	# A typed leaf of another cost center on the deduction contradicts its cost center.
 	other = frappe.get_doc("Payment Entry", receipt.name)
 	other.cancel()
@@ -160,10 +224,14 @@ def run_repost_and_correction_check():
 	before = ledger("Payment Entry", receipt.name)
 
 	def repost():
-		doc = frappe.get_doc({
-			"doctype": "Repost Accounting Ledger", "company": COMPANY, "delete_cancelled_entries": 1,
-			"vouchers": [{"voucher_type": "Payment Entry", "voucher_no": receipt.name}],
-		}).insert(ignore_permissions=True)
+		doc = frappe.get_doc(
+			{
+				"doctype": "Repost Accounting Ledger",
+				"company": COMPANY,
+				"delete_cancelled_entries": 1,
+				"vouchers": [{"voucher_type": "Payment Entry", "voucher_no": receipt.name}],
+			}
+		).insert(ignore_permissions=True)
 		in_test = frappe.in_test
 		frappe.in_test = True
 		try:
@@ -173,15 +241,26 @@ def run_repost_and_correction_check():
 			frappe.flags.through_repost_accounting_ledger = False
 
 	repost()
-	assert ledger("Payment Entry", receipt.name) == before, "a repost keeps the typed bank side (it is stored on the entry)"
+	assert ledger("Payment Entry", receipt.name) == before, (
+		"a repost keeps the typed bank side (it is stored on the entry)"
+	)
 	# A correction replaces the bank account of the posting everywhere: the ledger and the entry's header.
-	fix = frappe.get_doc({
-		"doctype": "Tafsili Correction", "company": COMPANY, "correction_type": "Replace", "posting_date": nowdate(),
-		"reason": "wrong bank", "from_leaf": w.bank_a, "to_leaf": w.bank_b,
-	}).insert(ignore_permissions=True)
+	fix = frappe.get_doc(
+		{
+			"doctype": "Tafsili Correction",
+			"company": COMPANY,
+			"correction_type": "Replace",
+			"posting_date": nowdate(),
+			"reason": "wrong bank",
+			"from_leaf": w.bank_a,
+			"to_leaf": w.bank_b,
+		}
+	).insert(ignore_permissions=True)
 	assert fix.build_preview()["lines"] == 1
 	fix.submit()
-	assert {account: leaf for account, leaf, _t2, _d, _c in ledger("Payment Entry", receipt.name)}[w.account_a] == w.bank_b
+	assert {account: leaf for account, leaf, _t2, _d, _c in ledger("Payment Entry", receipt.name)}[
+		w.account_a
+	] == w.bank_b
 	assert frappe.db.get_value("Payment Entry", receipt.name, "paid_to_tafsili_1") == w.bank_b
 	corrected = ledger("Payment Entry", receipt.name)
 	repost()

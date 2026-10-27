@@ -87,9 +87,7 @@ def delete(company=VERESK_COMPANY):
 		_unlink_fiscal_years(company)
 		_delete_accounts(company)
 		_reset_company_defaults(company)
-		frappe.delete_doc(
-			"Company", company, force=True, ignore_permissions=True, ignore_on_trash=True
-		)
+		frappe.delete_doc("Company", company, force=True, ignore_permissions=True, ignore_on_trash=True)
 		_delete_legacy_custom_fields()
 		frappe.db.commit()
 	except Exception:
@@ -164,9 +162,7 @@ def _delete_accounts(company):
 		order_by="lft desc",
 		limit_page_length=0,
 	):
-		frappe.delete_doc(
-			"Account", name, force=True, ignore_permissions=True, ignore_on_trash=True
-		)
+		frappe.delete_doc("Account", name, force=True, ignore_permissions=True, ignore_on_trash=True)
 
 
 def _delete_legacy_key_documents():
@@ -180,9 +176,7 @@ def _delete_legacy_key_documents():
 			limit_page_length=0,
 		):
 			if frappe.db.exists(doctype, name):
-				frappe.delete_doc(
-					doctype, name, force=True, ignore_permissions=True, ignore_on_trash=True
-				)
+				frappe.delete_doc(doctype, name, force=True, ignore_permissions=True, ignore_on_trash=True)
 
 
 def _unlink_fiscal_years(company):

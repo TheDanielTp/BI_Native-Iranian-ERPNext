@@ -47,7 +47,9 @@ def _company_with_groups():
 	"""Any company that has both an Income and an Expense group account."""
 	for company in frappe.get_all("Company", pluck="name"):
 		groups = {
-			root: frappe.db.get_value("Account", {"company": company, "root_type": root, "is_group": 1}, "name")
+			root: frappe.db.get_value(
+				"Account", {"company": company, "root_type": root, "is_group": 1}, "name"
+			)
 			for root in ("Income", "Expense", "Equity")
 		}
 		if all(groups.values()):
@@ -64,10 +66,18 @@ def check_profile_validation():
 
 	_expect_error(profile(statement_scope="Consolidated"))
 	_expect_error(profile(entity_type="Non-profit", present_eps=1))
-	_expect_error(profile(labels=[{"reference_code": "REV", "label": "a"}, {"reference_code": "REV", "label": "b"}]))
+	_expect_error(
+		profile(labels=[{"reference_code": "REV", "label": "a"}, {"reference_code": "REV", "label": "b"}])
+	)
 	fiscal_year = frappe.get_all("Fiscal Year", pluck="name", limit=1)[0]
-	_expect_error(profile(template_history=[
-		{"fiscal_year": fiscal_year, "template": "x"}, {"fiscal_year": fiscal_year, "template": "y"}]))
+	_expect_error(
+		profile(
+			template_history=[
+				{"fiscal_year": fiscal_year, "template": "x"},
+				{"fiscal_year": fiscal_year, "template": "y"},
+			]
+		)
+	)
 	balance_sheet = frappe.db.get_value("Financial Report Template", {"report_type": "Balance Sheet"}, "name")
 	if balance_sheet:
 		_expect_error(profile(pl_template=balance_sheet))
@@ -78,27 +88,55 @@ def check_profile_validation():
 def check_account_validation():
 	"""New accounts must be classified once the company has a profile; legacy ones are not blocked."""
 	company, groups = _company_with_groups()
-	income_category = next(c["account_category_name"] for c in shipped_categories() if c["root_type"] == "Income")
-	expense_category = next(c["account_category_name"] for c in shipped_categories() if c["root_type"] == "Expense")
-	equity_category = next(c["account_category_name"] for c in shipped_categories() if c["root_type"] == "Equity")
+	income_category = next(
+		c["account_category_name"] for c in shipped_categories() if c["root_type"] == "Income"
+	)
+	expense_category = next(
+		c["account_category_name"] for c in shipped_categories() if c["root_type"] == "Expense"
+	)
+	equity_category = next(
+		c["account_category_name"] for c in shipped_categories() if c["root_type"] == "Equity"
+	)
 	frappe.db.savepoint("reporting_foundations")
 	try:
 		# Accounts created before the company has a profile are legacy data.
 		legacy = _new_account(company, groups["Income"], "Legacy").insert(ignore_permissions=True)
 		if not frappe.db.exists("Financial Reporting Profile", company):
-			frappe.get_doc({"doctype": "Financial Reporting Profile", "company": company}).insert(ignore_permissions=True)
+			frappe.get_doc({"doctype": "Financial Reporting Profile", "company": company}).insert(
+				ignore_permissions=True
+			)
 
-		_expect_error(lambda: _new_account(company, groups["Income"], "No category").insert(ignore_permissions=True))
-		_expect_error(lambda: _new_account(company, groups["Income"], "Wrong root",
-			account_category=expense_category).insert(ignore_permissions=True))
-		_expect_error(lambda: _new_account(company, groups["Expense"], "No nature",
-			account_category=expense_category).insert(ignore_permissions=True))
-		_expect_error(lambda: _new_account(company, groups["Equity"], "Equity in income category",
-			account_category=income_category).insert(ignore_permissions=True))
-		_new_account(company, groups["Income"], "Income ok", account_category=income_category).insert(ignore_permissions=True)
-		expense = _new_account(company, groups["Expense"], "Expense ok", account_category=expense_category,
-			**{NATURE_FIELD: EXPENSE_NATURES[1]}).insert(ignore_permissions=True)
-		_new_account(company, groups["Equity"], "OCI ok", account_category=equity_category).insert(ignore_permissions=True)
+		_expect_error(
+			lambda: _new_account(company, groups["Income"], "No category").insert(ignore_permissions=True)
+		)
+		_expect_error(
+			lambda: _new_account(
+				company, groups["Income"], "Wrong root", account_category=expense_category
+			).insert(ignore_permissions=True)
+		)
+		_expect_error(
+			lambda: _new_account(
+				company, groups["Expense"], "No nature", account_category=expense_category
+			).insert(ignore_permissions=True)
+		)
+		_expect_error(
+			lambda: _new_account(
+				company, groups["Equity"], "Equity in income category", account_category=income_category
+			).insert(ignore_permissions=True)
+		)
+		_new_account(company, groups["Income"], "Income ok", account_category=income_category).insert(
+			ignore_permissions=True
+		)
+		expense = _new_account(
+			company,
+			groups["Expense"],
+			"Expense ok",
+			account_category=expense_category,
+			**{NATURE_FIELD: EXPENSE_NATURES[1]},
+		).insert(ignore_permissions=True)
+		_new_account(company, groups["Equity"], "OCI ok", account_category=equity_category).insert(
+			ignore_permissions=True
+		)
 
 		# A legacy unclassified account can still be edited; a classified one cannot lose its class.
 		legacy.reload()
@@ -114,10 +152,16 @@ def check_account_validation():
 
 
 def _new_account(company, parent, name, **values):
-	return frappe.get_doc({
-		"doctype": "Account", "company": company, "parent_account": parent,
-		"account_name": f"Reporting check {name}", "is_group": 0, **values,
-	})
+	return frappe.get_doc(
+		{
+			"doctype": "Account",
+			"company": company,
+			"parent_account": parent,
+			"account_name": f"Reporting check {name}",
+			"is_group": 0,
+			**values,
+		}
+	)
 
 
 def run_all():

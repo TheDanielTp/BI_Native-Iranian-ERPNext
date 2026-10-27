@@ -9,7 +9,7 @@ def test_print_html_changes_text_only():
 	source = (
 		'<a href="/desk/ACC-001" title="INV-02">INV-02</a>'
 		'<span>-1,234 ریال</span><input value="123">'
-		'<script>const number = 42;</script>'
+		"<script>const number = 42;</script>"
 	)
 	result = localize_html_text(source)
 	assert '<a href="/desk/ACC-001" title="INV-02">INV-۰۲</a>' in result

@@ -14,9 +14,7 @@ def allow_memorandum_only_journal_entries():
 	``accounts`` is mandatory in ERPNext's definition. The controller extension keeps the
 	real rule (at least one of the two tables has rows) in ``validate_empty_accounts_table``.
 	"""
-	make_property_setter(
-		"Journal Entry", "accounts", "reqd", "0", "Check", validate_fields_for_doctype=False
-	)
+	make_property_setter("Journal Entry", "accounts", "reqd", "0", "Check", validate_fields_for_doctype=False)
 	frappe.clear_cache(doctype="Journal Entry")
 
 

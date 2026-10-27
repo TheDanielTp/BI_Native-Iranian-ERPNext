@@ -13,9 +13,15 @@ def record(company, voucher_type, voucher_no, account, layer, code, message):
 	"""Queue the log row to be written once the failing transaction has been rolled back."""
 	job = getattr(frappe.local, "job", None)
 	row = {
-		"doctype": "Tafsili Refusal Log", "company": company, "voucher_type": voucher_type,
-		"voucher_no": voucher_no, "account": account, "layer": layer, "code": code,
-		"message": str(message)[:2000], "user": frappe.session.user,
+		"doctype": "Tafsili Refusal Log",
+		"company": company,
+		"voucher_type": voucher_type,
+		"voucher_no": voucher_no,
+		"account": account,
+		"layer": layer,
+		"code": code,
+		"message": str(message)[:2000],
+		"user": frappe.session.user,
 		"job": (job.get("method") if job else None),
 	}
 

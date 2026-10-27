@@ -20,8 +20,16 @@ CANCELLED_LABEL = "ابطال‌شده"
 REVERSAL_LABEL = "برگشت ابطال"
 # Filters that select lines, so a voucher may be only partly displayed.
 LINE_FILTERS = (
-	"account", "party_type", "party", "cost_center", "project", "against_voucher_no",
-	"remarks_search", "recorded_by", "min_amount", "max_amount",
+	"account",
+	"party_type",
+	"party",
+	"cost_center",
+	"project",
+	"against_voucher_no",
+	"remarks_search",
+	"recorded_by",
+	"min_amount",
+	"max_amount",
 )
 
 
@@ -45,7 +53,9 @@ def execute(filters):
 	)
 	entries = get_postings(filters)
 	add_display_values(entries, filters.company)
-	currency = filters.get("presentation_currency") or frappe.db.get_value("Company", filters.company, "default_currency")
+	currency = filters.get("presentation_currency") or frappe.db.get_value(
+		"Company", filters.company, "default_currency"
+	)
 	rows = []
 	grand_debit = grand_credit = amount(0)
 	any_cancelled = False
@@ -74,7 +84,9 @@ def execute(filters):
 				"voucher_no": lines[0].voucher_no,
 				# A cancelled voucher lists its original and reversal lines together, so
 				# its sum is not the amount of one document.
-				"account_title": "جمع ردیف‌های نمایش‌داده‌شده" if partial_vouchers or has_cancelled else "جمع سند",
+				"account_title": "جمع ردیف‌های نمایش‌داده‌شده"
+				if partial_vouchers or has_cancelled
+				else "جمع سند",
 				"debit": float(voucher_debit),
 				"credit": float(voucher_credit),
 				"company_currency": currency,
@@ -88,7 +100,8 @@ def execute(filters):
 		grand = {
 			"ledger_row_type": "grand_total",
 			"account_title": "جمع کل (شامل ردیف‌های ابطال‌شده)" if any_cancelled else "جمع کل",
-			"debit": float(grand_debit), "credit": float(grand_credit),
+			"debit": float(grand_debit),
+			"credit": float(grand_credit),
 			"company_currency": currency,
 			"presentation_currency": currency,
 			"voucher_difference": float(grand_debit - grand_credit),

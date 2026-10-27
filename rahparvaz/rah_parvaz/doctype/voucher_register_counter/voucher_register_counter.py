@@ -7,4 +7,6 @@ class VoucherRegisterCounter(Document):
 
 
 def on_doctype_update():
-	frappe.db.add_unique("Voucher Register Counter", ["company", "fiscal_year"], constraint_name="vrc_company_year")
+	frappe.db.add_unique(
+		"Voucher Register Counter", ["company", "fiscal_year"], constraint_name="vrc_company_year"
+	)

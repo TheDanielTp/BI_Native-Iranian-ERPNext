@@ -18,7 +18,12 @@ from rahparvaz.localization.calendar import (
 class TestJalaliPeriods(unittest.TestCase):
 	def periods(self, start, end, periodicity="Monthly"):
 		return get_jalali_period_list(
-			None, None, start, end, "Date Range", periodicity,
+			None,
+			None,
+			start,
+			end,
+			"Date Range",
+			periodicity,
 			ignore_fiscal_year=True,
 		)
 
@@ -56,10 +61,13 @@ class TestJalaliPeriods(unittest.TestCase):
 		first_day = from_jalali(1404, 1, 1)
 		self.assertEqual(last_day + timedelta(days=1), first_day)
 		periods = self.periods(last_day, first_day)
-		self.assertEqual([(p.key, p.from_date, p.to_date) for p in periods], [
-			("j1403_12", last_day, last_day),
-			("j1404_01", first_day, first_day),
-		])
+		self.assertEqual(
+			[(p.key, p.from_date, p.to_date) for p in periods],
+			[
+				("j1403_12", last_day, last_day),
+				("j1404_01", first_day, first_day),
+			],
+		)
 
 	def fiscal_periods(self, periodicity, first_day=1, years=1):
 		fiscal_years = []
@@ -72,20 +80,36 @@ class TestJalaliPeriods(unittest.TestCase):
 			day = date.fromisoformat(value) if isinstance(value, str) else value
 			return next(fy for fy in fiscal_years if fy[1] <= day <= fy[2])
 
-		with patch("rahparvaz.localization.calendar.get_fiscal_year_data", return_value=frappe._dict(
-			year_start_date=fiscal_years[0][1], year_end_date=fiscal_years[-1][2],
-		)), patch("rahparvaz.localization.calendar.get_fiscal_year", side_effect=fiscal_year):
+		with (
+			patch(
+				"rahparvaz.localization.calendar.get_fiscal_year_data",
+				return_value=frappe._dict(
+					year_start_date=fiscal_years[0][1],
+					year_end_date=fiscal_years[-1][2],
+				),
+			),
+			patch("rahparvaz.localization.calendar.get_fiscal_year", side_effect=fiscal_year),
+		):
 			return get_jalali_period_list(
-				fiscal_years[0][0], fiscal_years[-1][0], None, None,
-				"Fiscal Year", periodicity, company="Test Company",
+				fiscal_years[0][0],
+				fiscal_years[-1][0],
+				None,
+				None,
+				"Fiscal Year",
+				periodicity,
+				company="Test Company",
 			)
 
 	def test_fiscal_quarters_follow_company_year(self):
 		periods = self.fiscal_periods("Quarterly")
 		self.assertEqual(len(periods), 4)
-		self.assertEqual((periods[0].from_date, periods[0].to_date), (
-			from_jalali(1404, 8, 1), from_jalali(1404, 11, 1) - timedelta(days=1),
-		))
+		self.assertEqual(
+			(periods[0].from_date, periods[0].to_date),
+			(
+				from_jalali(1404, 8, 1),
+				from_jalali(1404, 11, 1) - timedelta(days=1),
+			),
+		)
 		self.assertEqual(periods[0].label, "سه‌ماهه ۱ سال مالی ۱۴۰۴-۱۴۰۵")
 		self.assertEqual(periods[-1].to_date, from_jalali(1405, 8, 1) - timedelta(days=1))
 		self.assertEqual(len({period.key for period in periods}), 4)
@@ -97,9 +121,13 @@ class TestJalaliPeriods(unittest.TestCase):
 		self.assertEqual(halves[2].label, "شش‌ماهه ۱ سال مالی ۱۴۰۵-۱۴۰۶")
 		years = self.fiscal_periods("Yearly", years=2)
 		self.assertEqual(len(years), 2)
-		self.assertEqual([period.label for period in years], [
-			"سال مالی ۱۴۰۴-۱۴۰۵", "سال مالی ۱۴۰۵-۱۴۰۶",
-		])
+		self.assertEqual(
+			[period.label for period in years],
+			[
+				"سال مالی ۱۴۰۴-۱۴۰۵",
+				"سال مالی ۱۴۰۵-۱۴۰۶",
+			],
+		)
 
 	def test_fiscal_months_remain_calendar_months(self):
 		months = self.fiscal_periods("Monthly", first_day=15)
@@ -117,16 +145,33 @@ class TestJalaliPeriods(unittest.TestCase):
 		nominal_end = from_jalali(1399, 1, 1) - timedelta(days=1)
 		for offset in (-1, 1):
 			end = nominal_end + timedelta(days=offset)
-			with patch("rahparvaz.localization.calendar.get_fiscal_year_data", return_value=frappe._dict(
-				year_start_date=start, year_end_date=end,
-			)), patch("rahparvaz.localization.calendar.get_fiscal_year", return_value=(
-				"1398-1399", start, end,
-			)):
+			with (
+				patch(
+					"rahparvaz.localization.calendar.get_fiscal_year_data",
+					return_value=frappe._dict(
+						year_start_date=start,
+						year_end_date=end,
+					),
+				),
+				patch(
+					"rahparvaz.localization.calendar.get_fiscal_year",
+					return_value=(
+						"1398-1399",
+						start,
+						end,
+					),
+				),
+			):
 				for periodicity, expected_count in (("Yearly", 1), ("Half-Yearly", 2), ("Quarterly", 4)):
 					with self.subTest(offset=offset, periodicity=periodicity):
 						periods = get_jalali_period_list(
-							"1398-1399", "1398-1399", None, None,
-							"Fiscal Year", periodicity, company="Test Company",
+							"1398-1399",
+							"1398-1399",
+							None,
+							None,
+							"Fiscal Year",
+							periodicity,
+							company="Test Company",
 						)
 						self.assertEqual(len(periods), expected_count)
 						self.assertEqual(periods[0].from_date, start)

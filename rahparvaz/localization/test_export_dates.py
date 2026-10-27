@@ -12,24 +12,38 @@ from frappe.desk import query_report
 from openpyxl import load_workbook
 
 from rahparvaz.localization.export_dates import (
-	date_for_display, datetime_for_display, localize_filter_value, localize_typed_rows,
+	date_for_display,
+	datetime_for_display,
+	localize_filter_value,
+	localize_typed_rows,
 )
 from rahparvaz.localization.report_export import _export_query
-from rahparvaz.localization.list_export import _export_query as export_list, export_query as export_report_view
+from rahparvaz.localization.list_export import (
+	_export_query as export_list,
+	export_query as export_report_view,
+)
 from rahparvaz.localization.print_dates import _jalali_formatting
 
 
 class TestExportDates(unittest.TestCase):
 	def test_typed_rows_only(self):
 		rows = [{"date": date(2026, 3, 21), "time": datetime(2026, 3, 21, 9), "code": "2026-03-21"}]
-		localize_typed_rows([
-			{"fieldname": "date", "fieldtype": "Date"},
-			{"fieldname": "time", "fieldtype": "Datetime"},
-			{"fieldname": "code", "fieldtype": "Data"},
-		], rows)
-		self.assertEqual(rows[0], {
-			"date": "۱۴۰۵/۰۱/۰۱", "time": "۱۴۰۵/۰۱/۰۱ ۰۹:۰۰:۰۰", "code": "2026-03-21",
-		})
+		localize_typed_rows(
+			[
+				{"fieldname": "date", "fieldtype": "Date"},
+				{"fieldname": "time", "fieldtype": "Datetime"},
+				{"fieldname": "code", "fieldtype": "Data"},
+			],
+			rows,
+		)
+		self.assertEqual(
+			rows[0],
+			{
+				"date": "۱۴۰۵/۰۱/۰۱",
+				"time": "۱۴۰۵/۰۱/۰۱ ۰۹:۰۰:۰۰",
+				"code": "2026-03-21",
+			},
+		)
 
 	def test_filter_values_and_empty_values(self):
 		self.assertEqual(localize_filter_value(["2026-03-21", "2026-04-20"]), ["۱۴۰۵/۰۱/۰۱", "۱۴۰۵/۰۱/۳۱"])
@@ -53,10 +67,16 @@ class TestExportDates(unittest.TestCase):
 		shown = [names[1], names[2], names[0]]  # the user's on-screen order, not the database's
 		form_dict, response = frappe.local.form_dict, frappe.local.response
 		frappe.local.form_dict = frappe._dict(
-			doctype="Account", title="Account", file_format_type="CSV",
+			doctype="Account",
+			title="Account",
+			file_format_type="CSV",
 			fields=json.dumps(["`tabAccount`.`name`", "`tabAccount`.`account_name`"]),
-			filters=json.dumps([]), order_by="`tabAccount`.`name` desc", start=0, page_length=1,
-			with_link_titles=1, visible_names=json.dumps(shown),
+			filters=json.dumps([]),
+			order_by="`tabAccount`.`name` desc",
+			start=0,
+			page_length=1,
+			with_link_titles=1,
+			visible_names=json.dumps(shown),
 		)
 		frappe.local.response = frappe._dict()
 		try:
@@ -76,8 +96,14 @@ class TestExportDates(unittest.TestCase):
 		result = [{"account": name, "amount": amount} for name, amount in (("a", 1), ("b", 2), ("c", 3))]
 		result.append({"account": "Total", "amount": 6})
 		params = frappe._dict(
-			report_name="Zz Ordered Report", file_format_type="CSV", filters={}, custom_columns=[],
-			visible_idx=json.dumps([2, 0, 1]), include_indentation=0, include_filters=0, include_hidden_columns=0,
+			report_name="Zz Ordered Report",
+			file_format_type="CSV",
+			filters={},
+			custom_columns=[],
+			visible_idx=json.dumps([2, 0, 1]),
+			include_indentation=0,
+			include_filters=0,
+			include_hidden_columns=0,
 		)
 		ran = {"columns": columns, "result": result, "add_total_row": 1}
 		with patch.object(query_report, "run", return_value=ran):
@@ -99,8 +125,10 @@ def run_tests():
 
 def check_query_report_exports():
 	entry = frappe.db.get_value(
-		"GL Entry", {"posting_date": [">=", "2026-03-21"], "is_cancelled": 0},
-		["company", "posting_date"], as_dict=True,
+		"GL Entry",
+		{"posting_date": [">=", "2026-03-21"], "is_cancelled": 0},
+		["company", "posting_date"],
+		as_dict=True,
 	)
 	if not entry:
 		raise AssertionError("A company with accounting data is required")
@@ -126,7 +154,8 @@ def check_query_report_exports():
 			csv_rows = list(csv.reader(StringIO(output)))
 			assert any(
 				cell.lstrip("-").replace(".", "", 1).isdigit() and cell.isascii()
-				for row in csv_rows[1:] for cell in row
+				for row in csv_rows[1:]
+				for cell in row
 			), "CSV should retain machine-readable ASCII numeric values"
 		else:
 			workbook = load_workbook(BytesIO(content), read_only=True)
@@ -141,8 +170,10 @@ def check_query_report_exports():
 
 def check_list_exports():
 	entry = frappe.db.get_value(
-		"Journal Entry", {"posting_date": [">=", "2026-03-21"], "docstatus": 1},
-		["company", "posting_date"], as_dict=True,
+		"Journal Entry",
+		{"posting_date": [">=", "2026-03-21"], "docstatus": 1},
+		["company", "posting_date"],
+		as_dict=True,
 	)
 	if not entry:
 		raise AssertionError("A posted Journal Entry is required")
@@ -188,7 +219,10 @@ def check_jalali_hooks():
 	for original, replacement in (
 		("frappe.desk.query_report.export_query", "rahparvaz.localization.report_export.export_query"),
 		("frappe.desk.reportview.export_query", "rahparvaz.localization.list_export.export_query"),
-		("erpnext.accounts.dashboard_chart_source.account_balance_timeline.account_balance_timeline.get", "rahparvaz.localization.account_balance_timeline.get"),
+		(
+			"erpnext.accounts.dashboard_chart_source.account_balance_timeline.account_balance_timeline.get",
+			"rahparvaz.localization.account_balance_timeline.get",
+		),
 	):
 		assert replacement in overrides.get(original, []), (original, overrides.get(original))
 	assert "rahparvaz.localization.print_dates.pdf_body_html" in frappe.get_hooks("pdf_body_html")

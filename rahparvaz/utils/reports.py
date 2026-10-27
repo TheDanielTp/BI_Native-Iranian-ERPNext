@@ -36,6 +36,8 @@ def keep_reports_interactive():
 	"""
 	for name in interactive_reports():
 		frappe.db.set_value(
-			"Report", name, {"prepared_report": 0, "disable_prepared_report_automation": 1},
+			"Report",
+			name,
+			{"prepared_report": 0, "disable_prepared_report_automation": 1},
 			update_modified=False,
 		)

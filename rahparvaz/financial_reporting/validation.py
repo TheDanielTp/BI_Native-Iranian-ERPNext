@@ -35,7 +35,9 @@ def validate_account(doc, method=None):
 			continue
 		if previous is None or previous.get(fieldname) or _became_ledger_account(doc, previous):
 			frappe.throw(
-				_("{0} is required for income and expense accounts of a company with a Financial Reporting Profile.").format(label),
+				_(
+					"{0} is required for income and expense accounts of a company with a Financial Reporting Profile."
+				).format(label),
 				title=_("Account Classification"),
 			)
 
@@ -51,6 +53,7 @@ def _validate_category_root(doc):
 	if category_root and category_root != doc.root_type:
 		frappe.throw(
 			_("Account Category {0} is for {1} accounts, but this account is {2}.").format(
-				frappe.bold(doc.account_category), _(category_root), _(doc.root_type)),
+				frappe.bold(doc.account_category), _(category_root), _(doc.root_type)
+			),
 			title=_("Account Classification"),
 		)

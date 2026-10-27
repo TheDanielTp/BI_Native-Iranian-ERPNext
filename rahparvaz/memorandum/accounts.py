@@ -32,7 +32,11 @@ def _subtree(doc):
 
 def validate_account(doc, method=None):
 	flagged = cint(doc.get("is_memorandum"))
-	parent_flagged = cint(frappe.get_cached_value("Account", doc.parent_account, "is_memorandum")) if doc.parent_account else 0
+	parent_flagged = (
+		cint(frappe.get_cached_value("Account", doc.parent_account, "is_memorandum"))
+		if doc.parent_account
+		else 0
+	)
 	was_flagged = cint(doc.get_doc_before_save().get("is_memorandum")) if doc.get_doc_before_save() else 0
 
 	if parent_flagged and not flagged:
@@ -46,11 +50,15 @@ def validate_account(doc, method=None):
 	if flagged:
 		if accounts and frappe.db.exists("GL Entry", {"account": ["in", accounts], "is_cancelled": 0}):
 			frappe.throw(
-				_("Account {0} (or an account below it) already has General Ledger entries, so it cannot become a memorandum account.").format(doc.name)
+				_(
+					"Account {0} (or an account below it) already has General Ledger entries, so it cannot become a memorandum account."
+				).format(doc.name)
 			)
 	elif accounts and frappe.db.exists("Memorandum Ledger Entry", {"account": ["in", accounts]}):
 		frappe.throw(
-			_("Account {0} (or an account below it) already has memorandum entries, so it cannot stop being a memorandum account.").format(doc.name)
+			_(
+				"Account {0} (or an account below it) already has memorandum entries, so it cannot stop being a memorandum account."
+			).format(doc.name)
 		)
 
 
@@ -63,7 +71,9 @@ def propagate_flag(doc, method=None):
 		return
 	if frappe.db.exists("GL Entry", {"account": ["in", below], "is_cancelled": 0}):
 		frappe.throw(_("An account below {0} already has General Ledger entries.").format(doc.name))
-	frappe.db.sql("update `tabAccount` set is_memorandum = 1 where name in %s and is_memorandum != 1", (tuple(below),))
+	frappe.db.sql(
+		"update `tabAccount` set is_memorandum = 1 where name in %s and is_memorandum != 1", (tuple(below),)
+	)
 	frappe.clear_document_cache("Account")
 
 
@@ -71,5 +81,7 @@ def block_gl_entry(doc, method=None):
 	"""The authoritative guard: no voucher of any kind posts to a memorandum account."""
 	if is_memorandum_account(doc.account):
 		frappe.throw(
-			_("{0} is a memorandum account and cannot be posted to the General Ledger. Use the Memorandum Accounts section of a Journal Entry.").format(doc.account)
+			_(
+				"{0} is a memorandum account and cannot be posted to the General Ledger. Use the Memorandum Accounts section of a Journal Entry."
+			).format(doc.account)
 		)

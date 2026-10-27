@@ -104,7 +104,9 @@ def run_document_kind_filters_check():
 	tomorrow = add_days(nowdate(), 1)
 	_, rows = _run(company, account=guarantee, from_date=tomorrow, to_date=tomorrow)
 	assert next(row for row in rows if row.get("ledger_row_type") == "opening")["balance"] == 75
-	_, rows = _run(company, account=guarantee, from_date=tomorrow, to_date=tomorrow, exclude_opening_documents=1)
+	_, rows = _run(
+		company, account=guarantee, from_date=tomorrow, to_date=tomorrow, exclude_opening_documents=1
+	)
 	assert next(row for row in rows if row.get("ledger_row_type") == "opening")["balance"] == 5
 
 
@@ -126,7 +128,9 @@ def run_isolation_check():
 
 	flagged = set(frappe.get_all("Account", filters={"company": company, "is_memorandum": 1}, pluck="name"))
 	assert guarantee in flagged
-	assert not flagged & {row.name for row in get_account_structure(company).accounts}, "trial balance structure"
+	assert not flagged & {row.name for row in get_account_structure(company).accounts}, (
+		"trial balance structure"
+	)
 	assert not flagged & {row["value"] for row in get_group_account_options(company)}, "Kol picker"
 
 	# Nothing but the memorandum package, its report and the importers reads the table.
@@ -136,9 +140,18 @@ def run_isolation_check():
 	# Correction changes the Tafsili cell of memorandum rows like those of the general ledger (it reads nothing for
 	# a report).
 	allowed = {
-		"memorandum", "accounting_import", "rah_parvaz/doctype", "rah_parvaz/report/memorandum_ledger", "patches",
-		"tafsili/layers.py", "tafsili/settings.py", "tafsili/test_layers.py", "tafsili/migration.py", "tafsili/test_entries.py",
-		"tafsili/correction.py", "tafsili/test_correction.py",
+		"memorandum",
+		"accounting_import",
+		"rah_parvaz/doctype",
+		"rah_parvaz/report/memorandum_ledger",
+		"patches",
+		"tafsili/layers.py",
+		"tafsili/settings.py",
+		"tafsili/test_layers.py",
+		"tafsili/migration.py",
+		"tafsili/test_entries.py",
+		"tafsili/correction.py",
+		"tafsili/test_correction.py",
 	}
 	offenders = []
 	for path in root.rglob("*.py"):

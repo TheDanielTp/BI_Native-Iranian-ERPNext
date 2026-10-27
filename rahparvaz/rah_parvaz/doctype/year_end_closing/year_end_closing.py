@@ -32,7 +32,11 @@ class YearEndClosing(Document):
 	def run_step(self, step):
 		"""Post one step: temporary, permanent or opening. Everything is one transaction: a failed check posts nothing."""
 		self.check_permission("write")
-		runner = {"temporary": closing.close_temporary, "permanent": closing.close_permanent, "opening": closing.open_next_year}.get(step)
+		runner = {
+			"temporary": closing.close_temporary,
+			"permanent": closing.close_permanent,
+			"opening": closing.open_next_year,
+		}.get(step)
 		if not runner:
 			frappe.throw(_("Unknown step {0}.").format(step))
 		runner(self)

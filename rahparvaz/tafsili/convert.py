@@ -27,7 +27,8 @@ def rules_to_tables(rows):
 		target_rows.append({"layer_number": number, "tafsili_group": group, "leaf_scope": scope})
 		if scope == rules.ONLY:
 			leaf_rows.extend(
-				{"layer_number": number, "tafsili_group": group, "tafsili_leaf": leaf} for leaf in target["leaves"]
+				{"layer_number": number, "tafsili_group": group, "tafsili_leaf": leaf}
+				for leaf in target["leaves"]
 			)
 	return layer_rows, target_rows, leaf_rows
 

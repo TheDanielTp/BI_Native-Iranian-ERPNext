@@ -22,7 +22,7 @@ def analyze_file(path):
 	raw = path.read_bytes()
 	if len(raw) > MAX_XML_BYTES:
 		raise NosaXMLValidationError("XML file exceeds the 250 MiB safety limit.")
-	if re.search(br"<!\s*(?:DOCTYPE|ENTITY)\b", raw, re.IGNORECASE):
+	if re.search(rb"<!\s*(?:DOCTYPE|ENTITY)\b", raw, re.IGNORECASE):
 		raise NosaXMLValidationError("DTD and entity declarations are not permitted in import XML.")
 	try:
 		root = ET.fromstring(raw)
@@ -51,13 +51,29 @@ def analyze_file(path):
 		)
 
 	for element in sections.get("_Depts", ()):
-		add_record("Department", element.get("Num") or element.get("Code"), dict(element.attrib), source_code=element.get("Code"))
+		add_record(
+			"Department",
+			element.get("Num") or element.get("Code"),
+			dict(element.attrib),
+			source_code=element.get("Code"),
+		)
 	for element in sections.get("_Units", ()):
-		add_record("Unit", element.get("Num") or element.get("Code"), dict(element.attrib), source_code=element.get("Code"))
+		add_record(
+			"Unit",
+			element.get("Num") or element.get("Code"),
+			dict(element.attrib),
+			source_code=element.get("Code"),
+		)
 	for element in sections.get("_Currs", ()):
-		add_record("Currency", element.get("Num") or element.get("Code"), dict(element.attrib), source_code=element.get("Code"))
+		add_record(
+			"Currency",
+			element.get("Num") or element.get("Code"),
+			dict(element.attrib),
+			source_code=element.get("Code"),
+		)
 
 	account_groups = {}
+
 	def walk_accounts(element, parent_key=None, parent_path=()):
 		number = element.get("Num") or ""
 		path_parts = parent_path + (number,)
@@ -66,7 +82,9 @@ def analyze_file(path):
 		payload["parent_key"] = parent_key
 		key = element.get("Key")
 		account_groups[key] = payload
-		add_record("Account Group", key, payload, parent_source_key=parent_key, source_code="/".join(path_parts))
+		add_record(
+			"Account Group", key, payload, parent_source_key=parent_key, source_code="/".join(path_parts)
+		)
 		for child in element.findall("_Acc"):
 			walk_accounts(child, key, path_parts)
 
@@ -85,9 +103,13 @@ def analyze_file(path):
 		for position, relation in enumerate(element.findall("_DetRel"), 1):
 			relation_payload = dict(relation.attrib)
 			relation_payload["account_key"] = key
-			relation_payload["restriction_type"] = "Specific Leaf" if relation.get("DetKey") else "Entire Group"
+			relation_payload["restriction_type"] = (
+				"Specific Leaf" if relation.get("DetKey") else "Entire Group"
+			)
 			target = relation.get("DetKey") or relation.get("DetCode") or str(position)
-			relation_key = f"{key}:{relation.get('Level', '1')}:{relation_payload['restriction_type']}:{target}"
+			relation_key = (
+				f"{key}:{relation.get('Level', '1')}:{relation_payload['restriction_type']}:{target}"
+			)
 			relation_payload["source_rule_key"] = relation_key
 			account_relations[key].append(relation_payload)
 			add_record("Account Tafsili Rule", relation_key, relation_payload, parent_source_key=key)
@@ -168,20 +190,50 @@ def analyze_file(path):
 
 			account_key = line.get("Acc")
 			if account_key not in accounts:
-				issues.append(_issue("Error", "UNKNOWN_ACCOUNT", f"Voucher line {line_key} references account {account_key}.", line_key))
+				issues.append(
+					_issue(
+						"Error",
+						"UNKNOWN_ACCOUNT",
+						f"Voucher line {line_key} references account {account_key}.",
+						line_key,
+					)
+				)
 				continue
 			for level, detail_key in line_payload["tafsili_keys"].items():
 				if detail_key not in detail_leaves:
-					issues.append(_issue("Error", "UNKNOWN_TAFSILI", f"Voucher line {line_key} references Tafsili {detail_key}.", line_key))
+					issues.append(
+						_issue(
+							"Error",
+							"UNKNOWN_TAFSILI",
+							f"Voucher line {line_key} references Tafsili {detail_key}.",
+							line_key,
+						)
+					)
 					continue
-				if not _relation_allows(account_relations[account_key], level, detail_key, detail_leaves[detail_key]["PCode"]):
-					issues.append(_issue("Error", "TAFSILI_NOT_ALLOWED", f"Voucher line {line_key} uses a Tafsili not allowed by account {account_key} at layer {level}.", line_key))
+				if not _relation_allows(
+					account_relations[account_key], level, detail_key, detail_leaves[detail_key]["PCode"]
+				):
+					issues.append(
+						_issue(
+							"Error",
+							"TAFSILI_NOT_ALLOWED",
+							f"Voucher line {line_key} uses a Tafsili not allowed by account {account_key} at layer {level}.",
+							line_key,
+						)
+					)
 			configured_layers = {relation.get("Level", "1") for relation in account_relations[account_key]}
 			for level in configured_layers - set(line_payload["tafsili_keys"]):
 				missing_detail_by_account_layer[(account_key, level)] += 1
 
 		if debit != credit:
-			issues.append(_issue("Error", "UNBALANCED_VOUCHER", f"Voucher {voucher_key} is not balanced: debit={debit}, credit={credit}.", voucher_key))
+			issues.append(
+				_issue(
+					"Error",
+					"UNBALANCED_VOUCHER",
+					f"Voucher {voucher_key} is not balanced: debit={debit}, credit={credit}.",
+					voucher_key,
+				)
+			)
 
 	for account_key, relations in account_relations.items():
 		for relation in relations:
@@ -218,10 +270,20 @@ def analyze_file(path):
 
 	counts = Counter(record["record_type"] for record in records)
 	statistics = {
-		"posting_date_from": min((record["payload"]["posting_date"] for record in records if record["record_type"] == "Voucher"), default=None),
-		"posting_date_to": max((record["payload"]["posting_date"] for record in records if record["record_type"] == "Voucher"), default=None),
+		"posting_date_from": min(
+			(record["payload"]["posting_date"] for record in records if record["record_type"] == "Voucher"),
+			default=None,
+		),
+		"posting_date_to": max(
+			(record["payload"]["posting_date"] for record in records if record["record_type"] == "Voucher"),
+			default=None,
+		),
 		"tafsili_layers_in_rules": sorted(
-			{int(relation.get("Level", "1")) for relations in account_relations.values() for relation in relations}
+			{
+				int(relation.get("Level", "1"))
+				for relations in account_relations.values()
+				for relation in relations
+			}
 		),
 		"group_wide_rule_count": sum(
 			relation.get("restriction_type") == "Entire Group"
@@ -290,10 +352,7 @@ def _account_leaf_source_code(element):
 def _relation_allows(relations, level, detail_key, detail_group_code):
 	return any(
 		relation.get("Level", "1") == str(level)
-		and (
-			relation.get("DetKey") == detail_key
-			or relation.get("DetCode") == detail_group_code
-		)
+		and (relation.get("DetKey") == detail_key or relation.get("DetCode") == detail_group_code)
 		for relation in relations
 	)
 

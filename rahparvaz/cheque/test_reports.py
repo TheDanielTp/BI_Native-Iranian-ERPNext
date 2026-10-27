@@ -25,9 +25,22 @@ def _world():
 	w = ChequeWorld()
 	today = nowdate()
 	made = {}
-	for key, kind, amount, days in (("A", "Received", 1000, 10), ("B", "Received", 500, 40), ("C", "Received", 200, -5), ("E", "Received", 700, 2),
-			("F", "Received", 100, 1), ("D", "Issued", 300, 10), ("G", "Issued", 50, 3)):
-		cheque = w.cheque(kind, amount=amount, issue_date=add_days(today, min(days, 0) - 1), due_date=add_days(today, days), number=f"R{key}")
+	for key, kind, amount, days in (
+		("A", "Received", 1000, 10),
+		("B", "Received", 500, 40),
+		("C", "Received", 200, -5),
+		("E", "Received", 700, 2),
+		("F", "Received", 100, 1),
+		("D", "Issued", 300, 10),
+		("G", "Issued", 50, 3),
+	):
+		cheque = w.cheque(
+			kind,
+			amount=amount,
+			issue_date=add_days(today, min(days, 0) - 1),
+			due_date=add_days(today, days),
+			number=f"R{key}",
+		)
 		cheque.submit()
 		made[key] = cheque
 	made["B"].run_step("deposit")
@@ -41,7 +54,9 @@ def _world():
 
 @_isolated
 def run_bucket_check():
-	assert str(reports.bucket_start("2026-10-20", "Week")) == "2026-10-17", "Tuesday belongs to the week that began on Saturday"
+	assert str(reports.bucket_start("2026-10-20", "Week")) == "2026-10-17", (
+		"Tuesday belongs to the week that began on Saturday"
+	)
 	assert str(reports.bucket_start("2026-10-24", "Week")) == "2026-10-24", "Saturday starts a week"
 	assert str(reports.bucket_start("2026-10-23", "Week")) == "2026-10-17", "Friday ends a week"
 	assert str(reports.bucket_start("2026-10-20", "Month")) == "2026-10-01"
@@ -54,7 +69,9 @@ def run_statement_check():
 	w, made = _world()
 	_columns, rows = reports.statement(frappe._dict(company=COMPANY))
 	names = {row.name: row for row in rows}
-	assert set(names) == {cheque.name for cheque in made.values()}, "every submitted cheque, no draft or cancelled one"
+	assert set(names) == {cheque.name for cheque in made.values()}, (
+		"every submitted cheque, no draft or cancelled one"
+	)
 	assert [row.due_date for row in rows] == sorted(row.due_date for row in rows), "oldest due date first"
 	assert names[made["C"].name].overdue == 1 and names[made["C"].name].days_to_due == -5
 	assert names[made["A"].name].overdue == 0 and names[made["A"].name].days_to_due == 10
@@ -63,10 +80,19 @@ def run_statement_check():
 	assert {row.name for row in only} == {made["A"].name, made["C"].name}
 	issued = reports.statement(frappe._dict(company=COMPANY, cheque_type="Issued"))[1]
 	assert {row.name for row in issued} == {made["D"].name, made["G"].name}
-	window = reports.statement(frappe._dict(company=COMPANY, from_date=add_days(nowdate(), 5), to_date=add_days(nowdate(), 20)))[1]
+	window = reports.statement(
+		frappe._dict(company=COMPANY, from_date=add_days(nowdate(), 5), to_date=add_days(nowdate(), 20))
+	)[1]
 	assert {row.name for row in window} == {made["A"].name, made["D"].name}
 	summary = {item["label"]: item["value"] for item in reports.statement_summary(rows)}
-	assert summary == {"In Hand": 1200, "In Collection": 500, "Collected": 700, "Returned": 100, "Issued": 300, "Cleared": 50}, summary
+	assert summary == {
+		"In Hand": 1200,
+		"In Collection": 500,
+		"Collected": 700,
+		"Returned": 100,
+		"Issued": 300,
+		"Cleared": 50,
+	}, summary
 	_expect_error(lambda: reports.statement(frappe._dict()), "Company is required")
 	# A party with no cheque has an empty statement.
 	assert reports.statement(frappe._dict(company=COMPANY, party=w.masters["customer_b"]))[1] == []
@@ -78,15 +104,23 @@ def run_forecast_check():
 	w, made = _world()
 	_columns, data = reports.forecast(frappe._dict(company=COMPANY, from_date=nowdate(), bucket="Week"))
 	assert data[0]["period"] == "Overdue" and data[0]["inflow"] == 200 and data[0]["outflow"] == 0, data[0]
-	assert round(sum(row["inflow"] for row in data), 2) == 1700, "A, B and C are expected; the collected and returned ones are not"
-	assert round(sum(row["outflow"] for row in data), 2) == 300, "only the issued cheque not yet cleared is owed"
+	assert round(sum(row["inflow"] for row in data), 2) == 1700, (
+		"A, B and C are expected; the collected and returned ones are not"
+	)
+	assert round(sum(row["outflow"] for row in data), 2) == 300, (
+		"only the issued cheque not yet cleared is owed"
+	)
 	assert data[-1]["balance"] == 1400 and sum(row["count"] for row in data) == 4
 	monthly = reports.forecast(frappe._dict(company=COMPANY, from_date=nowdate(), bucket="Month"))[1]
 	assert round(sum(row["net"] for row in monthly), 2) == 1400
 	# Past the horizon nothing more is counted.
-	short = reports.forecast(frappe._dict(company=COMPANY, from_date=nowdate(), to_date=add_days(nowdate(), 20), bucket="Day"))[1]
+	short = reports.forecast(
+		frappe._dict(company=COMPANY, from_date=nowdate(), to_date=add_days(nowdate(), 20), bucket="Day")
+	)[1]
 	assert round(sum(row["inflow"] for row in short), 2) == 1200, "A and the overdue C only"
-	by_bank = reports.forecast(frappe._dict(company=COMPANY, from_date=nowdate(), own_bank_account=w.bank_account))[1]
+	by_bank = reports.forecast(
+		frappe._dict(company=COMPANY, from_date=nowdate(), own_bank_account=w.bank_account)
+	)[1]
 	assert by_bank, "the filter on the company bank account matches the cheques made with it"
 	return "ok"
 

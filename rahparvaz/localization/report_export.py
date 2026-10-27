@@ -55,16 +55,21 @@ def _export_query(form_params, csv_params, populate_response=True):
 	if isinstance(visible_idx, str):
 		visible_idx = json.loads(visible_idx)
 
-	data = frappe._dict(query_report.run(
-		name, form_params.filters, custom_columns=custom_columns,
-		are_default_filters=False,
-	))
+	data = frappe._dict(
+		query_report.run(
+			name,
+			form_params.filters,
+			custom_columns=custom_columns,
+			are_default_filters=False,
+		)
+	)
 	data.report_name = name
 	data.filters = form_params.filters
 	data.applied_filters = form_params.applied_filters
 	if not data.columns:
 		frappe.respond_as_web_page(
-			_("No data to export"), _("You can try changing the filters of your report."),
+			_("No data to export"),
+			_("You can try changing the filters of your report."),
 		)
 		return
 	# visible_idx is the client's display order (total row excluded): follow it as a list so
@@ -81,8 +86,7 @@ def _export_query(form_params, csv_params, populate_response=True):
 	query_report.format_fields(data, "Excel")  # preserves duration/currency handling
 	if data.applied_filters:
 		data.applied_filters = {
-			label: localize_filter_value(value)
-			for label, value in data.applied_filters.items()
+			label: localize_filter_value(value) for label, value in data.applied_filters.items()
 		}
 
 	xlsx_data, widths, styles = query_report.build_xlsx_data(
@@ -95,8 +99,7 @@ def _export_query(form_params, csv_params, populate_response=True):
 	if file_format == "CSV":
 		extension = "csv"
 		content = get_csv_bytes(
-			[[handle_html(value) if isinstance(value, str) else value for value in row]
-			 for row in xlsx_data],
+			[[handle_html(value) if isinstance(value, str) else value for value in row] for row in xlsx_data],
 			csv_params,
 		)
 	elif file_format == "Excel":

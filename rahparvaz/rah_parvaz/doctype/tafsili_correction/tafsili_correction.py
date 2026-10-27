@@ -30,7 +30,11 @@ class TafsiliCorrection(Document):
 
 	def before_cancel(self):
 		if correction.correction_role() not in frappe.get_roles():
-			frappe.throw(_("Only users with the role {0} can reverse a Tafsili Correction.").format(correction.correction_role()))
+			frappe.throw(
+				_("Only users with the role {0} can reverse a Tafsili Correction.").format(
+					correction.correction_role()
+				)
+			)
 
 	def on_cancel(self):
 		correction.reverse(self)

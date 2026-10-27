@@ -14,7 +14,12 @@ from rahparvaz.year_end import closing, engine
 
 def run_all():
 	results = {}
-	for check in (run_closing_steps_check, run_carry_and_chunk_check, run_reverse_and_register_check, run_refusal_check):
+	for check in (
+		run_closing_steps_check,
+		run_carry_and_chunk_check,
+		run_reverse_and_register_check,
+		run_refusal_check,
+	):
 		results[check.__name__] = check()
 	return results
 
@@ -28,13 +33,23 @@ class YearEndWorld(World):
 		self.summary = self._account("Zz YE Summary", parent, {})
 		self.retained = self._account("Zz YE Retained", parent, {})
 		self.closing_account = self._account("Zz YE Closing", parent, {})
-		year = frappe.db.get_value("Fiscal Year", {"name": ["like", "سال مالی آزمایشی%"]}, ["name", "year_start_date", "year_end_date"], as_dict=True)
+		year = frappe.db.get_value(
+			"Fiscal Year",
+			{"name": ["like", "سال مالی آزمایشی%"]},
+			["name", "year_start_date", "year_end_date"],
+			as_dict=True,
+		)
 		self.year = year
 		start = add_days(year.year_end_date, 1)
-		self.next_year = frappe.get_doc({
-			"doctype": "Fiscal Year", "year": "Zz Next Year", "year_start_date": start, "year_end_date": add_days(add_years(start, 1), -1),
-			"companies": [{"company": COMPANY}],
-		}).insert(ignore_permissions=True)
+		self.next_year = frappe.get_doc(
+			{
+				"doctype": "Fiscal Year",
+				"year": "Zz Next Year",
+				"year_start_date": start,
+				"year_end_date": add_days(add_years(start, 1), -1),
+				"companies": [{"company": COMPANY}],
+			}
+		).insert(ignore_permissions=True)
 
 	def activity(self):
 		"""Income 1000 and a purchase of 400, a receipt of 600: profit 600, receivable 400, payable 400, cash +600."""
@@ -42,16 +57,25 @@ class YearEndWorld(World):
 		invoice.submit()
 		purchase = self.purchase_invoice(rate=400)
 		purchase.submit()
-		receipt = _payment(self, "Receive", "Customer", self.masters["customer"], "Sales Invoice", invoice.name, 600)
+		receipt = _payment(
+			self, "Receive", "Customer", self.masters["customer"], "Sales Invoice", invoice.name, 600
+		)
 		receipt.submit()
 		return invoice, purchase, receipt
 
 	def closing(self, **extra):
-		return frappe.get_doc({
-			"doctype": "Year End Closing", "company": COMPANY, "fiscal_year": self.year.name, "next_fiscal_year": self.next_year.name,
-			"profit_loss_summary_account": self.summary, "retained_earnings_account": self.retained,
-			"closing_opening_account": self.closing_account, **extra,
-		}).insert(ignore_permissions=True)
+		return frappe.get_doc(
+			{
+				"doctype": "Year End Closing",
+				"company": COMPANY,
+				"fiscal_year": self.year.name,
+				"next_fiscal_year": self.next_year.name,
+				"profit_loss_summary_account": self.summary,
+				"retained_earnings_account": self.retained,
+				"closing_opening_account": self.closing_account,
+				**extra,
+			}
+		).insert(ignore_permissions=True)
 
 
 def balance(account, to_date=None, column=None, leaf=None):
@@ -74,7 +98,9 @@ def run_closing_steps_check():
 	income_before, expense_before = balance(w.income, end), balance(w.expense, end)
 	assert income_before <= -1000 and expense_before >= 400
 	preview = doc.preview()
-	assert not preview["problems"] and preview["temporary"]["rows"] >= 2 and preview["permanent"]["rows"] >= 3, preview
+	assert (
+		not preview["problems"] and preview["temporary"]["rows"] >= 2 and preview["permanent"]["rows"] >= 3
+	), preview
 	assert preview["dates"] == {"closing": str(end), "opening": str(getdate(w.next_year.year_start_date))}
 
 	# Step 1: income and expense are closed to the summary, the summary to retained earnings, tuple by tuple.
@@ -85,7 +111,10 @@ def run_closing_steps_check():
 	assert balance(w.retained, end) == -600, "the profit is in retained earnings"
 	steps = [row.step for row in doc.steps]
 	assert steps[0] == "Temporary Accounts" and "Summary to Retained Earnings" in steps
-	subtypes = frappe.db.sql_list("select distinct voucher_subtype from `tabGL Entry` where voucher_no in %s", (tuple(row.voucher_no for row in doc.steps),))
+	subtypes = frappe.db.sql_list(
+		"select distinct voucher_subtype from `tabGL Entry` where voucher_no in %s",
+		(tuple(row.voucher_no for row in doc.steps),),
+	)
 	assert subtypes == ["Account Closing Entry"], subtypes
 	_expect_error(lambda: doc.run_step("temporary"), "already closed")
 	_expect_error(lambda: doc.run_step("opening"), "Close the permanent accounts first")
@@ -95,16 +124,27 @@ def run_closing_steps_check():
 	assert receivable_before == 400
 	assert doc.run_step("permanent") == "Permanent Accounts Closed"
 	assert balance(w.receivable, end) == 0 and balance(w.payable, end) == 0 and balance(w.retained, end) == 0
-	closing_subtypes = frappe.db.sql_list("select distinct voucher_subtype from `tabGL Entry` where voucher_no in %s", (tuple(row.voucher_no for row in doc.steps if row.step == "Permanent Accounts"),))
+	closing_subtypes = frappe.db.sql_list(
+		"select distinct voucher_subtype from `tabGL Entry` where voucher_no in %s",
+		(tuple(row.voucher_no for row in doc.steps if row.step == "Permanent Accounts"),),
+	)
 	assert closing_subtypes == ["Closing Entry"], closing_subtypes
 
 	# Step 3 (افتتاحیه): the same balances on the first day of the next year, as Opening Entry vouchers.
 	opening = getdate(w.next_year.year_start_date)
 	assert doc.run_step("opening") == "Opened"
-	assert balance(w.receivable, opening) == 400 and balance(w.payable, opening) == -400 and balance(w.retained, opening) == -600
+	assert (
+		balance(w.receivable, opening) == 400
+		and balance(w.payable, opening) == -400
+		and balance(w.retained, opening) == -600
+	)
 	assert balance(w.receivable, opening, "tafsili_1", w.leaves["customer"]) == 400, "the person is carried"
 	opening_vouchers = [row.voucher_no for row in doc.steps if row.step == "Opening"]
-	assert all(frappe.db.get_value("Journal Entry", v, ["is_opening", "voucher_type"], as_dict=True) == {"is_opening": "Yes", "voucher_type": "Opening Entry"} for v in opening_vouchers)
+	assert all(
+		frappe.db.get_value("Journal Entry", v, ["is_opening", "voucher_type"], as_dict=True)
+		== {"is_opening": "Yes", "voucher_type": "Opening Entry"}
+		for v in opening_vouchers
+	)
 	# The closing account nets to zero over the whole run.
 	assert abs(balance(w.closing_account)) < 0.005, balance(w.closing_account)
 	assert abs(balance(w.summary)) < 0.005
@@ -145,8 +185,13 @@ def run_carry_and_chunk_check():
 		"select tafsili_1, ifnull(tafsili_2, ''), sum(debit - credit) from `tabGL Entry` where account = %s and posting_date = %s and is_cancelled = 0 group by tafsili_1, tafsili_2",
 		(w.receivable, opening),
 	)
-	assert {(r[0], r[1]): round(float(r[2]), 2) for r in rows} == {(w.leaves["customer"], ""): 400.0, (w.leaves["customer_b"], ""): 300.0}, rows
-	assert abs(balance(w.closing_account)) < 0.005, "the closing/opening account nets to zero across every chunk"
+	assert {(r[0], r[1]): round(float(r[2]), 2) for r in rows} == {
+		(w.leaves["customer"], ""): 400.0,
+		(w.leaves["customer_b"], ""): 300.0,
+	}, rows
+	assert abs(balance(w.closing_account)) < 0.005, (
+		"the closing/opening account nets to zero across every chunk"
+	)
 	assert balance(w.receivable, end) == 0
 	return "ok"
 
@@ -162,7 +207,10 @@ def run_reverse_and_register_check():
 	_switch()
 	doc = w.closing()
 	end = getdate(w.year.year_end_date)
-	before = {account: balance(account) for account in (w.income, w.expense, w.receivable, w.payable, w.retained, w.closing_account)}
+	before = {
+		account: balance(account)
+		for account in (w.income, w.expense, w.receivable, w.payable, w.retained, w.closing_account)
+	}
 	for step in ("temporary", "permanent", "opening"):
 		doc.run_step(step)
 	assert balance(w.income, end) == 0
@@ -173,7 +221,9 @@ def run_reverse_and_register_check():
 
 	second = w.closing()
 	second.run_step("temporary")
-	year = frappe.db.get_value("Voucher Register Entry", {"voucher_no": second.steps[0].voucher_no}, "fiscal_year")
+	year = frappe.db.get_value(
+		"Voucher Register Entry", {"voucher_no": second.steps[0].voucher_no}, "fiscal_year"
+	)
 	status.make_permanent(COMPANY, year, end)
 	status.make_final(COMPANY, year)
 	message = _expect_error(lambda: second.reverse(), "closed")

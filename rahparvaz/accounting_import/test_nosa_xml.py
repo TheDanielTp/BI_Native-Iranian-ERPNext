@@ -48,7 +48,11 @@ class TestNosaXML(unittest.TestCase):
 	def test_infers_every_rule_in_an_omitted_account_layer_as_optional(self):
 		without_tafsili = VALID_XML.replace(' Det1="d1"', "").replace(' Det1="d2"', "")
 		analysis = self.analyze(without_tafsili)
-		rules = [record["payload"] for record in analysis["records"] if record["record_type"] == "Account Tafsili Rule"]
+		rules = [
+			record["payload"]
+			for record in analysis["records"]
+			if record["record_type"] == "Account Tafsili Rule"
+		]
 		self.assertTrue(all(rule["mandatory"] is False for rule in rules))
 		self.assertEqual(analysis["statistics"]["optional_rule_count"], 2)
 		self.assertEqual(analysis["issues"][0]["code"], "OPTIONAL_TAFSILI_INFERRED")

@@ -16,7 +16,12 @@ from rahparvaz.localization.calendar import get_jalali_period_list
 
 def _periods(filters):
 	return get_jalali_period_list(
-		None, None, filters.from_date, filters.to_date, "Date Range", "Monthly",
+		None,
+		None,
+		filters.from_date,
+		filters.to_date,
+		"Date Range",
+		"Monthly",
 		ignore_fiscal_year=True,
 	)
 

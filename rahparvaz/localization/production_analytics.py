@@ -11,20 +11,14 @@ from rahparvaz.localization.stock_analytics import _period_label, _period_ranges
 
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
-	ranges = [
-		(start, end, _period_label(end, filters))
-		for start, end in _period_ranges(filters)
-	]
+	ranges = [(start, end, _period_label(end, filters)) for start, end in _period_ranges(filters)]
 	period_columns = [
 		{"label": label, "fieldname": scrub(label), "fieldtype": "Float", "width": 120}
 		for _start, _end, label in ranges
 	]
 	columns = upstream.get_columns(period_columns)
 	labels = [scrub(label) for _start, _end, label in ranges]
-	periodic_data = {
-		status: {label: 0 for label in labels}
-		for status in upstream.WORK_ORDER_STATUS_LIST
-	}
+	periodic_data = {status: {label: 0 for label in labels} for status in upstream.WORK_ORDER_STATUS_LIST}
 	for entry in upstream.get_work_orders(filters):
 		if entry.status == "Completed":
 			if not entry.actual_end_date:

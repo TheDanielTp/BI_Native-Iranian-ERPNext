@@ -17,15 +17,12 @@ def execute(filters):
 	if len(accounts) != 1 or not is_group_account(accounts[0], filters.company):
 		frappe.throw(_("Select exactly one group account."))
 	account = accounts[0]
-	account_info = frappe.db.get_value(
-		"Account", account, ["account_number", "account_name"], as_dict=True
-	)
+	account_info = frappe.db.get_value("Account", account, ["account_number", "account_name"], as_dict=True)
 	start = filters.from_date if filters.get("disable_opening_balance_calculation") else "1900-01-01"
 	entries = get_postings(filters, from_date=start)
 	from_date = getdate(filters.from_date)
-	currency = (
-		filters.get("presentation_currency")
-		or frappe.db.get_value("Company", filters.company, "default_currency")
+	currency = filters.get("presentation_currency") or frappe.db.get_value(
+		"Company", filters.company, "default_currency"
 	)
 	opening = amount(0)
 	current = []
@@ -62,9 +59,7 @@ def execute(filters):
 		running += debit - credit
 		total_debit += debit
 		total_credit += credit
-		descriptions = list(dict.fromkeys(
-			str(line.remarks).strip() for line in lines if line.remarks
-		))
+		descriptions = list(dict.fromkeys(str(line.remarks).strip() for line in lines if line.remarks))
 		# An aggregated Kol movement must never claim one dimension or currency
 		# when its underlying Moein lines actually contain different values.
 		common_values = {}
@@ -75,27 +70,39 @@ def execute(filters):
 		transaction_debit = transaction_credit = None
 		currencies = {line.transaction_currency for line in lines}
 		if len(currencies) == 1 and (transaction_currency := next(iter(currencies))):
-			transaction_debit = float(sum(
-				(amount(line.debit_in_transaction_currency) for line in lines), amount(0)
-			))
-			transaction_credit = float(sum(
-				(amount(line.credit_in_transaction_currency) for line in lines), amount(0)
-			))
-		rows.append(kol_row(
-			ledger_row_type="kol_voucher",
-			posting_date=key[0], voucher_type=key[1], voucher_type_title=_(key[1]),
-			voucher_no=key[2], debit=float(debit), credit=float(credit),
-			balance=float(running),
-			transaction_currency=transaction_currency,
-			debit_in_transaction_currency=transaction_debit,
-			credit_in_transaction_currency=transaction_credit,
-			**common_values,
-			remarks=descriptions[0] if len(descriptions) == 1 else "؛ ".join(descriptions),
-		))
-	rows.extend([
-		kol_row(ledger_row_type="account_total", remarks="جمع گردش دوره",
-			debit=float(total_debit), credit=float(total_credit),
-			balance=float(total_debit - total_credit)),
-		kol_row(ledger_row_type="closing", remarks="مانده پایان دوره", balance=float(running)),
-	])
+			transaction_debit = float(
+				sum((amount(line.debit_in_transaction_currency) for line in lines), amount(0))
+			)
+			transaction_credit = float(
+				sum((amount(line.credit_in_transaction_currency) for line in lines), amount(0))
+			)
+		rows.append(
+			kol_row(
+				ledger_row_type="kol_voucher",
+				posting_date=key[0],
+				voucher_type=key[1],
+				voucher_type_title=_(key[1]),
+				voucher_no=key[2],
+				debit=float(debit),
+				credit=float(credit),
+				balance=float(running),
+				transaction_currency=transaction_currency,
+				debit_in_transaction_currency=transaction_debit,
+				credit_in_transaction_currency=transaction_credit,
+				**common_values,
+				remarks=descriptions[0] if len(descriptions) == 1 else "؛ ".join(descriptions),
+			)
+		)
+	rows.extend(
+		[
+			kol_row(
+				ledger_row_type="account_total",
+				remarks="جمع گردش دوره",
+				debit=float(total_debit),
+				credit=float(total_credit),
+				balance=float(total_debit - total_credit),
+			),
+			kol_row(ledger_row_type="closing", remarks="مانده پایان دوره", balance=float(running)),
+		]
+	)
 	return build_catalog("Kol", 0), rows

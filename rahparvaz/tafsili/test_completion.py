@@ -52,6 +52,7 @@ def run_all():
 
 # --- The model's world as a Directory ---------------------------------------------------------------
 
+
 class ModelDirectory(engine.Directory):
 	def __init__(self, world):
 		self.world = world
@@ -63,7 +64,9 @@ class ModelDirectory(engine.Directory):
 		leaf = self.world.leaves.get(name)
 		if leaf is None:
 			return None
-		return engine.LeafInfo(name, leaf.company, leaf.group, leaf.disabled, self.world.groups[leaf.group].disabled)
+		return engine.LeafInfo(
+			name, leaf.company, leaf.group, leaf.disabled, self.world.groups[leaf.group].disabled
+		)
 
 	def references(self, leaf):
 		return self.world.leaves[leaf].refs
@@ -73,8 +76,11 @@ class ModelDirectory(engine.Directory):
 
 	def single_possible_leaf(self, layer, company):
 		found = [
-			name for name, leaf in self.world.leaves.items()
-			if leaf.company == company and not leaf.disabled and not self.world.groups[leaf.group].disabled
+			name
+			for name, leaf in self.world.leaves.items()
+			if leaf.company == company
+			and not leaf.disabled
+			and not self.world.groups[leaf.group].disabled
 			and layer.allows(leaf.group, name)
 		]
 		return found[0] if len(found) == 1 else None
@@ -86,9 +92,12 @@ class ModelDirectory(engine.Directory):
 def _engine_layers(model_layers):
 	return {
 		layer.number: rules.Layer(
-			layer.number, layer.mandatory,
+			layer.number,
+			layer.mandatory,
 			{group: rules.Target(group, SCOPE[scope], listed) for group, scope, listed in layer.targets},
-			layer.default_leaf, POLICY[layer.if_no_leaf], layer.auto_single,
+			layer.default_leaf,
+			POLICY[layer.if_no_leaf],
+			layer.auto_single,
 		)
 		for layer in model_layers
 	}
@@ -107,8 +116,24 @@ def run_model_cases():
 	world = model.build()
 	directory = ModelDirectory(world)
 	failures = []
-	for name, layers, explicit, context, values, problem, account, company, stage, deferred, auto, filled, keys_changed in model.CASES:
-		result = engine.complete(directory, company, account, _engine_layers(layers), explicit, context, stage, auto, keys_changed)
+	for (
+		name,
+		layers,
+		explicit,
+		context,
+		values,
+		problem,
+		account,
+		company,
+		stage,
+		deferred,
+		auto,
+		filled,
+		keys_changed,
+	) in model.CASES:
+		result = engine.complete(
+			directory, company, account, _engine_layers(layers), explicit, context, stage, auto, keys_changed
+		)
 		if problem is None:
 			ok = result.problem is None and result.values == (values or {})
 		else:
@@ -118,7 +143,9 @@ def run_model_cases():
 		if ok and problem is None and filled is not None and sorted(result.filled) != sorted(filled):
 			ok = False
 		if not ok:
-			failures.append((name, result.values, result.problem and result.problem.code, result.deferred, result.filled))
+			failures.append(
+				(name, result.values, result.problem and result.problem.code, result.deferred, result.filled)
+			)
 	for name, layers, stored, expected in model.CARRY_CASES:
 		got = engine.carry(directory, "C1", _engine_layers(layers), stored)
 		if got != expected:
@@ -128,6 +155,7 @@ def run_model_cases():
 
 
 # --- The database -----------------------------------------------------------------------------------
+
 
 def _parties():
 	customers = frappe.get_all("Customer", pluck="name", limit=3)
@@ -149,9 +177,16 @@ def run_database_cases():
 	customers, suppliers = _parties()
 	ali, sepehr, nobody = customers
 	moh = suppliers[0]
-	persons = _group(company, "9401", "persons", masters=[
-		{"master_doctype": "Customer"}, {"master_doctype": "Supplier"}, {"master_doctype": "Employee", "voucher_behavior": "Fill only"},
-	])
+	persons = _group(
+		company,
+		"9401",
+		"persons",
+		masters=[
+			{"master_doctype": "Customer"},
+			{"master_doctype": "Supplier"},
+			{"master_doctype": "Employee", "voucher_behavior": "Fill only"},
+		],
+	)
 	persons2 = _group(company, "9402", "persons 2", masters=[{"master_doctype": "Customer"}])
 	general = _group(company, "9403", "general")
 	costs = _group(company, "9404", "costs", masters=[{"master_doctype": "Cost Center"}])
@@ -196,15 +231,21 @@ def run_database_cases():
 	b = _plain_account(company, "Zz Completion B")
 	_set_layers(b, {1: (1, [(persons2.name, rules.ALL, []), (persons.name, rules.ALL, [])])})
 	assert run(b, party_type="Customer", party=ali).values == {1: l_ali2.name}, "first target wins"
-	kept = run(b, {1: l_ali.name}, auto=engine.auto_bits([1]), keys_changed=False, party_type="Customer", party=ali)
+	kept = run(
+		b, {1: l_ali.name}, auto=engine.auto_bits([1]), keys_changed=False, party_type="Customer", party=ali
+	)
 	assert kept.values == {1: l_ali.name}
-	assert run(b, {1: l_ali.name}, auto=engine.auto_bits([1]), keys_changed=True, party_type="Customer", party=ali).values == {1: l_ali2.name}
+	assert run(
+		b, {1: l_ali.name}, auto=engine.auto_bits([1]), keys_changed=True, party_type="Customer", party=ali
+	).values == {1: l_ali2.name}
 	# default leaf and the per-layer setting
 	c = _plain_account(company, "Zz Completion C")
 	doc = _set_layers(c, {1: (1, [(persons.name, rules.ALL, []), (general.name, rules.ALL, [])])})
 	doc.tafsili_layers[0].default_leaf = l_gen.name
 	doc.save(ignore_permissions=True)
-	assert codes(run(c, party_type="Customer", party=nobody)) == engine.NO_USABLE_LEAF, "refuse is the default for a mandatory layer"
+	assert codes(run(c, party_type="Customer", party=nobody)) == engine.NO_USABLE_LEAF, (
+		"refuse is the default for a mandatory layer"
+	)
 	assert run(c).values == {1: l_gen.name}, "no master applies: the default fills"
 	doc.reload()
 	doc.tafsili_layers[0].if_master_has_no_leaf = rules.USE_DEFAULT
@@ -238,7 +279,9 @@ def run_database_cases():
 	)
 	# a layer the account lacks: refused at stage A, dropped at stage C
 	assert codes(run(a, {2: l_cc.name}, stage="A", party_type="Customer", party=ali)) == engine.NO_LAYER
-	assert run(a, {1: l_ali.name, 2: l_cc.name}, stage="C", party_type="Customer", party=ali).values == {1: l_ali.name}
+	assert run(a, {1: l_ali.name, 2: l_cc.name}, stage="C", party_type="Customer", party=ali).values == {
+		1: l_ali.name
+	}
 	# validity: a disabled leaf, a disabled group, another company's leaf, one the layer does not allow
 	l_ali.reload()
 	l_ali.disabled = 1
@@ -246,7 +289,9 @@ def run_database_cases():
 	assert codes(run(a, party_type="Customer", party=ali)) == engine.DISABLED
 	l_ali.disabled = 0
 	l_ali.save(ignore_permissions=True)
-	assert run(a, party_type="Customer", party=ali).values == {1: l_ali.name}, "enabling is seen at once (caches cleared)"
+	assert run(a, party_type="Customer", party=ali).values == {1: l_ali.name}, (
+		"enabling is seen at once (caches cleared)"
+	)
 	persons2.reload()
 	persons2.disabled = 1
 	persons2.save(ignore_permissions=True)
@@ -261,7 +306,9 @@ def run_database_cases():
 	# stage B: carry only where the row's account has the layer and accepts the leaf
 	directory = engine.DbDirectory()
 	assert engine.carry(directory, company, rules.get_layers(a), {1: l_ali.name}) == {1: l_ali.name}
-	assert engine.carry(directory, company, rules.get_layers(g), {1: l_ali.name, 3: l_ali.name}) == {1: l_ali.name}
+	assert engine.carry(directory, company, rules.get_layers(g), {1: l_ali.name, 3: l_ali.name}) == {
+		1: l_ali.name
+	}
 	assert engine.carry(directory, company, rules.get_layers(e), {1: l_ali.name}) == {}
 	# the cache is dropped when connections change in the same request
 	late = frappe.get_all("Customer", pluck="name", limit=1, order_by="creation desc")[0]
@@ -281,7 +328,10 @@ def run_bank_and_allocation_cases():
 	company = _company()
 	result = {}
 	bank_account = frappe.db.get_value(
-		"Bank Account", {"company": company, "is_company_account": 1, "account": ["is", "set"]}, ["name", "account"], as_dict=True
+		"Bank Account",
+		{"company": company, "is_company_account": 1, "account": ["is", "set"]},
+		["name", "account"],
+		as_dict=True,
 	)
 	banks = _group(company, "9411", "banks", masters=[{"master_doctype": "Bank Account"}])
 	other = _leaf(company, banks.name, "2", "other bank")
@@ -292,8 +342,15 @@ def run_bank_and_allocation_cases():
 		account = bank_account.account
 		_set_layers(account, {1: (1, [(banks.name, rules.ALL, [])])})
 		assert engine.complete_row(company, account, {}, {}).values == {1: own.name}, "weak source fills"
-		assert engine.complete_row(company, account, {1: other.name}, {}).values == {1: other.name}, "a weak source never contradicts"
-		assert engine.complete_row(company, account, {1: other.name}, {"bank_account": bank_account.name}).problem.code == engine.CONTRADICTION_B
+		assert engine.complete_row(company, account, {1: other.name}, {}).values == {1: other.name}, (
+			"a weak source never contradicts"
+		)
+		assert (
+			engine.complete_row(
+				company, account, {1: other.name}, {"bank_account": bank_account.name}
+			).problem.code
+			== engine.CONTRADICTION_B
+		)
 		result["bank"] = "checked"
 	else:
 		result["bank"] = "skipped: the test company has no company Bank Account"
@@ -321,11 +378,14 @@ def run_editor_cases():
 	assert by_group[connected.name].tafsili_type
 
 	a = _plain_account(company, "Zz Editor A")
-	doc = _set_layers(a, {
-		1: (1, [(connected.name, rules.ALL, [])]),
-		2: (1, [(manual.name, rules.ALL, [])]),
-		3: (1, [(off.name, rules.ALL, [])]),
-	})
+	doc = _set_layers(
+		a,
+		{
+			1: (1, [(connected.name, rules.ALL, [])]),
+			2: (1, [(manual.name, rules.ALL, [])]),
+			3: (1, [(off.name, rules.ALL, [])]),
+		},
+	)
 	doc.tafsili_layers[1].default_leaf = only_manual.name
 	doc.save(ignore_permissions=True)
 	layers = {row["layer"]: row for row in rules.describe(a)["layers"]}
@@ -335,7 +395,9 @@ def run_editor_cases():
 	doc.reload()
 	doc.tafsili_layers[1].auto_fill_single = 0
 	doc.save(ignore_permissions=True)
-	assert {row["layer"]: row for row in rules.describe(a)["layers"]}[2]["single_leaf"] is None, "the layer option switches it off"
+	assert {row["layer"]: row for row in rules.describe(a)["layers"]}[2]["single_leaf"] is None, (
+		"the layer option switches it off"
+	)
 	labels = api.get_leaf_labels([only_manual.name, only_connected.name])
 	assert labels[only_manual.name] == "9422/1 - m" and labels[only_connected.name] == "9421/1 - c", labels
 	return "ok"

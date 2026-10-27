@@ -8,11 +8,23 @@ from rahparvaz.party_identity.setup import PARTIES
 
 INDIVIDUAL, LEGAL, FOREIGN = "Iranian Individual", "Legal Entity", "Foreign National"
 RULES = (
-	("ir_national_code", checks.national_code_ok, "The National Code is not valid: ten digits with a correct check digit."),
-	("ir_legal_id", checks.legal_id_ok, "The Legal Entity ID is not valid: eleven digits with a correct check digit."),
+	(
+		"ir_national_code",
+		checks.national_code_ok,
+		"The National Code is not valid: ten digits with a correct check digit.",
+	),
+	(
+		"ir_legal_id",
+		checks.legal_id_ok,
+		"The Legal Entity ID is not valid: eleven digits with a correct check digit.",
+	),
 	("ir_economic_code", checks.economic_code_ok, "The Economic Code must have twelve or fourteen digits."),
 	("ir_registration_number", checks.registration_number_ok, "The Registration Number must be digits only."),
-	("ir_postal_code", checks.postal_code_ok, "The Postal Code is not valid: ten digits, not beginning with zero."),
+	(
+		"ir_postal_code",
+		checks.postal_code_ok,
+		"The Postal Code is not valid: ten digits, not beginning with zero.",
+	),
 )
 
 
@@ -36,7 +48,11 @@ def validate(doc, method=None):
 		if not value:
 			continue
 		if kind == INDIVIDUAL and fieldname in ("ir_legal_id", "ir_registration_number"):
-			frappe.throw(_("{0} is for a legal entity: this party is an individual.").format(_(doc.meta.get_label(fieldname))))
+			frappe.throw(
+				_("{0} is for a legal entity: this party is an individual.").format(
+					_(doc.meta.get_label(fieldname))
+				)
+			)
 		if kind == LEGAL and fieldname == "ir_national_code":
 			frappe.throw(_("The National Code is for an individual: this party is a legal entity."))
 		if not rule(value):

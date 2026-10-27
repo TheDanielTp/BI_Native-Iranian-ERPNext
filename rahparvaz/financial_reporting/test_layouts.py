@@ -51,19 +51,59 @@ FIXTURE = (
 
 EXPECTED = {
 	layouts.BY_FUNCTION: {
-		"REV": 950, "COGS": -255, "GP": 695, "SGA": -180, "IMP": -20, "OOI": 30, "OOE": -10, "OP": 515,
-		"FIN": -40, "ASSOC": 20, "NONOP": 8, "PBT": 503, "TAX": -56, "NP_CONT": 447, "NP": 447,
-		"ACT_INCOME": 1020, "ACT_EXPENSE": -573, "ACT_NP": 447, "VAL_DIFF": 0,
+		"REV": 950,
+		"COGS": -255,
+		"GP": 695,
+		"SGA": -180,
+		"IMP": -20,
+		"OOI": 30,
+		"OOE": -10,
+		"OP": 515,
+		"FIN": -40,
+		"ASSOC": 20,
+		"NONOP": 8,
+		"PBT": 503,
+		"TAX": -56,
+		"NP_CONT": 447,
+		"NP": 447,
+		"ACT_INCOME": 1020,
+		"ACT_EXPENSE": -573,
+		"ACT_NP": 447,
+		"VAL_DIFF": 0,
 	},
 	# Expenses kept on their own lines (finance, associates, non-operating, tax) never enter
 	# the nature lines, whatever nature they carry.
 	layouts.BY_NATURE: {
-		"REV": 950, "OI": 30, "INVCH": 45, "MAT": -300, "EMP": -100, "DEP": -10, "OTH": -100,
-		"TOTEXP": -465, "OP": 515, "FIN": -40, "ASSOC": 20, "NONOP": 8, "PBT": 503, "TAX": -56,
-		"NP_CONT": 447, "NP": 447, "ACT_INCOME": 1020, "ACT_EXPENSE": -573, "ACT_NP": 447, "VAL_DIFF": 0,
+		"REV": 950,
+		"OI": 30,
+		"INVCH": 45,
+		"MAT": -300,
+		"EMP": -100,
+		"DEP": -10,
+		"OTH": -100,
+		"TOTEXP": -465,
+		"OP": 515,
+		"FIN": -40,
+		"ASSOC": 20,
+		"NONOP": 8,
+		"PBT": 503,
+		"TAX": -56,
+		"NP_CONT": 447,
+		"NP": 447,
+		"ACT_INCOME": 1020,
+		"ACT_EXPENSE": -573,
+		"ACT_NP": 447,
+		"VAL_DIFF": 0,
 	},
 	layouts.COMPREHENSIVE: {
-		"ACT_INCOME": 1020, "ACT_EXPENSE": -573, "NP": 447, "OCI_REVAL": 200, "OCI_FX": -30, "OCI_TAX": -50, "OCI_TOT": 120, "CI": 567,
+		"ACT_INCOME": 1020,
+		"ACT_EXPENSE": -573,
+		"NP": 447,
+		"OCI_REVAL": 200,
+		"OCI_FX": -30,
+		"OCI_TAX": -50,
+		"OCI_TOT": 120,
+		"CI": 567,
 	},
 }
 SCALE = 1_000_000  # post millions, so the check also exercises large Rial amounts
@@ -73,8 +113,11 @@ def _fixture_target():
 	"""A company-year to post into: groups for each root type and a plain balancing asset."""
 	for year in reversed(_company_years()):
 		groups = {
-			root: frappe.db.get_value("Account", {"company": year.company, "root_type": root, "is_group": 1,
-				"is_memorandum": 0}, "name")
+			root: frappe.db.get_value(
+				"Account",
+				{"company": year.company, "root_type": root, "is_group": 1, "is_memorandum": 0},
+				"name",
+			)
 			for root in ("Income", "Expense", "Equity")
 		}
 		candidates = frappe.db.sql_list(
@@ -94,10 +137,15 @@ def _fixture_target():
 def _line_values(folder, year):
 	"""Each line's value for the fiscal year, by reference code, from the app's engine."""
 	filters = frappe._dict(
-		company=year.company, filter_based_on="Fiscal Year",
-		from_fiscal_year=year.name, to_fiscal_year=year.name,
-		period_start_date=str(year.year_start_date), period_end_date=str(year.year_end_date),
-		periodicity="Yearly", accumulated_values=0, include_default_book_entries=1,
+		company=year.company,
+		filter_based_on="Fiscal Year",
+		from_fiscal_year=year.name,
+		to_fiscal_year=year.name,
+		period_start_date=str(year.year_start_date),
+		period_end_date=str(year.year_end_date),
+		periodicity="Yearly",
+		accumulated_values=0,
+		include_default_book_entries=1,
 		report_template=layouts.layout_name(folder),
 	)
 	filters[FLOW_STATEMENT] = 1
@@ -107,7 +155,8 @@ def _line_values(folder, year):
 	engine.process_calculations(context)
 	return {
 		row.row.reference_code: sum(float(value or 0) for value in row.values)
-		for row in context.processed_rows if row.row.reference_code
+		for row in context.processed_rows
+		if row.row.reference_code
 	}
 
 
@@ -123,8 +172,10 @@ def check_layouts_on_fixture():
 		frappe.clear_cache()
 	results = {}
 	for folder, expected in EXPECTED.items():
-		moved = {code: round((after[folder].get(code, 0) - before[folder].get(code, 0)) / SCALE, 6)
-			for code in set(after[folder]) | set(before[folder])}
+		moved = {
+			code: round((after[folder].get(code, 0) - before[folder].get(code, 0)) / SCALE, 6)
+			for code in set(after[folder]) | set(before[folder])
+		}
 		for code, value in expected.items():
 			assert moved.get(code) == value, (folder, code, moved.get(code), value)
 		unexpected = {code: value for code, value in moved.items() if value and code not in expected}
@@ -140,21 +191,44 @@ def _post_fixture(year, groups, balancing):
 		values = {"account_category": category}
 		if nature:
 			values[NATURE_FIELD] = nature
-		account = frappe.get_doc({
-			"doctype": "Account", "company": year.company, "parent_account": groups[root],
-			"account_name": f"Layout check {index:02d}", "is_group": 0, **values,
-		}).insert(ignore_permissions=True)
+		account = frappe.get_doc(
+			{
+				"doctype": "Account",
+				"company": year.company,
+				"parent_account": groups[root],
+				"account_name": f"Layout check {index:02d}",
+				"is_group": 0,
+				**values,
+			}
+		).insert(ignore_permissions=True)
 		amount *= SCALE
-		rows.append({"account": account.name, "credit_in_account_currency": max(amount, 0),
-			"debit_in_account_currency": max(-amount, 0), "cost_center": cost_center})
+		rows.append(
+			{
+				"account": account.name,
+				"credit_in_account_currency": max(amount, 0),
+				"debit_in_account_currency": max(-amount, 0),
+				"cost_center": cost_center,
+			}
+		)
 	total = sum(row["credit_in_account_currency"] - row["debit_in_account_currency"] for row in rows)
-	rows.append({"account": balancing, "debit_in_account_currency": max(total, 0),
-		"credit_in_account_currency": max(-total, 0), "cost_center": cost_center})
-	journal = frappe.get_doc({
-		"doctype": "Journal Entry", "company": year.company, "voucher_type": "Journal Entry",
-		"posting_date": add_days(year.year_start_date, 10), "accounts": rows,
-		"user_remark": "Layout check fixture",
-	})
+	rows.append(
+		{
+			"account": balancing,
+			"debit_in_account_currency": max(total, 0),
+			"credit_in_account_currency": max(-total, 0),
+			"cost_center": cost_center,
+		}
+	)
+	journal = frappe.get_doc(
+		{
+			"doctype": "Journal Entry",
+			"company": year.company,
+			"voucher_type": "Journal Entry",
+			"posting_date": add_days(year.year_start_date, 10),
+			"accounts": rows,
+			"user_remark": "Layout check fixture",
+		}
+	)
 	journal.insert(ignore_permissions=True)
 	journal.submit()
 
@@ -165,17 +239,26 @@ def check_shipped_layouts_synced():
 		data = layouts.load_layout(folder)
 		doc = frappe.get_doc("Financial Report Template", data["name"])
 		assert doc.report_type == data["report_type"], folder
-		assert [row.reference_code or "" for row in doc.rows] == [row["reference_code"] for row in data["rows"]], folder
+		assert [row.reference_code or "" for row in doc.rows] == [
+			row["reference_code"] for row in data["rows"]
+		], folder
 		assert [row.calculation_formula or "" for row in doc.rows if row.data_source != "Blank Line"] == [
-			row["calculation_formula"] for row in data["rows"] if row["data_source"] != "Blank Line"], folder
+			row["calculation_formula"] for row in data["rows"] if row["data_source"] != "Blank Line"
+		], folder
 	return {"layouts": len(layouts.FOLDERS)}
 
 
 def check_terminology():
 	template = frappe.get_doc("Financial Report Template", layouts.layout_name(layouts.BY_FUNCTION))
-	profit = frappe._dict(entity_type="For-profit", labels=[], expense_analysis="By Function", pl_template=None)
-	non_profit = frappe._dict(entity_type="Non-profit", labels=[frappe._dict(reference_code="REV", label="درآمد حق عضویت")],
-		expense_analysis="By Nature", pl_template=None)
+	profit = frappe._dict(
+		entity_type="For-profit", labels=[], expense_analysis="By Function", pl_template=None
+	)
+	non_profit = frappe._dict(
+		entity_type="Non-profit",
+		labels=[frappe._dict(reference_code="REV", label="درآمد حق عضویت")],
+		expense_analysis="By Nature",
+		pl_template=None,
+	)
 	assert layouts.line_labels(profit, template)["NP"] == "سود (زیان) خالص"
 	labels = layouts.line_labels(non_profit, template)
 	assert labels["NP"] == "مازاد (کسری) درآمد بر هزینه" and labels["REV"] == "درآمد حق عضویت", labels

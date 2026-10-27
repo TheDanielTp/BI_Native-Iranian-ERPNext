@@ -10,10 +10,24 @@ import re
 _DIGITS = {ord(p): str(i) for i, p in enumerate("۰۱۲۳۴۵۶۷۸۹")}
 _DIGITS.update({ord(a): str(i) for i, a in enumerate("٠١٢٣٤٥٦٧٨٩")})
 _LETTERS = {
-	ord("ي"): "ی", ord("ى"): "ی", ord("ئ"): "ی", ord("ك"): "ک", ord("ة"): "ه", ord("ۀ"): "ه",
-	ord("أ"): "ا", ord("إ"): "ا", ord("ٱ"): "ا", ord("ؤ"): "و",
+	ord("ي"): "ی",
+	ord("ى"): "ی",
+	ord("ئ"): "ی",
+	ord("ك"): "ک",
+	ord("ة"): "ه",
+	ord("ۀ"): "ه",
+	ord("أ"): "ا",
+	ord("إ"): "ا",
+	ord("ٱ"): "ا",
+	ord("ؤ"): "و",
 }
-_SPACES = {ord("\u200c"): " ", ord("\u00a0"): " ", ord("\u200f"): None, ord("\u200e"): None, ord("\u200d"): None}
+_SPACES = {
+	ord("\u200c"): " ",
+	ord("\u00a0"): " ",
+	ord("\u200f"): None,
+	ord("\u200e"): None,
+	ord("\u200d"): None,
+}
 _MARKS = re.compile("[\u064b-\u065f\u0670\u0640]")  # diacritics and tatweel
 _WHITESPACE = re.compile(r"\s+")
 

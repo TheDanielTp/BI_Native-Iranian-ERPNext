@@ -12,8 +12,10 @@ from rahparvaz.localization.fixed_asset_register import execute, prepare_chart_d
 class TestFixedAssetRegister(unittest.TestCase):
 	def test_assets_on_opposite_sides_of_jalali_month(self):
 		filters = frappe._dict(
-			filter_based_on="Date Range", date_based_on="Purchase Date",
-			from_date="2026-04-20", to_date="2026-04-21",
+			filter_based_on="Date Range",
+			date_based_on="Purchase Date",
+			from_date="2026-04-20",
+			to_date="2026-04-21",
 		)
 		rows = [
 			frappe._dict(purchase_date="2026-04-20", asset_value=10, depreciated_amount=2),
@@ -48,8 +50,10 @@ def check_live_report():
 	assert report.get_module_method("execute").__module__ == "rahparvaz.localization.fixed_asset_register"
 	filters = frappe._dict(
 		company=frappe.db.get_value("Company", {}, "name"),
-		filter_based_on="Date Range", date_based_on="Purchase Date",
-		from_date="2026-04-20", to_date="2026-04-21",
+		filter_based_on="Date Range",
+		date_based_on="Purchase Date",
+		from_date="2026-04-20",
+		to_date="2026-04-21",
 		include_default_book_assets=0,
 	)
 	columns, _rows, _message, chart = report.execute_script_report(filters)

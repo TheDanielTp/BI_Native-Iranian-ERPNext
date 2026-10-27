@@ -17,8 +17,10 @@ class TestForecasting(unittest.TestCase):
 	def test_history_uses_jalali_month_buckets(self):
 		report = JalaliForecastingReport.__new__(JalaliForecastingReport)
 		report.filters = frappe._dict(
-			from_date=from_jalali(1405, 2, 2), to_date=from_jalali(1405, 2, 3),
-			no_of_years=1, periodicity="Monthly",
+			from_date=from_jalali(1405, 2, 2),
+			to_date=from_jalali(1405, 2, 3),
+			no_of_years=1,
+			periodicity="Monthly",
 		)
 		report.based_on_field = "qty"
 		rows = [

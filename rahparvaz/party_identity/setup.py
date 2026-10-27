@@ -21,15 +21,30 @@ FIELDS = (
 def ensure_identity_fields():
 	fields = {}
 	for doctype, (anchor, _alt) in PARTIES.items():
-		rows = [{
-			"fieldname": "ir_identity_section", "label": "Iranian Identity", "fieldtype": "Section Break", "insert_after": anchor,
-			"collapsible": 1,
-		}]
+		rows = [
+			{
+				"fieldname": "ir_identity_section",
+				"label": "Iranian Identity",
+				"fieldtype": "Section Break",
+				"insert_after": anchor,
+				"collapsible": 1,
+			}
+		]
 		previous = "ir_identity_section"
 		for fieldname, fieldtype, label, options in FIELDS:
-			if doctype == "Employee" and fieldname in ("ir_legal_id", "ir_economic_code", "ir_registration_number"):
+			if doctype == "Employee" and fieldname in (
+				"ir_legal_id",
+				"ir_economic_code",
+				"ir_registration_number",
+			):
 				continue  # an employee is an individual
-			row = {"fieldname": fieldname, "label": label, "fieldtype": fieldtype, "insert_after": previous, "no_copy": 1}
+			row = {
+				"fieldname": fieldname,
+				"label": label,
+				"fieldtype": fieldtype,
+				"insert_after": previous,
+				"no_copy": 1,
+			}
 			if options:
 				row["options"] = options
 			if fieldname in ("ir_national_code", "ir_legal_id", "ir_economic_code", "ir_postal_code"):

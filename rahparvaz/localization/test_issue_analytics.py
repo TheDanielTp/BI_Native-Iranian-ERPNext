@@ -13,19 +13,24 @@ from rahparvaz.localization.issue_analytics import JalaliIssueAnalytics
 
 class TestIssueAnalytics(unittest.TestCase):
 	def report(self, frequency):
-		return JalaliIssueAnalytics({
-			"company": "Test Company",
-			"from_date": from_jalali(1405, 1, 31),
-			"to_date": from_jalali(1405, 2, 2),
-			"range": frequency,
-		})
+		return JalaliIssueAnalytics(
+			{
+				"company": "Test Company",
+				"from_date": from_jalali(1405, 1, 31),
+				"to_date": from_jalali(1405, 2, 2),
+				"range": frequency,
+			}
+		)
 
 	def test_month_boundary_and_labels(self):
 		report = self.report("Monthly")
-		self.assertEqual(report.periodic_daterange, [
-			from_jalali(1405, 2, 1) - timedelta(days=1),
-			from_jalali(1405, 2, 2),
-		])
+		self.assertEqual(
+			report.periodic_daterange,
+			[
+				from_jalali(1405, 2, 1) - timedelta(days=1),
+				from_jalali(1405, 2, 2),
+			],
+		)
 		self.assertEqual(report.get_period(from_jalali(1405, 1, 31)), "فروردین ۱۴۰۵")
 		self.assertEqual(report.get_period(from_jalali(1405, 2, 1)), "اردیبهشت ۱۴۰۵")
 
@@ -33,8 +38,9 @@ class TestIssueAnalytics(unittest.TestCase):
 		report = self.report("Weekly")
 		day = from_jalali(1405, 1, 31)
 		start = day - timedelta(days=(day.weekday() - 5) % 7)
-		self.assertIn(format_jalali(start), report.get_period(day).translate(
-			str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")))
+		self.assertIn(
+			format_jalali(start), report.get_period(day).translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789"))
+		)
 		self.assertEqual(report.periodic_daterange[0], from_jalali(1405, 2, 2))
 
 	def test_year_uses_company_fiscal_year(self):
@@ -64,8 +70,11 @@ def check_live_report():
 	report = frappe.get_doc("Report", "Issue Analytics")
 	assert report.get_module_method("execute").__module__ == "rahparvaz.localization.issue_analytics"
 	filters = frappe._dict(
-		company=frappe.db.get_value("Company", {}, "name"), based_on="Customer",
-		from_date="2026-04-20", to_date="2026-04-21", range="Monthly",
+		company=frappe.db.get_value("Company", {}, "name"),
+		based_on="Customer",
+		from_date="2026-04-20",
+		to_date="2026-04-21",
+		range="Monthly",
 	)
 	columns, _rows, _message, chart = report.execute_script_report(filters)
 	labels = [column["label"] for column in columns if column.get("fieldtype") == "Int"]

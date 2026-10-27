@@ -75,7 +75,8 @@ def allow_classification_in_child_company(doc, method=None):
 	if previous is None:
 		return
 	changed = {
-		field.fieldname for field in doc.meta.fields
+		field.fieldname
+		for field in doc.meta.fields
 		if field.fieldtype not in frappe.model.no_value_fields
 		and (doc.get(field.fieldname) or None) != (previous.get(field.fieldname) or None)
 	}
@@ -93,7 +94,9 @@ def propagate_classification(doc, method=None):
 	"""After a group account is saved: the accounts below it that follow it take its classification."""
 	if not doc.is_group or doc.get("is_memorandum") or not frappe.get_meta("Account").has_field(OWN_FIELD):
 		return
-	if not doc.is_new() and not any(doc.has_value_changed(fieldname) for fieldname in (*CLASSIFICATION_FIELDS, "parent_account")):
+	if not doc.is_new() and not any(
+		doc.has_value_changed(fieldname) for fieldname in (*CLASSIFICATION_FIELDS, "parent_account")
+	):
 		return
 	lft, rgt = frappe.db.get_value("Account", doc.name, ["lft", "rgt"])
 	fields = ["name", "parent_account", OWN_FIELD, *CLASSIFICATION_FIELDS]
@@ -103,8 +106,12 @@ def propagate_classification(doc, method=None):
 	changed = 0
 	# Parents come before their children in tree order, so each account reads its parent's
 	# final classification.
-	for row in frappe.get_all("Account", filters={"company": doc.company, "lft": (">", lft), "rgt": ("<", rgt)},
-			fields=fields, order_by="lft"):
+	for row in frappe.get_all(
+		"Account",
+		filters={"company": doc.company, "lft": (">", lft), "rgt": ("<", rgt)},
+		fields=fields,
+		order_by="lft",
+	):
 		current = _values(row)
 		if cint(row.get(OWN_FIELD)) or cint(row.get("is_memorandum")):
 			values[row.name] = current
@@ -136,7 +143,9 @@ def classification_source(account):
 	frappe.get_doc("Account", account).check_permission("read")
 	name = account
 	while name:
-		row = frappe.db.get_value("Account", name, ["parent_account", OWN_FIELD, *CLASSIFICATION_FIELDS], as_dict=True)
+		row = frappe.db.get_value(
+			"Account", name, ["parent_account", OWN_FIELD, *CLASSIFICATION_FIELDS], as_dict=True
+		)
 		if not row:
 			return None
 		if cint(row.get(OWN_FIELD)) or not row.parent_account:

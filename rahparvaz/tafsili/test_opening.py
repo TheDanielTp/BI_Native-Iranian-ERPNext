@@ -31,11 +31,17 @@ class OpeningWorld(World):
 		self.bank_a = _leaf(COMPANY, self.banks.name, "1", "bank a").name
 		self.bank_b = _leaf(COMPANY, self.banks.name, "2", "bank b").name
 		parent = frappe.db.get_value("Account", _account_by_number("210101"), "parent_account")
-		self.bank = self._account("Zz OB Bank", frappe.db.get_value("Account", _account_by_number("110202"), "parent_account"), {
-			1: (1, [(self.banks.name, rules.ALL, [])]),
-		})
+		self.bank = self._account(
+			"Zz OB Bank",
+			frappe.db.get_value("Account", _account_by_number("110202"), "parent_account"),
+			{
+				1: (1, [(self.banks.name, rules.ALL, [])]),
+			},
+		)
 		self.capital = self._account("Zz OB Capital", parent, {})
-		self.temporary = opening.temporary_account(COMPANY) or self._account("Zz OB Temporary", parent, {}, account_type="Temporary")
+		self.temporary = opening.temporary_account(COMPANY) or self._account(
+			"Zz OB Temporary", parent, {}, account_type="Temporary"
+		)
 
 	def sheet(self, *rows):
 		return [HEADER, *rows]
@@ -55,7 +61,12 @@ def run_dry_run_check():
 	w = OpeningWorld()
 	result = opening.import_opening(COMPANY, w.sheet(*w.good_rows()), nowdate(), w.temporary, dry_run=True)
 	assert not result["errors"], result["errors"]
-	assert result["rows"] == 4 and result["debit"] == 2000 and result["credit"] == 2000 and result["vouchers"] == []
+	assert (
+		result["rows"] == 4
+		and result["debit"] == 2000
+		and result["credit"] == 2000
+		and result["vouchers"] == []
+	)
 	# Persian digits in codes and amounts, the account by its number, are read as the Latin ones.
 	number = frappe.db.get_value("Account", w.bank, "account_number")
 	rows = w.good_rows()
@@ -64,7 +75,9 @@ def run_dry_run_check():
 		rows[1][0] = number
 	again = opening.import_opening(COMPANY, w.sheet(*rows), nowdate(), w.temporary, dry_run=True)
 	assert not again["errors"] and again["debit"] == 2000, again
-	assert not frappe.get_all("Journal Entry", filters={"is_opening": "Yes", "company": COMPANY, "user_remark": ["like", "%Excel%"]}), "a dry run writes nothing"
+	assert not frappe.get_all(
+		"Journal Entry", filters={"is_opening": "Yes", "company": COMPANY, "user_remark": ["like", "%Excel%"]}
+	), "a dry run writes nothing"
 	return "ok"
 
 
@@ -94,7 +107,9 @@ def run_row_errors_check():
 	assert "balance-sheet" in found[5] or "income or expense" in found[5], found[5]
 	assert "must balance" in found[None] or "balance" in found[None], found[None]
 	# Nothing is posted when there is any problem.
-	result = opening.import_opening(COMPANY, w.sheet([w.capital, "", "", "", "", "", 5, ""]), nowdate(), w.temporary, dry_run=False)
+	result = opening.import_opening(
+		COMPANY, w.sheet([w.capital, "", "", "", "", "", 5, ""]), nowdate(), w.temporary, dry_run=False
+	)
 	assert result["errors"] and not result["vouchers"]
 	return "ok"
 
@@ -107,10 +122,17 @@ def run_post_and_tie_out_check():
 	assert len(result["vouchers"]) == 1 and result["tie_out"]["temporary_net"] == 0, result
 	voucher = frappe.get_doc("Journal Entry", result["vouchers"][0])
 	assert voucher.docstatus == 1 and voucher.voucher_type == "Opening Entry" and voucher.is_opening == "Yes"
-	rows = {(account, leaf): (debit, credit) for account, leaf, _t2, debit, credit in ledger("Journal Entry", voucher.name)}
-	assert rows[(w.receivable, w.leaves["customer"])] == (1000, 0), "the person is derived from the party, as a voucher would"
+	rows = {
+		(account, leaf): (debit, credit)
+		for account, leaf, _t2, debit, credit in ledger("Journal Entry", voucher.name)
+	}
+	assert rows[(w.receivable, w.leaves["customer"])] == (1000, 0), (
+		"the person is derived from the party, as a voucher would"
+	)
 	assert rows[(w.bank, w.bank_a)] == (600, 0) and rows[(w.bank, w.bank_b)] == (400, 0), rows
-	assert not [key for key in rows if key[0] == w.temporary], "a balanced sheet leaves nothing in the temporary account"
+	assert not [key for key in rows if key[0] == w.temporary], (
+		"a balanced sheet leaves nothing in the temporary account"
+	)
 	return "ok"
 
 
@@ -120,7 +142,9 @@ def run_chunks_check():
 	original = opening.CHUNK
 	opening.CHUNK = 2
 	try:
-		result = opening.import_opening(COMPANY, w.sheet(*w.good_rows()), nowdate(), w.temporary, dry_run=False)
+		result = opening.import_opening(
+			COMPANY, w.sheet(*w.good_rows()), nowdate(), w.temporary, dry_run=False
+		)
 	finally:
 		opening.CHUNK = original
 	assert not result["errors"], result["errors"]
@@ -132,6 +156,9 @@ def run_chunks_check():
 	)[0][0]
 	assert abs(net or 0) < 0.005, net
 	assert any(
-		frappe.db.sql("select 1 from `tabGL Entry` where account = %s and voucher_no = %s", (w.temporary, name)) for name in result["vouchers"]
+		frappe.db.sql(
+			"select 1 from `tabGL Entry` where account = %s and voucher_no = %s", (w.temporary, name)
+		)
+		for name in result["vouchers"]
 	), "a chunk that does not balance by itself uses the temporary account"
 	return "ok"

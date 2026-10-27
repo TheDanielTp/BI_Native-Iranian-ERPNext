@@ -63,7 +63,12 @@ def _root_group(company):
 	"""A root group of the chart to hang test accounts under (its root type is inherited)."""
 	return frappe.get_all(
 		"Account",
-		filters={"company": company, "is_group": 1, "parent_account": ["in", ["", None]], "root_type": "Asset"},
+		filters={
+			"company": company,
+			"is_group": 1,
+			"parent_account": ["in", ["", None]],
+			"root_type": "Asset",
+		},
 		pluck="name",
 		limit=1,
 	)[0]
@@ -89,14 +94,29 @@ def _flag(name):
 def run_schema_check():
 	assert frappe.get_meta("Account").has_field("is_memorandum")
 	assert frappe.get_meta("Journal Entry").has_field("memorandum_accounts")
-	assert frappe.get_meta("Journal Entry").get_field("memorandum_accounts").options == "Journal Entry Memorandum Account"
+	assert (
+		frappe.get_meta("Journal Entry").get_field("memorandum_accounts").options
+		== "Journal Entry Memorandum Account"
+	)
 	for doctype in ("Memorandum Ledger Entry", "Journal Entry Memorandum Account"):
 		meta = frappe.get_meta(doctype)
 		for fieldname in ("tafsili_1", "tafsili_2", "tafsili_3", "tafsili_4"):
 			assert meta.has_field(fieldname), (doctype, fieldname)
 	columns = frappe.db.get_table_columns("Memorandum Ledger Entry")
-	for column in ("company", "posting_date", "account", "debit", "credit", "voucher_type", "voucher_no",
-			"voucher_detail_no", "voucher_subtype", "is_opening", "is_cancelled", "remarks"):
+	for column in (
+		"company",
+		"posting_date",
+		"account",
+		"debit",
+		"credit",
+		"voucher_type",
+		"voucher_no",
+		"voucher_detail_no",
+		"voucher_subtype",
+		"is_opening",
+		"is_cancelled",
+		"remarks",
+	):
 		assert column in columns, column
 
 
@@ -130,14 +150,21 @@ def run_gl_block_check():
 	root = _root_group(company)
 	memo = _account(company, root, "Zz Memo Leaf", flagged=1)
 	other = _account(company, root, "Zz Other Leaf")
-	bank = frappe.get_all("Account", filters={"company": company, "is_group": 0, "account_type": "Bank"}, pluck="name", limit=1)
+	bank = frappe.get_all(
+		"Account", filters={"company": company, "is_group": 0, "account_type": "Bank"}, pluck="name", limit=1
+	)
 	counter = bank[0] if bank else other.name
 
 	# The GL guard rejects any GL row on a memorandum account.
 	entry = frappe.get_doc(
 		{
-			"doctype": "GL Entry", "company": company, "account": memo.name, "debit": 10, "credit": 0,
-			"posting_date": nowdate(), "voucher_type": "Journal Entry",
+			"doctype": "GL Entry",
+			"company": company,
+			"account": memo.name,
+			"debit": 10,
+			"credit": 0,
+			"posting_date": nowdate(),
+			"voucher_type": "Journal Entry",
 			"voucher_no": frappe.get_all("Journal Entry", pluck="name", limit=1)[0],
 			"fiscal_year": frappe.db.get_value("Fiscal Year", {}, "name"),
 		}
@@ -169,8 +196,13 @@ def run_ledger_entry_check():
 	def make(account):
 		return frappe.get_doc(
 			{
-				"doctype": "Memorandum Ledger Entry", "company": company, "account": account,
-				"posting_date": nowdate(), "debit": 5, "credit": 0, "voucher_type": "Journal Entry",
+				"doctype": "Memorandum Ledger Entry",
+				"company": company,
+				"account": account,
+				"posting_date": nowdate(),
+				"debit": 5,
+				"credit": 0,
+				"voucher_type": "Journal Entry",
 				"voucher_no": voucher,
 			}
 		)
@@ -184,7 +216,10 @@ def run_ledger_entry_check():
 	finally:
 		frappe.flags.memorandum_posting = False
 	assert frappe.db.exists("Memorandum Ledger Entry", row.name)
-	_expect_error(lambda: frappe.delete_doc("Memorandum Ledger Entry", row.name, ignore_permissions=True), "created by documents")
+	_expect_error(
+		lambda: frappe.delete_doc("Memorandum Ledger Entry", row.name, ignore_permissions=True),
+		"created by documents",
+	)
 
 	# An account with memorandum rows cannot stop being one.
 	memo.reload()
@@ -199,7 +234,9 @@ def run_journal_entry_check():
 	memo = _account(company, root, "Zz Memo Je Leaf", flagged=1)
 	other = _account(company, root, "Zz Other Je Leaf")
 	journal = frappe.new_doc("Journal Entry")
-	journal.update({"company": company, "posting_date": add_days(nowdate(), 0), "voucher_type": "Journal Entry"})
+	journal.update(
+		{"company": company, "posting_date": add_days(nowdate(), 0), "voucher_type": "Journal Entry"}
+	)
 	journal.append("accounts", {"account": memo.name, "debit_in_account_currency": 5})
 	journal.append("accounts", {"account": other.name, "credit_in_account_currency": 5})
 	# A memorandum account in the financial table is rejected with a row-level message.

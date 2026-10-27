@@ -61,9 +61,7 @@ def validate_tafsili(filters):
 		frappe.throw(_("Tafsili group does not belong to the selected company."))
 	identity = None
 	if leaf:
-		identity = frappe.db.get_value(
-			"Tafsili Leaf", leaf, ["company", "tafsili_group"], as_dict=True
-		)
+		identity = frappe.db.get_value("Tafsili Leaf", leaf, ["company", "tafsili_group"], as_dict=True)
 		if not identity or identity.company != filters.company:
 			frappe.throw(_("Tafsili account does not belong to the selected company."))
 		if group and group != identity.tafsili_group:
@@ -88,9 +86,7 @@ def get_postings(filters, *, from_date=None, to_date=None, tafsili_leaf=None):
 	match conditions come from ERPNext itself.
 	"""
 	query_filters = frappe._dict(filters.copy())
-	query_filters.company_fb = frappe.db.get_value(
-		"Company", query_filters.company, "default_finance_book"
-	)
+	query_filters.company_fb = frappe.db.get_value("Company", query_filters.company, "default_finance_book")
 	if from_date is not None:
 		query_filters.from_date = from_date
 	if to_date is not None:
@@ -142,7 +138,8 @@ def get_postings(filters, *, from_date=None, to_date=None, tafsili_leaf=None):
 		# ERPNext's converter falls back to a rate of 1 when none is available.
 		# That would silently relabel Rial amounts as another currency.
 		rate = report_utils.get_exchange_rate(
-			currency["presentation_currency"], currency["company_currency"],
+			currency["presentation_currency"],
+			currency["company_currency"],
 			currency["report_date"],
 		)
 		if not rate or rate <= 0:
@@ -207,12 +204,16 @@ def order_postings(entries):
 	for entry in entries:
 		key = (entry.posting_date, entry.voucher_type, entry.voucher_no)
 		first_posting[key] = min(first_posting.get(key, entry.creation), entry.creation)
-	entries.sort(key=lambda entry: (
-		entry.posting_date,
-		first_posting[(entry.posting_date, entry.voucher_type, entry.voucher_no)],
-		entry.voucher_type or "", entry.voucher_no or "",
-		entry.creation, entry.gl_entry,
-	))
+	entries.sort(
+		key=lambda entry: (
+			entry.posting_date,
+			first_posting[(entry.posting_date, entry.voucher_type, entry.voucher_no)],
+			entry.voucher_type or "",
+			entry.voucher_no or "",
+			entry.creation,
+			entry.gl_entry,
+		)
+	)
 	return entries
 
 
@@ -231,5 +232,3 @@ def add_display_values(rows, company):
 	add_layer_values(rows, get_max_layers(company), split_code_and_title=True)
 	add_account_values(rows, company)
 	return rows
-
-

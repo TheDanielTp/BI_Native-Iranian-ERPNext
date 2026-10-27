@@ -16,10 +16,13 @@ def leaf_labels(names):
 			"""select leaf.name, leaf.leaf_code, leaf.leaf_title, leaf.tafsili_group as `group`, grp.group_code
 			from `tabTafsili Leaf` leaf inner join `tabTafsili Group` grp on grp.name = leaf.tafsili_group
 			where leaf.name in %s""",
-			(tuple(names[start : start + 500]),), as_dict=True,
+			(tuple(names[start : start + 500]),),
+			as_dict=True,
 		):
 			labels[row.name] = frappe._dict(
-				row, code=display_code(row.group_code, row.leaf_code), title=row.leaf_title,
+				row,
+				code=display_code(row.group_code, row.leaf_code),
+				title=row.leaf_title,
 			)
 	return labels
 

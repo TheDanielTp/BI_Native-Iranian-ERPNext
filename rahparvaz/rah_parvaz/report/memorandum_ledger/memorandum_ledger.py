@@ -26,7 +26,9 @@ def execute(filters=None):
 	accounts = selected_accounts(filters)
 	movements = get_movements(filters, accounts)
 	openings = get_opening_balances(filters, accounts)
-	layers = [layer for layer in range(1, LAYERS + 1) if any(row.get(f"tafsili_{layer}") for row in movements)]
+	layers = [
+		layer for layer in range(1, LAYERS + 1) if any(row.get(f"tafsili_{layer}") for row in movements)
+	]
 	add_tafsili_values(movements, layers)
 	return get_columns(layers), build_rows(accounts, openings, movements)
 
@@ -66,18 +68,21 @@ def selected_accounts(filters):
 			if not scope:
 				frappe.throw(_("{0} is not a memorandum account of this company.").format(name))
 			scopes.append(scope)
-		rows = [
-			row for row in rows
-			if any(scope.lft <= row.lft and row.rgt <= scope.rgt for scope in scopes)
-		]
+		rows = [row for row in rows if any(scope.lft <= row.lft and row.rgt <= scope.rgt for scope in scopes)]
 	return {row.name: row for row in rows if not row.is_group}
 
 
 def _conditions(filters, accounts, prefix="m."):
-	conditions = [f"{prefix}company = %(company)s", f"{prefix}is_cancelled = 0", f"{prefix}account in %(accounts)s"]
+	conditions = [
+		f"{prefix}company = %(company)s",
+		f"{prefix}is_cancelled = 0",
+		f"{prefix}account in %(accounts)s",
+	]
 	values = {"company": filters.company, "accounts": tuple(accounts) or ("",)}
 	if filters.get("tafsili_leaf"):
-		conditions.append("(" + " or ".join(f"{prefix}tafsili_{layer} = %(leaf)s" for layer in range(1, LAYERS + 1)) + ")")
+		conditions.append(
+			"(" + " or ".join(f"{prefix}tafsili_{layer} = %(leaf)s" for layer in range(1, LAYERS + 1)) + ")"
+		)
 		values["leaf"] = filters.tafsili_leaf
 	if filters.get("source_voucher_number"):
 		conditions.append("je.accounting_import_voucher_number = %(source_number)s")
@@ -156,16 +161,32 @@ def build_rows(accounts, openings, movements):
 			balance += row_debit - row_credit
 			debit += row_debit
 			credit += row_credit
-			row.update(account_code=code, account_title=title, balance=float(balance), balance_side=balance_side(balance))
+			row.update(
+				account_code=code,
+				account_title=title,
+				balance=float(balance),
+				balance_side=balance_side(balance),
+			)
 			output.append(row)
-		output.append({**_label_row("account_total", "جمع گردش دوره", code, title, None),
-			"debit": float(debit), "credit": float(credit)})
+		output.append(
+			{
+				**_label_row("account_total", "جمع گردش دوره", code, title, None),
+				"debit": float(debit),
+				"credit": float(credit),
+			}
+		)
 		output.append(_label_row("closing", "مانده پایان دوره", code, title, balance))
 		grand_debit += debit
 		grand_credit += credit
 	if shown > 1:
-		output.append({"ledger_row_type": "grand_total", "remarks": "جمع کل",
-			"debit": float(grand_debit), "credit": float(grand_credit)})
+		output.append(
+			{
+				"ledger_row_type": "grand_total",
+				"remarks": "جمع کل",
+				"debit": float(grand_debit),
+				"credit": float(grand_credit),
+			}
+		)
 	return output
 
 
@@ -179,21 +200,46 @@ def _label_row(kind, label, code, title, balance):
 def get_columns(layers):
 	columns = [
 		{"fieldname": "posting_date", "label": _("Posting Date"), "fieldtype": "Date", "width": 110},
-		{"fieldname": "voucher_no", "label": _("Journal Entry"), "fieldtype": "Link", "options": "Journal Entry", "width": 150},
-		{"fieldname": "source_document_number", "label": _("Source Voucher Number"), "fieldtype": "Data", "width": 110},
+		{
+			"fieldname": "voucher_no",
+			"label": _("Journal Entry"),
+			"fieldtype": "Link",
+			"options": "Journal Entry",
+			"width": 150,
+		},
+		{
+			"fieldname": "source_document_number",
+			"label": _("Source Voucher Number"),
+			"fieldtype": "Data",
+			"width": 110,
+		},
 		{"fieldname": "account_code", "label": _("Account Code"), "fieldtype": "Data", "width": 100},
 		{"fieldname": "account_title", "label": _("Account Title"), "fieldtype": "Data", "width": 240},
 	]
 	for layer in layers:
-		columns.extend([
-			{"fieldname": f"tafsili_code_{layer}", "label": _("Tafsili Code {0}").format(layer), "fieldtype": "Data", "width": 110},
-			{"fieldname": f"tafsili_title_{layer}", "label": _("Tafsili Title {0}").format(layer), "fieldtype": "Data", "width": 200},
-		])
-	columns.extend([
-		{"fieldname": "remarks", "label": _("Remarks"), "fieldtype": "Data", "width": 260},
-		{"fieldname": "debit", "label": _("Debit"), "fieldtype": "Currency", "width": 150},
-		{"fieldname": "credit", "label": _("Credit"), "fieldtype": "Currency", "width": 150},
-		{"fieldname": "balance", "label": _("Balance"), "fieldtype": "Currency", "width": 160},
-		{"fieldname": "balance_side", "label": "تشخیص", "fieldtype": "Data", "width": 70},
-	])
+		columns.extend(
+			[
+				{
+					"fieldname": f"tafsili_code_{layer}",
+					"label": _("Tafsili Code {0}").format(layer),
+					"fieldtype": "Data",
+					"width": 110,
+				},
+				{
+					"fieldname": f"tafsili_title_{layer}",
+					"label": _("Tafsili Title {0}").format(layer),
+					"fieldtype": "Data",
+					"width": 200,
+				},
+			]
+		)
+	columns.extend(
+		[
+			{"fieldname": "remarks", "label": _("Remarks"), "fieldtype": "Data", "width": 260},
+			{"fieldname": "debit", "label": _("Debit"), "fieldtype": "Currency", "width": 150},
+			{"fieldname": "credit", "label": _("Credit"), "fieldtype": "Currency", "width": 150},
+			{"fieldname": "balance", "label": _("Balance"), "fieldtype": "Currency", "width": 160},
+			{"fieldname": "balance_side", "label": "تشخیص", "fieldtype": "Data", "width": 70},
+		]
+	)
 	return columns

@@ -40,20 +40,34 @@ def execute(filters=None):
 def get_columns(run):
 	columns = [{"fieldname": "label", "label": "شرح", "fieldtype": "Data", "width": 420}]
 	if run.view != MANAGEMENT and run.get("basis") != BOOKS:
-		columns.append({"fieldname": "note", "label": "یادداشت", "fieldtype": "Data", "width": 80, "align": "center"})
+		columns.append(
+			{"fieldname": "note", "label": "یادداشت", "fieldtype": "Data", "width": 80, "align": "center"}
+		)
 	for index, column in enumerate(run.columns):
-		restated = column.full_year and column.fiscal_year != run.years[0].name and column.fiscal_year in run.restated
-		columns.append({
-			"fieldname": f"period_{index}",
-			"label": column.label + (" (تجدید ارائه شده)" if restated else ""),
-			"fieldtype": "Float", "precision": 0,
-			"width": 130 if run.view == MANAGEMENT else 190,
-			"from_date": str(column.from_date), "to_date": str(column.to_date),
-		})
+		restated = (
+			column.full_year
+			and column.fiscal_year != run.years[0].name
+			and column.fiscal_year in run.restated
+		)
+		columns.append(
+			{
+				"fieldname": f"period_{index}",
+				"label": column.label + (" (تجدید ارائه شده)" if restated else ""),
+				"fieldtype": "Float",
+				"precision": 0,
+				"width": 130 if run.view == MANAGEMENT else 190,
+				"from_date": str(column.from_date),
+				"to_date": str(column.to_date),
+			}
+		)
 	if run.view == MANAGEMENT:
-		columns.append({"fieldname": "percent", "label": "درصد از درآمد", "fieldtype": "Percent", "width": 110})
+		columns.append(
+			{"fieldname": "percent", "label": "درصد از درآمد", "fieldtype": "Percent", "width": 110}
+		)
 		if any(column.key == "prior" for column in run.columns):
-			columns.append({"fieldname": "change", "label": "درصد تغییر", "fieldtype": "Percent", "width": 110})
+			columns.append(
+				{"fieldname": "change", "label": "درصد تغییر", "fieldtype": "Percent", "width": 110}
+			)
 	return columns
 
 
@@ -62,9 +76,15 @@ def get_data(run, filters=None):
 	data = []
 	for line in run.lines:
 		row = {
-			"label": line.label, "note": line.note, "reference_code": line.reference_code,
-			"indent": line.indent, "bold": 1 if line.bold else 0, "is_heading": 1 if line.heading else 0,
-			"per_share": 1 if line.get("per_share") else 0, "percent": line.get("percent"), "change": line.get("change"),
+			"label": line.label,
+			"note": line.note,
+			"reference_code": line.reference_code,
+			"indent": line.indent,
+			"bold": 1 if line.bold else 0,
+			"is_heading": 1 if line.heading else 0,
+			"per_share": 1 if line.get("per_share") else 0,
+			"percent": line.get("percent"),
+			"change": line.get("change"),
 			"accounts": [detail.account for detail in line.accounts],
 			"group_account": line.get("group_account") or "",
 		}
@@ -84,16 +104,25 @@ def _account_rows(line, level, width):
 	rows = []
 	for parent in sorted(groups, key=_account_sort_key):
 		details = groups[parent]
-		kol = {"label": _account_label(parent) if parent else "-", "indent": line.indent + 1, "is_account": 1,
-			"is_kol": 1, "accounts": [detail.account for detail in details]}
+		kol = {
+			"label": _account_label(parent) if parent else "-",
+			"indent": line.indent + 1,
+			"is_account": 1,
+			"is_kol": 1,
+			"accounts": [detail.account for detail in details],
+		}
 		for index in range(width):
-			kol[f"period_{index}"] = sum(flt(detail.amounts[index]) for detail in details if index < len(detail.amounts))
+			kol[f"period_{index}"] = sum(
+				flt(detail.amounts[index]) for detail in details if index < len(detail.amounts)
+			)
 		rows.append(kol)
 		if level == MOEIN:
 			for detail in details:
 				moein = {
 					"label": _account_title(detail.account_number, detail.account_name),
-					"indent": line.indent + 2, "is_account": 1, "accounts": [detail.account],
+					"indent": line.indent + 2,
+					"is_account": 1,
+					"accounts": [detail.account],
 				}
 				for index, value in enumerate(detail.amounts):
 					moein[f"period_{index}"] = value
@@ -139,14 +168,18 @@ def get_message(run):
 		link = f"/app/financial-reporting-profile/new?company={quote(run.company)}"
 		profile = run.profile
 		settings = _("This statement uses the default settings: {0}, expenses {1}, amounts in {2}.").format(
-			_(profile.entity_type or layouts.FOR_PROFIT).lower(), _(profile.expense_analysis or "By Function").lower(),
-			UNIT_LABELS[profile.reporting_unit or "Million Rial"])
+			_(profile.entity_type or layouts.FOR_PROFIT).lower(),
+			_(profile.expense_analysis or "By Function").lower(),
+			UNIT_LABELS[profile.reporting_unit or "Million Rial"],
+		)
 		parts.append(
 			f'<div class="text-muted" style="text-align:center">{escape_html(settings)}'
 			f' <a href="{link}">{escape_html(_("Create a Financial Reporting Profile to change them."))}</a></div>'
 		)
 	if len(run.years) < 2 and frappe.utils.cint(run.filters.get("comparative", 1)):
-		parts.append(f'<div class="text-muted">{escape_html(_("No previous fiscal year exists for this company; the comparative column is not shown."))}</div>')
+		parts.append(
+			f'<div class="text-muted">{escape_html(_("No previous fiscal year exists for this company; the comparative column is not shown."))}</div>'
+		)
 	if run.issues:
 		parts.append('<div class="alert alert-danger" style="margin-top:8px">')
 		parts.append(f"<b>{escape_html(_('This statement is incomplete'))}</b><ul>")
@@ -157,7 +190,9 @@ def get_message(run):
 		parts.append('<div class="alert alert-warning" style="margin-top:8px">')
 		parts.append(f"<b>{escape_html(_('This statement needs attention'))}</b><ul>")
 		parts.extend(f"<li>{escape_html(warning)}</li>" for warning in run.warnings)
-		parts.append(f'</ul><a href="{escape_html(link)}">{escape_html(_("Review the classification of accounts"))}</a></div>')
+		parts.append(
+			f'</ul><a href="{escape_html(link)}">{escape_html(_("Review the classification of accounts"))}</a></div>'
+		)
 	parts.append(f'<div class="text-muted" style="text-align:center">{escape_html(FOOTER)}</div>')
 	return "".join(parts)
 
@@ -173,8 +208,10 @@ def _chart_columns(run):
 	view, else each period after its comparative (and the year-to-date after the quarter)."""
 	if run.view == MANAGEMENT:
 		return [index for index, column in enumerate(run.columns) if column.key.startswith("m")]
-	return sorted(range(len(run.columns)),
-		key=lambda index: (run.columns[index].key.startswith("ytd"), run.columns[index].from_date))
+	return sorted(
+		range(len(run.columns)),
+		key=lambda index: (run.columns[index].key.startswith("ytd"), run.columns[index].from_date),
+	)
 
 
 def chart_label(run, column):
@@ -182,7 +219,11 @@ def chart_label(run, column):
 	column: the headings would be cut to the same few words."""
 	start, end = to_jalali(column.from_date), to_jalali(column.to_date)
 	if run.view == MANAGEMENT:
-		return column.label if column.to_date != column.from_date and (end.month - start.month) % 12 > 0 else MONTH_NAMES[start.month - 1]
+		return (
+			column.label
+			if column.to_date != column.from_date and (end.month - start.month) % 12 > 0
+			else MONTH_NAMES[start.month - 1]
+		)
 	ending = _persian(format_jalali(column.to_date))
 	if run.view == INTERIM:
 		months = (end.year * 12 + end.month) - (start.year * 12 + start.month) + 1
@@ -200,9 +241,20 @@ def get_chart(run):
 		"data": {
 			"labels": [chart_label(run, run.columns[index]) for index in indexes],
 			# Expenses are drawn as an amount, above the axis, beside income and the result.
-			"datasets": [{"name": line.label, "values": [
-				round(abs(flt(line.amounts[index])) if line.reference_code == "TOTAL_EXPENSE" else flt(line.amounts[index]))
-				for index in indexes]} for line in lines],
+			"datasets": [
+				{
+					"name": line.label,
+					"values": [
+						round(
+							abs(flt(line.amounts[index]))
+							if line.reference_code == "TOTAL_EXPENSE"
+							else flt(line.amounts[index])
+						)
+						for index in indexes
+					],
+				}
+				for line in lines
+			],
 		},
 		"type": "line" if run.view == MANAGEMENT else "bar",
 		"fieldtype": "Float",
@@ -217,12 +269,20 @@ def get_summary(run):
 		value = flt(line.amounts[index]) if index < len(line.amounts) else 0
 		# Zero is a dash, as in the statement.
 		text = _persian(f"{abs(value):,.0f}".replace(",", "٬")) if round(value) else "-"
-		summary.append({
-			"label": line.label, "datatype": "Data",
-			"value": f"({text})" if value < 0 else text,
-			"indicator": "Red" if value < 0 else ("Green" if line.reference_code == "NP" else "Blue"),
-		} if line.reference_code != "TOTAL_EXPENSE" else {
-			# Expenses are shown as an amount, not as a loss.
-			"label": line.label, "datatype": "Data", "value": text, "indicator": "Orange",
-		})
+		summary.append(
+			{
+				"label": line.label,
+				"datatype": "Data",
+				"value": f"({text})" if value < 0 else text,
+				"indicator": "Red" if value < 0 else ("Green" if line.reference_code == "NP" else "Blue"),
+			}
+			if line.reference_code != "TOTAL_EXPENSE"
+			else {
+				# Expenses are shown as an amount, not as a loss.
+				"label": line.label,
+				"datatype": "Data",
+				"value": text,
+				"indicator": "Orange",
+			}
+		)
 	return summary

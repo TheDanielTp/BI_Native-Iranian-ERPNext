@@ -11,7 +11,11 @@ from rahparvaz.financial_reporting.classification import (
 	NATURE_FIELD,
 	OTHER_EXPENSES,
 )
-from rahparvaz.financial_reporting.inheritance import OWN_FIELD, classification_source, mark_own_classifications
+from rahparvaz.financial_reporting.inheritance import (
+	OWN_FIELD,
+	classification_source,
+	mark_own_classifications,
+)
 from rahparvaz.rah_parvaz.report.account_classification_review import account_classification_review as review
 
 ADMIN = "هزینه‌های اداری و عمومی"
@@ -22,16 +26,25 @@ FINANCE = "هزینه‌های مالی"
 def _target():
 	"""A company with a plain (not memorandum) Expense group account."""
 	for company in frappe.get_all("Company", pluck="name"):
-		root = frappe.db.get_value("Account", {"company": company, "root_type": "Expense", "is_group": 1,
-			"is_memorandum": 0}, "name")
+		root = frappe.db.get_value(
+			"Account", {"company": company, "root_type": "Expense", "is_group": 1, "is_memorandum": 0}, "name"
+		)
 		if root:
 			return company, root
 	raise AssertionError("A company with an Expense group account is required")
 
 
 def _account(company, parent, name, is_group=0, **values):
-	return frappe.get_doc({"doctype": "Account", "company": company, "parent_account": parent,
-		"account_name": f"Inheritance check {name}", "is_group": is_group, **values}).insert(ignore_permissions=True)
+	return frappe.get_doc(
+		{
+			"doctype": "Account",
+			"company": company,
+			"parent_account": parent,
+			"account_name": f"Inheritance check {name}",
+			"is_group": is_group,
+			**values,
+		}
+	).insert(ignore_permissions=True)
 
 
 def _classification(name):
@@ -42,7 +55,9 @@ def check_moein_follows_kol():
 	company, root = _target()
 	frappe.db.savepoint("inheritance")
 	try:
-		kol = _account(company, root, "Kol", is_group=1, account_category=ADMIN, **{NATURE_FIELD: OTHER_EXPENSES})
+		kol = _account(
+			company, root, "Kol", is_group=1, account_category=ADMIN, **{NATURE_FIELD: OTHER_EXPENSES}
+		)
 		assert _classification(kol.name) == (ADMIN, OTHER_EXPENSES, 1), _classification(kol.name)
 		# A new Moein takes its Kol's classification.
 		first = _account(company, kol.name, "Moein 1")
@@ -52,7 +67,9 @@ def check_moein_follows_kol():
 
 		# A Moein given only its own nature keeps its Kol's category.
 		nature_only = _account(company, kol.name, "Nature only", **{NATURE_FIELD: EMPLOYEE_BENEFITS})
-		assert _classification(nature_only.name) == (ADMIN, EMPLOYEE_BENEFITS, 1), _classification(nature_only.name)
+		assert _classification(nature_only.name) == (ADMIN, EMPLOYEE_BENEFITS, 1), _classification(
+			nature_only.name
+		)
 
 		# A Moein changed by hand keeps its own classification.
 		second.account_category = SELLING
@@ -85,7 +102,9 @@ def check_moein_follows_kol():
 		assert classification_source(deep.name) == kol.name
 
 		# A Moein moved to another Kol takes the new Kol's classification.
-		other = _account(company, root, "Other Kol", is_group=1, account_category=SELLING, **{NATURE_FIELD: OTHER_EXPENSES})
+		other = _account(
+			company, root, "Other Kol", is_group=1, account_category=SELLING, **{NATURE_FIELD: OTHER_EXPENSES}
+		)
 		first.reload()
 		first.parent_account = other.name
 		first.save()
@@ -93,7 +112,9 @@ def check_moein_follows_kol():
 
 		# With a reporting profile a new Moein needs a classification, which its Kol gives it.
 		if not frappe.db.exists("Financial Reporting Profile", company):
-			frappe.get_doc({"doctype": "Financial Reporting Profile", "company": company}).insert(ignore_permissions=True)
+			frappe.get_doc({"doctype": "Financial Reporting Profile", "company": company}).insert(
+				ignore_permissions=True
+			)
 		_account(company, kol.name, "Moein under a profile")
 		bare = _account(company, root, "Bare Kol", is_group=1)
 		try:
@@ -135,15 +156,26 @@ def check_review_by_kol():
 	company, root = _target()
 	frappe.db.savepoint("inheritance_review")
 	try:
-		kol = _account(company, root, "Review Kol", is_group=1, account_category=ADMIN, **{NATURE_FIELD: OTHER_EXPENSES})
+		kol = _account(
+			company, root, "Review Kol", is_group=1, account_category=ADMIN, **{NATURE_FIELD: OTHER_EXPENSES}
+		)
 		follower = _account(company, kol.name, "Review follower")
 		own = _account(company, kol.name, "Review own", account_category=SELLING)
 		row = next(row for row in review.kol_rows(company) if row["account"] == kol.name)
-		assert (row["moein_accounts"], row["own_moein_accounts"], row["status"]) == (2, 1, review.CLASSIFIED), row
+		assert (row["moein_accounts"], row["own_moein_accounts"], row["status"]) == (
+			2,
+			1,
+			review.CLASSIFIED,
+		), row
 		moeins = {row["account"]: row for row in review.review_rows(company)}
-		assert moeins[follower.name]["classified_on"] == kol.name and not moeins[follower.name]["own_classification"]
+		assert (
+			moeins[follower.name]["classified_on"] == kol.name
+			and not moeins[follower.name]["own_classification"]
+		)
 		assert moeins[own.name]["classified_on"] == own.name and moeins[own.name]["own_classification"]
-		columns = [column["fieldname"] for column in review.execute({"company": company, "level": review.KOL})[0]]
+		columns = [
+			column["fieldname"] for column in review.execute({"company": company, "level": review.KOL})[0]
+		]
 		assert "moein_accounts" in columns and "classified_on" not in columns, columns
 		review.inherit_classification([own.name])
 		assert _classification(own.name) == (ADMIN, OTHER_EXPENSES, 0), _classification(own.name)
@@ -159,14 +191,28 @@ def check_review_by_kol():
 def check_child_company_classification():
 	"""A child company's accounts can be classified, though ERPNext keeps their chart in step
 	with the parent company's: only a change of classification alone skips that check."""
-	child = frappe.db.get_value("Company", {"parent_company": ("is", "set"), "allow_account_creation_against_child_company": 0}, "name")
+	child = frappe.db.get_value(
+		"Company",
+		{"parent_company": ("is", "set"), "allow_account_creation_against_child_company": 0},
+		"name",
+	)
 	if not child:
 		return {"skipped": "no child company"}
 	parent_company = frappe.get_cached_value("Company", child, "parent_company")
 	parent_names = set(frappe.get_all("Account", filters={"company": parent_company}, pluck="account_name"))
-	account = next((name for name, title in frappe.get_all("Account", filters={"company": child, "is_group": 0,
-		"root_type": "Expense", "is_memorandum": 0}, fields=["name", "account_name"], as_list=True)
-		if title not in parent_names), None)
+	account = next(
+		(
+			name
+			for name, title in frappe.get_all(
+				"Account",
+				filters={"company": child, "is_group": 0, "root_type": "Expense", "is_memorandum": 0},
+				fields=["name", "account_name"],
+				as_list=True,
+			)
+			if title not in parent_names
+		),
+		None,
+	)
 	if not account:
 		return {"skipped": "every account mirrors the parent company"}
 	frappe.db.savepoint("inheritance_child")

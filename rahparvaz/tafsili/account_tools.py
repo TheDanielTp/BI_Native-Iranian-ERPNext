@@ -18,8 +18,17 @@ def signature(account):
 	layers = rules.get_layers(account)
 	return tuple(
 		(
-			number, int(layer.mandatory), layer.default_leaf or "", layer.if_no_leaf or "", int(layer.auto_single),
-			tuple(sorted((group, target.scope, tuple(sorted(target.leaves))) for group, target in layer.targets.items())),
+			number,
+			int(layer.mandatory),
+			layer.default_leaf or "",
+			layer.if_no_leaf or "",
+			int(layer.auto_single),
+			tuple(
+				sorted(
+					(group, target.scope, tuple(sorted(target.leaves)))
+					for group, target in layer.targets.items()
+				)
+			),
 		)
 		for number, layer in sorted(layers.items())
 	)
@@ -29,11 +38,20 @@ def _rows_of(source):
 	"""The three child tables of the source as plain dicts (without names, parents or idx)."""
 	doc = frappe.get_doc("Account", source)
 	keep = {
-		"tafsili_layers": ("layer_number", "mandatory", "default_leaf", "if_master_has_no_leaf", "auto_fill_single"),
+		"tafsili_layers": (
+			"layer_number",
+			"mandatory",
+			"default_leaf",
+			"if_master_has_no_leaf",
+			"auto_fill_single",
+		),
 		"tafsili_targets": ("layer_number", "tafsili_group", "leaf_scope"),
 		"tafsili_leaves": ("layer_number", "tafsili_group", "tafsili_leaf"),
 	}
-	return {table: [{field: row.get(field) for field in fields} for row in doc.get(table) or []] for table, fields in keep.items()}
+	return {
+		table: [{field: row.get(field) for field in fields} for row in doc.get(table) or []]
+		for table, fields in keep.items()
+	}
 
 
 def copy_layers(source, targets):
@@ -84,12 +102,20 @@ def accounts_below(group_account):
 	frappe.has_permission("Account", "read", group_account, throw=True)
 	lft, rgt, company = frappe.db.get_value("Account", group_account, ["lft", "rgt", "company"])
 	names = frappe.get_all(
-		"Account", filters={"company": company, "is_group": 0, "lft": [">", lft], "rgt": ["<", rgt]},
-		pluck="name", order_by="lft", limit_page_length=0,
+		"Account",
+		filters={"company": company, "is_group": 0, "lft": [">", lft], "rgt": ["<", rgt]},
+		pluck="name",
+		order_by="lft",
+		limit_page_length=0,
 	)
-	with_layers = set(frappe.get_all(
-		"Account Tafsili Layer", filters={"parenttype": "Account", "parent": ["in", names or [""]]}, pluck="parent", limit_page_length=0,
-	))
+	with_layers = set(
+		frappe.get_all(
+			"Account Tafsili Layer",
+			filters={"parenttype": "Account", "parent": ["in", names or [""]]},
+			pluck="parent",
+			limit_page_length=0,
+		)
+	)
 	return [{"name": name, "has_layers": int(name in with_layers)} for name in names]
 
 
@@ -100,6 +126,7 @@ def apply_below(source, group_account, only_empty=True):
 
 
 # --- Inherit on create (opt-in) ----------------------------------------------------------------------------------------------
+
 
 def inherit_on_create(doc, method=None):
 	"""A new ledger account takes the layers that all its siblings share, when the company switched that on.
@@ -112,8 +139,10 @@ def inherit_on_create(doc, method=None):
 	if not cint(frappe.db.get_single_value("Tafsili Settings", "inherit_layers_on_create")):
 		return
 	siblings = frappe.get_all(
-		"Account", filters={"parent_account": doc.parent_account, "is_group": 0, "company": doc.company},
-		pluck="name", limit_page_length=50,
+		"Account",
+		filters={"parent_account": doc.parent_account, "is_group": 0, "company": doc.company},
+		pluck="name",
+		limit_page_length=50,
 	)
 	shapes = {signature(name) for name in siblings}
 	if len(shapes) != 1 or not next(iter(shapes)):

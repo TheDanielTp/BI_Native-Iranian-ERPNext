@@ -21,15 +21,21 @@ def _financial_accounts(company, count=2):
 	accounts = frappe.get_all(
 		"Account",
 		filters={
-			"company": company, "is_group": 0, "disabled": 0, "report_type": "Balance Sheet",
-			"account_type": ["in", ["", None]], "is_memorandum": 0, "freeze_account": "No",
+			"company": company,
+			"is_group": 0,
+			"disabled": 0,
+			"report_type": "Balance Sheet",
+			"account_type": ["in", ["", None]],
+			"is_memorandum": 0,
+			"freeze_account": "No",
 		},
 		pluck="name",
 		order_by="name",
 		limit=80,
 	)
 	accounts = [
-		a for a in accounts
+		a
+		for a in accounts
 		if not frappe.db.exists("Account Tafsili Layer", {"parenttype": "Account", "parent": a})
 	]
 	assert len(accounts) >= count, "Needs two plain Balance Sheet ledger accounts."
@@ -47,14 +53,24 @@ def _memo_pair(company, tag):
 def _journal(company, *, financial=None, memo=None, voucher_type="Journal Entry", **extra):
 	"""A Journal Entry with financial lines (account, debit, credit) and memorandum lines."""
 	doc = frappe.new_doc("Journal Entry")
-	doc.update({
-		"company": company, "posting_date": nowdate(), "voucher_type": voucher_type,
-		"user_remark": "zz memorandum test", **extra,
-	})
+	doc.update(
+		{
+			"company": company,
+			"posting_date": nowdate(),
+			"voucher_type": voucher_type,
+			"user_remark": "zz memorandum test",
+			**extra,
+		}
+	)
 	for account, debit, credit in financial or []:
-		doc.append("accounts", {
-			"account": account, "debit_in_account_currency": debit, "credit_in_account_currency": credit,
-		})
+		doc.append(
+			"accounts",
+			{
+				"account": account,
+				"debit_in_account_currency": debit,
+				"credit_in_account_currency": credit,
+			},
+		)
 	for account, debit, credit in memo or []:
 		doc.append("memorandum_accounts", {"account": account, "debit": debit, "credit": credit})
 	return doc
@@ -64,8 +80,18 @@ def _ledger(voucher, **filters):
 	return frappe.get_all(
 		"Memorandum Ledger Entry",
 		filters={"voucher_type": "Journal Entry", "voucher_no": voucher, **filters},
-		fields=["account", "debit", "credit", "is_cancelled", "is_opening", "voucher_subtype",
-			"voucher_detail_no", "posting_date", "remarks", "company"],
+		fields=[
+			"account",
+			"debit",
+			"credit",
+			"is_cancelled",
+			"is_opening",
+			"voucher_subtype",
+			"voucher_detail_no",
+			"posting_date",
+			"remarks",
+			"company",
+		],
 		order_by="creation, account",
 	)
 
@@ -110,7 +136,9 @@ def run_posting_lifecycle_check():
 	mixed.insert(ignore_permissions=True)
 	mixed.submit()
 	assert _gl_count(mixed.name) == 2
-	assert frappe.db.count("GL Entry", {"voucher_no": mixed.name, "account": ["in", [guarantee, contra]]}) == 0
+	assert (
+		frappe.db.count("GL Entry", {"voucher_no": mixed.name, "account": ["in", [guarantee, contra]]}) == 0
+	)
 	assert len(_ledger(mixed.name, is_cancelled=0)) == 2
 	mixed.cancel()
 	assert _gl_count(mixed.name) == 4 and not _ledger(mixed.name, is_cancelled=0)
@@ -157,7 +185,10 @@ def run_section_validation_check():
 @_isolated
 def run_document_kind_check():
 	from rahparvaz.accounting.document_kinds import (
-		ACCOUNT_CLOSING_ENTRY, CLOSING_ENTRY, entry_kind, reclassify_journal_entry,
+		ACCOUNT_CLOSING_ENTRY,
+		CLOSING_ENTRY,
+		entry_kind,
+		reclassify_journal_entry,
 	)
 
 	company = _company()

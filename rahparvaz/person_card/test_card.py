@@ -36,16 +36,23 @@ def run_card_check():
 	assert roles == {("Customer", w.masters["customer"]), ("Supplier", w.masters["supplier"])}, roles
 	assert any(code in (row.get("note") or "") for row in sections["Identity"])
 	accounts = {row["reference"]: row for row in sections["Balances by Account"] if row.get("reference")}
-	assert w.receivable in accounts and w.payable in accounts and w.notes_receivable in accounts, accounts.keys()
+	assert w.receivable in accounts and w.payable in accounts and w.notes_receivable in accounts, (
+		accounts.keys()
+	)
 	assert accounts[w.receivable]["balance"] == 700 and accounts[w.payable]["balance"] == -500, accounts
 	total = [row for row in sections["Balances by Account"] if row.get("bold")][0]
 	assert total["debit"] - total["credit"] == total["balance"]
 	assert {row["reference"] for row in sections["Open Invoices"]} == {invoice.name, purchase.name}
-	assert [row["reference"] for row in sections["Open Cheques"]] == [cheque.name] and sections["Open Cheques"][0]["balance"] == 300
+	assert [row["reference"] for row in sections["Open Cheques"]] == [cheque.name] and sections[
+		"Open Cheques"
+	][0]["balance"] == 300
 
 	# From the supplier it is the same person.
 	again = card.card(frappe._dict(company=COMPANY, party_type="Supplier", party=w.masters["supplier"]))
-	assert {row["reference"] for row in again if row["section"] == "Open Invoices"} == {invoice.name, purchase.name}
+	assert {row["reference"] for row in again if row["section"] == "Open Invoices"} == {
+		invoice.name,
+		purchase.name,
+	}
 	# A person with no identity number is just the one party and its own accounts.
 	alone = card.card(frappe._dict(company=COMPANY, party_type="Customer", party=w.masters["customer_b"]))
 	assert [row["reference"] for row in alone if row["section"] == "Roles"] == [w.masters["customer_b"]]

@@ -3,14 +3,26 @@
 RECEIVED, ISSUED = "Received", "Issued"
 
 IN_HAND, IN_COLLECTION, COLLECTED, RETURNED = "In Hand", "In Collection", "Collected", "Returned"
-ENDORSED, GIVEN_BACK, ISSUED_STATUS, CLEARED, CANCELLED = "Endorsed", "Given Back", "Issued", "Cleared", "Cancelled"
+ENDORSED, GIVEN_BACK, ISSUED_STATUS, CLEARED, CANCELLED = (
+	"Endorsed",
+	"Given Back",
+	"Issued",
+	"Cleared",
+	"Cancelled",
+)
 
 NOTES_RECEIVABLE, NOTES_IN_COLLECTION, RETURNED_CHEQUES, NOTES_PAYABLE = (
-	"Notes Receivable", "Notes In Collection", "Returned Cheques", "Notes Payable",
+	"Notes Receivable",
+	"Notes In Collection",
+	"Returned Cheques",
+	"Notes Payable",
 )
 # The root type a role's account must have (notes receivable are assets, notes payable are liabilities).
 ROLE_ACCOUNT_TYPES = {
-	NOTES_RECEIVABLE: "Asset", NOTES_IN_COLLECTION: "Asset", RETURNED_CHEQUES: "Asset", NOTES_PAYABLE: "Liability",
+	NOTES_RECEIVABLE: "Asset",
+	NOTES_IN_COLLECTION: "Asset",
+	RETURNED_CHEQUES: "Asset",
+	NOTES_PAYABLE: "Liability",
 }
 
 # step -> (cheque type, statuses it can start from, status it leads to)

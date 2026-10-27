@@ -20,14 +20,21 @@ from rahparvaz.tafsili.test_stages import _party_account
 def run_all():
 	results = {}
 	for check in (
-		run_replace_check, run_blocked_lines_check, run_merge_check, run_move_check, run_header_rules_check,
-		run_role_and_reversal_check, run_partial_and_repost_check, run_memorandum_check,
+		run_replace_check,
+		run_blocked_lines_check,
+		run_merge_check,
+		run_move_check,
+		run_header_rules_check,
+		run_role_and_reversal_check,
+		run_partial_and_repost_check,
+		run_memorandum_check,
 	):
 		results[check.__name__] = check()
 	return results
 
 
 # --- Fixtures ------------------------------------------------------------------------------------------------------------------
+
 
 class World:
 	"""A manual persons group (no master connected, so postings carry what was typed) and accounts that use it."""
@@ -45,8 +52,13 @@ class World:
 
 	def journal(self, leaf, amount, account=None, days=0):
 		doc = frappe.new_doc("Journal Entry")
-		doc.update({"company": COMPANY, "posting_date": add_days(nowdate(), -days), "voucher_type": "Journal Entry"})
-		doc.append("accounts", {"account": account or self.asset, "debit_in_account_currency": amount, "tafsili_1": leaf})
+		doc.update(
+			{"company": COMPANY, "posting_date": add_days(nowdate(), -days), "voucher_type": "Journal Entry"}
+		)
+		doc.append(
+			"accounts",
+			{"account": account or self.asset, "debit_in_account_currency": amount, "tafsili_1": leaf},
+		)
 		doc.append("accounts", {"account": self.cash, "credit_in_account_currency": amount})
 		doc.insert(ignore_permissions=True)
 		doc.submit()
@@ -54,15 +66,30 @@ class World:
 
 	def invoice(self, leaf, rate=500):
 		masters = _transaction_master_names()
-		doc = frappe.get_doc({
-			"doctype": "Sales Invoice", "company": COMPANY, "customer": masters["customer"], "debit_to": self.receivable,
-			"receivable_tafsili_1": leaf, "currency": "IRR", "conversion_rate": 1, "posting_date": nowdate(), "due_date": nowdate(),
-			"items": [{
-				"item_code": masters["service_item"], "qty": 1, "rate": rate, "warehouse": masters["warehouse"],
-				"income_account": _account_by_number("410101"), "expense_account": _account_by_number("510101"),
-				"cost_center": masters["cost_center"],
-			}],
-		}).insert(ignore_permissions=True)
+		doc = frappe.get_doc(
+			{
+				"doctype": "Sales Invoice",
+				"company": COMPANY,
+				"customer": masters["customer"],
+				"debit_to": self.receivable,
+				"receivable_tafsili_1": leaf,
+				"currency": "IRR",
+				"conversion_rate": 1,
+				"posting_date": nowdate(),
+				"due_date": nowdate(),
+				"items": [
+					{
+						"item_code": masters["service_item"],
+						"qty": 1,
+						"rate": rate,
+						"warehouse": masters["warehouse"],
+						"income_account": _account_by_number("410101"),
+						"expense_account": _account_by_number("510101"),
+						"cost_center": masters["cost_center"],
+					}
+				],
+			}
+		).insert(ignore_permissions=True)
 		doc.submit()
 		return doc
 
@@ -77,26 +104,43 @@ def _refused(function, fragment):
 
 
 def _correction(w, kind="Replace", from_leaf=None, to_leaf=None, **extra):
-	return frappe.get_doc({
-		"doctype": "Tafsili Correction", "company": COMPANY, "correction_type": kind, "posting_date": nowdate(),
-		"reason": "wrong person typed", "from_leaf": from_leaf or w.wrong, "to_leaf": to_leaf or w.right, **extra,
-	})
+	return frappe.get_doc(
+		{
+			"doctype": "Tafsili Correction",
+			"company": COMPANY,
+			"correction_type": kind,
+			"posting_date": nowdate(),
+			"reason": "wrong person typed",
+			"from_leaf": from_leaf or w.wrong,
+			"to_leaf": to_leaf or w.right,
+			**extra,
+		}
+	)
 
 
 def _ledger(voucher_no, account=None):
 	filters = {"voucher_no": voucher_no, "is_cancelled": 0}
 	if account:
 		filters["account"] = account
-	return sorted((r.account, r.tafsili_1 or "", r.debit, r.credit) for r in frappe.get_all(
-		"GL Entry", filters=filters, fields=["account", "tafsili_1", "debit", "credit"]))
+	return sorted(
+		(r.account, r.tafsili_1 or "", r.debit, r.credit)
+		for r in frappe.get_all(
+			"GL Entry", filters=filters, fields=["account", "tafsili_1", "debit", "credit"]
+		)
+	)
 
 
 def _amounts(voucher_no):
-	return sorted((r.account, r.debit, r.credit) for r in frappe.get_all(
-		"GL Entry", filters={"voucher_no": voucher_no}, fields=["account", "debit", "credit"]))
+	return sorted(
+		(r.account, r.debit, r.credit)
+		for r in frappe.get_all(
+			"GL Entry", filters={"voucher_no": voucher_no}, fields=["account", "debit", "credit"]
+		)
+	)
 
 
 # --- Checks ----------------------------------------------------------------------------------------------------------------------
+
 
 @_isolated
 def run_replace_check():
@@ -120,20 +164,36 @@ def run_replace_check():
 	assert [row[1] for row in _ledger(first.name, w.asset)] == [w.right]
 	assert [row[1] for row in _ledger(invoice.name, w.receivable)] == [w.right]
 	assert [row[1] for row in _ledger(good.name, w.asset)] == [w.other], "other postings are left alone"
-	assert frappe.db.get_value("Journal Entry Account", {"parent": first.name, "account": w.asset}, "tafsili_1") == w.right
+	assert (
+		frappe.db.get_value("Journal Entry Account", {"parent": first.name, "account": w.asset}, "tafsili_1")
+		== w.right
+	)
 	assert frappe.db.get_value("Sales Invoice", invoice.name, "receivable_tafsili_1") == w.right
 	for voucher, expected in amounts.items():
 		assert _amounts(voucher) == expected, "amounts are never touched"
 	tie = json.loads(frappe.db.get_value("Tafsili Correction", doc.name, "tie_out"))
-	assert tie["after"][f"{w.asset}|1|{w.right}"] == [300.0, 0.0] and f"{w.asset}|1|{w.wrong}" not in tie["after"]
-	assert frappe.db.exists("Comment", {"reference_doctype": "Journal Entry", "reference_name": first.name, "content": ["like", "%" + doc.name + "%"]})
+	assert (
+		tie["after"][f"{w.asset}|1|{w.right}"] == [300.0, 0.0]
+		and f"{w.asset}|1|{w.wrong}" not in tie["after"]
+	)
+	assert frappe.db.exists(
+		"Comment",
+		{
+			"reference_doctype": "Journal Entry",
+			"reference_name": first.name,
+			"content": ["like", "%" + doc.name + "%"],
+		},
+	)
 	# The correction's own record is complete: old and new values of every line.
 	assert all(line.old_leaf == w.wrong and line.new_leaf == w.right for line in doc.lines)
 
 	# Cancelling puts every line back.
 	doc.cancel()
 	assert [row[1] for row in _ledger(first.name, w.asset)] == [w.wrong]
-	assert frappe.db.get_value("Journal Entry Account", {"parent": first.name, "account": w.asset}, "tafsili_1") == w.wrong
+	assert (
+		frappe.db.get_value("Journal Entry Account", {"parent": first.name, "account": w.asset}, "tafsili_1")
+		== w.wrong
+	)
 	assert frappe.db.get_value("Sales Invoice", invoice.name, "receivable_tafsili_1") == w.wrong
 	return "ok"
 
@@ -201,12 +261,18 @@ def run_merge_check():
 	doc.insert(ignore_permissions=True)
 	assert doc.build_preview()["blocked"] == 0, [line.problem for line in doc.lines]
 	doc.submit()
-	assert [row[1] for row in _ledger(v1.name, w.asset)] == [b] and [row[1] for row in _ledger(v2.name, listed)] == [b]
+	assert [row[1] for row in _ledger(v1.name, w.asset)] == [b] and [
+		row[1] for row in _ledger(v2.name, listed)
+	] == [b]
 	assert [row[1] for row in _ledger(v3.name, w.asset)] == [b]
 	assert frappe.db.get_value("Tafsili Leaf", a, "disabled") == 1, "the merged-away account is disabled"
-	assert [r.reference_name for r in frappe.get_doc("Tafsili Leaf", b).references] == [customers[0]], "its connections join the survivor"
+	assert [r.reference_name for r in frappe.get_doc("Tafsili Leaf", b).references] == [customers[0]], (
+		"its connections join the survivor"
+	)
 	assert not frappe.get_doc("Tafsili Leaf", a).references
-	assert frappe.db.get_value("Account Tafsili Leaf", {"parent": listed}, "tafsili_leaf") == b, "an Only Selected list names the survivor"
+	assert frappe.db.get_value("Account Tafsili Leaf", {"parent": listed}, "tafsili_leaf") == b, (
+		"an Only Selected list names the survivor"
+	)
 	assert frappe.db.get_value("Account Tafsili Layer", {"parent": defaulted}, "default_leaf") == b
 	assert not rules.leaf_in_use(a), "nothing uses the merged-away account any more"
 
@@ -234,14 +300,19 @@ def run_move_check():
 	assert doc.blocked_count == 1 and "does not accept" in doc.lines[0].problem
 	doc.delete()
 	account = frappe.get_doc("Account", w.asset)
-	account.append("tafsili_targets", {"layer_number": 1, "tafsili_group": other_group.name, "leaf_scope": rules.ALL})
+	account.append(
+		"tafsili_targets", {"layer_number": 1, "tafsili_group": other_group.name, "leaf_scope": rules.ALL}
+	)
 	account.save(ignore_permissions=True)
 	doc = _correction(w, "Move", misplaced, proper)
 	doc.insert(ignore_permissions=True)
 	assert doc.build_preview()["blocked"] == 0
 	doc.submit()
 	assert [row[1] for row in _ledger(voucher.name, w.asset)] == [proper]
-	assert not rules.leaf_in_use(misplaced) or frappe.db.exists("Account Tafsili Leaf", {"tafsili_leaf": misplaced}) is None
+	assert (
+		not rules.leaf_in_use(misplaced)
+		or frappe.db.exists("Account Tafsili Leaf", {"tafsili_leaf": misplaced}) is None
+	)
 	return "ok"
 
 
@@ -270,10 +341,15 @@ def run_role_and_reversal_check():
 	doc = _correction(w)
 	doc.insert(ignore_permissions=True)
 	doc.build_preview()
-	user = frappe.get_doc({
-		"doctype": "User", "email": "zz.corrector@example.com", "first_name": "Corrector", "send_welcome_email": 0,
-		"roles": [{"role": "Accounts User"}],
-	}).insert(ignore_permissions=True)
+	user = frappe.get_doc(
+		{
+			"doctype": "User",
+			"email": "zz.corrector@example.com",
+			"first_name": "Corrector",
+			"send_welcome_email": 0,
+			"roles": [{"role": "Accounts User"}],
+		}
+	).insert(ignore_permissions=True)
 	frappe.set_user(user.name)
 	try:
 		_expect_error(lambda: frappe.get_doc("Tafsili Correction", doc.name).submit(), "")
@@ -286,7 +362,9 @@ def run_role_and_reversal_check():
 	doc.reload()
 	doc.submit()
 	# A later change to the ledger row stops the reversal: undo that first.
-	row = frappe.db.get_value("GL Entry", {"voucher_no": voucher.name, "account": w.asset, "is_cancelled": 0}, "name")
+	row = frappe.db.get_value(
+		"GL Entry", {"voucher_no": voucher.name, "account": w.asset, "is_cancelled": 0}, "name"
+	)
 	frappe.db.set_value("GL Entry", row, "tafsili_1", w.other)
 	_refused(doc.cancel, "cannot be reversed")
 	frappe.db.set_value("GL Entry", row, "tafsili_1", w.right)
@@ -314,8 +392,13 @@ def run_partial_and_repost_check():
 	correction_doc.lines[1].apply = 0
 	correction_doc.save()
 	correction_doc.submit()
-	rows = frappe.db.sql("select tafsili_1 from `tabJournal Entry Account` where parent = %s and account = %s order by idx", (doc_one.name, w.asset))
-	assert [r[0] for r in rows] == [w.wrong, w.wrong], "a ledger row of the account kept the old one: the voucher rows stay as typed"
+	rows = frappe.db.sql(
+		"select tafsili_1 from `tabJournal Entry Account` where parent = %s and account = %s order by idx",
+		(doc_one.name, w.asset),
+	)
+	assert [r[0] for r in rows] == [w.wrong, w.wrong], (
+		"a ledger row of the account kept the old one: the voucher rows stay as typed"
+	)
 	correction_doc.cancel()
 
 	# A full correction, then a repost: the voucher rows carry the correction, so the ledger is rebuilt the same.
@@ -325,10 +408,14 @@ def run_partial_and_repost_check():
 	full.submit()
 	before = _ledger(doc_one.name, w.asset)
 	assert [r[1] for r in before] == [w.right, w.right]
-	repost = frappe.get_doc({
-		"doctype": "Repost Accounting Ledger", "company": COMPANY, "delete_cancelled_entries": 1,
-		"vouchers": [{"voucher_type": "Journal Entry", "voucher_no": doc_one.name}],
-	}).insert(ignore_permissions=True)
+	repost = frappe.get_doc(
+		{
+			"doctype": "Repost Accounting Ledger",
+			"company": COMPANY,
+			"delete_cancelled_entries": 1,
+			"vouchers": [{"voucher_type": "Journal Entry", "voucher_no": doc_one.name}],
+		}
+	).insert(ignore_permissions=True)
 	in_test = frappe.in_test
 	frappe.in_test = True
 	try:
@@ -354,15 +441,28 @@ def run_memorandum_check():
 	doc.append("memorandum_accounts", {"account": contra, "credit": 500})
 	doc.insert(ignore_permissions=True)
 	doc.submit()
-	rows = frappe.get_all("Memorandum Ledger Entry", filters={"voucher_no": doc.name, "account": guarantee, "is_cancelled": 0}, fields=["tafsili_1"])
+	rows = frappe.get_all(
+		"Memorandum Ledger Entry",
+		filters={"voucher_no": doc.name, "account": guarantee, "is_cancelled": 0},
+		fields=["tafsili_1"],
+	)
 	assert [r.tafsili_1 for r in rows] == [w.wrong]
 	fix = _correction(w)
 	fix.insert(ignore_permissions=True)
 	assert fix.build_preview()["lines"] == 1 and fix.lines[0].ledger == "Memorandum Ledger Entry"
 	fix.submit()
-	assert frappe.get_all("Memorandum Ledger Entry", filters={"voucher_no": doc.name, "account": guarantee}, pluck="tafsili_1") == [w.right]
-	assert frappe.db.get_value("Journal Entry Memorandum Account", {"parent": doc.name, "account": guarantee}, "tafsili_1") == w.right
+	assert frappe.get_all(
+		"Memorandum Ledger Entry", filters={"voucher_no": doc.name, "account": guarantee}, pluck="tafsili_1"
+	) == [w.right]
+	assert (
+		frappe.db.get_value(
+			"Journal Entry Memorandum Account", {"parent": doc.name, "account": guarantee}, "tafsili_1"
+		)
+		== w.right
+	)
 	assert memorandum_account
 	fix.cancel()
-	assert frappe.get_all("Memorandum Ledger Entry", filters={"voucher_no": doc.name, "account": guarantee}, pluck="tafsili_1") == [w.wrong]
+	assert frappe.get_all(
+		"Memorandum Ledger Entry", filters={"voucher_no": doc.name, "account": guarantee}, pluck="tafsili_1"
+	) == [w.wrong]
 	return "ok"

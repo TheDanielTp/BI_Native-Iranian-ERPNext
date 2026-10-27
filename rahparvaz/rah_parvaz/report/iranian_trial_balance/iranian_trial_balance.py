@@ -198,7 +198,8 @@ def get_tafsili_level_rows(filters, structure, allowed_accounts):
 		f"""select leaf.name, {CODE_SQL} as code, leaf.leaf_title
 		from `tabTafsili Leaf` leaf inner join `tabTafsili Group` grp on grp.name = leaf.tafsili_group
 		where leaf.company = %s and leaf.tafsili_group = %s order by {ORDER_SQL}, leaf.leaf_title""",  # nosec B608
-		(filters.company, group.name), as_dict=True,
+		(filters.company, group.name),
+		as_dict=True,
 	)
 	rows = []
 	for leaf in leaves:
@@ -224,7 +225,9 @@ def get_remainder_row(filters, group, allowed_accounts, currency):
 	"""
 	accounts = set(
 		frappe.get_all(
-			"Account Tafsili Target", filters={"parenttype": "Account", "tafsili_group": group}, pluck="parent",
+			"Account Tafsili Target",
+			filters={"parenttype": "Account", "tafsili_group": group},
+			pluck="parent",
 			limit_page_length=0,
 		)
 	) & set(allowed_accounts)

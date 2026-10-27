@@ -25,8 +25,7 @@ def stock_general_ledger_within_period(filters):
 	keeps this book consistent with the strict date range of the other views.
 	"""
 	account_details = {
-		account.name: account
-		for account in frappe.db.sql("select name, is_group from tabAccount", as_dict=1)
+		account.name: account for account in frappe.db.sql("select name, is_group from tabAccount", as_dict=1)
 	}
 	if filters.get("party"):
 		filters.party = frappe.parse_json(filters.get("party"))
@@ -37,8 +36,7 @@ def stock_general_ledger_within_period(filters):
 	dimensions = stock.get_accounting_dimensions()
 	end = getdate(filters.to_date)
 	entries = [
-		entry for entry in stock.get_gl_entries(filters, dimensions)
-		if getdate(entry.posting_date) <= end
+		entry for entry in stock.get_gl_entries(filters, dimensions) if getdate(entry.posting_date) <= end
 	]
 	entries = drop_excluded(entries, excluded_kinds(filters))
 	if filters.get("add_values_in_transaction_currency"):
@@ -53,8 +51,7 @@ def stock_general_ledger_within_period(filters):
 def _is_spacer_row(row):
 	"""ERPNext inserts presentation-only blank rows around grouped vouchers."""
 	return not any(
-		row.get(field)
-		for field in ("account", "posting_date", "voucher_no", "gl_entry", "debit", "credit")
+		row.get(field) for field in ("account", "posting_date", "voucher_no", "gl_entry", "debit", "credit")
 	)
 
 
@@ -129,18 +126,20 @@ def _format_consolidated_vouchers(rows):
 			row["balance"] = float(running_balance)
 			formatted.append(row)
 		last_row = voucher_rows[-1]
-		formatted.append({
-			"ledger_row_type": "voucher_total",
-			"posting_date": last_row.get("posting_date"),
-			"voucher_type": last_row.get("voucher_type"),
-			"voucher_type_title": last_row.get("voucher_type_title"),
-			"voucher_no": last_row.get("voucher_no"),
-			"account_title": "جمع ردیف‌های نمایش‌داده‌شده",
-			"debit": float(debit),
-			"credit": float(credit),
-			"balance": float(running_balance),
-			"presentation_currency": last_row.get("presentation_currency"),
-		})
+		formatted.append(
+			{
+				"ledger_row_type": "voucher_total",
+				"posting_date": last_row.get("posting_date"),
+				"voucher_type": last_row.get("voucher_type"),
+				"voucher_type_title": last_row.get("voucher_type_title"),
+				"voucher_no": last_row.get("voucher_no"),
+				"account_title": "جمع ردیف‌های نمایش‌داده‌شده",
+				"debit": float(debit),
+				"credit": float(credit),
+				"balance": float(running_balance),
+				"presentation_currency": last_row.get("presentation_currency"),
+			}
+		)
 	return formatted + list(suffix)
 
 
@@ -148,7 +147,8 @@ def _mark_summary_rows(rows):
 	"""Give stock opening, totals and closing rows the shared ledger styling."""
 	labels = get_translated_labels_for_totals()
 	total_indices = [
-		index for index, row in enumerate(rows)
+		index
+		for index, row in enumerate(rows)
 		if row.get("account") == labels["total"] and not row.get("ledger_row_type")
 	]
 	last_total = total_indices[-1] if total_indices else None
@@ -207,9 +207,13 @@ def execute(filters):
 	if consolidated:
 		rows = _format_consolidated_vouchers(rows)
 		rows = _labels_to_remarks(_mark_summary_rows(rows))
-		return columns, rows, (
-			"ردیف‌های تجمیعی سند ممکن است چند تفصیلی متفاوت را دربر گیرند. "
-			"ستون‌های تفصیلی در این حالت نمایش داده نمی‌شوند. برای نمایش لایه‌های تفصیلی، "
-			"حالت بدون دسته‌بندی یا دسته‌بندی غیرتجمیعی را انتخاب کنید."
+		return (
+			columns,
+			rows,
+			(
+				"ردیف‌های تجمیعی سند ممکن است چند تفصیلی متفاوت را دربر گیرند. "
+				"ستون‌های تفصیلی در این حالت نمایش داده نمی‌شوند. برای نمایش لایه‌های تفصیلی، "
+				"حالت بدون دسته‌بندی یا دسته‌بندی غیرتجمیعی را انتخاب کنید."
+			),
 		)
 	return columns, _labels_to_remarks(_mark_summary_rows(rows))

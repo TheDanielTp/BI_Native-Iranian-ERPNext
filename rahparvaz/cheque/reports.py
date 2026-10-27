@@ -40,12 +40,14 @@ def cheques(filters, statuses=None):
 		values["to_date"] = filters.to_date
 	return frappe.db.sql(
 		f"""select name, cheque_type, cheque_number, sayad_id, party_type, party, party_name, bank_name, branch, amount, issue_date,
-		due_date, status, own_bank_account from `tabCheque` where {' and '.join(conditions)} order by due_date, name""",  # nosec B608 - fixed text, values bound
-		values, as_dict=True,
+		due_date, status, own_bank_account from `tabCheque` where {" and ".join(conditions)} order by due_date, name""",  # nosec B608 - fixed text, values bound
+		values,
+		as_dict=True,
 	)
 
 
 # --- Statement ----------------------------------------------------------------------------------------------------------
+
 
 def statement(filters):
 	as_on = getdate(filters.get("as_on") or nowdate())
@@ -77,10 +79,14 @@ def statement_summary(rows):
 	totals = {}
 	for row in rows:
 		totals[row["status"]] = flt(totals.get(row["status"], 0)) + flt(row["amount"])
-	return [{"label": _(status), "value": value, "datatype": "Currency"} for status, value in sorted(totals.items())]
+	return [
+		{"label": _(status), "value": value, "datatype": "Currency"}
+		for status, value in sorted(totals.items())
+	]
 
 
 # --- Forecast -----------------------------------------------------------------------------------------------------------
+
 
 def bucket_start(day, size):
 	"""The first day of the day, week (starting Saturday, the Iranian week) or month that holds ``day``."""
@@ -99,7 +105,10 @@ def forecast(filters):
 	"""
 	size = filters.get("bucket") or "Week"
 	start = getdate(filters.get("from_date") or nowdate())
-	rows = cheques(frappe._dict({**filters, "status": None, "from_date": None, "to_date": filters.get("to_date")}), EXPECTED_IN + (ISSUED_STATUS,))
+	rows = cheques(
+		frappe._dict({**filters, "status": None, "from_date": None, "to_date": filters.get("to_date")}),
+		EXPECTED_IN + (ISSUED_STATUS,),
+	)
 	buckets = {}
 	for row in rows:
 		key = None if getdate(row.due_date) < start else bucket_start(row.due_date, size)
@@ -110,10 +119,16 @@ def forecast(filters):
 	for key in sorted(buckets, key=lambda value: (value is not None, value or start)):
 		bucket = buckets[key]
 		running += bucket["inflow"] - bucket["outflow"]
-		data.append({
-			"period": _("Overdue") if key is None else str(key), "inflow": bucket["inflow"], "outflow": bucket["outflow"],
-			"net": bucket["inflow"] - bucket["outflow"], "balance": running, "count": bucket["count"],
-		})
+		data.append(
+			{
+				"period": _("Overdue") if key is None else str(key),
+				"inflow": bucket["inflow"],
+				"outflow": bucket["outflow"],
+				"net": bucket["inflow"] - bucket["outflow"],
+				"balance": running,
+				"count": bucket["count"],
+			}
+		)
 	return forecast_columns(), data
 
 
@@ -131,8 +146,14 @@ def forecast_columns():
 # --- Calendar -----------------------------------------------------------------------------------------------------------
 
 COLORS = {
-	IN_HAND: "#2490ef", IN_COLLECTION: "#f5a623", COLLECTED: "#29cd42", "Returned": "#ff5858", ENDORSED: "#7575ff",
-	GIVEN_BACK: "#8d99a6", ISSUED_STATUS: "#2490ef", "Cleared": "#29cd42",
+	IN_HAND: "#2490ef",
+	IN_COLLECTION: "#f5a623",
+	COLLECTED: "#29cd42",
+	"Returned": "#ff5858",
+	ENDORSED: "#7575ff",
+	GIVEN_BACK: "#8d99a6",
+	ISSUED_STATUS: "#2490ef",
+	"Cleared": "#29cd42",
 }
 
 
@@ -143,13 +164,19 @@ def calendar_events(start, end, filters=None):
 	if not frappe.has_permission("Cheque", "read"):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	events = frappe.get_list(
-		"Cheque", fields=["name", "title", "due_date", "status", "amount", "cheque_type"],
-		filters=[*filters, ["docstatus", "=", 1], ["due_date", "between", [start, end]]], limit_page_length=0,
+		"Cheque",
+		fields=["name", "title", "due_date", "status", "amount", "cheque_type"],
+		filters=[*filters, ["docstatus", "=", 1], ["due_date", "between", [start, end]]],
+		limit_page_length=0,
 	)
 	return [
 		{
-			"name": event.name, "title": f"{event.title} · {event.amount:,.0f}", "start": event.due_date, "end": event.due_date,
-			"allDay": 1, "color": COLORS.get(event.status, "#8d99a6"),
+			"name": event.name,
+			"title": f"{event.title} · {event.amount:,.0f}",
+			"start": event.due_date,
+			"end": event.due_date,
+			"allDay": 1,
+			"color": COLORS.get(event.status, "#8d99a6"),
 		}
 		for event in events
 	]

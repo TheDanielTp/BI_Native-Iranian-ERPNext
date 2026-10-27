@@ -7,11 +7,11 @@ from erpnext.accounts.doctype.accounting_dimension.accounting_dimension import g
 from frappe import _
 
 
-
 def get_visible_dimensions():
 	"""Do not expose the internal Tafsili allocation ID as an accounting dimension."""
 	return [
-		dimension for dimension in get_accounting_dimensions(as_list=False)
+		dimension
+		for dimension in get_accounting_dimensions(as_list=False)
 		if not dimension.disabled
 		and dimension.document_type != "Finance Book"
 		and dimension.fieldname not in {"project", "cost_center"}
@@ -45,8 +45,10 @@ def add_account_values(rows, company):
 	accounts = {
 		account.name: account
 		for account in frappe.get_all(
-			"Account", filters={"company": company},
-			fields=["name", "account_number", "account_name", "parent_account"], limit_page_length=0,
+			"Account",
+			filters={"company": company},
+			fields=["name", "account_number", "account_name", "parent_account"],
+			limit_page_length=0,
 		)
 	}
 	for row in rows:
@@ -55,7 +57,8 @@ def add_account_values(rows, company):
 		account = accounts.get(row.get("account"))
 		row["account_code"] = (account.account_number or "") if account else ""
 		row["account_title"] = (
-			(account.account_name or "") if account
+			(account.account_name or "")
+			if account
 			else (row.get("account_title") or (row.get("account") or "").strip("'"))
 		)
 		# A Moein's parent is its Kol; summary rows and unknown accounts have none.

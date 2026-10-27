@@ -45,7 +45,11 @@ def _columns(header):
 				mapping[f"tafsili_{layer}"] = index
 	missing = [field for field in ("account", "debit", "credit") if field not in mapping]
 	if missing:
-		frappe.throw(_("The sheet needs the columns {0}.").format(", ".join(_(HEADERS[field][0].title()) for field in missing)))
+		frappe.throw(
+			_("The sheet needs the columns {0}.").format(
+				", ".join(_(HEADERS[field][0].title()) for field in missing)
+			)
+		)
 	return mapping
 
 
@@ -79,17 +83,30 @@ def resolve_account(company, text):
 	if not text:
 		frappe.throw(_("The account is empty."))
 	for filters in ({"account_number": text}, {"name": text}, {"account_name": text}):
-		found = frappe.get_all("Account", filters={"company": company, **filters}, fields=["name", "is_group", "is_memorandum", "report_type", "account_type", "disabled"], limit_page_length=2)
+		found = frappe.get_all(
+			"Account",
+			filters={"company": company, **filters},
+			fields=["name", "is_group", "is_memorandum", "report_type", "account_type", "disabled"],
+			limit_page_length=2,
+		)
 		if len(found) == 1:
 			account = found[0]
 			if account.is_group:
 				frappe.throw(_("{0} is a group: post to a ledger account.").format(text))
 			if account.is_memorandum:
-				frappe.throw(_("{0} is a memorandum account: it has its own opening in the memorandum ledger.").format(text))
+				frappe.throw(
+					_("{0} is a memorandum account: it has its own opening in the memorandum ledger.").format(
+						text
+					)
+				)
 			if account.disabled:
 				frappe.throw(_("{0} is disabled.").format(text))
 			if account.report_type != "Balance Sheet":
-				frappe.throw(_("{0} is an income or expense account: an opening entry carries balance-sheet accounts only.").format(text))
+				frappe.throw(
+					_(
+						"{0} is an income or expense account: an opening entry carries balance-sheet accounts only."
+					).format(text)
+				)
 			return account
 		if len(found) > 1:
 			frappe.throw(_("{0} matches more than one account.").format(text))
@@ -129,28 +146,52 @@ def _line(company, cells):
 		if not text:
 			continue
 		if layer not in rules.get_layers(account.name):
-			frappe.throw(_("Account {0} has no Tafsili layer {1}, but the sheet names {2}.").format(account.name, layer, text))
+			frappe.throw(
+				_("Account {0} has no Tafsili layer {1}, but the sheet names {2}.").format(
+					account.name, layer, text
+				)
+			)
 		leaf = rules.resolve_leaf(account.name, layer, text)
 		if not leaf:
-			frappe.throw(_("{0} is not a Tafsili account that layer {1} of {2} takes (or it is ambiguous).").format(text, layer, account.name))
+			frappe.throw(
+				_("{0} is not a Tafsili account that layer {1} of {2} takes (or it is ambiguous).").format(
+					text, layer, account.name
+				)
+			)
 		explicit[layer] = leaf
 	party_type, party = _text(cells.get("party_type")), _text(cells.get("party"))
 	if account.account_type in ("Receivable", "Payable") and not party:
 		frappe.throw(_("{0} needs a party.").format(account.name))
 	if party and not party_type:
-		party_type = "Customer" if account.account_type == "Receivable" else "Supplier" if account.account_type == "Payable" else ""
+		party_type = (
+			"Customer"
+			if account.account_type == "Receivable"
+			else "Supplier"
+			if account.account_type == "Payable"
+			else ""
+		)
 	if party and (not party_type or not frappe.db.exists(party_type, party)):
 		party = _party_by_title(party_type, party)
 	cost_center = _text(cells.get("cost_center")) or None
 	result = completion.complete_row(
-		company, account.name, explicit, {"party_type": party_type or None, "party": party or None, "cost_center": cost_center},
+		company,
+		account.name,
+		explicit,
+		{"party_type": party_type or None, "party": party or None, "cost_center": cost_center},
 		completion.STAGE_A,
 	)
 	if result.problem:
 		frappe.throw(result.problem.message)
 	return {
-		"account": account.name, "party_type": party_type or None, "party": party or None, "cost_center": cost_center,
-		"debit": debit, "credit": credit, "values": result.values, "typed": explicit, "filled": sorted(result.filled),
+		"account": account.name,
+		"party_type": party_type or None,
+		"party": party or None,
+		"cost_center": cost_center,
+		"debit": debit,
+		"credit": credit,
+		"values": result.values,
+		"typed": explicit,
+		"filled": sorted(result.filled),
 		"remarks": _text(cells.get("remarks")) or None,
 	}
 
@@ -158,17 +199,24 @@ def _line(company, cells):
 def _party_by_title(party_type, text):
 	if not party_type or not frappe.db.exists("DocType", party_type):
 		frappe.throw(_("{0} is not a party type.").format(party_type or _("The party type")))
-	title_field = {"Customer": "customer_name", "Supplier": "supplier_name", "Employee": "employee_name"}.get(party_type, "name")
+	title_field = {"Customer": "customer_name", "Supplier": "supplier_name", "Employee": "employee_name"}.get(
+		party_type, "name"
+	)
 	found = frappe.get_all(party_type, filters={title_field: text}, pluck="name", limit_page_length=2)
 	if len(found) != 1:
-		frappe.throw(_("Party {0} {1} does not exist (or matches more than one).").format(_(party_type), text))
+		frappe.throw(
+			_("Party {0} {1} does not exist (or matches more than one).").format(_(party_type), text)
+		)
 	return found[0]
 
 
 def temporary_account(company):
 	"""The company's temporary opening account (ERPNext's 'Temporary Opening'), if it has one ledger account of that type."""
 	found = frappe.get_all(
-		"Account", filters={"company": company, "account_type": "Temporary", "is_group": 0, "disabled": 0}, pluck="name", limit_page_length=3,
+		"Account",
+		filters={"company": company, "account_type": "Temporary", "is_group": 0, "disabled": 0},
+		pluck="name",
+		limit_page_length=3,
 	)
 	return found[0] if len(found) == 1 else None
 
@@ -180,13 +228,26 @@ def import_opening(company, rows, posting_date, temp_account=None, dry_run=True)
 	temp_account = temp_account or temporary_account(company)
 	problems = list(checked["errors"])
 	if abs(checked["debit"] - checked["credit"]) >= _tolerance(company):
-		problems.append({"row": None, "message": _("Debit {0} and credit {1} of the sheet differ by {2}: an opening balance must balance.").format(
-			checked["debit"], checked["credit"], round(abs(checked["debit"] - checked["credit"]), 6))})
+		problems.append(
+			{
+				"row": None,
+				"message": _(
+					"Debit {0} and credit {1} of the sheet differ by {2}: an opening balance must balance."
+				).format(
+					checked["debit"], checked["credit"], round(abs(checked["debit"] - checked["credit"]), 6)
+				),
+			}
+		)
 	if not temp_account:
 		problems.append({"row": None, "message": _("Choose the temporary opening account.")})
 	result = {
-		"dry_run": bool(dry_run), "rows": len(checked["lines"]), "errors": problems, "debit": checked["debit"],
-		"credit": checked["credit"], "vouchers": [], "tie_out": None,
+		"dry_run": bool(dry_run),
+		"rows": len(checked["lines"]),
+		"errors": problems,
+		"debit": checked["debit"],
+		"credit": checked["credit"],
+		"vouchers": [],
+		"tie_out": None,
 		"entries": -(-len(checked["lines"]) // CHUNK) if checked["lines"] else 0,
 	}
 	if dry_run or problems:
@@ -195,7 +256,9 @@ def import_opening(company, rows, posting_date, temp_account=None, dry_run=True)
 	frappe.db.savepoint("tafsili_opening_import")
 	try:
 		for start in range(0, len(checked["lines"]), CHUNK):
-			result["vouchers"].append(_post(company, checked["lines"][start : start + CHUNK], posting_date, temp_account))
+			result["vouchers"].append(
+				_post(company, checked["lines"][start : start + CHUNK], posting_date, temp_account)
+			)
 		result["tie_out"] = tie_out(company, checked["lines"], result["vouchers"], temp_account)
 	except Exception:
 		frappe.db.rollback(save_point="tafsili_opening_import")
@@ -212,27 +275,43 @@ def _tolerance(company):
 
 def _post(company, lines, posting_date, temp_account):
 	doc = frappe.new_doc("Journal Entry")
-	doc.update({
-		"company": company, "posting_date": posting_date, "voucher_type": "Opening Entry", "is_opening": "Yes",
-		"user_remark": _("Opening balances imported from Excel"),
-	})
+	doc.update(
+		{
+			"company": company,
+			"posting_date": posting_date,
+			"voucher_type": "Opening Entry",
+			"is_opening": "Yes",
+			"user_remark": _("Opening balances imported from Excel"),
+		}
+	)
 	debit = credit = 0.0
 	for line in lines:
 		row = {
-			"account": line["account"], "party_type": line["party_type"], "party": line["party"], "cost_center": line["cost_center"],
-			"debit_in_account_currency": line["debit"], "credit_in_account_currency": line["credit"], "user_remark": line["remarks"],
+			"account": line["account"],
+			"party_type": line["party_type"],
+			"party": line["party"],
+			"cost_center": line["cost_center"],
+			"debit_in_account_currency": line["debit"],
+			"credit_in_account_currency": line["credit"],
+			"user_remark": line["remarks"],
 		}
-		for layer, leaf in line["typed"].items():  # what the sheet named; the voucher derives the rest as it always does
+		for layer, leaf in line[
+			"typed"
+		].items():  # what the sheet named; the voucher derives the rest as it always does
 			row[f"tafsili_{layer}"] = leaf
 		doc.append("accounts", row)
 		debit += line["debit"]
 		credit += line["credit"]
 	difference = round(debit - credit, 6)
 	if difference:
-		doc.append("accounts", {
-			"account": temp_account, "debit_in_account_currency": -difference if difference < 0 else 0,
-			"credit_in_account_currency": difference if difference > 0 else 0,
-		})
+		doc.append(
+			"accounts",
+			{
+				"account": temp_account,
+				"debit_in_account_currency": -difference if difference < 0 else 0,
+				"credit_in_account_currency": difference if difference > 0 else 0,
+			},
+		)
 	doc.insert()
 	doc.submit()
 	return doc.name
@@ -249,7 +328,9 @@ def tie_out(company, lines, vouchers, temp_account):
 	expected = {}
 	for line in lines:
 		amount = round(line["debit"] - line["credit"], 6)
-		for key in _marginals(line["account"], [line["values"].get(layer) or "" for layer in range(1, count + 1)]):
+		for key in _marginals(
+			line["account"], [line["values"].get(layer) or "" for layer in range(1, count + 1)]
+		):
 			expected[key] = round(expected.get(key, 0.0) + amount, 6)
 	columns = [f"tafsili_{layer}" for layer in range(1, count + 1)]
 	selected = ", ".join(f"ifnull(`{column}`, '')" for column in columns)
@@ -269,11 +350,20 @@ def tie_out(company, lines, vouchers, temp_account):
 	differences = [key for key in expected if abs(expected[key] - actual.get(key, 0.0)) > 0.005]
 	if differences or abs(temporary) >= _tolerance(company):
 		shown = "; ".join(
-			f"{key[0]}{' / ' + key[2] if key[2] else ''}: {expected[key]} -> {actual.get(key, 0.0)}" for key in sorted(differences)[:5]
+			f"{key[0]}{' / ' + key[2] if key[2] else ''}: {expected[key]} -> {actual.get(key, 0.0)}"
+			for key in sorted(differences)[:5]
 		)
-		frappe.throw(_("The ledger does not match the sheet: {0} differences ({1}); the temporary account nets {2}.").format(len(differences), shown, temporary))
+		frappe.throw(
+			_(
+				"The ledger does not match the sheet: {0} differences ({1}); the temporary account nets {2}."
+			).format(len(differences), shown, temporary)
+		)
 	added = [key for key in actual if key not in expected]
-	return {"accounts": len({key[0] for key in expected}), "temporary_net": temporary, "added_by_rules": len(added)}
+	return {
+		"accounts": len({key[0] for key in expected}),
+		"temporary_net": temporary,
+		"added_by_rules": len(added),
+	}
 
 
 def _marginals(account, values):

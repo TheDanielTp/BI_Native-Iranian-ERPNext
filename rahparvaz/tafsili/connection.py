@@ -16,10 +16,14 @@ from rahparvaz.tafsili import registry, safety
 from rahparvaz.tafsili.text import normalize_text
 
 NONE, NEW, EXISTING = "none", "new", "existing"
-RECIPE_TYPES = {"Customer": ("customer_name", "customer_type"), "Supplier": ("supplier_name", "supplier_type")}
+RECIPE_TYPES = {
+	"Customer": ("customer_name", "customer_type"),
+	"Supplier": ("supplier_name", "supplier_type"),
+}
 
 
 # --- What a master is -------------------------------------------------------------------------------------------
+
 
 def master_title(doctype, name):
 	"""The title a Tafsili account takes from a master (its title field, else its name)."""
@@ -42,7 +46,8 @@ def is_eligible(doctype, name):
 	meta = frappe.get_meta(doctype)
 	return all(
 		cint(frappe.db.get_value(doctype, name, field)) == wanted
-		for field, wanted in info["eligible"].items() if meta.has_field(field)
+		for field, wanted in info["eligible"].items()
+		if meta.has_field(field)
 	)
 
 
@@ -53,7 +58,8 @@ def connectable_groups(company, doctype):
 		from `tabTafsili Group` grp inner join `tabTafsili Group Master` master on master.parent = grp.name
 		where grp.company = %s and grp.disabled = 0 and master.master_doctype = %s
 		order by master.default_for_company desc, grp.group_code""",
-		(company, doctype), as_dict=True,
+		(company, doctype),
+		as_dict=True,
 	)
 	for group in groups:
 		group["default"] = cint(group.pop("default_for_company"))
@@ -69,7 +75,8 @@ def connections(doctype, name):
 		inner join `tabTafsili Leaf` leaf on leaf.name = ref.parent
 		inner join `tabTafsili Group` grp on grp.name = leaf.tafsili_group
 		where ref.reference_doctype = %s and ref.reference_name = %s order by grp.group_code""",
-		(doctype, name), as_dict=True,
+		(doctype, name),
+		as_dict=True,
 	)
 
 
@@ -79,7 +86,8 @@ def companies_for(doctype, name):
 	A global master (a customer) is connectable in every such company; a per-company one only in its own.
 	"""
 	rows = [
-		row[0] for row in frappe.db.sql(
+		row[0]
+		for row in frappe.db.sql(
 			"""select distinct grp.company from `tabTafsili Group` grp
 			inner join `tabTafsili Group Master` master on master.parent = grp.name
 			where grp.disabled = 0 and master.master_doctype = %s order by grp.company""",
@@ -92,6 +100,7 @@ def companies_for(doctype, name):
 
 # --- Master to leaf ---------------------------------------------------------------------------------------------
 
+
 def targets(doctype, name):
 	"""What the dialog after a new master shows: one block per company that has a group to connect it to."""
 	blocks = []
@@ -103,15 +112,26 @@ def targets(doctype, name):
 			continue
 		groups = connectable_groups(company, doctype)
 		current = [row for row in connections(doctype, name) if row.company == company]
-		blocks.append({
-			"company": company, "groups": groups,
-			"default_group": next((group.name for group in groups if group["default"]), None),
-			"connected": current, "can_create": can_create,
-			"skipped": bool(frappe.db.exists(
-				"Tafsili Connection Skip",
-				{"company": company, "master_doctype": doctype, "master_name": name, "user": frappe.session.user},
-			)),
-		})
+		blocks.append(
+			{
+				"company": company,
+				"groups": groups,
+				"default_group": next((group.name for group in groups if group["default"]), None),
+				"connected": current,
+				"can_create": can_create,
+				"skipped": bool(
+					frappe.db.exists(
+						"Tafsili Connection Skip",
+						{
+							"company": company,
+							"master_doctype": doctype,
+							"master_name": name,
+							"user": frappe.session.user,
+						},
+					)
+				),
+			}
+		)
 	return blocks
 
 
@@ -135,34 +155,52 @@ def similar_leaves(company, doctype, name, title=None, limit=8):
 		f"""select leaf.name, leaf.leaf_title, leaf.title_key, concat(grp.group_code, '/', leaf.leaf_code) as code, leaf.tafsili_group
 		from `tabTafsili Leaf` leaf inner join `tabTafsili Group` grp on grp.name = leaf.tafsili_group
 		where leaf.company = %(company)s and leaf.tafsili_group in %(groups)s and leaf.disabled = 0
-			and ({' or '.join(conditions)}) limit 300""",  # nosec B608 - fixed text, values bound
-		values, as_dict=True,
+			and ({" or ".join(conditions)}) limit 300""",  # nosec B608 - fixed text, values bound
+		values,
+		as_dict=True,
 	)
 	found = []
 	for leaf in candidates:
 		refs = frappe.get_all(
-			"Tafsili Leaf Reference", filters={"parent": leaf.name, "parenttype": "Tafsili Leaf"},
-			fields=["reference_doctype", "reference_name"], limit_page_length=0,
+			"Tafsili Leaf Reference",
+			filters={"parent": leaf.name, "parenttype": "Tafsili Leaf"},
+			fields=["reference_doctype", "reference_name"],
+			limit_page_length=0,
 		)
 		if (doctype, name) in {(ref.reference_doctype, ref.reference_name) for ref in refs}:
 			continue
 		score = difflib.SequenceMatcher(None, key, leaf.title_key).ratio()
 		if leaf.title_key == key:
 			score = 2.0
-		found.append({
-			"leaf": leaf.name, "code": leaf.code, "title": leaf.leaf_title, "group": leaf.tafsili_group, "score": round(score, 3),
-			"connected_to": [(ref.reference_doctype, ref.reference_name) for ref in refs if ref.reference_doctype == doctype],
-		})
+		found.append(
+			{
+				"leaf": leaf.name,
+				"code": leaf.code,
+				"title": leaf.leaf_title,
+				"group": leaf.tafsili_group,
+				"score": round(score, 3),
+				"connected_to": [
+					(ref.reference_doctype, ref.reference_name)
+					for ref in refs
+					if ref.reference_doctype == doctype
+				],
+			}
+		)
 	return sorted(found, key=lambda row: -row["score"])[:limit]
 
 
 def create_leaf(group, title, doctype, name):
 	"""A new Tafsili account in ``group`` for the master, its code allocated by the group's numbering."""
 	company = frappe.db.get_value("Tafsili Group", group, "company")
-	leaf = frappe.get_doc({
-		"doctype": "Tafsili Leaf", "company": company, "tafsili_group": group, "leaf_title": title,
-		"references": [{"reference_doctype": doctype, "reference_name": name}],
-	})
+	leaf = frappe.get_doc(
+		{
+			"doctype": "Tafsili Leaf",
+			"company": company,
+			"tafsili_group": group,
+			"leaf_title": title,
+			"references": [{"reference_doctype": doctype, "reference_name": name}],
+		}
+	)
 	leaf.insert()
 	return leaf.name
 
@@ -175,7 +213,9 @@ def link_leaf(leaf, doctype, name, confirmed=False):
 			return None
 	others = [row.reference_name for row in doc.get("references") or [] if row.reference_doctype == doctype]
 	if others and not confirmed:
-		return _("{0} belongs to {1} {2}: the same person?").format(doc.leaf_title, _(doctype), ", ".join(others))
+		return _("{0} belongs to {1} {2}: the same person?").format(
+			doc.leaf_title, _(doctype), ", ".join(others)
+		)
 	doc.append("references", {"reference_doctype": doctype, "reference_name": name})
 	doc.save()
 	return None
@@ -195,20 +235,38 @@ def apply_connection(doctype, name, choices):
 			frappe.throw(_("{0} cannot be connected in company {1}.").format(_(doctype), company))
 		frappe.has_permission("Company", "read", company, throw=True)
 		if action == NONE:
-			if not frappe.db.exists("Tafsili Connection Skip", {
-				"company": company, "master_doctype": doctype, "master_name": name, "user": frappe.session.user,
-			}):
-				frappe.get_doc({
-					"doctype": "Tafsili Connection Skip", "company": company, "master_doctype": doctype, "master_name": name,
-				}).insert()
+			if not frappe.db.exists(
+				"Tafsili Connection Skip",
+				{
+					"company": company,
+					"master_doctype": doctype,
+					"master_name": name,
+					"user": frappe.session.user,
+				},
+			):
+				frappe.get_doc(
+					{
+						"doctype": "Tafsili Connection Skip",
+						"company": company,
+						"master_doctype": doctype,
+						"master_name": name,
+					}
+				).insert()
 			result[company] = {"status": "none"}
 		elif action == NEW:
 			group = choice.get("group")
 			_check_group(group, company, doctype)
-			existing = frappe.db.get_value("Tafsili Leaf Reference", {
-				"tafsili_group": group, "reference_doctype": doctype, "reference_name": name}, "parent")
+			existing = frappe.db.get_value(
+				"Tafsili Leaf Reference",
+				{"tafsili_group": group, "reference_doctype": doctype, "reference_name": name},
+				"parent",
+			)
 			if existing:
-				frappe.throw(_("{0} {1} is already connected to Tafsili account {2} in this group.").format(_(doctype), name, existing))
+				frappe.throw(
+					_("{0} {1} is already connected to Tafsili account {2} in this group.").format(
+						_(doctype), name, existing
+					)
+				)
 			frappe.has_permission("Tafsili Leaf", "create", throw=True)
 			leaf = create_leaf(group, choice.get("title") or master_title(doctype, name), doctype, name)
 			result[company] = {"status": "created", "leaf": leaf}
@@ -216,14 +274,20 @@ def apply_connection(doctype, name, choices):
 			leaf = choice.get("leaf")
 			_check_group(frappe.db.get_value("Tafsili Leaf", leaf, "tafsili_group"), company, doctype)
 			question = link_leaf(leaf, doctype, name, cint(choice.get("confirmed")))
-			result[company] = {"status": "confirm", "message": question, "leaf": leaf} if question else {"status": "linked", "leaf": leaf}
+			result[company] = (
+				{"status": "confirm", "message": question, "leaf": leaf}
+				if question
+				else {"status": "linked", "leaf": leaf}
+			)
 		else:
 			frappe.throw(_("Unknown choice {0}.").format(action))
 	return result
 
 
 def _check_group(group, company, doctype):
-	row = frappe.db.get_value("Tafsili Group", group, ["company", "disabled"], as_dict=True) if group else None
+	row = (
+		frappe.db.get_value("Tafsili Group", group, ["company", "disabled"], as_dict=True) if group else None
+	)
 	if not row or row.company != company or row.disabled:
 		frappe.throw(_("Choose an enabled Tafsili group of company {0}.").format(company))
 	if not frappe.db.exists("Tafsili Group Master", {"parent": group, "master_doctype": doctype}):
@@ -232,24 +296,36 @@ def _check_group(group, company, doctype):
 
 def disconnect(doctype, name, group):
 	"""Remove the connection of a master in a group (the leaf stays; postings keep their values)."""
-	leaf = frappe.db.get_value("Tafsili Leaf Reference", {"tafsili_group": group, "reference_doctype": doctype, "reference_name": name}, "parent")
+	leaf = frappe.db.get_value(
+		"Tafsili Leaf Reference",
+		{"tafsili_group": group, "reference_doctype": doctype, "reference_name": name},
+		"parent",
+	)
 	if not leaf:
 		return None
 	doc = frappe.get_doc("Tafsili Leaf", leaf)
-	doc.set("references", [row for row in doc.references if (row.reference_doctype, row.reference_name) != (doctype, name)])
+	doc.set(
+		"references",
+		[row for row in doc.references if (row.reference_doctype, row.reference_name) != (doctype, name)],
+	)
 	doc.save()
 	return leaf
 
 
 # --- Leaf to master ---------------------------------------------------------------------------------------------
 
+
 def master_options(leaf):
 	"""The master doctypes the leaf's group connects (what the dialog after a new leaf offers)."""
 	group = frappe.db.get_value("Tafsili Leaf", leaf, "tafsili_group")
 	return [
-		row.master_doctype for row in frappe.get_all(
-			"Tafsili Group Master", filters={"parent": group, "voucher_behavior": ["!=", "Off"]},
-			fields=["master_doctype"], order_by="idx", limit_page_length=0,
+		row.master_doctype
+		for row in frappe.get_all(
+			"Tafsili Group Master",
+			filters={"parent": group, "voucher_behavior": ["!=", "Off"]},
+			fields=["master_doctype"],
+			order_by="idx",
+			limit_page_length=0,
 		)
 	]
 
@@ -287,7 +363,11 @@ def create_master(leaf, doctype, customer_type=None):
 		doc.save()
 		return {"status": "created", "name": master.name}
 	# Whatever the master refused (a missing mandatory field, a parent to choose): its own form is the place to answer.
-	missing = [name for name in str(error).split(": ")[-1].split(", ") if name] if isinstance(error, frappe.MandatoryError) else []
+	missing = (
+		[name for name in str(error).split(": ")[-1].split(", ") if name]
+		if isinstance(error, frappe.MandatoryError)
+		else []
+	)
 	return {"status": "needs_form", "values": values, "missing": missing, "message": str(error)}
 
 
@@ -295,14 +375,21 @@ def link_master(leaf, doctype, name):
 	"""Connect an existing master to a leaf (a master already connected to another leaf of the group is refused)."""
 	group = frappe.db.get_value("Tafsili Leaf", leaf, "tafsili_group")
 	other = frappe.db.get_value(
-		"Tafsili Leaf Reference", {"tafsili_group": group, "reference_doctype": doctype, "reference_name": name}, "parent"
+		"Tafsili Leaf Reference",
+		{"tafsili_group": group, "reference_doctype": doctype, "reference_name": name},
+		"parent",
 	)
 	if other and other != leaf:
-		frappe.throw(_("{0} {1} is already connected to Tafsili account {2} in this group.").format(_(doctype), name, other))
+		frappe.throw(
+			_("{0} {1} is already connected to Tafsili account {2} in this group.").format(
+				_(doctype), name, other
+			)
+		)
 	return link_leaf(leaf, doctype, name, confirmed=True)
 
 
 # --- Lifecycle: hooks on the masters ------------------------------------------------------------------------------
+
 
 def master_on_update(doc, method=None):
 	"""A master's title changed: the leaves that follow it change too (only a leaf with exactly one master)."""
@@ -311,17 +398,26 @@ def master_on_update(doc, method=None):
 	if field == "name" or not doc.has_value_changed(field):
 		return
 	refs = frappe.get_all(
-		"Tafsili Leaf Reference", filters={"reference_doctype": doc.doctype, "reference_name": doc.name},
-		fields=["parent", "tafsili_group"], limit_page_length=0,
+		"Tafsili Leaf Reference",
+		filters={"reference_doctype": doc.doctype, "reference_name": doc.name},
+		fields=["parent", "tafsili_group"],
+		limit_page_length=0,
 	)
 	for ref in refs:
 		_retitle(ref.parent, ref.tafsili_group, doc.doctype, doc.get(field))
 
 
 def _retitle(leaf, group, doctype, title):
-	follows = frappe.db.get_value("Tafsili Group Master", {"parent": group, "master_doctype": doctype}, "title_follows")
+	follows = frappe.db.get_value(
+		"Tafsili Group Master", {"parent": group, "master_doctype": doctype}, "title_follows"
+	)
 	count = frappe.db.count("Tafsili Leaf Reference", {"parent": leaf, "parenttype": "Tafsili Leaf"})
-	if not cint(follows) or count != 1 or not title or frappe.db.get_value("Tafsili Leaf", leaf, "leaf_title") == title:
+	if (
+		not cint(follows)
+		or count != 1
+		or not title
+		or frappe.db.get_value("Tafsili Leaf", leaf, "leaf_title") == title
+	):
 		return
 
 	def change():
@@ -330,7 +426,9 @@ def _retitle(leaf, group, doctype, title):
 		doc.flags.ignore_permissions = True
 		doc.save()
 
-	safety.run_in_savepoint("retitle", change)  # a title that cannot be followed must not stop the master's own save
+	safety.run_in_savepoint(
+		"retitle", change
+	)  # a title that cannot be followed must not stop the master's own save
 
 
 def master_before_rename(doc, method=None, old=None, new=None, merge=False):
@@ -338,20 +436,24 @@ def master_before_rename(doc, method=None, old=None, new=None, merge=False):
 	if not merge or not new or old == new:
 		return
 	for ref in frappe.get_all(
-		"Tafsili Leaf Reference", filters={"reference_doctype": doc.doctype, "reference_name": old},
-		fields=["name", "parent", "tafsili_group"], limit_page_length=0,
+		"Tafsili Leaf Reference",
+		filters={"reference_doctype": doc.doctype, "reference_name": old},
+		fields=["name", "parent", "tafsili_group"],
+		limit_page_length=0,
 	):
 		survivor = frappe.db.get_value(
 			"Tafsili Leaf Reference",
-			{"reference_doctype": doc.doctype, "reference_name": new, "tafsili_group": ref.tafsili_group}, ["name", "parent"], as_dict=True,
+			{"reference_doctype": doc.doctype, "reference_name": new, "tafsili_group": ref.tafsili_group},
+			["name", "parent"],
+			as_dict=True,
 		)
 		if not survivor:
 			continue  # the connection simply moves to the surviving master
 		if survivor.parent != ref.parent:
 			frappe.throw(
-				_("{0} and {1} cannot be merged: they have different Tafsili accounts ({2} and {3}) in group {4}. Merge the Tafsili accounts first.").format(
-					old, new, ref.parent, survivor.parent, ref.tafsili_group
-				)
+				_(
+					"{0} and {1} cannot be merged: they have different Tafsili accounts ({2} and {3}) in group {4}. Merge the Tafsili accounts first."
+				).format(old, new, ref.parent, survivor.parent, ref.tafsili_group)
 			)
 		frappe.db.delete("Tafsili Leaf Reference", {"name": ref.name})  # the same leaf twice: keep one
 
@@ -365,8 +467,10 @@ def master_after_rename(doc, method=None, old=None, new=None, merge=False):
 	else:
 		title = frappe.db.get_value(doc.doctype, new, field)
 	for ref in frappe.get_all(
-		"Tafsili Leaf Reference", filters={"reference_doctype": doc.doctype, "reference_name": new},
-		fields=["parent", "tafsili_group"], limit_page_length=0,
+		"Tafsili Leaf Reference",
+		filters={"reference_doctype": doc.doctype, "reference_name": new},
+		fields=["parent", "tafsili_group"],
+		limit_page_length=0,
 	):
 		_retitle(ref.parent, ref.tafsili_group, doc.doctype, title)
 

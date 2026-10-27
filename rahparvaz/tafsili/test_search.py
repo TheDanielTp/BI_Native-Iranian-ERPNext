@@ -32,8 +32,12 @@ def run_normalization_check():
 	from rahparvaz.tafsili.text import normalize_digits, normalize_text, title_key
 
 	assert normalize_digits("۹۸۰۱/۱٥") == "9801/15", "Persian and Arabic-Indic digits"
-	assert normalize_text("  علي   كريمي ") == normalize_text("علی کریمی") == "علی کریمی", "Arabic yeh and kaf"
-	assert normalize_text("می‌خواهم") == normalize_text("می خواهم") == "می خواهم", "the zero-width non-joiner is a space"
+	assert normalize_text("  علي   كريمي ") == normalize_text("علی کریمی") == "علی کریمی", (
+		"Arabic yeh and kaf"
+	)
+	assert normalize_text("می‌خواهم") == normalize_text("می خواهم") == "می خواهم", (
+		"the zero-width non-joiner is a space"
+	)
 	assert normalize_text("شعبه ۱۲") == "شعبه 12"
 	assert normalize_text("كَتَبَ") == normalize_text("کتب"), "diacritics"
 	assert normalize_text("ABC Ltd") == "abc ltd"
@@ -47,8 +51,19 @@ def run_search_check():
 	big = _group(company, "9801", "search a")
 	small = _group(company, "98", "search b")
 	codes = {}
-	for code, title in (("1", "مشتری یک"), ("2", "دوم"), ("10", "ده"), ("15", "پانزده"), ("100", "صد"), ("20", "شعبه 15 تهران"),
-			("30", "علی"), ("31", "علي رضایی"), ("32", "كريم زاده"), ("33", "می‌خواهم"), ("34", "شعبه ۱۲")):
+	for code, title in (
+		("1", "مشتری یک"),
+		("2", "دوم"),
+		("10", "ده"),
+		("15", "پانزده"),
+		("100", "صد"),
+		("20", "شعبه 15 تهران"),
+		("30", "علی"),
+		("31", "علي رضایی"),
+		("32", "كريم زاده"),
+		("33", "می‌خواهم"),
+		("34", "شعبه ۱۲"),
+	):
 		codes[code] = _leaf(company, big.name, code, title).name
 	zero = _leaf(company, big.name, "0007", "صفر هفت").name
 	other = _leaf(company, small.name, "15", "در گروه دیگر").name
@@ -71,7 +86,9 @@ def run_search_check():
 	assert found("9801/1")[:4] == [codes["1"], codes["10"], codes["15"], codes["100"]]
 	assert found("980115")[0] == codes["15"], "group 9801, leaf 15"
 	assert found("9815")[0] == other, "group 98, leaf 15"
-	assert found("98/15") == [other, codes["15"]], "a group code typed as a prefix lists the exact group first"
+	assert found("98/15") == [other, codes["15"]], (
+		"a group code typed as a prefix lists the exact group first"
+	)
 	# The leaf code itself, and a leading zero (0007 is number 7).
 	assert found("15")[:2] == [other, codes["15"]] or found("15")[:2] == [codes["15"], other]
 	assert found("0007") == [zero]
@@ -99,14 +116,19 @@ def run_search_check():
 	# Only Selected / All Except Selected still apply.
 	small.disabled = 0
 	small.save(ignore_permissions=True)
-	_set_layers(account, {1: (0, [(big.name, rules.ONLY, [codes["2"], codes["10"]]), (small.name, rules.EXCEPT, [other])])})
+	_set_layers(
+		account,
+		{1: (0, [(big.name, rules.ONLY, [codes["2"], codes["10"]]), (small.name, rules.EXCEPT, [other])])},
+	)
 	assert found("") == [codes["2"], codes["10"]]
 	assert found("15") == []
 	# What a person types in the cell stands for one account when only one matches.
 	_set_layers(account, {1: (0, [(big.name, rules.ALL, []), (small.name, rules.ALL, [])])})
 	assert rules.resolve_leaf(account, 1, "980115") == codes["15"], "without the slash"
 	assert rules.resolve_leaf(account, 1, "۹۸۰۱/۱۵") == codes["15"], "Persian digits with the slash"
-	assert rules.resolve_leaf(account, 1, "9801/15 - پانزده") == codes["15"], "a label read back from the list"
+	assert rules.resolve_leaf(account, 1, "9801/15 - پانزده") == codes["15"], (
+		"a label read back from the list"
+	)
 	assert rules.resolve_leaf(account, 1, "9815") == other
 	assert rules.resolve_leaf(account, 1, "98") is None, "ambiguous: every leaf of two groups"
 	return "ok"
@@ -121,11 +143,26 @@ def _bulk(group, count, start=1):
 		rows = []
 		for number in range(start + offset, start + min(offset + 5000, count)):
 			title = f"{NAMES[number % len(NAMES)]} {FAMILIES[(number // 7) % len(FAMILIES)]} {number}"
-			rows.append((f"zzb{number:07d}", now, now, "Administrator", "Administrator", COMPANY, group, str(number), number, title, title_key(title)))
+			rows.append(
+				(
+					f"zzb{number:07d}",
+					now,
+					now,
+					"Administrator",
+					"Administrator",
+					COMPANY,
+					group,
+					str(number),
+					number,
+					title,
+					title_key(title),
+				)
+			)
 		frappe.db.sql(
 			"""insert into `tabTafsili Leaf`
 			(name, creation, modified, modified_by, owner, company, tafsili_group, leaf_code, code_number, leaf_title, title_key)
-			values """ + ", ".join(["(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"] * len(rows)),
+			values """
+			+ ", ".join(["(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"] * len(rows)),
 			[value for row in rows for value in row],
 		)
 
@@ -160,9 +197,16 @@ def benchmark(count=100000):
 		rules.clear_cache()
 		timings = {}
 		for label, text in (
-			("empty", ""), ("one digit", "1"), ("code prefix", "12345"), ("slashless", "98012345"),
-			("slash", "9801/12345"), ("title word", "علی"), ("title two words", "علی رضایی"),
-			("family name only", "رضا"), ("number in title", "5000"), ("two letters", "رض"),
+			("empty", ""),
+			("one digit", "1"),
+			("code prefix", "12345"),
+			("slashless", "98012345"),
+			("slash", "9801/12345"),
+			("title word", "علی"),
+			("title two words", "علی رضایی"),
+			("family name only", "رضا"),
+			("number in title", "5000"),
+			("two letters", "رض"),
 		):
 			timings[label] = _timed(account, text)
 		return timings

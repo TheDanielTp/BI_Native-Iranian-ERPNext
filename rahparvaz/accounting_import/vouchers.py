@@ -32,7 +32,9 @@ def import_vouchers(batch_name):
 	ensure_voucher_types()
 	context = _load_context(batch)
 	_preflight(batch, context)
-	batch.db_set({"status": "Importing", "started_at": now_datetime(), "completed_at": None, "error_log": None})
+	batch.db_set(
+		{"status": "Importing", "started_at": now_datetime(), "completed_at": None, "error_log": None}
+	)
 	frappe.db.commit()
 
 	created = 0
@@ -58,7 +60,9 @@ def import_vouchers(batch_name):
 			frappe.db.commit()
 			raise
 
-		_mark_voucher_created(voucher_record, context["lines_by_voucher"][voucher_record.source_key], journal_entry)
+		_mark_voucher_created(
+			voucher_record, context["lines_by_voucher"][voucher_record.source_key], journal_entry
+		)
 		created += 1
 		if position % 25 == 0:
 			frappe.db.commit()
@@ -123,11 +127,13 @@ def reconcile_batch(batch_name):
 	memo_keys = context["memorandum_keys"]
 	financial_lines = [row for row in line_rows if row.payload.get("Acc") not in memo_keys]
 	memorandum_lines = [row for row in line_rows if row.payload.get("Acc") in memo_keys]
+
 	def totals(rows):
 		return (
 			sum((Decimal(row.payload.get("debit") or "0") for row in rows), Decimal("0")),
 			sum((Decimal(row.payload.get("credit") or "0") for row in rows), Decimal("0")),
 		)
+
 	source_debit, source_credit = totals(line_rows)
 	financial_debit, financial_credit = totals(financial_lines)
 	memorandum_debit, memorandum_credit = totals(memorandum_lines)
@@ -270,10 +276,16 @@ def _load_context(batch):
 
 def _memorandum_keys(records):
 	"""Source keys of the accounts that are flagged memorandum (انتظامی) accounts."""
-	targets = {row.source_key: row.target_name for row in records if row.record_type == "Account" and row.target_name}
-	flagged = set(frappe.get_all(
-		"Account", filters={"name": ["in", list(targets.values()) or [""]], "is_memorandum": 1}, pluck="name"
-	))
+	targets = {
+		row.source_key: row.target_name for row in records if row.record_type == "Account" and row.target_name
+	}
+	flagged = set(
+		frappe.get_all(
+			"Account",
+			filters={"name": ["in", list(targets.values()) or [""]], "is_memorandum": 1},
+			pluck="name",
+		)
+	)
 	return {key for key, name in targets.items() if name in flagged}
 
 

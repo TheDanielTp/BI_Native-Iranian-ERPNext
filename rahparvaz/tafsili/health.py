@@ -31,13 +31,18 @@ def tolerance(company):
 
 	currency = frappe.get_cached_value("Company", company, "default_currency")
 	precision = cint(get_field_precision(frappe.get_meta("GL Entry").get_field("debit"), currency=currency))
-	return max(0.005, 10 ** -precision)
+	return max(0.005, 10**-precision)
 
 
 def _row(severity, detail, *, account=None, object_type=None, object=None, count=None, amount=None):
 	return {
-		"severity": severity, "account": account, "object_type": object_type, "object": object,
-		"detail": detail, "count": count, "amount": amount,
+		"severity": severity,
+		"account": account,
+		"object_type": object_type,
+		"object": object,
+		"detail": detail,
+		"count": count,
+		"amount": amount,
 	}
 
 
@@ -67,6 +72,7 @@ def layered_accounts(company):
 
 # --- The checks ---------------------------------------------------------------------------------------------
 
+
 def postings_outside_rules(company, filters):
 	"""Postings the account's current layers would not accept: a mandatory layer left empty, a leaf it does not allow."""
 	rows = []
@@ -87,14 +93,28 @@ def postings_outside_rules(company, filters):
 					{"company": company, "account": account, **dates},
 				)[0]
 				if count:
-					rows.append(_row(
-						WARNING, _("Layer {0} is mandatory and {1} postings carry no Tafsili account in it (the remainder).").format(number, count),
-						account=account, object_type="Account", object=account, count=count, amount=flt(amount),
-					))
+					rows.append(
+						_row(
+							WARNING,
+							_(
+								"Layer {0} is mandatory and {1} postings carry no Tafsili account in it (the remainder)."
+							).format(number, count),
+							account=account,
+							object_type="Account",
+							object=account,
+							count=count,
+							amount=flt(amount),
+						)
+					)
 			layer = defined.get(number)
 			for leaf in sorted(used.get(number, ())):
 				identity = rules.leaf_identity(leaf)
-				if identity and layer and layer.allows(identity.tafsili_group, leaf) and identity.company == company:
+				if (
+					identity
+					and layer
+					and layer.allows(identity.tafsili_group, leaf)
+					and identity.company == company
+				):
 					continue
 				count, amount = frappe.db.sql(
 					f"""select count(*), coalesce(sum(gl.debit - gl.credit), 0) from `tabGL Entry` gl
@@ -103,10 +123,19 @@ def postings_outside_rules(company, filters):
 					{"company": company, "account": account, "leaf": leaf, **dates},
 				)[0]
 				if count:
-					rows.append(_row(
-						WARNING, _("Tafsili account {0} is not allowed in layer {1} any more ({2} postings).").format(leaf, number, count),
-						account=account, object_type="Tafsili Leaf", object=leaf, count=count, amount=flt(amount),
-					))
+					rows.append(
+						_row(
+							WARNING,
+							_(
+								"Tafsili account {0} is not allowed in layer {1} any more ({2} postings)."
+							).format(leaf, number, count),
+							account=account,
+							object_type="Tafsili Leaf",
+							object=leaf,
+							count=count,
+							amount=flt(amount),
+						)
+					)
 	return rows
 
 
@@ -123,9 +152,16 @@ def party_vs_leaf(company, filters):
 				continue
 			for group in layer.targets:
 				connected = [
-					row.master_doctype for row in frappe.get_all(
-						"Tafsili Group Master", filters={"parent": group, "master_doctype": ["in", PARTY_DOCTYPES], "voucher_behavior": ["!=", "Off"]},
-						fields=["master_doctype"], limit_page_length=0,
+					row.master_doctype
+					for row in frappe.get_all(
+						"Tafsili Group Master",
+						filters={
+							"parent": group,
+							"master_doctype": ["in", PARTY_DOCTYPES],
+							"voucher_behavior": ["!=", "Off"],
+						},
+						fields=["master_doctype"],
+						limit_page_length=0,
 					)
 				]
 				if not connected:
@@ -139,14 +175,27 @@ def party_vs_leaf(company, filters):
 					where gl.company = %(company)s and gl.account = %(account)s and gl.is_cancelled = 0
 						and gl.party_type in %(types)s and gl.`{column}` != ref.parent {clause}
 					group by gl.party_type, gl.party, ref.parent, gl.`{column}`""",  # nosec B608
-					{"company": company, "account": account, "group": group, "types": tuple(connected), **dates},
+					{
+						"company": company,
+						"account": account,
+						"group": group,
+						"types": tuple(connected),
+						**dates,
+					},
 				):
-					rows.append(_row(
-						WARNING, _("{0} {1} is connected to Tafsili account {2} but {3} postings carry {4}.").format(
-							_(party_type), party, expected, count, actual
-						),
-						account=account, object_type=party_type, object=party, count=count, amount=flt(amount),
-					))
+					rows.append(
+						_row(
+							WARNING,
+							_(
+								"{0} {1} is connected to Tafsili account {2} but {3} postings carry {4}."
+							).format(_(party_type), party, expected, count, actual),
+							account=account,
+							object_type=party_type,
+							object=party,
+							count=count,
+							amount=flt(amount),
+						)
+					)
 	return rows
 
 
@@ -154,11 +203,16 @@ def masters_without_leaf(company, filters):
 	"""Masters that a default group connects but that have no Tafsili account there (and were not skipped by choice)."""
 	rows = []
 	for group in frappe.get_all(
-		"Tafsili Group", filters={"company": company, "disabled": 0}, fields=["name", "group_title"], limit_page_length=0
+		"Tafsili Group",
+		filters={"company": company, "disabled": 0},
+		fields=["name", "group_title"],
+		limit_page_length=0,
 	):
 		for master in frappe.get_all(
-			"Tafsili Group Master", filters={"parent": group.name, "default_for_company": 1},
-			fields=["master_doctype"], limit_page_length=0,
+			"Tafsili Group Master",
+			filters={"parent": group.name, "default_for_company": 1},
+			fields=["master_doctype"],
+			limit_page_length=0,
 		):
 			doctype = master.master_doctype
 			info = master_info(doctype)
@@ -189,12 +243,17 @@ def masters_without_leaf(company, filters):
 					where ref.name is null and skip.name is null {where}""",  # nosec B608
 					values,
 				)[0][0]
-				rows.append(_row(
-					INFO, _("{0} {1} records have no Tafsili account in group {2} (for example {3}).").format(
-						total, _(doctype), group.group_title, ", ".join(row[0] for row in missing[:3])
-					),
-					object_type="Tafsili Group", object=group.name, count=total,
-				))
+				rows.append(
+					_row(
+						INFO,
+						_("{0} {1} records have no Tafsili account in group {2} (for example {3}).").format(
+							total, _(doctype), group.group_title, ", ".join(row[0] for row in missing[:3])
+						),
+						object_type="Tafsili Group",
+						object=group.name,
+						count=total,
+					)
+				)
 	return rows
 
 
@@ -202,9 +261,17 @@ def leaves_without_master(company, filters):
 	"""Accounts of a group that connects masters but that no master points to."""
 	rows = []
 	for group in frappe.get_all(
-		"Tafsili Group", filters={"company": company, "disabled": 0}, fields=["name", "group_title"], limit_page_length=0
+		"Tafsili Group",
+		filters={"company": company, "disabled": 0},
+		fields=["name", "group_title"],
+		limit_page_length=0,
 	):
-		behaviours = frappe.get_all("Tafsili Group Master", filters={"parent": group.name}, pluck="voucher_behavior", limit_page_length=0)
+		behaviours = frappe.get_all(
+			"Tafsili Group Master",
+			filters={"parent": group.name},
+			pluck="voucher_behavior",
+			limit_page_length=0,
+		)
 		if not behaviours or all(behaviour == "Off" for behaviour in behaviours):
 			continue  # a manual group: no master is expected
 		count = frappe.db.sql(
@@ -214,10 +281,17 @@ def leaves_without_master(company, filters):
 			group.name,
 		)[0][0]
 		if count:
-			rows.append(_row(
-				INFO, _("{0} accounts of group {1} are connected to no master.").format(count, group.group_title),
-				object_type="Tafsili Group", object=group.name, count=count,
-			))
+			rows.append(
+				_row(
+					INFO,
+					_("{0} accounts of group {1} are connected to no master.").format(
+						count, group.group_title
+					),
+					object_type="Tafsili Group",
+					object=group.name,
+					count=count,
+				)
+			)
 	return rows
 
 
@@ -225,8 +299,11 @@ def duplicate_titles(company, filters):
 	"""Two accounts of one group with the same title (after normalisation): probably the same person twice."""
 	return [
 		_row(
-			WARNING, _("{0} accounts of one group have the title \"{1}\" (codes {2}).").format(count, title, codes),
-			object_type="Tafsili Group", object=group, count=count,
+			WARNING,
+			_('{0} accounts of one group have the title "{1}" (codes {2}).').format(count, title, codes),
+			object_type="Tafsili Group",
+			object=group,
+			count=count,
 		)
 		for group, title, count, codes in frappe.db.sql(
 			"""select tafsili_group, min(leaf_title), count(*), group_concat(leaf_code order by code_number separator ', ')
@@ -255,13 +332,20 @@ def master_state(company, filters):
 			where leaf.company = %s and ref.reference_doctype = %s and leaf.disabled != m.disabled limit {LIMIT}""",  # nosec B608
 			(company, doctype),
 		):
-			rows.append(_row(
-				INFO, _("Tafsili account {0} is {1} but {2} {3} is {4}.").format(
-					leaf, _("disabled") if leaf_disabled else _("enabled"), _(doctype), master,
-					_("disabled") if master_disabled else _("enabled"),
-				),
-				object_type="Tafsili Leaf", object=leaf,
-			))
+			rows.append(
+				_row(
+					INFO,
+					_("Tafsili account {0} is {1} but {2} {3} is {4}.").format(
+						leaf,
+						_("disabled") if leaf_disabled else _("enabled"),
+						_(doctype),
+						master,
+						_("disabled") if master_disabled else _("enabled"),
+					),
+					object_type="Tafsili Leaf",
+					object=leaf,
+				)
+			)
 	return rows
 
 
@@ -289,16 +373,24 @@ def contrary_balances(company, filters):
 				f"""select gl.`{column}`, sum(gl.debit - gl.credit) bal from `tabGL Entry` gl
 				where gl.company = %(company)s and gl.account = %(account)s and gl.is_cancelled = 0
 					and gl.`{column}` is not null and gl.`{column}` != '' {clause}
-				group by gl.`{column}` having sum(gl.debit - gl.credit) {'< -' + str(tolerance(company)) if debit_nature else '> ' + str(tolerance(company))}
+				group by gl.`{column}` having sum(gl.debit - gl.credit) {"< -" + str(tolerance(company)) if debit_nature else "> " + str(tolerance(company))}
 				order by abs(sum(gl.debit - gl.credit)) desc limit {LIMIT}""",  # nosec B608
 				{"company": company, "account": account, **dates},
 			):
-				rows.append(_row(
-					INFO, _("Tafsili account {0} has a {1} balance on a {2} account.").format(
-						leaf, _("credit") if debit_nature else _("debit"), _("debit-nature") if debit_nature else _("credit-nature")
-					),
-					account=account, object_type="Tafsili Leaf", object=leaf, amount=flt(balance),
-				))
+				rows.append(
+					_row(
+						INFO,
+						_("Tafsili account {0} has a {1} balance on a {2} account.").format(
+							leaf,
+							_("credit") if debit_nature else _("debit"),
+							_("debit-nature") if debit_nature else _("credit-nature"),
+						),
+						account=account,
+						object_type="Tafsili Leaf",
+						object=leaf,
+						amount=flt(balance),
+					)
+				)
 	return rows
 
 
@@ -318,10 +410,16 @@ def dormant_with_balance(company, filters):
 				group by gl.`{column}` having abs(sum(gl.debit - gl.credit)) >= {tolerance(company)} limit {LIMIT}""",  # nosec B608
 				{"company": company, "account": account, **dates},
 			):
-				rows.append(_row(
-					INFO, _("Disabled Tafsili account {0} still has a balance.").format(leaf),
-					account=account, object_type="Tafsili Leaf", object=leaf, amount=flt(balance),
-				))
+				rows.append(
+					_row(
+						INFO,
+						_("Disabled Tafsili account {0} still has a balance.").format(leaf),
+						account=account,
+						object_type="Tafsili Leaf",
+						object=leaf,
+						amount=flt(balance),
+					)
+				)
 	return rows
 
 
@@ -329,8 +427,13 @@ def foreign_groups(company, filters):
 	"""An account whose layers list a Tafsili group of another company."""
 	return [
 		_row(
-			ERROR, _("Account {0} lists Tafsili group {1}, which belongs to {2}.").format(account, group, group_company),
-			account=account, object_type="Tafsili Group", object=group,
+			ERROR,
+			_("Account {0} lists Tafsili group {1}, which belongs to {2}.").format(
+				account, group, group_company
+			),
+			account=account,
+			object_type="Tafsili Group",
+			object=group,
 		)
 		for account, group, group_company in frappe.db.sql(
 			"""select target.parent, target.tafsili_group, grp.company from `tabAccount Tafsili Target` target
@@ -369,12 +472,18 @@ def unbalanced_cancellations(company, filters):
 			)[0][0]
 			if abs(flt(total)) >= limit:
 				continue  # the voucher itself does not balance (rounding of an import): not a Tafsili finding
-			rows.append(_row(
-				ERROR, _("{0} {1} is cancelled but its rows do not cancel on Tafsili account {2} (layer {3}).").format(
-					_(voucher_type), voucher_no, leaf or _("(none)"), number
-				),
-				account=account, object_type=voucher_type, object=voucher_no, amount=flt(difference),
-			))
+			rows.append(
+				_row(
+					ERROR,
+					_(
+						"{0} {1} is cancelled but its rows do not cancel on Tafsili account {2} (layer {3})."
+					).format(_(voucher_type), voucher_no, leaf or _("(none)"), number),
+					account=account,
+					object_type=voucher_type,
+					object=voucher_no,
+					amount=flt(difference),
+				)
+			)
 	return rows
 
 
@@ -382,8 +491,10 @@ def refusals(company, filters):
 	"""What the Tafsili rules refused recently (the log is written after each rollback)."""
 	return [
 		_row(
-			INFO, _("{0} refusals ({1}) in the last 30 days; the latest: {2}").format(count, code or "-", latest),
-			object_type="Tafsili Refusal Log", count=count,
+			INFO,
+			_("{0} refusals ({1}) in the last 30 days; the latest: {2}").format(count, code or "-", latest),
+			object_type="Tafsili Refusal Log",
+			count=count,
 		)
 		for code, count, latest in frappe.db.sql(
 			"""select code, count(*), substring_index(group_concat(message order by creation desc separator '\\n'), '\\n', 1)
@@ -436,5 +547,10 @@ def run(company, filters=None, only=None):
 		for row in found[:LIMIT]:
 			rows.append({**row, "check": name})
 		if len(found) > LIMIT:
-			rows.append({**_row(INFO, _("{0} more rows of this check are not shown.").format(len(found) - LIMIT)), "check": name})
+			rows.append(
+				{
+					**_row(INFO, _("{0} more rows of this check are not shown.").format(len(found) - LIMIT)),
+					"check": name,
+				}
+			)
 	return rows

@@ -23,10 +23,25 @@ VOUCHER_TYPE = "Journal Entry"
 TAFSILI_COLUMNS = tuple(f"tafsili_{layer}" for layer in range(1, 5))
 
 _FIELDS = (
-	"name", "creation", "modified", "modified_by", "owner", "docstatus", "idx",
-	"company", "posting_date", "account", "debit", "credit",
-	"voucher_type", "voucher_no", "voucher_detail_no", "voucher_subtype",
-	"is_opening", "is_cancelled", "remarks",
+	"name",
+	"creation",
+	"modified",
+	"modified_by",
+	"owner",
+	"docstatus",
+	"idx",
+	"company",
+	"posting_date",
+	"account",
+	"debit",
+	"credit",
+	"voucher_type",
+	"voucher_no",
+	"voucher_detail_no",
+	"voucher_subtype",
+	"is_opening",
+	"is_cancelled",
+	"remarks",
 )
 
 
@@ -45,13 +60,30 @@ def ledger_values(doc):
 	opening = "Yes" if doc.get("is_opening") == "Yes" else "No"
 	values = []
 	for row in doc.get("memorandum_accounts") or []:
-		values.append((
-			frappe.generate_hash(length=10), timestamp, timestamp, user, user, 0, 0,
-			doc.company, doc.posting_date, row.account, row.debit or 0, row.credit or 0,
-			VOUCHER_TYPE, doc.name, row.name, subtype,
-			opening, 0, row.get("remark") or doc.get("user_remark") or doc.get("remark"),
-			*(row.get(column) for column in columns),
-		))
+		values.append(
+			(
+				frappe.generate_hash(length=10),
+				timestamp,
+				timestamp,
+				user,
+				user,
+				0,
+				0,
+				doc.company,
+				doc.posting_date,
+				row.account,
+				row.debit or 0,
+				row.credit or 0,
+				VOUCHER_TYPE,
+				doc.name,
+				row.name,
+				subtype,
+				opening,
+				0,
+				row.get("remark") or doc.get("user_remark") or doc.get("remark"),
+				*(row.get(column) for column in columns),
+			)
+		)
 	return values
 
 

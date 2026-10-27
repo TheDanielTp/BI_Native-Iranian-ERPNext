@@ -21,7 +21,11 @@ def ensure_theme_options():
 	if options == current:
 		return False
 	make_property_setter(
-		"User", "desk_theme", "options", "\n".join(options), "Text",
+		"User",
+		"desk_theme",
+		"options",
+		"\n".join(options),
+		"Text",
 		validate_fields_for_doctype=False,
 	)
 	frappe.clear_cache(doctype="User")

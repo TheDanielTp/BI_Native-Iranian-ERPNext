@@ -72,7 +72,13 @@ def create_batch_from_path(path, target_company_name, source_system="Nosa"):
 			"dry_run": 1,
 		}
 	).insert()
-	file_doc.db_set({"attached_to_doctype": batch.doctype, "attached_to_name": batch.name, "attached_to_field": "source_file"})
+	file_doc.db_set(
+		{
+			"attached_to_doctype": batch.doctype,
+			"attached_to_name": batch.name,
+			"attached_to_field": "source_file",
+		}
+	)
 	return analyze_batch(batch.name)
 
 

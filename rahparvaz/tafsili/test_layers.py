@@ -14,8 +14,14 @@ from rahparvaz.tafsili import settings
 def run_all():
 	results = {}
 	for check in (
-		run_schema_check, run_rule_check, run_search_check, run_account_validation_check, run_usage_check,
-		run_merge_check, run_posting_check, run_master_check,
+		run_schema_check,
+		run_rule_check,
+		run_search_check,
+		run_account_validation_check,
+		run_usage_check,
+		run_merge_check,
+		run_posting_check,
+		run_master_check,
 	):
 		check()
 		results[check.__name__] = "ok"
@@ -23,6 +29,7 @@ def run_all():
 
 
 # --- Fixtures -------------------------------------------------------------------------------
+
 
 def _group(company, code, title, **extra):
 	return frappe.get_doc(
@@ -32,17 +39,27 @@ def _group(company, code, title, **extra):
 
 def _leaf(company, group, code, title):
 	return frappe.get_doc(
-		{"doctype": "Tafsili Leaf", "company": company, "tafsili_group": group, "leaf_code": code, "leaf_title": title}
+		{
+			"doctype": "Tafsili Leaf",
+			"company": company,
+			"tafsili_group": group,
+			"leaf_code": code,
+			"leaf_title": title,
+		}
 	).insert(ignore_permissions=True)
 
 
 def _world(company):
 	"""Groups x, y, z with leaves n, m (x), q (y), p, p2 (z): the model's own example."""
-	x, y, z = (_group(company, code, title).name for code, title in (("9101", "x"), ("9102", "y"), ("9103", "z")))
+	x, y, z = (
+		_group(company, code, title).name for code, title in (("9101", "x"), ("9102", "y"), ("9103", "z"))
+	)
 	leaves = {
-		"n": _leaf(company, x, "1", "n").name, "m": _leaf(company, x, "2", "m").name,
+		"n": _leaf(company, x, "1", "n").name,
+		"m": _leaf(company, x, "2", "m").name,
 		"q": _leaf(company, y, "1", "q").name,
-		"p": _leaf(company, z, "1", "p").name, "p2": _leaf(company, z, "2", "p2").name,
+		"p": _leaf(company, z, "1", "p").name,
+		"p2": _leaf(company, z, "2", "p2").name,
 	}
 	return {"x": x, "y": y, "z": z}, leaves
 
@@ -55,9 +72,13 @@ def _set_layers(account, layers):
 	for number, (mandatory, targets) in layers.items():
 		doc.append("tafsili_layers", {"layer_number": number, "mandatory": mandatory})
 		for group, scope, listed in targets:
-			doc.append("tafsili_targets", {"layer_number": number, "tafsili_group": group, "leaf_scope": scope})
+			doc.append(
+				"tafsili_targets", {"layer_number": number, "tafsili_group": group, "leaf_scope": scope}
+			)
 			for leaf in listed:
-				doc.append("tafsili_leaves", {"layer_number": number, "tafsili_group": group, "tafsili_leaf": leaf})
+				doc.append(
+					"tafsili_leaves", {"layer_number": number, "tafsili_group": group, "tafsili_leaf": leaf}
+				)
 	doc.save(ignore_permissions=True)
 	return doc
 
@@ -71,22 +92,39 @@ def link_validates(account, layer, leaf):
 	from frappe.desk.search import search_widget
 
 	result = frappe.call(
-		search_widget, doctype="Tafsili Leaf", query="rahparvaz.tafsili.api.search_allowed_leaves",
-		filters={"account": account, "layer": layer}, as_dict=False, page_length=10, txt=leaf, for_link_validation=True,
+		search_widget,
+		doctype="Tafsili Leaf",
+		query="rahparvaz.tafsili.api.search_allowed_leaves",
+		filters={"account": account, "layer": layer},
+		as_dict=False,
+		page_length=10,
+		txt=leaf,
+		for_link_validation=True,
 	)
 	return any(row[0] == leaf for row in result or [])
 
 
 # --- Checks ---------------------------------------------------------------------------------
 
+
 def run_schema_check():
-	for doctype in ("Account Tafsili Layer", "Account Tafsili Target", "Account Tafsili Leaf", "Tafsili Leaf Reference"):
+	for doctype in (
+		"Account Tafsili Layer",
+		"Account Tafsili Target",
+		"Account Tafsili Leaf",
+		"Tafsili Leaf Reference",
+	):
 		assert frappe.get_meta(doctype).istable, doctype
 	assert frappe.get_meta("Tafsili Settings").issingle
 	for fieldname in ("tafsili_layers", "tafsili_targets", "tafsili_leaves"):
 		assert frappe.get_meta("Account").has_field(fieldname), fieldname
 	assert settings.max_layers() == 4
-	for doctype in ("GL Entry", "Journal Entry Account", "Journal Entry Memorandum Account", "Memorandum Ledger Entry"):
+	for doctype in (
+		"GL Entry",
+		"Journal Entry Account",
+		"Journal Entry Memorandum Account",
+		"Memorandum Ledger Entry",
+	):
 		meta = frappe.get_meta(doctype)
 		for fieldname in settings.layer_fieldnames():
 			field = meta.get_field(fieldname)
@@ -151,7 +189,13 @@ def run_search_check():
 	groups, leaves = _world(company)
 	x, y, z = groups["x"], groups["y"], groups["z"]
 	b = _plain_account(company, "Zz Tafsili Search")
-	_set_layers(b, {1: (0, [(x, rules.ONLY, [leaves["n"]]), (y, rules.ALL, [])]), 2: (1, [(z, rules.EXCEPT, [leaves["p"]])])})
+	_set_layers(
+		b,
+		{
+			1: (0, [(x, rules.ONLY, [leaves["n"]]), (y, rules.ALL, [])]),
+			2: (1, [(z, rules.EXCEPT, [leaves["p"]])]),
+		},
+	)
 
 	found = rules.search_leaves(b, 1)
 	assert {row[0] for row in found} == {leaves["n"], leaves["q"]}, found
@@ -181,7 +225,9 @@ def run_search_check():
 
 	description = rules.describe(b)
 	by_layer = {row["layer"]: row for row in description["layers"]}
-	assert by_layer[2]["mandatory"] == 1 and by_layer[2]["single_leaf"] == leaves["p2"], "one allowed leaf fills itself"
+	assert by_layer[2]["mandatory"] == 1 and by_layer[2]["single_leaf"] == leaves["p2"], (
+		"one allowed leaf fills itself"
+	)
 	assert by_layer[1]["single_leaf"] is None and {t["group"] for t in by_layer[1]["targets"]} == {x, y}
 
 
@@ -221,7 +267,9 @@ def run_account_validation_check():
 	_expect_error(lambda: group_account.save(), "ledger accounts")
 
 	# The limit of the settings.
-	_expect_error(lambda: frappe.get_doc("Tafsili Settings").update({"max_layers": 99}).save(), "between 1 and")
+	_expect_error(
+		lambda: frappe.get_doc("Tafsili Settings").update({"max_layers": 99}).save(), "between 1 and"
+	)
 
 
 @_isolated
@@ -246,8 +294,10 @@ def run_usage_check():
 	assert not rules.layer_in_use(account, 2) and not rules.layer_in_use(account, 1, y)
 
 	_expect_error(lambda: _set_layers(account, {2: (0, [(y, rules.ALL, [])])}), "cannot be removed")
-	_expect_error(lambda: _set_layers(account, {1: (0, [(y, rules.ALL, [])]), 2: (0, [(groups["z"], rules.ALL, [])])}),
-		"cannot be removed")
+	_expect_error(
+		lambda: _set_layers(account, {1: (0, [(y, rules.ALL, [])]), 2: (0, [(groups["z"], rules.ALL, [])])}),
+		"cannot be removed",
+	)
 	# Layer 2 is unused: it may go, and layer 1 may be tightened.
 	_set_layers(account, {1: (1, [(x, rules.ONLY, [leaves["m"]])])})
 	assert set(rules.get_layers(account)) == {1}
@@ -317,22 +367,37 @@ def run_posting_check():
 	doc.insert(ignore_permissions=True)
 	doc.submit()
 	rows = frappe.get_all(
-		"GL Entry", filters={"voucher_no": doc.name, "is_cancelled": 0}, fields=["account", "tafsili_1", "tafsili_2"],
+		"GL Entry",
+		filters={"voucher_no": doc.name, "is_cancelled": 0},
+		fields=["account", "tafsili_1", "tafsili_2"],
 	)
 	by_account = {row.account: row for row in rows}
 	assert by_account[layered].tafsili_1 == leaves["n"] and not by_account[plain].tafsili_1
 	doc.cancel()
 	reversed_rows = frappe.get_all(
-		"GL Entry", filters={"voucher_no": doc.name, "account": layered}, fields=["tafsili_1", "is_cancelled"],
+		"GL Entry",
+		filters={"voucher_no": doc.name, "account": layered},
+		fields=["tafsili_1", "is_cancelled"],
 	)
-	assert reversed_rows and all(row.tafsili_1 == leaves["n"] and row.is_cancelled for row in reversed_rows), "history keeps its Tafsili"
+	assert reversed_rows and all(
+		row.tafsili_1 == leaves["n"] and row.is_cancelled for row in reversed_rows
+	), "history keeps its Tafsili"
 
 	# GL level: any voucher type. A posting without the mandatory layer is refused ...
 	def gl_entry(**extra):
-		return frappe.get_doc({
-			"doctype": "GL Entry", "company": company, "account": layered, "debit": 1, "credit": 0,
-			"posting_date": nowdate(), "voucher_type": "Journal Entry", "voucher_no": doc.name, **extra,
-		})
+		return frappe.get_doc(
+			{
+				"doctype": "GL Entry",
+				"company": company,
+				"account": layered,
+				"debit": 1,
+				"credit": 0,
+				"posting_date": nowdate(),
+				"voucher_type": "Journal Entry",
+				"voucher_no": doc.name,
+				**extra,
+			}
+		)
 
 	_expect_error(lambda: gl_entry().insert(ignore_permissions=True), "mandatory")
 	# ... a reversal and a repost are not re-checked (tightening a rule never invalidates history) ...

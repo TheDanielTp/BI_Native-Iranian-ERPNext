@@ -26,7 +26,11 @@ def posting_rows(doc):
 
 	yield _("Receivable"), doc.get("debit_to"), _HeaderRow(doc)
 	for row in doc.get("items") or []:
-		account = row.get("deferred_revenue_account") if row.get("enable_deferred_revenue") and not doc.get("is_return") else row.get("income_account")
+		account = (
+			row.get("deferred_revenue_account")
+			if row.get("enable_deferred_revenue") and not doc.get("is_return")
+			else row.get("income_account")
+		)
 		yield _("Item row {0}").format(row.idx), account, row
 	for row in doc.get("taxes") or []:
 		yield _("Tax row {0}").format(row.idx), row.get("account_head"), row

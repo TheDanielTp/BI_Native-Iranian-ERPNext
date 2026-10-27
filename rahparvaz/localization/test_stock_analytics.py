@@ -16,21 +16,32 @@ from rahparvaz.localization.production_analytics import execute as execute_produ
 class TestStockAnalytics(unittest.TestCase):
 	def filters(self, frequency="Monthly"):
 		return frappe._dict(
-			from_date=from_jalali(1405, 1, 1), to_date=from_jalali(1405, 2, 31),
-			range=frequency, company="Test Company", value_quantity="Quantity",
+			from_date=from_jalali(1405, 1, 1),
+			to_date=from_jalali(1405, 2, 31),
+			range=frequency,
+			company="Test Company",
+			value_quantity="Quantity",
 		)
 
 	def test_month_boundary_changes_balance_bucket(self):
 		filters = self.filters()
 		ranges = _period_ranges(filters)
 		self.assertEqual(ranges[0][1], from_jalali(1405, 2, 1) - timedelta(days=1))
-		entries = [frappe._dict(
-			item_code="Test Item", warehouse="Test Warehouse", posting_date=day,
-			voucher_type="Delivery Note", batch_no=None, actual_qty=quantity,
-			stock_value_difference=quantity,
-		) for day, quantity in (
-			(from_jalali(1405, 1, 31), 1), (from_jalali(1405, 2, 1), 2),
-		)]
+		entries = [
+			frappe._dict(
+				item_code="Test Item",
+				warehouse="Test Warehouse",
+				posting_date=day,
+				voucher_type="Delivery Note",
+				batch_no=None,
+				actual_qty=quantity,
+				stock_value_difference=quantity,
+			)
+			for day, quantity in (
+				(from_jalali(1405, 1, 31), 1),
+				(from_jalali(1405, 2, 1), 2),
+			)
+		]
 		balances = _periodic_data(entries, filters, ranges)["Test Item"]
 		self.assertEqual(balances["فروردین ۱۴۰۵"]["Test Warehouse"], 1)
 		self.assertEqual(balances["اردیبهشت ۱۴۰۵"]["Test Warehouse"], 3)
@@ -38,12 +49,21 @@ class TestStockAnalytics(unittest.TestCase):
 	def test_opening_stock_carries_into_leading_periods(self):
 		"""Stock moved before the first period is its opening balance, not zero (ERPNext 16.52)."""
 		filters = self.filters()
-		entries = [frappe._dict(
-			item_code="Test Item", warehouse="Test Warehouse", posting_date=day,
-			voucher_type="Purchase Receipt", batch_no=None, actual_qty=quantity,
-			stock_value_difference=quantity,
-		) for day, quantity in ((from_jalali(1404, 12, 10), 5), (from_jalali(1405, 2, 10), 2))]
-		item = frappe._dict(name="Test Item", item_name="Test Item", item_group="", stock_uom="Nos", brand=None)
+		entries = [
+			frappe._dict(
+				item_code="Test Item",
+				warehouse="Test Warehouse",
+				posting_date=day,
+				voucher_type="Purchase Receipt",
+				batch_no=None,
+				actual_qty=quantity,
+				stock_value_difference=quantity,
+			)
+			for day, quantity in ((from_jalali(1404, 12, 10), 5), (from_jalali(1405, 2, 10), 2))
+		]
+		item = frappe._dict(
+			name="Test Item", item_name="Test Item", item_group="", stock_uom="Nos", brand=None
+		)
 		stock = "rahparvaz.localization.stock_analytics.upstream"
 		with (
 			patch(f"{stock}.is_reposting_item_valuation_in_progress"),
@@ -65,10 +85,18 @@ class TestStockAnalytics(unittest.TestCase):
 	def test_production_statuses_cross_jalali_month_boundary(self):
 		filters = self.filters()
 		entries = [
-			frappe._dict(status="Not Started", creation=from_jalali(1405, 1, 31),
-				actual_end_date=None, planned_end_date=None),
-			frappe._dict(status="Completed", creation=from_jalali(1405, 1, 31),
-				actual_end_date=from_jalali(1405, 2, 1), planned_end_date=None),
+			frappe._dict(
+				status="Not Started",
+				creation=from_jalali(1405, 1, 31),
+				actual_end_date=None,
+				planned_end_date=None,
+			),
+			frappe._dict(
+				status="Completed",
+				creation=from_jalali(1405, 1, 31),
+				actual_end_date=from_jalali(1405, 2, 1),
+				planned_end_date=None,
+			),
 		]
 		with patch(
 			"rahparvaz.localization.production_analytics.upstream.get_work_orders",
@@ -96,8 +124,11 @@ def check_live_report():
 		"GL Entry", {"posting_date": [">=", "2026-03-21"], "is_cancelled": 0}, "company"
 	)
 	filters = frappe._dict(
-		company=company, from_date=from_jalali(1405, 1, 1),
-		to_date=from_jalali(1405, 7, 7), value_quantity="Value", range="Monthly",
+		company=company,
+		from_date=from_jalali(1405, 1, 1),
+		to_date=from_jalali(1405, 7, 7),
+		value_quantity="Value",
+		range="Monthly",
 	)
 	report = frappe.get_doc("Report", "Stock Analytics")
 	assert report.get_module_method("execute").__module__ == "rahparvaz.localization.stock_analytics"
@@ -113,8 +144,10 @@ def check_production_report():
 		"GL Entry", {"posting_date": [">=", "2026-03-21"], "is_cancelled": 0}, "company"
 	)
 	filters = frappe._dict(
-		company=company, from_date=from_jalali(1405, 1, 1),
-		to_date=from_jalali(1405, 7, 7), range="Monthly",
+		company=company,
+		from_date=from_jalali(1405, 1, 1),
+		to_date=from_jalali(1405, 7, 7),
+		range="Monthly",
 	)
 	report = frappe.get_doc("Report", "Production Analytics")
 	assert report.get_module_method("execute").__module__ == "rahparvaz.localization.production_analytics"

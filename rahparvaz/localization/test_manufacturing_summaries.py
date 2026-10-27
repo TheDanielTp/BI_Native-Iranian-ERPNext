@@ -39,8 +39,13 @@ class TestManufacturingSummaries(unittest.TestCase):
 		self.assertEqual(chart["data"]["datasets"][1]["values"], [0, 1])
 
 	@patch("rahparvaz.localization.manufacturing_summaries.work_order_summary.get_chart_data")
-	@patch("rahparvaz.localization.manufacturing_summaries.work_order_summary.get_columns", return_value=["columns"])
-	@patch("rahparvaz.localization.manufacturing_summaries.work_order_summary.get_data", return_value=["data"])
+	@patch(
+		"rahparvaz.localization.manufacturing_summaries.work_order_summary.get_columns",
+		return_value=["columns"],
+	)
+	@patch(
+		"rahparvaz.localization.manufacturing_summaries.work_order_summary.get_data", return_value=["data"]
+	)
 	def test_status_chart_still_uses_upstream(self, get_data, get_columns, get_chart):
 		get_chart.return_value = {"type": "donut"}
 		result = execute_work_order({"charts_based_on": "Status"})
@@ -49,7 +54,10 @@ class TestManufacturingSummaries(unittest.TestCase):
 		get_columns.assert_called_once()
 		get_chart.assert_called_once()
 
-	@patch("rahparvaz.localization.manufacturing_summaries.job_card_summary.get_columns", return_value=["columns"])
+	@patch(
+		"rahparvaz.localization.manufacturing_summaries.job_card_summary.get_columns",
+		return_value=["columns"],
+	)
 	@patch("rahparvaz.localization.manufacturing_summaries.job_card_summary.get_data", return_value=[])
 	def test_job_card_keeps_upstream_columns(self, get_data, get_columns):
 		columns, data, _, chart = execute_job_card(self.filters)
@@ -75,10 +83,16 @@ def check_live_reports():
 	checked = {}
 	for name in ("Work Order Summary", "Job Card Summary"):
 		report = frappe.get_doc("Report", name)
-		assert report.get_module_method("execute").__module__ == "rahparvaz.localization.manufacturing_summaries"
+		assert (
+			report.get_module_method("execute").__module__ == "rahparvaz.localization.manufacturing_summaries"
+		)
 		filters = frappe._dict(
-			company=company, from_date="2026-04-20", to_date="2026-04-21",
-			charts_based_on="Quantity", based_on="Creation Date", age=0,
+			company=company,
+			from_date="2026-04-20",
+			to_date="2026-04-21",
+			charts_based_on="Quantity",
+			based_on="Creation Date",
+			age=0,
 		)
 		columns, _rows, _message, chart = report.execute_script_report(filters)
 		assert columns and chart["data"]["labels"] == ["فروردین ۱۴۰۵", "اردیبهشت ۱۴۰۵"]

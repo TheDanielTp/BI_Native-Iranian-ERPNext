@@ -61,7 +61,9 @@ def layout_name(folder):
 
 def sync_layouts():
 	"""Make the shipped layouts on the site match their files, and validate them."""
-	from erpnext.accounts.doctype.financial_report_template.financial_report_validation import TemplateValidator
+	from erpnext.accounts.doctype.financial_report_template.financial_report_validation import (
+		TemplateValidator,
+	)
 
 	synced = {}
 	previous = frappe.flags.in_import
@@ -72,7 +74,9 @@ def sync_layouts():
 			exists = frappe.db.exists("Financial Report Template", data["name"])
 			if exists:
 				doc = frappe.get_doc("Financial Report Template", data["name"])
-				doc.update({key: value for key, value in data.items() if key not in ("name", "rows", "doctype")})
+				doc.update(
+					{key: value for key, value in data.items() if key not in ("name", "rows", "doctype")}
+				)
 				doc.set("rows", [])
 			else:
 				doc = frappe.get_doc({key: value for key, value in data.items() if key != "rows"})
@@ -80,8 +84,11 @@ def sync_layouts():
 				doc.append("rows", row)
 			result = TemplateValidator(doc).validate()
 			if result.issues:
-				frappe.throw(_("The shipped layout {0} is invalid: {1}").format(
-					data["name"], "; ".join(str(issue) for issue in result.issues)))
+				frappe.throw(
+					_("The shipped layout {0} is invalid: {1}").format(
+						data["name"], "; ".join(str(issue) for issue in result.issues)
+					)
+				)
 			doc.flags.ignore_permissions = True
 			doc.save() if exists else doc.insert()
 			synced[doc.name] = [str(warning) for warning in result.warnings]

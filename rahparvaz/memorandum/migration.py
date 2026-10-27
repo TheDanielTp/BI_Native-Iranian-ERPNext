@@ -89,6 +89,7 @@ def migrate(force=False):
 
 # --- Accounts ---------------------------------------------------------------------------
 
+
 def _migrate_company(company):
 	account_map = _migrate_accounts(company)
 	vouchers = _migrate_vouchers(company, account_map)
@@ -105,8 +106,17 @@ def _depth(row, by_name):
 
 def _migrate_accounts(company):
 	rows = frappe.get_all(
-		"Memorandum Account", filters={"company": company},
-		fields=["name", "account_code", "account_name", "parent_memorandum_account", "is_group", "disabled", "source_account"],
+		"Memorandum Account",
+		filters={"company": company},
+		fields=[
+			"name",
+			"account_code",
+			"account_name",
+			"parent_memorandum_account",
+			"is_group",
+			"disabled",
+			"source_account",
+		],
 	)
 	by_name = {row.name: row for row in rows}
 	account_map = {}
@@ -159,12 +169,20 @@ def _create_account(company, row, parent):
 def _copy_tafsili_rules(old_name, account):
 	rules = frappe.get_all(
 		"Tafsili Layer Rule",
-		filters={"parenttype": "Memorandum Account", "parent": old_name, "parentfield": "tafsili_layer_rules"},
-		fields=["*"], order_by="idx",
+		filters={
+			"parenttype": "Memorandum Account",
+			"parent": old_name,
+			"parentfield": "tafsili_layer_rules",
+		},
+		fields=["*"],
+		order_by="idx",
 	)
 	if not rules:
 		return
-	frappe.db.delete("Tafsili Layer Rule", {"parenttype": "Account", "parent": account, "parentfield": "tafsili_layer_rules"})
+	frappe.db.delete(
+		"Tafsili Layer Rule",
+		{"parenttype": "Account", "parent": account, "parentfield": "tafsili_layer_rules"},
+	)
 	for index, rule in enumerate(rules, 1):
 		rule.update(parent=account, parenttype="Account", name=frappe.generate_hash(length=10), idx=index)
 		frappe.get_doc({"doctype": "Tafsili Layer Rule", **rule}).db_insert()
@@ -175,7 +193,11 @@ def _check_tree(company, account_map, by_name):
 	for old, account in account_map.items():
 		parent = by_name[old].parent_memorandum_account
 		if parent and frappe.db.get_value("Account", account, "parent_account") != account_map[parent]:
-			frappe.throw(_("Memorandum account {0} is not under the same parent as before.").format(by_name[old].account_code))
+			frappe.throw(
+				_("Memorandum account {0} is not under the same parent as before.").format(
+					by_name[old].account_code
+				)
+			)
 	unflagged = frappe.db.sql(
 		"""select child.name from `tabAccount` child join `tabAccount` parent on parent.name = child.parent_account
 		where child.company = %s and parent.is_memorandum = 1 and child.is_memorandum = 0""",
@@ -188,6 +210,7 @@ def _check_tree(company, account_map, by_name):
 
 
 # --- Vouchers ---------------------------------------------------------------------------
+
 
 def _allocations():
 	"""{allocation: {layer: leaf}} for every allocation used by a memorandum line."""
@@ -215,16 +238,32 @@ def _tafsili_columns(allocation, allocations):
 def _migrate_vouchers(company, account_map):
 	allocations = _allocations()
 	vouchers = frappe.get_all(
-		"Memorandum Voucher", filters={"company": company},
-		fields=["name", "company", "creation", "modified", "owner", "docstatus", "posting_date", "title", "source_journal_entry",
-			"source_voucher_number", "import_batch", "source_voucher_key", "source_kind", "amended_from"],
+		"Memorandum Voucher",
+		filters={"company": company},
+		fields=[
+			"name",
+			"company",
+			"creation",
+			"modified",
+			"owner",
+			"docstatus",
+			"posting_date",
+			"title",
+			"source_journal_entry",
+			"source_voucher_number",
+			"import_batch",
+			"source_voucher_key",
+			"source_kind",
+			"amended_from",
+		],
 		order_by="creation, name",
 	)
 	lines = defaultdict(list)
 	for line in frappe.db.sql(
 		"""select l.* from `tabMemorandum Voucher Line` l join `tabMemorandum Voucher` v on v.name = l.parent
 		where v.company = %s order by l.parent, l.idx""",
-		company, as_dict=True,
+		company,
+		as_dict=True,
 	):
 		lines[line.parent].append(line)
 
@@ -263,11 +302,15 @@ def _section_row(line, account_map, allocations):
 
 def _attach(voucher, rows):
 	journal = voucher.source_journal_entry
-	info = frappe.db.get_value("Journal Entry", journal, ["company", "posting_date", "docstatus"], as_dict=True)
+	info = frappe.db.get_value(
+		"Journal Entry", journal, ["company", "posting_date", "docstatus"], as_dict=True
+	)
 	if not info or str(info.posting_date) != str(voucher.posting_date):
 		frappe.throw(_("Voucher {0}: its Journal Entry is missing or on another date.").format(voucher.name))
 	if info.docstatus != voucher.docstatus:
-		frappe.throw(_("Voucher {0} and Journal Entry {1} are not in the same state.").format(voucher.name, journal))
+		frappe.throw(
+			_("Voucher {0} and Journal Entry {1} are not in the same state.").format(voucher.name, journal)
+		)
 	if frappe.db.exists(SECTION, {"parent": journal, "parentfield": "memorandum_accounts"}):
 		frappe.throw(_("Journal Entry {0} already has a memorandum section.").format(journal))
 	_insert_rows(journal, "Journal Entry", info.docstatus, voucher, rows)
@@ -276,13 +319,43 @@ def _attach(voucher, rows):
 
 def _insert_rows(journal, parenttype, docstatus, voucher, rows):
 	timestamp = now()
-	fields = ["name", "creation", "modified", "modified_by", "owner", "docstatus", "idx",
-		"parent", "parentfield", "parenttype", "account", "debit", "credit", "remark",
-		"source_line_key", *TAFSILI_COLUMNS]
+	fields = [
+		"name",
+		"creation",
+		"modified",
+		"modified_by",
+		"owner",
+		"docstatus",
+		"idx",
+		"parent",
+		"parentfield",
+		"parenttype",
+		"account",
+		"debit",
+		"credit",
+		"remark",
+		"source_line_key",
+		*TAFSILI_COLUMNS,
+	]
 	values = [
-		(frappe.generate_hash(length=10), voucher.creation, timestamp, voucher.owner, voucher.owner, docstatus, index,
-			journal, "memorandum_accounts", parenttype, row["account"], row["debit"], row["credit"], row["remark"],
-			row["source_line_key"], *(row[column] for column in TAFSILI_COLUMNS))
+		(
+			frappe.generate_hash(length=10),
+			voucher.creation,
+			timestamp,
+			voucher.owner,
+			voucher.owner,
+			docstatus,
+			index,
+			journal,
+			"memorandum_accounts",
+			parenttype,
+			row["account"],
+			row["debit"],
+			row["credit"],
+			row["remark"],
+			row["source_line_key"],
+			*(row[column] for column in TAFSILI_COLUMNS),
+		)
 		for index, row in enumerate(rows, 1)
 	]
 	frappe.db.bulk_insert(SECTION, fields, values)
@@ -291,20 +364,22 @@ def _insert_rows(journal, parenttype, docstatus, voucher, rows):
 def _create_journal(voucher, rows, journal_of):
 	"""A Journal Entry made of the memorandum section alone."""
 	kind = SOURCE_KINDS.get(voucher.source_kind or "", "regular")
-	document = frappe.get_doc({
-		"doctype": "Journal Entry",
-		"company": voucher.company,
-		"posting_date": voucher.posting_date,
-		"voucher_type": KIND_VOUCHER_TYPES[kind],
-		"is_opening": "Yes" if kind == "opening" else "No",
-		"user_remark": voucher.title,
-		"accounting_import_batch": voucher.import_batch,
-		"accounting_import_voucher_number": voucher.source_voucher_number,
-		"accounting_import_source_key": voucher.source_voucher_key,
-		"accounting_import_source_kind": voucher.source_kind,
-		"amended_from": journal_of.get(voucher.amended_from),
-		"memorandum_accounts": rows,
-	})
+	document = frappe.get_doc(
+		{
+			"doctype": "Journal Entry",
+			"company": voucher.company,
+			"posting_date": voucher.posting_date,
+			"voucher_type": KIND_VOUCHER_TYPES[kind],
+			"is_opening": "Yes" if kind == "opening" else "No",
+			"user_remark": voucher.title,
+			"accounting_import_batch": voucher.import_batch,
+			"accounting_import_voucher_number": voucher.source_voucher_number,
+			"accounting_import_source_key": voucher.source_voucher_key,
+			"accounting_import_source_kind": voucher.source_kind,
+			"amended_from": journal_of.get(voucher.amended_from),
+			"memorandum_accounts": rows,
+		}
+	)
 	document.flags.ignore_permissions = True
 	if voucher.docstatus == 2:
 		# Cancelled history is kept exactly as it was recorded: some of it predates the
@@ -315,14 +390,22 @@ def _create_journal(voucher, rows, journal_of):
 	document.submit()
 	if voucher.docstatus == 2:
 		document.cancel()
-	frappe.db.set_value("Journal Entry", document.name, {"creation": voucher.creation, "owner": voucher.owner}, update_modified=False)
+	frappe.db.set_value(
+		"Journal Entry",
+		document.name,
+		{"creation": voucher.creation, "owner": voucher.owner},
+		update_modified=False,
+	)
 	return document.name
 
 
 # --- Verification -----------------------------------------------------------------------
 
+
 def _gl_fingerprint():
-	return frappe.db.sql("select count(*), coalesce(sum(debit), 0), coalesce(sum(credit), 0) from `tabGL Entry`")[0]
+	return frappe.db.sql(
+		"select count(*), coalesce(sum(debit), 0), coalesce(sum(credit), 0) from `tabGL Entry`"
+	)[0]
 
 
 def _totals(rows):
@@ -340,19 +423,29 @@ def _verify(plan):
 	allocations = _allocations()
 	for company in plan:
 		account_map = {
-			row.name: _account_for(row) for row in frappe.get_all(
-				"Memorandum Account", filters={"company": company},
-				fields=["name", "account_code", "source_account"])
+			row.name: _account_for(row)
+			for row in frappe.get_all(
+				"Memorandum Account",
+				filters={"company": company},
+				fields=["name", "account_code", "source_account"],
+			)
 		}
 		old = []
 		for line in frappe.db.sql(
 			"""select l.memorandum_account, l.tafsili_allocation, l.debit, l.credit
 			from `tabMemorandum Voucher Line` l join `tabMemorandum Voucher` v on v.name = l.parent
 			where v.company = %s and v.docstatus = 1""",
-			company, as_dict=True,
+			company,
+			as_dict=True,
 		):
 			columns = _tafsili_columns(line.tafsili_allocation, allocations)
-			old.append(((account_map[line.memorandum_account], *(columns[c] for c in TAFSILI_COLUMNS)), line.debit, line.credit))
+			old.append(
+				(
+					(account_map[line.memorandum_account], *(columns[c] for c in TAFSILI_COLUMNS)),
+					line.debit,
+					line.credit,
+				)
+			)
 		new = frappe.db.sql(
 			"""select account, tafsili_1, tafsili_2, tafsili_3, tafsili_4, debit, credit
 			from `tabMemorandum Ledger Entry` where company = %s and is_cancelled = 0""",
@@ -367,7 +460,9 @@ def _verify(plan):
 		)[0][0]
 		cancelled_new = frappe.db.count("Memorandum Ledger Entry", {"company": company, "is_cancelled": 1})
 		if cancelled_old != cancelled_new:
-			frappe.throw(_("The cancelled memorandum history of {0} differs from the old vouchers.").format(company))
+			frappe.throw(
+				_("The cancelled memorandum history of {0} differs from the old vouchers.").format(company)
+			)
 		unbalanced = frappe.db.sql(
 			"""select voucher_no from `tabMemorandum Ledger Entry` where company = %s and is_cancelled = 0
 			group by voucher_no having round(sum(debit) - sum(credit), 6) != 0 limit 1""",
@@ -380,8 +475,13 @@ def _verify(plan):
 def _account_for(row):
 	if row.source_account:
 		return row.source_account
-	return frappe.db.get_value("Account", {"company": frappe.db.get_value("Memorandum Account", row.name, "company"),
-		"account_number": row.account_code})
+	return frappe.db.get_value(
+		"Account",
+		{
+			"company": frappe.db.get_value("Memorandum Account", row.name, "company"),
+			"account_number": row.account_code,
+		},
+	)
 
 
 def dry_run():

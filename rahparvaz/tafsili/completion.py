@@ -117,8 +117,11 @@ class DbDirectory(Directory):
 			cache[key] = {
 				row.master_doctype: row.voucher_behavior or CHECK
 				for row in frappe.get_all(
-					"Tafsili Group Master", filters={"parent": group, "parenttype": "Tafsili Group"},
-					fields=["master_doctype", "voucher_behavior"], order_by="idx", limit_page_length=0,
+					"Tafsili Group Master",
+					filters={"parent": group, "parenttype": "Tafsili Group"},
+					fields=["master_doctype", "voucher_behavior"],
+					order_by="idx",
+					limit_page_length=0,
 				)
 			}
 		return cache[key]
@@ -128,8 +131,11 @@ class DbDirectory(Directory):
 		if not identity:
 			return None
 		return LeafInfo(
-			name, identity.company, identity.tafsili_group,
-			disabled=bool(cint(identity.disabled)), group_disabled=bool(cint(identity.group_disabled)),
+			name,
+			identity.company,
+			identity.tafsili_group,
+			disabled=bool(cint(identity.disabled)),
+			group_disabled=bool(cint(identity.group_disabled)),
 		)
 
 	def references(self, leaf):
@@ -139,8 +145,10 @@ class DbDirectory(Directory):
 			cache[key] = {
 				(row.reference_doctype, row.reference_name)
 				for row in frappe.get_all(
-					"Tafsili Leaf Reference", filters={"parent": leaf, "parenttype": "Tafsili Leaf"},
-					fields=["reference_doctype", "reference_name"], limit_page_length=0,
+					"Tafsili Leaf Reference",
+					filters={"parent": leaf, "parenttype": "Tafsili Leaf"},
+					fields=["reference_doctype", "reference_name"],
+					limit_page_length=0,
 				)
 			}
 		return cache[key]
@@ -151,7 +159,12 @@ class DbDirectory(Directory):
 		if key not in cache:
 			cache[key] = frappe.db.get_value(
 				"Tafsili Leaf Reference",
-				{"tafsili_group": group, "reference_doctype": doctype, "reference_name": master, "parenttype": "Tafsili Leaf"},
+				{
+					"tafsili_group": group,
+					"reference_doctype": doctype,
+					"reference_name": master,
+					"parenttype": "Tafsili Leaf",
+				},
 				"parent",
 			)
 		return cache[key]
@@ -163,7 +176,9 @@ class DbDirectory(Directory):
 		cache = self._cache()
 		key = ("bank", account)
 		if key not in cache:
-			cache[key] = frappe.db.get_value("Bank Account", {"account": account, "is_company_account": 1}, "name")
+			cache[key] = frappe.db.get_value(
+				"Bank Account", {"account": account, "is_company_account": 1}, "name"
+			)
 		return cache[key]
 
 	def label(self, name):
@@ -173,6 +188,7 @@ class DbDirectory(Directory):
 
 
 # --- Resolvers: what a row's context says about a master ------------------------------------------
+
 
 def resolve(doctype, context, account, directory):
 	"""(master, strength) the row's context names for a master doctype, or None.
@@ -198,6 +214,7 @@ def resolve(doctype, context, account, directory):
 
 # --- One layer -------------------------------------------------------------------------------------
 
+
 def complete_layer(directory, company, account, layer, explicit, context, stage, auto=False):
 	"""(value or None, Problem or None, deferred, filled by completion)."""
 	if auto:
@@ -215,33 +232,52 @@ def complete_layer(directory, company, account, layer, explicit, context, stage,
 			if stage == STAGE_A and doctype == "Cost Center" and context.get("will_split"):
 				deferred = True  # the allocation splits the row later; stage C derives each part
 				continue
-			candidates.append((group, doctype, master, strength, directory.leaf_of(group, doctype, master), behaviour))
+			candidates.append(
+				(group, doctype, master, strength, directory.leaf_of(group, doctype, master), behaviour)
+			)
 
 	number = layer.number
 	if explicit:
 		typed = directory.leaf(explicit)
 		if typed is None:
-			return None, Problem(UNKNOWN_LEAF, _("Tafsili account {0} does not exist.").format(explicit), number), False, False
+			return (
+				None,
+				Problem(UNKNOWN_LEAF, _("Tafsili account {0} does not exist.").format(explicit), number),
+				False,
+				False,
+			)
 		for group, doctype, master, strength, leaf, behaviour in candidates:
 			if behaviour != CHECK or strength != STRONG:
 				continue
 			same_doctype = {name for (kind, name) in directory.references(explicit) if kind == doctype}
 			if same_doctype and master not in same_doctype:
-				return None, Problem(
-					CONTRADICTION_A,
-					_("Tafsili account {0} belongs to {1} {2}, but the row is for {1} {3}.").format(
-						directory.label(explicit), _(doctype), ", ".join(sorted(same_doctype)), master
+				return (
+					None,
+					Problem(
+						CONTRADICTION_A,
+						_("Tafsili account {0} belongs to {1} {2}, but the row is for {1} {3}.").format(
+							directory.label(explicit), _(doctype), ", ".join(sorted(same_doctype)), master
+						),
+						number,
+						{"leaf": explicit, "doctype": doctype, "master": master},
 					),
-					number, {"leaf": explicit, "doctype": doctype, "master": master},
-				), False, False
+					False,
+					False,
+				)
 			if typed.group == group and leaf and leaf != explicit:
-				return None, Problem(
-					CONTRADICTION_B,
-					_("{0} {1} has the Tafsili account {2} in this group, not {3}.").format(
-						_(doctype), master, directory.label(leaf), directory.label(explicit)
+				return (
+					None,
+					Problem(
+						CONTRADICTION_B,
+						_("{0} {1} has the Tafsili account {2} in this group, not {3}.").format(
+							_(doctype), master, directory.label(leaf), directory.label(explicit)
+						),
+						number,
+						{"leaf": explicit, "expected": leaf, "doctype": doctype, "master": master},
 					),
-					number, {"leaf": explicit, "expected": leaf, "doctype": doctype, "master": master},
-				), False, False
+					False,
+					False,
+				)
 		value = explicit
 	else:
 		value = None
@@ -250,7 +286,9 @@ def complete_layer(directory, company, account, layer, explicit, context, stage,
 				value = leaf
 				break
 		if value is None:
-			resolved = [c for c in candidates if c[3] == STRONG or c[4]]  # a weak source without a leaf is no source
+			resolved = [
+				c for c in candidates if c[3] == STRONG or c[4]
+			]  # a weak source without a leaf is no source
 			if resolved:
 				policy = layer.policy()
 				if policy == rules.USE_DEFAULT and layer.default_leaf:
@@ -259,13 +297,19 @@ def complete_layer(directory, company, account, layer, explicit, context, stage,
 					return None, None, deferred, False
 				else:
 					names = ", ".join(f"{_(c[1])} {c[2]}" for c in resolved)
-					return None, Problem(
-						NO_USABLE_LEAF,
-						_("{0} has no usable Tafsili account for layer {1} of account {2}: create or connect one.").format(
-							names, number, account
+					return (
+						None,
+						Problem(
+							NO_USABLE_LEAF,
+							_(
+								"{0} has no usable Tafsili account for layer {1} of account {2}: create or connect one."
+							).format(names, number, account),
+							number,
+							{"masters": [(c[1], c[2]) for c in resolved]},
 						),
-						number, {"masters": [(c[1], c[2]) for c in resolved]},
-					), deferred, False
+						deferred,
+						False,
+					)
 			elif deferred:
 				return None, None, True, False
 			else:
@@ -275,30 +319,70 @@ def complete_layer(directory, company, account, layer, explicit, context, stage,
 					value = directory.single_possible_leaf(layer, company)
 				if value is None:
 					if layer.mandatory:
-						return None, Problem(
-							MANDATORY,
-							_("Tafsili layer {0} is mandatory for account {1} and nothing can fill it.").format(number, account),
-							number,
-						), False, False
+						return (
+							None,
+							Problem(
+								MANDATORY,
+								_(
+									"Tafsili layer {0} is mandatory for account {1} and nothing can fill it."
+								).format(number, account),
+								number,
+							),
+							False,
+							False,
+						)
 					return None, None, False, False
 
 	filled = not explicit
 	leaf = directory.leaf(value)
 	if leaf is None:
-		return None, Problem(UNKNOWN_LEAF, _("Tafsili account {0} does not exist.").format(value), number), False, False
+		return (
+			None,
+			Problem(UNKNOWN_LEAF, _("Tafsili account {0} does not exist.").format(value), number),
+			False,
+			False,
+		)
 	label = directory.label(value)
 	if leaf.company != company:
-		return None, Problem(OTHER_COMPANY, _("Tafsili account {0} belongs to another company.").format(label), number), False, False
+		return (
+			None,
+			Problem(
+				OTHER_COMPANY, _("Tafsili account {0} belongs to another company.").format(label), number
+			),
+			False,
+			False,
+		)
 	if leaf.group_disabled:
-		return None, Problem(
-			GROUP_DISABLED, _("The Tafsili group of Tafsili account {0} is disabled.").format(label), number
-		), False, False
+		return (
+			None,
+			Problem(
+				GROUP_DISABLED,
+				_("The Tafsili group of Tafsili account {0} is disabled.").format(label),
+				number,
+			),
+			False,
+			False,
+		)
 	if leaf.disabled:
-		return None, Problem(DISABLED, _("Tafsili account {0} is disabled.").format(label), number), False, False
+		return (
+			None,
+			Problem(DISABLED, _("Tafsili account {0} is disabled.").format(label), number),
+			False,
+			False,
+		)
 	if not _layer_allows(directory, layer, value):
-		return None, Problem(
-			NOT_ALLOWED, _("Tafsili account {0} is not allowed in layer {1} of account {2}.").format(label, number, account), number
-		), False, False
+		return (
+			None,
+			Problem(
+				NOT_ALLOWED,
+				_("Tafsili account {0} is not allowed in layer {1} of account {2}.").format(
+					label, number, account
+				),
+				number,
+			),
+			False,
+			False,
+		)
 	return value, None, False, filled
 
 
@@ -314,7 +398,10 @@ def _all_manual(directory, layer):
 
 # --- A row ------------------------------------------------------------------------------------------
 
-def complete(directory, company, account, layers, explicit, context, stage=STAGE_C, auto=frozenset(), keys_changed=True):
+
+def complete(
+	directory, company, account, layers, explicit, context, stage=STAGE_C, auto=frozenset(), keys_changed=True
+):
 	"""Complete every layer of an account's row.
 
 	``layers`` is {number: Layer}; ``explicit`` is {number: leaf}; ``auto`` is the set of layer numbers whose
@@ -326,13 +413,27 @@ def complete(directory, company, account, layers, explicit, context, stage=STAGE
 	for number in list(explicit):
 		if number not in layers:
 			if stage == STAGE_A:
-				return Result({}, Problem(NO_LAYER, _("Account {0} has no Tafsili layer {1}.").format(account, number), number))
-			explicit.pop(number)  # stage C: a copy made by ERPNext (offsetting, split) whose account does not take it
+				return Result(
+					{},
+					Problem(
+						NO_LAYER, _("Account {0} has no Tafsili layer {1}.").format(account, number), number
+					),
+				)
+			explicit.pop(
+				number
+			)  # stage C: a copy made by ERPNext (offsetting, split) whose account does not take it
 	for number, layer in sorted(layers.items()):
 		is_auto = number in auto
 		keep = stage == STAGE_C and not keys_changed and is_auto and bool(explicit.get(number))
 		value, problem, deferred, filled = complete_layer(
-			directory, company, account, layer, explicit.get(number), context, stage, auto=is_auto and not keep
+			directory,
+			company,
+			account,
+			layer,
+			explicit.get(number),
+			context,
+			stage,
+			auto=is_auto and not keep,
 		)
 		if keep and not problem:
 			filled = True  # a stored automatic value kept as it is
@@ -360,6 +461,7 @@ def carry(directory, company, layers, stored):
 
 # --- The automatic marker ---------------------------------------------------------------------------
 
+
 def auto_layers(bits):
 	"""The layer numbers whose bit is set in a ``tafsili_auto`` value."""
 	bits = cint(bits)
@@ -371,6 +473,7 @@ def auto_bits(numbers):
 
 
 # --- Context ----------------------------------------------------------------------------------------
+
 
 def has_active_allocation(company, posting_date, cost_center):
 	"""Whether ERPNext will split a posting to this cost center (a Cost Center Allocation applies)."""
@@ -384,6 +487,13 @@ def has_active_allocation(company, posting_date, cost_center):
 def complete_row(company, account, explicit, context, stage=STAGE_C, auto=0, keys_changed=True):
 	"""``complete`` against the database, with the account's layers."""
 	return complete(
-		DbDirectory(), company, account, rules.get_layers(account), explicit, context, stage,
-		auto if isinstance(auto, (set, frozenset)) else auto_layers(auto), keys_changed,
+		DbDirectory(),
+		company,
+		account,
+		rules.get_layers(account),
+		explicit,
+		context,
+		stage,
+		auto if isinstance(auto, (set, frozenset)) else auto_layers(auto),
+		keys_changed,
 	)

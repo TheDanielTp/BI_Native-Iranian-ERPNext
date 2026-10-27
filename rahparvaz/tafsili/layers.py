@@ -77,6 +77,7 @@ def leaf_allowed(layer, group, leaf):
 
 # --- Loading --------------------------------------------------------------------------------
 
+
 def _cache():
 	if not hasattr(frappe.local, "tafsili_layer_cache"):
 		frappe.local.tafsili_layer_cache = {"layers": {}, "leaves": {}}
@@ -105,31 +106,48 @@ def get_layers(account):
 def load_layers(parenttype, parent):
 	filters = {"parenttype": parenttype, "parent": parent}
 	layers = frappe.get_all(
-		"Account Tafsili Layer", filters={**filters, "parentfield": "tafsili_layers"},
+		"Account Tafsili Layer",
+		filters={**filters, "parentfield": "tafsili_layers"},
 		fields=["layer_number", "mandatory", "default_leaf", "if_master_has_no_leaf", "auto_fill_single"],
-		order_by="layer_number", limit_page_length=0,
+		order_by="layer_number",
+		limit_page_length=0,
 	)
 	if not layers:
 		return {}
 	targets = frappe.get_all(
-		"Account Tafsili Target", filters={**filters, "parentfield": "tafsili_targets"},
-		fields=["layer_number", "tafsili_group", "leaf_scope"], order_by="idx", limit_page_length=0,
+		"Account Tafsili Target",
+		filters={**filters, "parentfield": "tafsili_targets"},
+		fields=["layer_number", "tafsili_group", "leaf_scope"],
+		order_by="idx",
+		limit_page_length=0,
 	)
 	listed = defaultdict(set)
 	for row in frappe.get_all(
-		"Account Tafsili Leaf", filters={**filters, "parentfield": "tafsili_leaves"},
-		fields=["layer_number", "tafsili_group", "tafsili_leaf"], limit_page_length=0,
+		"Account Tafsili Leaf",
+		filters={**filters, "parentfield": "tafsili_leaves"},
+		fields=["layer_number", "tafsili_group", "tafsili_leaf"],
+		limit_page_length=0,
 	):
 		listed[(cint(row.layer_number), row.tafsili_group)].add(row.tafsili_leaf)
 	result = {}
 	for layer in layers:
 		number = cint(layer.layer_number)
-		result[number] = Layer(number, layer.mandatory, {
-			target.tafsili_group: Target(
-				target.tafsili_group, target.leaf_scope or ALL, listed.get((number, target.tafsili_group), ())
-			)
-			for target in targets if cint(target.layer_number) == number
-		}, layer.default_leaf, layer.if_master_has_no_leaf, layer.auto_fill_single)
+		result[number] = Layer(
+			number,
+			layer.mandatory,
+			{
+				target.tafsili_group: Target(
+					target.tafsili_group,
+					target.leaf_scope or ALL,
+					listed.get((number, target.tafsili_group), ()),
+				)
+				for target in targets
+				if cint(target.layer_number) == number
+			},
+			layer.default_leaf,
+			layer.if_master_has_no_leaf,
+			layer.auto_fill_single,
+		)
 	return result
 
 
@@ -141,12 +159,22 @@ def layers_from_document(doc):
 	result = {}
 	for layer in doc.get("tafsili_layers") or []:
 		number = cint(layer.layer_number)
-		result[number] = Layer(number, layer.mandatory, {
-			target.tafsili_group: Target(
-				target.tafsili_group, target.leaf_scope or ALL, listed.get((number, target.tafsili_group), ())
-			)
-			for target in doc.get("tafsili_targets") or [] if cint(target.layer_number) == number
-		}, layer.get("default_leaf"), layer.get("if_master_has_no_leaf"), layer.get("auto_fill_single", 1))
+		result[number] = Layer(
+			number,
+			layer.mandatory,
+			{
+				target.tafsili_group: Target(
+					target.tafsili_group,
+					target.leaf_scope or ALL,
+					listed.get((number, target.tafsili_group), ()),
+				)
+				for target in doc.get("tafsili_targets") or []
+				if cint(target.layer_number) == number
+			},
+			layer.get("default_leaf"),
+			layer.get("if_master_has_no_leaf"),
+			layer.get("auto_fill_single", 1),
+		)
 	return result
 
 
@@ -162,13 +190,15 @@ def leaf_identity(leaf):
 				grp.disabled as group_disabled
 			from `tabTafsili Leaf` leaf left join `tabTafsili Group` grp on grp.name = leaf.tafsili_group
 			where leaf.name = %s""",
-			leaf, as_dict=True,
+			leaf,
+			as_dict=True,
 		)
 		cache[leaf] = row[0] if row else None
 	return cache[leaf]
 
 
 # --- Checking a posting row ---------------------------------------------------------------
+
 
 def row_values(row, count=None):
 	"""{layer: leaf} of a row-like object for the layers that hold a value."""
@@ -202,7 +232,9 @@ def check_values(company, account, values, layers=None):
 		if identity.disabled:
 			return _("Tafsili account {0} is disabled.").format(leaf)
 		if not layer.allows(identity.tafsili_group, leaf):
-			return _("Tafsili account {0} is not allowed in layer {1} of account {2}.").format(leaf, number, account)
+			return _("Tafsili account {0} is not allowed in layer {1} of account {2}.").format(
+				leaf, number, account
+			)
 	return None
 
 
@@ -214,6 +246,7 @@ def validate_row(company, account, row, *, label=None):
 
 
 # --- The link search and the client description -------------------------------------------
+
 
 def normalize_digits(text):
 	"""Persian and Arabic-Indic digits as ASCII, so a code typed on a Persian keyboard still matches."""
@@ -236,7 +269,9 @@ def _large_leaf_table():
 	"""Whether the leaf table is big enough for a scan to be too slow (the engine's own estimate, instantly)."""
 	cache = _cache()
 	if "large" not in cache:
-		row = frappe.db.sql("select table_rows from information_schema.tables where table_schema = database() and table_name = 'tabTafsili Leaf'")
+		row = frappe.db.sql(
+			"select table_rows from information_schema.tables where table_schema = database() and table_name = 'tabTafsili Leaf'"
+		)
 		cache["large"] = bool(row and cint(row[0][0]) > LARGE_TABLE)
 	return cache["large"]
 
@@ -291,7 +326,9 @@ def _phases(text, raw, group_code):
 			elif digits.startswith("0"):
 				phases.append(("leaf.leaf_code like %(code_like)s", {"code_like": f"{digits}%"}))
 			else:
-				ranges = " or ".join(f"leaf.code_number between {low} and {high}" for low, high in _prefix_ranges(digits))
+				ranges = " or ".join(
+					f"leaf.code_number between {low} and {high}" for low, high in _prefix_ranges(digits)
+				)
 				phases.append((f"({ranges})", {}))  # integers only
 	phases.append(("leaf.title_key like %(title_prefix)s", {"title_prefix": f"{text}%"}))
 	contains = _contains_phase(text)
@@ -322,8 +359,11 @@ def search_leaves(account, layer_number, txt="", start=0, page_len=20):
 	raw = normalize_digits(txt).strip()
 	text = normalize_text(txt)
 	groups = frappe.get_all(
-		"Tafsili Group", filters={"name": ["in", list(layer.targets)], "disabled": 0},
-		fields=["name", "group_code"], order_by="group_code asc", limit_page_length=0,
+		"Tafsili Group",
+		filters={"name": ["in", list(layer.targets)], "disabled": 0},
+		fields=["name", "group_code"],
+		order_by="group_code asc",
+		limit_page_length=0,
 	)
 	plans = {}
 	for group in groups:
@@ -336,7 +376,12 @@ def search_leaves(account, layer_number, txt="", start=0, page_len=20):
 			if target.leaves:
 				values["listed"] = tuple(target.leaves)
 				base.append(f"leaf.name {'in' if target.scope == ONLY else 'not in'} %(listed)s")
-		plans[group.name] = (group.group_code, " and ".join(base), values, _phases(text, raw, group.group_code) if text else [("1 = 1", {})])
+		plans[group.name] = (
+			group.group_code,
+			" and ".join(base),
+			values,
+			_phases(text, raw, group.group_code) if text else [("1 = 1", {})],
+		)
 	rows, seen = [], set()
 	for phase_number in range(max((len(plan[3]) for plan in plans.values()), default=0)):
 		for name, (group_code, base, values, phases) in plans.items():
@@ -383,9 +428,12 @@ def describe(account):
 	layers = []
 	for number, layer in sorted(get_layers(account).items()):
 		groups = {
-			row.name: row for row in frappe.get_all(
-				"Tafsili Group", filters={"name": ["in", list(layer.targets)]},
-				fields=["name", "group_code", "group_title"], limit_page_length=0,
+			row.name: row
+			for row in frappe.get_all(
+				"Tafsili Group",
+				filters={"name": ["in", list(layer.targets)]},
+				fields=["name", "group_code", "group_title"],
+				limit_page_length=0,
 			)
 		}
 		# The screens fill the same cells the server does (design 4.2 step 5): the only possible leaf of a
@@ -393,17 +441,23 @@ def describe(account):
 		single = None
 		if layer.mandatory and layer.auto_single and completion._all_manual(directory, layer):
 			single = single_leaf(company, layer)
-		layers.append({
-			"layer": number,
-			"mandatory": int(layer.mandatory),
-			"targets": [
-				{"group": group, "group_code": groups[group].group_code if group in groups else "",
-					"group_title": groups[group].group_title if group in groups else "", "scope": target.scope}
-				for group, target in layer.targets.items()
-			],
-			"single_leaf": single,
-			"default_leaf": layer.default_leaf,
-		})
+		layers.append(
+			{
+				"layer": number,
+				"mandatory": int(layer.mandatory),
+				"targets": [
+					{
+						"group": group,
+						"group_code": groups[group].group_code if group in groups else "",
+						"group_title": groups[group].group_title if group in groups else "",
+						"scope": target.scope,
+					}
+					for group, target in layer.targets.items()
+				],
+				"single_leaf": single,
+				"default_leaf": layer.default_leaf,
+			}
+		)
 	return {"account": account, "company": company, "layers": layers}
 
 
@@ -417,8 +471,10 @@ def single_leaf(company, layer):
 		if target.scope == ONLY:
 			candidates = list(target.leaves)
 			rows = frappe.get_all(
-				"Tafsili Leaf", filters={"name": ["in", candidates or [""]], "company": company, "disabled": 0},
-				pluck="name", limit_page_length=3,
+				"Tafsili Leaf",
+				filters={"name": ["in", candidates or [""]], "company": company, "disabled": 0},
+				pluck="name",
+				limit_page_length=3,
 			)
 		else:
 			filters = {"tafsili_group": target.group, "company": company, "disabled": 0}
@@ -434,13 +490,16 @@ def single_leaf(company, layer):
 
 # --- Is a layer or a target in use? --------------------------------------------------------
 
+
 def layer_in_use(account, layer, group=None):
 	"""Whether a live posting of the account carries a value in this layer (and group).
 
 	Financial accounts post to the GL, memorandum accounts to their own ledger.
 	"""
 	column = f"tafsili_{cint(layer)}"
-	table = "Memorandum Ledger Entry" if frappe.db.get_value("Account", account, "is_memorandum") else "GL Entry"
+	table = (
+		"Memorandum Ledger Entry" if frappe.db.get_value("Account", account, "is_memorandum") else "GL Entry"
+	)
 	if not frappe.db.has_column(table, column):
 		return False
 	conditions = f"account = %s and is_cancelled = 0 and `{column}` is not null and `{column}` != ''"
@@ -458,8 +517,10 @@ def leaf_in_use(leaf):
 	group it is counted in, which layer rule accepted it) would change with it.
 	"""
 	count = settings.max_layers()
-	places = [(doctype, [f"tafsili_{n}" for n in range(1, count + 1)]) for doctype in
-		(*settings.CUSTOM_COLUMN_DOCTYPES, *settings.OWN_COLUMN_DOCTYPES)]
+	places = [
+		(doctype, [f"tafsili_{n}" for n in range(1, count + 1)])
+		for doctype in (*settings.CUSTOM_COLUMN_DOCTYPES, *settings.OWN_COLUMN_DOCTYPES)
+	]
 	places += [
 		(doctype, [f"{prefix}tafsili_{n}" for n in range(1, count + 1)])
 		for doctype, headers in settings.HEADER_COLUMN_DOCTYPES.items()
@@ -479,7 +540,9 @@ def used_leaves(account, limit=5000):
 
 	Financial accounts post to the GL, memorandum accounts to their own ledger.
 	"""
-	table = "Memorandum Ledger Entry" if frappe.db.get_value("Account", account, "is_memorandum") else "GL Entry"
+	table = (
+		"Memorandum Ledger Entry" if frappe.db.get_value("Account", account, "is_memorandum") else "GL Entry"
+	)
 	used = {}
 	for layer in range(1, settings.max_layers() + 1):
 		column = f"tafsili_{layer}"

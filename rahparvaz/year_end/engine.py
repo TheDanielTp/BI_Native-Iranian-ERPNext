@@ -16,7 +16,9 @@ def tuple_columns():
 	return settings.layer_fieldnames()
 
 
-def ledger_balances(company, to_date, report_type, from_date=None, exclude_accounts=(), only_vouchers=None, subtypes=None):
+def ledger_balances(
+	company, to_date, report_type, from_date=None, exclude_accounts=(), only_vouchers=None, subtypes=None
+):
 	"""The live ledger rows with a non-zero balance, grouped by account, party, cost center, project and Tafsili tuple, as of ``to_date``.
 
 	``only_vouchers`` restricts to the rows of those vouchers; ``subtypes`` to those voucher subtypes (the closing documents).
@@ -48,10 +50,11 @@ def ledger_balances(company, to_date, report_type, from_date=None, exclude_accou
 		ifnull(gl.project, '') as project, {fields}, sum(gl.debit) as debit, sum(gl.credit) as credit,
 		sum(gl.debit_in_account_currency - gl.credit_in_account_currency) as balance_in_account_currency, acc.account_currency
 		from `tabGL Entry` gl inner join `tabAccount` acc on acc.name = gl.account
-		where {' and '.join(conditions)}
+		where {" and ".join(conditions)}
 		group by gl.account, gl.party_type, gl.party, gl.cost_center, gl.project, {group}
 		having round(sum(gl.debit) - sum(gl.credit), 6) != 0""",  # nosec B608 - columns come from settings, values bound
-		values, as_dict=True,
+		values,
+		as_dict=True,
 	)
 	for row in rows:
 		row["balance"] = round(flt(row["debit"]) - flt(row["credit"]), 6)
@@ -61,7 +64,11 @@ def ledger_balances(company, to_date, report_type, from_date=None, exclude_accou
 def row_for(source, amount, account_amount=None, drop_layers=(), account=None):
 	"""A Journal Entry row of ``amount`` (positive = debit) on the source's account, party, dimensions and Tafsili tuple."""
 	amount = round(amount, 6)
-	row = {"account": account or source["account"], "cost_center": source.get("cost_center") or None, "project": source.get("project") or None}
+	row = {
+		"account": account or source["account"],
+		"cost_center": source.get("cost_center") or None,
+		"project": source.get("project") or None,
+	}
 	if source.get("party"):
 		row["party_type"], row["party"] = source["party_type"], source["party"]
 	for number, column in enumerate(tuple_columns(), start=1):
@@ -81,7 +88,12 @@ def reversal_rows(balances, drop_layers=(), reverse=True):
 	"""One row per balance that reverses it (``reverse=True``) or repeats it, without the layers that are not carried."""
 	sign = -1 if reverse else 1
 	return [
-		row_for(source, sign * source["balance"], sign * flt(source["balance_in_account_currency"]) if _is_foreign(source) else None, drop_layers)
+		row_for(
+			source,
+			sign * source["balance"],
+			sign * flt(source["balance_in_account_currency"]) if _is_foreign(source) else None,
+			drop_layers,
+		)
 		for source in balances
 	]
 
@@ -98,7 +110,9 @@ def merge_rows(rows):
 	columns = tuple_columns()
 	merged = {}
 	for row in rows:
-		key = tuple(row.get(field) for field in ("account", "party_type", "party", "cost_center", "project", *columns))
+		key = tuple(
+			row.get(field) for field in ("account", "party_type", "party", "cost_center", "project", *columns)
+		)
 		if key not in merged:
 			merged[key] = dict(row)
 			continue
@@ -112,7 +126,13 @@ def merge_rows(rows):
 		target.pop("debit_in_account_currency", None)
 		target.pop("credit_in_account_currency", None)
 		target.pop("exchange_rate", None)
-		target.update({key_: value for key_, value in fresh.items() if key_.endswith("_in_account_currency") or key_ == "exchange_rate"})
+		target.update(
+			{
+				key_: value
+				for key_, value in fresh.items()
+				if key_.endswith("_in_account_currency") or key_ == "exchange_rate"
+			}
+		)
 	return [row for row in merged.values() if abs(row["_base"]) > 0.000001]
 
 
@@ -128,7 +148,13 @@ def check_accounts(company, accounts):
 	"""The accounts must be ledger accounts of the company; returns a list of problems."""
 	problems = []
 	for label, account in accounts.items():
-		values = frappe.db.get_value("Account", account, ["company", "is_group", "disabled", "is_memorandum"], as_dict=True) if account else None
+		values = (
+			frappe.db.get_value(
+				"Account", account, ["company", "is_group", "disabled", "is_memorandum"], as_dict=True
+			)
+			if account
+			else None
+		)
 		if not values:
 			problems.append(_("Choose the {0} account.").format(_(label)))
 		elif values.company != company or values.is_group or values.disabled or values.is_memorandum:
@@ -148,20 +174,29 @@ def post(company, rows, posting_date, voucher_type, balancing_account, remark, o
 		balance = balancing_row(chunk, balancing_account)
 		lines = chunk + ([balance] if balance else [])
 		doc = frappe.new_doc("Journal Entry")
-		doc.update({
-			"company": company, "posting_date": posting_date, "voucher_type": voucher_type, "user_remark": remark,
-			"is_opening": "Yes" if opening else "No",
-		})
+		doc.update(
+			{
+				"company": company,
+				"posting_date": posting_date,
+				"voucher_type": voucher_type,
+				"user_remark": remark,
+				"is_opening": "Yes" if opening else "No",
+			}
+		)
 		if any(_is_foreign(line) for line in lines):
 			doc.multi_currency = 1
 		for line in lines:
 			doc.append("accounts", {key: value for key, value in line.items() if not key.startswith("_")})
 		doc.flags.tafsili_mirror = True
-		frappe.flags.tafsili_mirror = True  # the ledger rows repeat the tuples they close, whatever today's rules say
+		frappe.flags.tafsili_mirror = (
+			True  # the ledger rows repeat the tuples they close, whatever today's rules say
+		)
 		try:
 			doc.insert()
 			doc.submit()
 		finally:
 			frappe.flags.tafsili_mirror = False
-		made.append((doc.name, len(lines), round(sum(line["_base"] for line in lines if line["_base"] > 0), 6)))
+		made.append(
+			(doc.name, len(lines), round(sum(line["_base"] for line in lines if line["_base"] > 0), 6))
+		)
 	return made

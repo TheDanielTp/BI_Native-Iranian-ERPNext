@@ -16,8 +16,13 @@ from rahparvaz.tafsili.type_templates import SHIPPED, ensure_shipped_types, gene
 def run_all():
 	results = {}
 	for check in (
-		run_type_check, run_group_check, run_leaf_code_check, run_constraint_check, run_reference_check,
-		run_layer_setting_check, run_migration_check,
+		run_type_check,
+		run_group_check,
+		run_leaf_code_check,
+		run_constraint_check,
+		run_reference_check,
+		run_layer_setting_check,
+		run_migration_check,
 	):
 		check()
 		results[check.__name__] = "ok"
@@ -33,7 +38,8 @@ def _clear_defaults(company):
 	none (the savepoint of the check rolls this back)."""
 	frappe.db.sql(
 		"""update `tabTafsili Group Master` master join `tabTafsili Group` grp on grp.name = master.parent
-		set master.default_for_company = 0, master.default_key = null where grp.company = %s""", company
+		set master.default_for_company = 0, master.default_key = null where grp.company = %s""",
+		company,
 	)
 
 
@@ -55,7 +61,12 @@ def run_type_check():
 	assert keys <= set(frappe.get_all("Tafsili Type", pluck="type_key")), "every shipped type exists"
 	assert ensure_shipped_types() == [], "creating the shipped types again changes nothing"
 	person = frappe.get_doc("Tafsili Type", _type("person"))
-	assert {row.master_doctype for row in person.masters} == {"Customer", "Supplier", "Employee", "Shareholder"}
+	assert {row.master_doctype for row in person.masters} == {
+		"Customer",
+		"Supplier",
+		"Employee",
+		"Shareholder",
+	}
 	assert not frappe.get_doc("Tafsili Type", general_type()).masters
 	assert person.is_system
 	_expect_error(person.delete, "cannot be deleted")
@@ -65,7 +76,13 @@ def run_type_check():
 	person.append("masters", {"master_doctype": "Customer"})
 	_expect_error(person.save, "listed twice")
 	# A company makes its own type and nothing forces it onto an account.
-	mine = frappe.get_doc({"doctype": "Tafsili Type", "type_name": "Zz custom type", "masters": [{"master_doctype": "Customer"}]})
+	mine = frappe.get_doc(
+		{
+			"doctype": "Tafsili Type",
+			"type_name": "Zz custom type",
+			"masters": [{"master_doctype": "Customer"}],
+		}
+	)
 	mine.insert(ignore_permissions=True)
 	assert not mine.is_system
 	mine.delete()
@@ -77,15 +94,26 @@ def run_group_check():
 	_clear_defaults(company)
 	# A group made from a type copies the type's masters; the type stays a label and a template.
 	first = _group(company, "9301", "persons", tafsili_type=_type("person"))
-	assert {row.master_doctype for row in first.masters} == {"Customer", "Supplier", "Employee", "Shareholder"}
-	assert all(row.default_for_company for row in first.masters), "the first group is the default for each master"
+	assert {row.master_doctype for row in first.masters} == {
+		"Customer",
+		"Supplier",
+		"Employee",
+		"Shareholder",
+	}
+	assert all(row.default_for_company for row in first.masters), (
+		"the first group is the default for each master"
+	)
 	assert all(row.default_key for row in first.masters)
 	# A second group of the same type is not a default (the box is not ticked) and has no key.
 	second = _group(company, "9302", "persons 2", tafsili_type=_type("person"))
 	assert not any(row.default_for_company for row in second.masters)
-	assert frappe.db.sql(
-		"select count(*) from `tabTafsili Group Master` where parent = %s and default_key is null", second.name
-	)[0][0] == 4, "an unset key is stored as NULL, not as an empty string"
+	assert (
+		frappe.db.sql(
+			"select count(*) from `tabTafsili Group Master` where parent = %s and default_key is null",
+			second.name,
+		)[0][0]
+		== 4
+	), "an unset key is stored as NULL, not as an empty string"
 	second.masters[0].default_for_company = 1
 	_expect_error(second.save, "already the default group")
 	second.reload()
@@ -118,22 +146,32 @@ def run_group_check():
 def run_leaf_code_check():
 	company = _company()
 	auto = _group(company, "9311", "auto", code_start=1001, code_width=0)
-	one = frappe.get_doc({"doctype": "Tafsili Leaf", "company": company, "tafsili_group": auto.name, "leaf_title": "a"})
+	one = frappe.get_doc(
+		{"doctype": "Tafsili Leaf", "company": company, "tafsili_group": auto.name, "leaf_title": "a"}
+	)
 	one.insert(ignore_permissions=True)
-	assert one.leaf_code == "1001" and one.code_number == 1001, "auto number starts at the group's first number"
-	two = frappe.get_doc({"doctype": "Tafsili Leaf", "company": company, "tafsili_group": auto.name, "leaf_title": "b"})
+	assert one.leaf_code == "1001" and one.code_number == 1001, (
+		"auto number starts at the group's first number"
+	)
+	two = frappe.get_doc(
+		{"doctype": "Tafsili Leaf", "company": company, "tafsili_group": auto.name, "leaf_title": "b"}
+	)
 	two.insert(ignore_permissions=True)
 	assert two.leaf_code == "1002"
 	assert not two.name.startswith("TFL-") and len(two.name) >= 8, "new leaves are named at random"
 	# A typed code is kept, and numbering continues after the highest.
 	typed = _leaf(company, auto.name, "5000", "typed")
 	assert typed.leaf_code == "5000"
-	three = frappe.get_doc({"doctype": "Tafsili Leaf", "company": company, "tafsili_group": auto.name, "leaf_title": "c"})
+	three = frappe.get_doc(
+		{"doctype": "Tafsili Leaf", "company": company, "tafsili_group": auto.name, "leaf_title": "c"}
+	)
 	three.insert(ignore_permissions=True)
 	assert three.leaf_code == "5001", "numbering continues from the group's highest"
 	# Leading zeros are real; "01" and "1" are the same number.
 	zero = _group(company, "9312", "zeros", code_width=4)
-	padded = frappe.get_doc({"doctype": "Tafsili Leaf", "company": company, "tafsili_group": zero.name, "leaf_title": "z"})
+	padded = frappe.get_doc(
+		{"doctype": "Tafsili Leaf", "company": company, "tafsili_group": zero.name, "leaf_title": "z"}
+	)
 	padded.insert(ignore_permissions=True)
 	assert padded.leaf_code == "0001" and padded.code_number == 1
 	_expect_error(lambda: _leaf(company, zero.name, "1", "same number"), "unique within its Tafsili Group")
@@ -143,7 +181,9 @@ def run_leaf_code_check():
 	# A manual group requires the code; the 15-digit limit holds; a code is digits only.
 	manual = _group(company, "9313", "manual", code_mode="Manual")
 	_expect_error(
-		lambda: frappe.get_doc({"doctype": "Tafsili Leaf", "company": company, "tafsili_group": manual.name, "leaf_title": "m"}).insert(),
+		lambda: frappe.get_doc(
+			{"doctype": "Tafsili Leaf", "company": company, "tafsili_group": manual.name, "leaf_title": "m"}
+		).insert(),
 		"does not number",
 	)
 	_expect_error(lambda: _leaf(company, manual.name, "1" * 16, "long"), "at most 15 digits")
@@ -154,7 +194,9 @@ def run_leaf_code_check():
 	frappe.clear_messages()
 	try:
 		numbering.next_number = lambda group, start=1, floor=None: 1001
-		again = frappe.get_doc({"doctype": "Tafsili Leaf", "company": company, "tafsili_group": auto.name, "leaf_title": "late"})
+		again = frappe.get_doc(
+			{"doctype": "Tafsili Leaf", "company": company, "tafsili_group": auto.name, "leaf_title": "late"}
+		)
 		again.insert(ignore_permissions=True)
 	finally:
 		numbering.next_number = original
@@ -172,11 +214,13 @@ def run_constraint_check():
 	group = _group(company, "9321", "constraints", tafsili_type=_type("person"))
 	leaf = _leaf(company, group.name, "1", "one")
 	assert "unique_tafsili_group_code" in _db_rejects(
-		"""insert into `tabTafsili Group` (name, company, group_code, group_title) values ('ZZ-DUP', %s, '9321', 'dup')""", company
+		"""insert into `tabTafsili Group` (name, company, group_code, group_title) values ('ZZ-DUP', %s, '9321', 'dup')""",
+		company,
 	)
 	assert "unique_tafsili_leaf_code" in _db_rejects(
 		"""insert into `tabTafsili Leaf` (name, company, tafsili_group, leaf_code, code_number, leaf_title)
-		values ('ZZ-DUP', %s, %s, '01', 1, 'dup')""", (company, group.name)
+		values ('ZZ-DUP', %s, %s, '01', 1, 'dup')""",
+		(company, group.name),
 	)
 	customers = frappe.get_all("Customer", pluck="name", limit=1)
 	if customers:
@@ -210,25 +254,37 @@ def run_reference_check():
 	leaf.save(ignore_permissions=True)
 	assert leaf.references[0].tafsili_group == group.name, "the reference carries its group"
 	# A doctype the group is not set up for is refused with a way forward.
-	leaf.append("references", {"reference_doctype": "Supplier", "reference_name": frappe.get_all("Supplier", pluck="name", limit=1)[0]})
+	leaf.append(
+		"references",
+		{
+			"reference_doctype": "Supplier",
+			"reference_name": frappe.get_all("Supplier", pluck="name", limit=1)[0],
+		},
+	)
 	assert "Add Supplier to the group" in _expect_error(leaf.save)
 	leaf.reload()
 	# A cost center that is a group cannot be connected; a ledger one can.
 	costs = _group(company, "9332", "costs", masters=[{"master_doctype": "Cost Center"}])
 	cost_leaf = _leaf(company, costs.name, "1", "cc")
-	parents = frappe.get_all("Cost Center", filters={"company": company, "is_group": 1}, pluck="name", limit=1)
+	parents = frappe.get_all(
+		"Cost Center", filters={"company": company, "is_group": 1}, pluck="name", limit=1
+	)
 	if parents:
 		cost_leaf.append("references", {"reference_doctype": "Cost Center", "reference_name": parents[0]})
 		_expect_error(cost_leaf.save, "cannot be connected")
 		cost_leaf.reload()
-	children = frappe.get_all("Cost Center", filters={"company": company, "is_group": 0}, pluck="name", limit=1)
+	children = frappe.get_all(
+		"Cost Center", filters={"company": company, "is_group": 0}, pluck="name", limit=1
+	)
 	if children:
 		cost_leaf.append("references", {"reference_doctype": "Cost Center", "reference_name": children[0]})
 		cost_leaf.save(ignore_permissions=True)
 	# A per-company master of another company is refused.
 	other_company = frappe.db.get_value("Company", {"name": ["!=", company]}, "name")
 	if other_company:
-		foreign = frappe.get_all("Cost Center", filters={"company": other_company, "is_group": 0}, pluck="name", limit=1)
+		foreign = frappe.get_all(
+			"Cost Center", filters={"company": other_company, "is_group": 0}, pluck="name", limit=1
+		)
 		if foreign:
 			cost_leaf.reload()
 			cost_leaf.set("references", [])
@@ -240,7 +296,10 @@ def run_reference_check():
 def run_layer_setting_check():
 	company = _company()
 	group = _group(company, "9341", "settings")
-	good, other, off = (_leaf(company, group.name, code, title) for code, title in (("1", "good"), ("2", "other"), ("3", "off")))
+	good, other, off = (
+		_leaf(company, group.name, code, title)
+		for code, title in (("1", "good"), ("2", "other"), ("3", "off"))
+	)
 	off.disabled = 1
 	off.save(ignore_permissions=True)
 	account = _plain_account(company, "Zz Tafsili Default")
@@ -284,12 +343,20 @@ def run_layer_setting_check():
 
 @_isolated
 def run_migration_check():
-	assert not frappe.db.sql("select 1 from `tabTafsili Leaf` where code_number is null limit 1"), "every leaf has its number"
+	assert not frappe.db.sql("select 1 from `tabTafsili Leaf` where code_number is null limit 1"), (
+		"every leaf has its number"
+	)
 	assert not frappe.db.sql(
 		"select 1 from `tabTafsili Leaf` where code_number != cast(leaf_code as unsigned) limit 1"
 	), "the number is the code"
-	assert not frappe.db.sql("select 1 from `tabTafsili Group` where tafsili_type is null or tafsili_type = '' limit 1")
-	for doctype, column in (("Tafsili Leaf", "full_code"), ("Tafsili Leaf", "group_code"), ("Tafsili Group", "master_doctype")):
+	assert not frappe.db.sql(
+		"select 1 from `tabTafsili Group` where tafsili_type is null or tafsili_type = '' limit 1"
+	)
+	for doctype, column in (
+		("Tafsili Leaf", "full_code"),
+		("Tafsili Leaf", "group_code"),
+		("Tafsili Group", "master_doctype"),
+	):
 		assert not frappe.db.has_column(doctype, column), (doctype, column)
 	for doctype in ("Journal Entry Account", "Sales Invoice Item", "Sales Taxes and Charges"):
 		field = frappe.get_meta(doctype).get_field("tafsili_auto")
@@ -303,8 +370,15 @@ def run_migration_check():
 	from rahparvaz.patches.v1_0.upgrade_tafsili_schema import execute
 
 	assert find_problems() == []
-	before = frappe.db.sql("select count(*), sum(code_number), count(distinct tafsili_type) from `tabTafsili Leaf` leaf join `tabTafsili Group` grp on grp.name = leaf.tafsili_group")
+	before = frappe.db.sql(
+		"select count(*), sum(code_number), count(distinct tafsili_type) from `tabTafsili Leaf` leaf join `tabTafsili Group` grp on grp.name = leaf.tafsili_group"
+	)
 	execute()
 	execute()
-	assert frappe.db.sql("select count(*), sum(code_number), count(distinct tafsili_type) from `tabTafsili Leaf` leaf join `tabTafsili Group` grp on grp.name = leaf.tafsili_group") == before
+	assert (
+		frappe.db.sql(
+			"select count(*), sum(code_number), count(distinct tafsili_type) from `tabTafsili Leaf` leaf join `tabTafsili Group` grp on grp.name = leaf.tafsili_group"
+		)
+		== before
+	)
 	assert settings.max_layers() >= 4

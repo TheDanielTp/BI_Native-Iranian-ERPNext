@@ -21,9 +21,18 @@ def check_every_account_listed():
 		rows = review.review_rows(year.company, year.year_start_date, year.year_end_date)
 		names = [row["account"] for row in rows]
 		assert len(names) == len(set(names)), "an account is listed twice"
-		expected = set(frappe.get_all("Account", filters={
-			"company": year.company, "is_group": 0, "root_type": ("in", ("Income", "Expense")),
-			"is_memorandum": 0}, pluck="name"))
+		expected = set(
+			frappe.get_all(
+				"Account",
+				filters={
+					"company": year.company,
+					"is_group": 0,
+					"root_type": ("in", ("Income", "Expense")),
+					"is_memorandum": 0,
+				},
+				pluck="name",
+			)
+		)
 		assert expected <= set(names), expected - set(names)
 		movement = sum(row["net_movement"] for row in rows if row["root_type"] in ("Income", "Expense"))
 		result = gl_result(year.company, year.year_start_date, year.year_end_date)
@@ -36,10 +45,20 @@ def check_every_account_listed():
 
 def check_statuses_and_assignment():
 	company, groups = _company_with_groups()
-	expense_category = next(c["account_category_name"] for c in shipped_categories() if c["root_type"] == "Expense")
-	income_category = next(c["account_category_name"] for c in shipped_categories() if c["root_type"] == "Income")
-	foreign = frappe.db.get_value("Account Category", {
-		"root_type": "Expense", "name": ("not in", [c["account_category_name"] for c in shipped_categories()])}, "name")
+	expense_category = next(
+		c["account_category_name"] for c in shipped_categories() if c["root_type"] == "Expense"
+	)
+	income_category = next(
+		c["account_category_name"] for c in shipped_categories() if c["root_type"] == "Income"
+	)
+	foreign = frappe.db.get_value(
+		"Account Category",
+		{
+			"root_type": "Expense",
+			"name": ("not in", [c["account_category_name"] for c in shipped_categories()]),
+		},
+		"name",
+	)
 	frappe.db.savepoint("classification_review")
 	try:
 		expense = _new_account(company, groups["Expense"], "Review expense").insert(ignore_permissions=True)

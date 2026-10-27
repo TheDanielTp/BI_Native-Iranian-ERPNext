@@ -25,8 +25,20 @@ def get_columns():
 	return [
 		{"fieldname": "severity_label", "label": _("Severity"), "fieldtype": "Data", "width": 90},
 		{"fieldname": "check_label", "label": _("Check"), "fieldtype": "Data", "width": 190},
-		{"fieldname": "account", "label": _("Account"), "fieldtype": "Link", "options": "Account", "width": 200},
-		{"fieldname": "object", "label": _("Object"), "fieldtype": "Dynamic Link", "options": "object_type", "width": 180},
+		{
+			"fieldname": "account",
+			"label": _("Account"),
+			"fieldtype": "Link",
+			"options": "Account",
+			"width": 200,
+		},
+		{
+			"fieldname": "object",
+			"label": _("Object"),
+			"fieldtype": "Dynamic Link",
+			"options": "object_type",
+			"width": 180,
+		},
 		{"fieldname": "detail", "label": _("Finding"), "fieldtype": "Data", "width": 520},
 		{"fieldname": "count", "label": _("Postings"), "fieldtype": "Int", "width": 90},
 		{"fieldname": "amount", "label": _("Amount"), "fieldtype": "Float", "width": 130},

@@ -25,7 +25,13 @@ def prepare_chart_data(data, filters):
 			return None
 		start, end = min(dates), max(dates)
 	periods = get_jalali_period_list(
-		None, None, start, end, "Date Range", "Monthly", ignore_fiscal_year=True,
+		None,
+		None,
+		start,
+		end,
+		"Date Range",
+		"Monthly",
+		ignore_fiscal_year=True,
 	)
 	values = {period.key: {"asset_value": 0, "depreciated_amount": 0} for period in periods}
 	for row in data:
@@ -41,7 +47,10 @@ def prepare_chart_data(data, filters):
 			"labels": [period.label for period in periods],
 			"datasets": [
 				{"name": _("Asset Value"), "values": [values[p.key]["asset_value"] for p in periods]},
-				{"name": _("Depreciated Amount"), "values": [values[p.key]["depreciated_amount"] for p in periods]},
+				{
+					"name": _("Depreciated Amount"),
+					"values": [values[p.key]["depreciated_amount"] for p in periods],
+				},
 			],
 		},
 		"type": "bar",
@@ -53,5 +62,9 @@ def execute(filters=None):
 	filters = frappe._dict(filters or {})
 	columns = upstream.get_columns(filters)
 	data = upstream.get_data(filters)
-	chart = prepare_chart_data(data, filters) if filters.get("group_by") not in ("Asset Category", "Location") else {}
+	chart = (
+		prepare_chart_data(data, filters)
+		if filters.get("group_by") not in ("Asset Category", "Location")
+		else {}
+	)
 	return columns, data, None, chart

@@ -20,7 +20,8 @@ def run(company, fiscal_year=None):
 	values = {"company": company, "fiscal_year": fiscal_year}
 
 	for fy, first in frappe.db.sql(
-		f"select fiscal_year, min(register_number) from `tab{ENTRY}` where company = %(company)s {year} group by fiscal_year", values,  # nosec B608
+		f"select fiscal_year, min(register_number) from `tab{ENTRY}` where company = %(company)s {year} group by fiscal_year",
+		values,  # nosec B608
 	):
 		if first and first > 1:
 			rows.append(_row(ERROR, "gap", _("{0}: numbers 1 to {1} are missing.").format(fy, first - 1), fy))
@@ -30,7 +31,16 @@ def run(company, fiscal_year=None):
 		from `tab{ENTRY}` where company = %(company)s {year}) t where next_number > register_number + 1 limit {LIMIT}""",  # nosec B608
 		values,
 	):
-		rows.append(_row(ERROR, "gap", _("{0}: numbers {1} to {2} are missing.").format(fy, start, end) if end > start else _("{0}: number {1} is missing.").format(fy, start), fy))
+		rows.append(
+			_row(
+				ERROR,
+				"gap",
+				_("{0}: numbers {1} to {2} are missing.").format(fy, start, end)
+				if end > start
+				else _("{0}: number {1} is missing.").format(fy, start),
+				fy,
+			)
+		)
 
 	for voucher_type, voucher_no, date in frappe.db.sql(
 		f"""select gl.voucher_type, gl.voucher_no, min(gl.posting_date) from `tabGL Entry` gl
@@ -38,7 +48,16 @@ def run(company, fiscal_year=None):
 		where gl.company = %(company)s and e.name is null group by gl.voucher_type, gl.voucher_no limit {LIMIT}""",  # nosec B608
 		values,
 	):
-		rows.append(_row(ERROR, "unnumbered", _("{0} {1} of {2} has no document number.").format(_(voucher_type), voucher_no, date), None, voucher_type, voucher_no))
+		rows.append(
+			_row(
+				ERROR,
+				"unnumbered",
+				_("{0} {1} of {2} has no document number.").format(_(voucher_type), voucher_no, date),
+				None,
+				voucher_type,
+				voucher_no,
+			)
+		)
 
 	for voucher_type, voucher_no, number, fy in frappe.db.sql(
 		f"""select e.voucher_type, e.voucher_no, e.register_number, e.fiscal_year from `tab{ENTRY}` e
@@ -46,7 +65,18 @@ def run(company, fiscal_year=None):
 			select 1 from `tabGL Entry` gl where gl.voucher_type = e.voucher_type and gl.voucher_no = e.voucher_no) limit {LIMIT}""",  # nosec B608
 		values,
 	):
-		rows.append(_row(WARNING, "orphan", _("Number {0} of {1} belongs to {2} {3}, which has no ledger rows.").format(number, fy, _(voucher_type), voucher_no), fy, voucher_type, voucher_no))
+		rows.append(
+			_row(
+				WARNING,
+				"orphan",
+				_("Number {0} of {1} belongs to {2} {3}, which has no ledger rows.").format(
+					number, fy, _(voucher_type), voucher_no
+				),
+				fy,
+				voucher_type,
+				voucher_no,
+			)
+		)
 
 	for fy, last, highest in frappe.db.sql(
 		f"""select c.fiscal_year, c.last_number, ifnull(max(e.register_number), 0) from `tab{COUNTER}` c
@@ -55,13 +85,24 @@ def run(company, fiscal_year=None):
 		having c.last_number != ifnull(max(e.register_number), 0)""",  # nosec B608
 		values,
 	):
-		rows.append(_row(WARNING, "counter", _("{0}: the counter says {1} but the highest number is {2}.").format(fy, last, highest), fy))
+		rows.append(
+			_row(
+				WARNING,
+				"counter",
+				_("{0}: the counter says {1} but the highest number is {2}.").format(fy, last, highest),
+				fy,
+			)
+		)
 	return rows
 
 
 def _row(severity, check, detail, fiscal_year, voucher_type=None, voucher_no=None):
 	return {
-		"severity": severity, "check": check, "fiscal_year": fiscal_year, "voucher_type": voucher_type, "voucher_no": voucher_no,
+		"severity": severity,
+		"check": check,
+		"fiscal_year": fiscal_year,
+		"voucher_type": voucher_type,
+		"voucher_no": voucher_no,
 		"detail": detail,
 	}
 
@@ -72,8 +113,20 @@ def report(filters):
 		row["severity_label"] = _(row["severity"])
 	columns = [
 		{"fieldname": "severity_label", "label": _("Severity"), "fieldtype": "Data", "width": 90},
-		{"fieldname": "fiscal_year", "label": _("Fiscal Year"), "fieldtype": "Link", "options": "Fiscal Year", "width": 130},
-		{"fieldname": "voucher_no", "label": _("Voucher"), "fieldtype": "Dynamic Link", "options": "voucher_type", "width": 190},
+		{
+			"fieldname": "fiscal_year",
+			"label": _("Fiscal Year"),
+			"fieldtype": "Link",
+			"options": "Fiscal Year",
+			"width": 130,
+		},
+		{
+			"fieldname": "voucher_no",
+			"label": _("Voucher"),
+			"fieldtype": "Dynamic Link",
+			"options": "voucher_type",
+			"width": 190,
+		},
 		{"fieldname": "detail", "label": _("Finding"), "fieldtype": "Data", "width": 600},
 		{"fieldname": "voucher_type", "label": _("Voucher Type"), "fieldtype": "Data", "hidden": 1},
 	]

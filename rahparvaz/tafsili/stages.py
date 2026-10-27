@@ -19,11 +19,15 @@ REPOST_FLAGS = ("through_repost_accounting_ledger", "through_repost_item_valuati
 GL_KEY_FIELDS = ("account", "party_type", "party", "cost_center", "project")
 # What a change of cost center or project on a submitted voucher can break: the row no longer agrees with its Tafsili.
 ROW_CONTEXT_PROBLEMS = (
-	completion.CONTRADICTION_A, completion.CONTRADICTION_B, completion.NO_USABLE_LEAF, completion.MANDATORY,
+	completion.CONTRADICTION_A,
+	completion.CONTRADICTION_B,
+	completion.NO_USABLE_LEAF,
+	completion.MANDATORY,
 )
 
 
 # --- Small helpers -----------------------------------------------------------------------------------
+
 
 def gl_keys(entry):
 	"""The keys an automatic value was derived from, as one string."""
@@ -60,9 +64,14 @@ def store(target, values, filled, prefix=""):
 
 # --- Stage C: the GL Entry ---------------------------------------------------------------------------------
 
+
 def complete_gl_entry(doc, method=None):
 	"""GL Entry ``before_validate``: fill what is empty, recompute automatic cells only when their keys changed."""
-	if doc.flags.get("skip_tafsili_validation") or frappe.flags.get("tafsili_mirror") or not doc.get("account"):
+	if (
+		doc.flags.get("skip_tafsili_validation")
+		or frappe.flags.get("tafsili_mirror")
+		or not doc.get("account")
+	):
 		return
 	layers = rules.get_layers(doc.account)
 	values = rules.row_values(doc)
@@ -75,12 +84,19 @@ def complete_gl_entry(doc, method=None):
 	snapshot = doc.get("_tafsili_keys")
 	keys_changed = snapshot is None or snapshot != gl_keys(doc)
 	context = {
-		"party_type": doc.get("party_type"), "party": doc.get("party"),
-		"cost_center": doc.get("cost_center"), "project": doc.get("project"),
+		"party_type": doc.get("party_type"),
+		"party": doc.get("party"),
+		"cost_center": doc.get("cost_center"),
+		"project": doc.get("project"),
 	}
 	result = completion.complete_row(
-		doc.company, doc.account, values, context, completion.STAGE_C,
-		completion.auto_layers(doc.get("_tafsili_auto")), keys_changed,
+		doc.company,
+		doc.account,
+		values,
+		context,
+		completion.STAGE_C,
+		completion.auto_layers(doc.get("_tafsili_auto")),
+		keys_changed,
 	)
 	if result.problem:
 		if is_repost(doc):
@@ -105,16 +121,22 @@ def mirror_original(doc):
 			columns=", ".join(f"`{column}`" for column in settings.layer_fieldnames())
 		),
 		{
-			"voucher_type": doc.voucher_type, "voucher_no": doc.voucher_no, "account": doc.account,
-			"party_type": doc.get("party_type") or "", "party": doc.get("party") or "",
-			"cost_center": doc.get("cost_center") or "", "project": doc.get("project") or "",
+			"voucher_type": doc.voucher_type,
+			"voucher_no": doc.voucher_no,
+			"account": doc.account,
+			"party_type": doc.get("party_type") or "",
+			"party": doc.get("party") or "",
+			"cost_center": doc.get("cost_center") or "",
+			"project": doc.get("project") or "",
 			"mirror_remark": f"On cancellation of {doc.voucher_no}",
 		},
 		as_dict=True,
 	)
 	if not rows:
 		return
-	exact = [row for row in rows if flt_eq(row.debit, doc.get("credit")) and flt_eq(row.credit, doc.get("debit"))]
+	exact = [
+		row for row in rows if flt_eq(row.debit, doc.get("credit")) and flt_eq(row.credit, doc.get("debit"))
+	]
 	candidates = exact or rows
 	shapes = {tuple(row.get(column) or None for column in settings.layer_fieldnames()) for row in candidates}
 	if len(shapes) != 1:
@@ -129,14 +151,24 @@ def flt_eq(left, right):
 
 def _refuse(doc, problem, prefix=""):
 	refusals.refuse(
-		f"{prefix}{problem.message}", company=doc.get("company"), voucher_type=doc.get("voucher_type"),
-		voucher_no=doc.get("voucher_no"), account=doc.get("account"), layer=problem.layer, code=problem.code,
+		f"{prefix}{problem.message}",
+		company=doc.get("company"),
+		voucher_type=doc.get("voucher_type"),
+		voucher_no=doc.get("voucher_no"),
+		account=doc.get("account"),
+		layer=problem.layer,
+		code=problem.code,
 	)
 
 
 def validate_gl_entry(doc, method=None):
 	"""GL Entry ``validate``: the authority. Mirror rows and ERPNext's own reposts are not re-checked."""
-	if is_reversal(doc) or is_repost(doc) or doc.flags.get("skip_tafsili_validation") or frappe.flags.get("tafsili_mirror"):
+	if (
+		is_reversal(doc)
+		or is_repost(doc)
+		or doc.flags.get("skip_tafsili_validation")
+		or frappe.flags.get("tafsili_mirror")
+	):
 		return
 	layers = rules.get_layers(doc.account)
 	values = rules.row_values(doc)
@@ -146,22 +178,37 @@ def validate_gl_entry(doc, method=None):
 	if problem:
 		message = f"{_(doc.voucher_type or '')} {doc.voucher_no or ''}: {problem}"
 		refusals.refuse(
-			message, company=doc.company, voucher_type=doc.voucher_type, voucher_no=doc.voucher_no,
-			account=doc.account, code="check",
+			message,
+			company=doc.company,
+			voucher_type=doc.voucher_type,
+			voucher_no=doc.voucher_no,
+			account=doc.account,
+			code="check",
 		)
 
 
 # --- Stage A: the voucher ----------------------------------------------------------------------------------
 
+
 class PostingRow:
 	"""A voucher row (or an invoice header) that posts to one account with Tafsili values."""
 
 	def __init__(self, label, account, target, context, prefix="", previous=None):
-		self.label, self.account, self.target, self.context, self.prefix = label, account, target, context, prefix
+		self.label, self.account, self.target, self.context, self.prefix = (
+			label,
+			account,
+			target,
+			context,
+			prefix,
+		)
 		self.previous = previous  # the same row as last saved, if it was saved before
 
 	def has_columns(self):
-		return bool(self.target.meta.has_field(f"{self.prefix}tafsili_1")) if hasattr(self.target, "meta") else False
+		return (
+			bool(self.target.meta.has_field(f"{self.prefix}tafsili_1"))
+			if hasattr(self.target, "meta")
+			else False
+		)
 
 	def values(self):
 		return rules.row_values(_Prefixed(self.target, self.prefix))
@@ -173,8 +220,10 @@ class PostingRow:
 		if self.previous is None:
 			return bits
 		return frozenset(
-			number for number in bits
-			if (self.target.get(f"{self.prefix}tafsili_{number}") or None) == (self.previous.get(f"{self.prefix}tafsili_{number}") or None)
+			number
+			for number in bits
+			if (self.target.get(f"{self.prefix}tafsili_{number}") or None)
+			== (self.previous.get(f"{self.prefix}tafsili_{number}") or None)
 		)
 
 	def store(self, values, filled):
@@ -218,68 +267,126 @@ def voucher_rows(doc):
 	"""The PostingRows of a voucher, by doctype. Rows without Tafsili columns are left out by the caller."""
 	if doc.doctype == "Journal Entry":
 		for row in doc.get("accounts") or []:
-			yield PostingRow(_("Row {0}").format(row.idx), row.account, row, _with_cheque({
-				"party_type": row.get("party_type"), "party": row.get("party"), "cost_center": row.get("cost_center"),
-				"project": row.get("project"), "bank_account": row.get("bank_account"),
-			}, row.get("cheque")), previous=_previous(doc, "accounts", row))
+			yield PostingRow(
+				_("Row {0}").format(row.idx),
+				row.account,
+				row,
+				_with_cheque(
+					{
+						"party_type": row.get("party_type"),
+						"party": row.get("party"),
+						"cost_center": row.get("cost_center"),
+						"project": row.get("project"),
+						"bank_account": row.get("bank_account"),
+					},
+					row.get("cheque"),
+				),
+				previous=_previous(doc, "accounts", row),
+			)
 		for row in doc.get("memorandum_accounts") or []:
 			yield PostingRow(
-				_("Memorandum row {0}").format(row.idx), row.account, row, {},
+				_("Memorandum row {0}").format(row.idx),
+				row.account,
+				row,
+				{},
 				previous=_previous(doc, "memorandum_accounts", row),
 			)
 	elif doc.doctype == "Sales Invoice":
-		yield PostingRow(_("Receivable"), doc.get("debit_to"), doc, {
-			"party_type": "Customer", "party": doc.get("customer"),
-			"cost_center": doc.get("cost_center"), "project": doc.get("project"),
-		}, "receivable_", _previous(doc, None, doc))
+		yield PostingRow(
+			_("Receivable"),
+			doc.get("debit_to"),
+			doc,
+			{
+				"party_type": "Customer",
+				"party": doc.get("customer"),
+				"cost_center": doc.get("cost_center"),
+				"project": doc.get("project"),
+			},
+			"receivable_",
+			_previous(doc, None, doc),
+		)
 		for row in doc.get("items") or []:
 			deferred = row.get("enable_deferred_revenue") and not doc.get("is_return")
 			yield PostingRow(
-				_("Item row {0}").format(row.idx), row.get("deferred_revenue_account") if deferred else row.get("income_account"),
-				row, {"cost_center": row.get("cost_center"), "project": row.get("project") or doc.get("project")},
-				previous=_previous(doc, "items", row),
-			)
-		for row in doc.get("taxes") or []:
-			yield PostingRow(
-				_("Tax row {0}").format(row.idx), row.get("account_head"), row,
-				{"cost_center": row.get("cost_center"), "project": doc.get("project")},
-				previous=_previous(doc, "taxes", row),
-			)
-	elif doc.doctype == "Purchase Invoice":
-		yield PostingRow(_("Payable"), doc.get("credit_to"), doc, {
-			"party_type": "Supplier", "party": doc.get("supplier"),
-			"cost_center": doc.get("cost_center"), "project": doc.get("project"),
-		}, "payable_", _previous(doc, None, doc))
-		for row in doc.get("items") or []:
-			yield PostingRow(
-				_("Item row {0}").format(row.idx), row.get("expense_account"), row,
+				_("Item row {0}").format(row.idx),
+				row.get("deferred_revenue_account") if deferred else row.get("income_account"),
+				row,
 				{"cost_center": row.get("cost_center"), "project": row.get("project") or doc.get("project")},
 				previous=_previous(doc, "items", row),
 			)
 		for row in doc.get("taxes") or []:
 			yield PostingRow(
-				_("Tax row {0}").format(row.idx), row.get("account_head"), row,
-				{"cost_center": row.get("cost_center"), "project": doc.get("project")}, previous=_previous(doc, "taxes", row),
+				_("Tax row {0}").format(row.idx),
+				row.get("account_head"),
+				row,
+				{"cost_center": row.get("cost_center"), "project": doc.get("project")},
+				previous=_previous(doc, "taxes", row),
+			)
+	elif doc.doctype == "Purchase Invoice":
+		yield PostingRow(
+			_("Payable"),
+			doc.get("credit_to"),
+			doc,
+			{
+				"party_type": "Supplier",
+				"party": doc.get("supplier"),
+				"cost_center": doc.get("cost_center"),
+				"project": doc.get("project"),
+			},
+			"payable_",
+			_previous(doc, None, doc),
+		)
+		for row in doc.get("items") or []:
+			yield PostingRow(
+				_("Item row {0}").format(row.idx),
+				row.get("expense_account"),
+				row,
+				{"cost_center": row.get("cost_center"), "project": row.get("project") or doc.get("project")},
+				previous=_previous(doc, "items", row),
+			)
+		for row in doc.get("taxes") or []:
+			yield PostingRow(
+				_("Tax row {0}").format(row.idx),
+				row.get("account_head"),
+				row,
+				{"cost_center": row.get("cost_center"), "project": doc.get("project")},
+				previous=_previous(doc, "taxes", row),
 			)
 	elif doc.doctype == "Payment Entry":
 		party_account = payment_party_account(doc)
-		for prefix, field, label in (("paid_from_", "paid_from", _("Paid From")), ("paid_to_", "paid_to", _("Paid To"))):
+		for prefix, field, label in (
+			("paid_from_", "paid_from", _("Paid From")),
+			("paid_to_", "paid_to", _("Paid To")),
+		):
 			account = doc.get(field)
 			common = {"cost_center": doc.get("cost_center"), "project": doc.get("project")}
 			if account and account == party_account:
 				context = {**common, "party_type": doc.get("party_type"), "party": doc.get("party")}
 			else:
 				context = {**common, "bank_account": doc.get("bank_account")}
-			yield PostingRow(label, account, doc, _with_cheque(context, doc.get("cheque")), prefix, _previous(doc, None, doc))
+			yield PostingRow(
+				label,
+				account,
+				doc,
+				_with_cheque(context, doc.get("cheque")),
+				prefix,
+				_previous(doc, None, doc),
+			)
 		for row in doc.get("deductions") or []:
 			yield PostingRow(
-				_("Deduction row {0}").format(row.idx), row.get("account"), row,
-				{"cost_center": row.get("cost_center"), "project": doc.get("project")}, previous=_previous(doc, "deductions", row),
+				_("Deduction row {0}").format(row.idx),
+				row.get("account"),
+				row,
+				{"cost_center": row.get("cost_center"), "project": doc.get("project")},
+				previous=_previous(doc, "deductions", row),
 			)
 		for row in doc.get("taxes") or []:
 			yield PostingRow(
-				_("Tax row {0}").format(row.idx), row.get("account_head"), row,
-				{"cost_center": row.get("cost_center"), "project": doc.get("project")}, previous=_previous(doc, "taxes", row),
+				_("Tax row {0}").format(row.idx),
+				row.get("account_head"),
+				row,
+				{"cost_center": row.get("cost_center"), "project": doc.get("project")},
+				previous=_previous(doc, "taxes", row),
 			)
 
 
@@ -308,13 +415,22 @@ def complete_voucher(doc, method=None):
 			continue
 		context = dict(posting.context)
 		cost_center = context.get("cost_center")
-		if cost_center and completion.has_active_allocation(doc.company, doc.get("posting_date"), cost_center):
+		if cost_center and completion.has_active_allocation(
+			doc.company, doc.get("posting_date"), cost_center
+		):
 			context["will_split"] = True  # the allocation splits the row later; stage C derives each part
-		result = completion.complete_row(doc.company, posting.account, explicit, context, completion.STAGE_A, posting.auto)
+		result = completion.complete_row(
+			doc.company, posting.account, explicit, context, completion.STAGE_A, posting.auto
+		)
 		if result.problem:
 			refusals.refuse(
-				f"{posting.label}: {result.problem.message}", company=doc.company, voucher_type=doc.doctype,
-				voucher_no=doc.name, account=posting.account, layer=result.problem.layer, code=result.problem.code,
+				f"{posting.label}: {result.problem.message}",
+				company=doc.company,
+				voucher_type=doc.doctype,
+				voucher_no=doc.name,
+				account=posting.account,
+				layer=result.problem.layer,
+				code=result.problem.code,
 			)
 		posting.store(result.values, result.filled)
 
@@ -330,27 +446,44 @@ def complete_journal_entry_after_submit(doc, method=None):
 	for row in doc.get("accounts") or []:
 		if row.is_new() or not row.account:
 			continue
-		posting = PostingRow(_("Row {0}").format(row.idx), row.account, row, {
-			"party_type": row.get("party_type"), "party": row.get("party"), "cost_center": row.get("cost_center"),
-			"project": row.get("project"), "bank_account": row.get("bank_account"),
-		}, previous=_previous(doc, "accounts", row))
+		posting = PostingRow(
+			_("Row {0}").format(row.idx),
+			row.account,
+			row,
+			{
+				"party_type": row.get("party_type"),
+				"party": row.get("party"),
+				"cost_center": row.get("cost_center"),
+				"project": row.get("project"),
+				"bank_account": row.get("bank_account"),
+			},
+			previous=_previous(doc, "accounts", row),
+		)
 		layers = rules.get_layers(row.account)
 		if not layers or not posting.has_columns():
 			continue
 		context = dict(posting.context)
-		result = completion.complete_row(doc.company, row.account, posting.values(), context, completion.STAGE_A, posting.auto)
+		result = completion.complete_row(
+			doc.company, row.account, posting.values(), context, completion.STAGE_A, posting.auto
+		)
 		if result.problem and result.problem.code not in ROW_CONTEXT_PROBLEMS:
 			continue  # history that today's rules would not accept is not this edit's business
 		if result.problem:
 			refusals.refuse(
-				f"{posting.label}: {result.problem.message}", company=doc.company, voucher_type=doc.doctype,
-				voucher_no=doc.name, account=row.account, layer=result.problem.layer, code=result.problem.code,
+				f"{posting.label}: {result.problem.message}",
+				company=doc.company,
+				voucher_type=doc.doctype,
+				voucher_no=doc.name,
+				account=row.account,
+				layer=result.problem.layer,
+				code=result.problem.code,
 			)
 		before = {number: row.get(f"tafsili_{number}") for number in range(1, settings.max_layers() + 1)}
 		posting.store(result.values, result.filled)
 		changed = {
 			f"tafsili_{number}": row.get(f"tafsili_{number}")
-			for number in before if (row.get(f"tafsili_{number}") or None) != (before[number] or None)
+			for number in before
+			if (row.get(f"tafsili_{number}") or None) != (before[number] or None)
 		}
 		changed["tafsili_auto"] = row.get("tafsili_auto")
 		frappe.db.set_value(row.doctype, row.name, changed, update_modified=False)

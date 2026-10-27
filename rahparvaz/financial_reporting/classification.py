@@ -29,7 +29,14 @@ EMPLOYEE_BENEFITS = "Employee Benefits"
 DEPRECIATION = "Depreciation of Property, Plant and Equipment"
 AMORTISATION = "Amortisation of Intangible Assets"
 OTHER_EXPENSES = "Other Expenses"
-EXPENSE_NATURES = (CHANGES_IN_INVENTORIES, MATERIALS, EMPLOYEE_BENEFITS, DEPRECIATION, AMORTISATION, OTHER_EXPENSES)
+EXPENSE_NATURES = (
+	CHANGES_IN_INVENTORIES,
+	MATERIALS,
+	EMPLOYEE_BENEFITS,
+	DEPRECIATION,
+	AMORTISATION,
+	OTHER_EXPENSES,
+)
 
 # Root types whose ledger accounts must be classified once a company has a profile.
 PERFORMANCE_ROOT_TYPES = ("Income", "Expense")
@@ -47,6 +54,7 @@ def shipped_categories():
 
 def shipped_category_names(root_type=None):
 	return {
-		category["account_category_name"] for category in shipped_categories()
+		category["account_category_name"]
+		for category in shipped_categories()
 		if root_type is None or category["root_type"] == root_type
 	}

@@ -37,44 +37,48 @@ def _check_voucher(voucher):
 	posted = frappe.get_all(
 		"GL Entry",
 		filters={
-			"company": COMPANY, "voucher_type": voucher.doctype,
-			"voucher_no": voucher.name, "is_cancelled": 0,
+			"company": COMPANY,
+			"voucher_type": voucher.doctype,
+			"voucher_no": voucher.name,
+			"is_cancelled": 0,
 		},
 		fields=["name", "account", "debit", "credit", *TAFSILI_FIELDS],
 		limit_page_length=0,
 	)
 	assert posted, f"No GL postings for {voucher.doctype} {voucher.name}"
-	_, report_rows = accounting_ledger({
-		"company": COMPANY,
-		"from_date": voucher.posting_date,
-		"to_date": voucher.posting_date,
-		"voucher_no": voucher.name,
-		"include_default_book_entries": 1,
-		"show_voucher_totals": 1,
-	})[:2]
+	_, report_rows = accounting_ledger(
+		{
+			"company": COMPANY,
+			"from_date": voucher.posting_date,
+			"to_date": voucher.posting_date,
+			"voucher_no": voucher.name,
+			"include_default_book_entries": 1,
+			"show_voucher_totals": 1,
+		}
+	)[:2]
 	visible = [row for row in report_rows if row.get("gl_entry")]
 	assert Counter(row.gl_entry for row in visible) == Counter(row.name for row in posted)
 	for side in ("debit", "credit"):
 		assert sum((_amount(row.get(side)) for row in visible), Decimal(0)) == sum(
 			(_amount(row.get(side)) for row in posted), Decimal(0)
 		)
-	_, tafsili_rows = accounting_ledger({
-		"company": COMPANY,
-		"from_date": voucher.posting_date,
-		"to_date": voucher.posting_date,
-		"voucher_no": voucher.name,
-		"tafsili_group": _group_names()["people"],
-		"include_default_book_entries": 1,
-	})[:2]
+	_, tafsili_rows = accounting_ledger(
+		{
+			"company": COMPANY,
+			"from_date": voucher.posting_date,
+			"to_date": voucher.posting_date,
+			"voucher_no": voucher.name,
+			"tafsili_group": _group_names()["people"],
+			"include_default_book_entries": 1,
+		}
+	)[:2]
 	return {
 		"voucher": voucher.name,
 		"postings": len(posted),
 		"debit": str(sum((_amount(row.debit) for row in posted), Decimal(0))),
 		"credit": str(sum((_amount(row.credit) for row in posted), Decimal(0))),
 		"people_tafsili_postings": sum(bool(row.get("gl_entry")) for row in tafsili_rows),
-		"missing_tafsili_accounts": sorted({
-			row.account for row in posted if not _carried(row)
-		}),
+		"missing_tafsili_accounts": sorted({row.account for row in posted if not _carried(row)}),
 	}
 
 
@@ -99,8 +103,10 @@ def run_automatic_voucher_probe():
 		from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 
 		payment = get_payment_entry(
-			"Sales Invoice", sales.name,
-			bank_account=accounts["cash"], reference_date=nowdate(),
+			"Sales Invoice",
+			sales.name,
+			bank_account=accounts["cash"],
+			reference_date=nowdate(),
 		)
 		payment.insert(ignore_permissions=True)
 		# A Payment Entry has no Tafsili screen yet, so it cannot supply a mandatory layer of the
@@ -109,20 +115,29 @@ def run_automatic_voucher_probe():
 			payment.submit()
 		except frappe.ValidationError as exc:
 			assert "mandatory" in str(exc), str(exc)
-			evidence["payment_entry"] = "refused: the receivable needs a Tafsili account the entry cannot carry"
+			evidence["payment_entry"] = (
+				"refused: the receivable needs a Tafsili account the entry cannot carry"
+			)
 		else:
 			raise AssertionError("A Payment Entry without the mandatory Tafsili layer was posted")
 		evidence["required_account_allocations"] = {
 			kind: [
-				row.account for row in frappe.get_all(
+				row.account
+				for row in frappe.get_all(
 					"GL Entry",
-					filters={"company": COMPANY, "voucher_type": doc.doctype,
-						"voucher_no": doc.name, "is_cancelled": 0,
+					filters={
+						"company": COMPANY,
+						"voucher_type": doc.doctype,
+						"voucher_no": doc.name,
+						"is_cancelled": 0,
 						"account": ("in", [accounts["receivable"], accounts["payable"]]),
-						"tafsili_1": ("is", "not set")},
-					fields=["account"], limit_page_length=0,
+						"tafsili_1": ("is", "not set"),
+					},
+					fields=["account"],
+					limit_page_length=0,
 				)
-			] for kind, doc in (("sales_invoice", sales), ("purchase_invoice", purchase))
+			]
+			for kind, doc in (("sales_invoice", sales), ("purchase_invoice", purchase))
 		}
 		return evidence
 	finally:
@@ -148,7 +163,11 @@ def run_sales_invoice_tafsili_probe():
 		masters = _transaction_master_names()
 		try:
 			_create_sample_sales_invoice(
-				masters["customer"], accounts, masters, 1000, receivable_allocation=None,
+				masters["customer"],
+				accounts,
+				masters,
+				1000,
+				receivable_allocation=None,
 			)
 		except Exception as exc:
 			assert "mandatory" in str(exc), str(exc)
@@ -174,9 +193,14 @@ def run_sales_invoice_tafsili_probe():
 		# A leaf of a group the receivable does not take is refused.
 		try:
 			_create_sample_sales_invoice(
-				masters["customer"], accounts, masters, 1000,
+				masters["customer"],
+				accounts,
+				masters,
+				1000,
 				receivable_allocation=get_or_create_allocation(
-					COMPANY, _account_by_number("110103"), {"1": _leaf_names()["contract_a"]},
+					COMPANY,
+					_account_by_number("110103"),
+					{"1": _leaf_names()["contract_a"]},
 				)["name"],
 			)
 		except Exception as exc:
@@ -185,34 +209,59 @@ def run_sales_invoice_tafsili_probe():
 			raise AssertionError("A Tafsili account the receivable does not accept was posted")
 
 		income = frappe.get_doc("Account", accounts["income"])
-		set_account_layers(income, [{
-			"layer_number": 1, "mandatory": 1,
-			"restriction_type": "Entire Group", "tafsili_group": _group_names()["people"],
-		}])
+		set_account_layers(
+			income,
+			[
+				{
+					"layer_number": 1,
+					"mandatory": 1,
+					"restriction_type": "Entire Group",
+					"tafsili_group": _group_names()["people"],
+				}
+			],
+		)
 		income.save(ignore_permissions=True)
 		item_allocations = [
 			get_or_create_allocation(COMPANY, accounts["income"], {"1": _leaf_names()[person]})["name"]
 			for person in ("person_a", "person_b")
 		]
-		multi = frappe.get_doc({
-			"doctype": "Sales Invoice", "company": COMPANY,
-			"customer": masters["customer"], "debit_to": accounts["receivable"],
-			**{f"receivable_{field}": leaf for field, leaf in carried.items()},
-			"currency": "IRR", "conversion_rate": 1,
-			"posting_date": nowdate(), "due_date": nowdate(),
-			"items": [{
-				"item_code": masters["service_item"], "qty": 1, "rate": 500,
-				"warehouse": masters["warehouse"],
-				"income_account": accounts["income"], "expense_account": accounts["expense"],
-				"cost_center": masters["cost_center"],
-				**item_allocation,
-			} for item_allocation in item_allocations],
-		})
+		multi = frappe.get_doc(
+			{
+				"doctype": "Sales Invoice",
+				"company": COMPANY,
+				"customer": masters["customer"],
+				"debit_to": accounts["receivable"],
+				**{f"receivable_{field}": leaf for field, leaf in carried.items()},
+				"currency": "IRR",
+				"conversion_rate": 1,
+				"posting_date": nowdate(),
+				"due_date": nowdate(),
+				"items": [
+					{
+						"item_code": masters["service_item"],
+						"qty": 1,
+						"rate": 500,
+						"warehouse": masters["warehouse"],
+						"income_account": accounts["income"],
+						"expense_account": accounts["expense"],
+						"cost_center": masters["cost_center"],
+						**item_allocation,
+					}
+					for item_allocation in item_allocations
+				],
+			}
+		)
 		multi.insert(ignore_permissions=True, set_name=f"TAFSILI-TEST-SINV-{frappe.generate_hash(length=10)}")
 		multi.submit()
-		multi_rows = frappe.get_all("GL Entry", filters={
-			"voucher_type": "Sales Invoice", "voucher_no": multi.name, "is_cancelled": 0,
-		}, fields=["account", "debit", "credit", *TAFSILI_FIELDS])
+		multi_rows = frappe.get_all(
+			"GL Entry",
+			filters={
+				"voucher_type": "Sales Invoice",
+				"voucher_no": multi.name,
+				"is_cancelled": 0,
+			},
+			fields=["account", "debit", "credit", *TAFSILI_FIELDS],
+		)
 		income_rows = [row for row in multi_rows if row.account == accounts["income"]]
 		assert len(income_rows) == 2, multi_rows
 		assert {_carried(row) for row in income_rows} == set(item_allocations)

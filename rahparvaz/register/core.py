@@ -31,10 +31,12 @@ def next_number(company, fiscal_year):
 		(frappe.generate_hash(length=12), company, fiscal_year, now, now, user, user),
 	)
 	last = frappe.db.sql(
-		f"select last_number from `tab{COUNTER}` where company = %s and fiscal_year = %s for update", (company, fiscal_year),  # nosec B608
+		f"select last_number from `tab{COUNTER}` where company = %s and fiscal_year = %s for update",
+		(company, fiscal_year),  # nosec B608
 	)[0][0]
 	frappe.db.sql(
-		f"update `tab{COUNTER}` set last_number = %s where company = %s and fiscal_year = %s", (cint(last) + 1, company, fiscal_year),  # nosec B608
+		f"update `tab{COUNTER}` set last_number = %s where company = %s and fiscal_year = %s",
+		(cint(last) + 1, company, fiscal_year),  # nosec B608
 	)
 	return cint(last) + 1
 
@@ -48,7 +50,9 @@ def reference_of(voucher_type, voucher_no):
 		original = frappe.db.get_value(voucher_type, voucher_no, field)
 		if not original:
 			continue
-		number = frappe.db.get_value(ENTRY, {"voucher_type": voucher_type, "voucher_no": original}, "register_number")
+		number = frappe.db.get_value(
+			ENTRY, {"voucher_type": voucher_type, "voucher_no": original}, "register_number"
+		)
 		return voucher_type, original, number
 	return None
 
@@ -69,29 +73,64 @@ def assign(company, voucher_type, voucher_no, posting_date):
 	if not fiscal_year:
 		return None
 	number = next_number(company, fiscal_year)
-	daily = cint(frappe.db.sql(f"select count(*) from `tab{ENTRY}` where company = %s and posting_date = %s", (company, posting_date))[0][0]) + 1  # nosec B608
+	daily = (
+		cint(
+			frappe.db.sql(
+				f"select count(*) from `tab{ENTRY}` where company = %s and posting_date = %s",
+				(company, posting_date),
+			)[0][0]
+		)
+		+ 1
+	)  # nosec B608
 	reference = reference_of(voucher_type, voucher_no) or source_reference(voucher_type, voucher_no)
 	now, user = now_datetime(), frappe.session.user
-	entry = frappe.get_doc({
-		"doctype": ENTRY, "name": frappe.generate_hash(length=12), "company": company, "fiscal_year": fiscal_year,
-		"voucher_type": voucher_type, "voucher_no": voucher_no, "register_number": number, "daily_number": daily,
-		"posting_date": posting_date, "status": TEMPORARY, "state": LIVE, "numbered_on": now,
-		"reference_voucher_type": reference[0] if reference else None, "reference_voucher_no": reference[1] if reference else None,
-		"reference_number": reference[2] if reference else None,
-		"creation": now, "modified": now, "owner": user, "modified_by": user,
-	})
+	entry = frappe.get_doc(
+		{
+			"doctype": ENTRY,
+			"name": frappe.generate_hash(length=12),
+			"company": company,
+			"fiscal_year": fiscal_year,
+			"voucher_type": voucher_type,
+			"voucher_no": voucher_no,
+			"register_number": number,
+			"daily_number": daily,
+			"posting_date": posting_date,
+			"status": TEMPORARY,
+			"state": LIVE,
+			"numbered_on": now,
+			"reference_voucher_type": reference[0] if reference else None,
+			"reference_voucher_no": reference[1] if reference else None,
+			"reference_number": reference[2] if reference else None,
+			"creation": now,
+			"modified": now,
+			"owner": user,
+			"modified_by": user,
+		}
+	)
 	entry.db_insert()
 	return entry
 
 
 def entry_of(voucher_type, voucher_no):
 	return frappe.db.get_value(
-		ENTRY, {"voucher_type": voucher_type, "voucher_no": voucher_no},
-		["name", "company", "fiscal_year", "register_number", "daily_number", "status", "state", "posting_date"], as_dict=True,
+		ENTRY,
+		{"voucher_type": voucher_type, "voucher_no": voucher_no},
+		[
+			"name",
+			"company",
+			"fiscal_year",
+			"register_number",
+			"daily_number",
+			"status",
+			"state",
+			"posting_date",
+		],
+		as_dict=True,
 	)
 
 
 # --- Hooks ---------------------------------------------------------------------------------------------------------------
+
 
 def on_gl_entry(doc, method=None):
 	"""A voucher is numbered when its first GL Entry is inserted: the one place every posting voucher passes, whoever wrote it.

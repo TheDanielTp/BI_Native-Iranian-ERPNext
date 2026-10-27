@@ -13,7 +13,9 @@ from frappe.utils import add_days
 from rahparvaz.financial_reporting.statements import run_statement
 from rahparvaz.financial_reporting.test_foundations import _expect_error
 from rahparvaz.financial_reporting.test_layouts import _fixture_target, _post_fixture
-from rahparvaz.rah_parvaz.doctype.financial_reporting_profile.financial_reporting_profile import CONSOLIDATION_HOOK
+from rahparvaz.rah_parvaz.doctype.financial_reporting_profile.financial_reporting_profile import (
+	CONSOLIDATION_HOOK,
+)
 from rahparvaz.rah_parvaz.report.iranian_profit_and_loss_statement.test_iranian_profit_and_loss_statement import (
 	_classify_everything,
 	_with_profile,
@@ -58,15 +60,23 @@ def check_consolidated_scope():
 		_classify_everything(year.company)
 		_post_fixture(year, groups, balancing)
 		frappe.db.delete("Share Capital Movement", {"company": year.company})
-		frappe.get_doc({"doctype": "Share Capital Movement", "company": year.company,
-			"movement_date": add_days(year.year_start_date, -400), "movement_type": "Opening Balance",
-			"number_of_shares": 1000}).insert(ignore_permissions=True)
+		frappe.get_doc(
+			{
+				"doctype": "Share Capital Movement",
+				"company": year.company,
+				"movement_date": add_days(year.year_start_date, -400),
+				"movement_type": "Opening Balance",
+				"number_of_shares": 1000,
+			}
+		).insert(ignore_permissions=True)
 		with consolidation_module():
 			_with_profile(year.company, statement_scope="Consolidated", reporting_unit="Rial", present_eps=1)
 			filters = {"company": year.company, "fiscal_year": year.name, "comparative": 0}
 			run = run_statement(filters)
 			codes = [line.reference_code for line in run.lines]
-			assert codes.index("NP") + 1 == codes.index("H_ATTR") and codes[codes.index("H_ATTR") + 1:codes.index("H_ATTR") + 3] == ["ATTR_OWN", "ATTR_NCI"], codes
+			assert codes.index("NP") + 1 == codes.index("H_ATTR") and codes[
+				codes.index("H_ATTR") + 1 : codes.index("H_ATTR") + 3
+			] == ["ATTR_OWN", "ATTR_NCI"], codes
 			lines = {line.reference_code: line for line in run.lines}
 			result = run.exact["NP"][0]
 			# Shown as whole numbers in the statement unit.
@@ -74,7 +84,10 @@ def check_consolidated_scope():
 			assert lines["ATTR_NCI"].amounts[0] == round(result * NCI_SHARE), lines["ATTR_NCI"].amounts
 			assert not run.issues, run.issues
 			# Earnings per share are the owners' share of the result per share.
-			assert lines["EPS"].amounts[0] == round(result * (1 - NCI_SHARE) / 1000), (lines["EPS"].amounts, result)
+			assert lines["EPS"].amounts[0] == round(result * (1 - NCI_SHARE) / 1000), (
+				lines["EPS"].amounts,
+				result,
+			)
 
 			comprehensive = run_statement(filters, "comprehensive_income")
 			assert "ATTR_OWN" in [line.reference_code for line in comprehensive.lines]
@@ -83,7 +96,9 @@ def check_consolidated_scope():
 			_broken["value"] = True
 			try:
 				broken = run_statement(filters)
-				assert any("do not add up" in issue or "منافع فاقد حق کنترل" in issue for issue in broken.issues), broken.issues
+				assert any(
+					"do not add up" in issue or "منافع فاقد حق کنترل" in issue for issue in broken.issues
+				), broken.issues
 			finally:
 				_broken["value"] = False
 	finally:

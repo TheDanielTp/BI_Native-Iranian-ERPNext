@@ -16,9 +16,17 @@ PREFIX = "Zz Bulk "
 
 def run_all():
 	results = {}
-	bulk.BACKGROUND = False  # no commits (the checks run in a savepoint) and no queued jobs: the checks call run()
+	bulk.BACKGROUND = (
+		False  # no commits (the checks run in a savepoint) and no queued jobs: the checks call run()
+	)
 	try:
-		for check in (run_connect_check, run_failure_and_retry_check, run_disconnect_check, run_create_masters_check, run_pairs_check):
+		for check in (
+			run_connect_check,
+			run_failure_and_retry_check,
+			run_disconnect_check,
+			run_create_masters_check,
+			run_pairs_check,
+		):
 			results[check.__name__] = check()
 	finally:
 		bulk.BACKGROUND = True
@@ -37,7 +45,9 @@ def run_connect_check():
 	skipped = names[0]
 	connection.apply_connection("Customer", skipped, [{"company": COMPANY, "action": "none"}])
 	already = names[1]
-	connection.apply_connection("Customer", already, [{"company": COMPANY, "action": "new", "group": group.name}])
+	connection.apply_connection(
+		"Customer", already, [{"company": COMPANY, "action": "new", "group": group.name}]
+	)
 
 	# The preview counts only what a run would do: no leaf in the group yet, no recorded None. It is limited to the
 	# test customers by the name list a run can be given (the site has other customers).
@@ -55,7 +65,9 @@ def run_connect_check():
 	finally:
 		bulk.BATCH = original
 	run = frappe.get_doc("Tafsili Bulk Run", run_name)
-	assert run.status == "Completed" and run.total == len(mine) and run.done == len(mine) and run.failed == 0, run.as_dict()
+	assert (
+		run.status == "Completed" and run.total == len(mine) and run.done == len(mine) and run.failed == 0
+	), run.as_dict()
 	assert run.started_at and run.finished_at
 	for name in mine:
 		leaf = connection.connections("Customer", name)
@@ -81,13 +93,19 @@ def run_failure_and_retry_check():
 	_clear_defaults()
 	group = _persons()
 	names = _customers(6)
-	frappe.db.set_value("Tafsili Group", group.name, "code_mode", "Manual")  # a leaf now needs a typed code: every creation fails
+	frappe.db.set_value(
+		"Tafsili Group", group.name, "code_mode", "Manual"
+	)  # a leaf now needs a typed code: every creation fails
 	run_name = bulk.start_connect(COMPANY, "Customer", group.name, names=names)
 	bulk.run(run_name)
 	run = frappe.get_doc("Tafsili Bulk Run", run_name)
 	assert run.status == "Completed with failures" and run.failed == 6 and run.done == 0
-	assert {row.master_name for row in run.failures} == set(names) and "Leaf Code is required" in run.failures[0].message
-	assert not any(connection.connections("Customer", name) for name in names), "a failed master leaves nothing behind"
+	assert {row.master_name for row in run.failures} == set(
+		names
+	) and "Leaf Code is required" in run.failures[0].message
+	assert not any(connection.connections("Customer", name) for name in names), (
+		"a failed master leaves nothing behind"
+	)
 	# Fixing the cause and retrying finishes the job.
 	frappe.db.set_value("Tafsili Group", group.name, "code_mode", "Auto number")
 	retried = bulk.retry(run_name)
@@ -107,7 +125,9 @@ def run_disconnect_check():
 	run_name = bulk.start_connect(COMPANY, "Customer", group.name, names=names)
 	bulk.run(run_name)
 	leaves = [connection.connections("Customer", name)[0]["leaf"] for name in names]
-	off = bulk.start_disconnect(COMPANY, "Customer", group.name, names[:3] + [_customer(f"{PREFIX}never Customer").name])
+	off = bulk.start_disconnect(
+		COMPANY, "Customer", group.name, names[:3] + [_customer(f"{PREFIX}never Customer").name]
+	)
 	bulk.run(off)
 	run = frappe.get_doc("Tafsili Bulk Run", off)
 	assert run.done == 3 and run.skipped == 1 and run.status == "Completed", run.as_dict()
@@ -122,7 +142,12 @@ def run_create_masters_check():
 	_clear_defaults()
 	from rahparvaz.tafsili.test_layers import _group, _leaf
 
-	group = _group(COMPANY, "9801", "bulk masters", masters=[{"master_doctype": "Customer"}, {"master_doctype": "Employee"}])
+	group = _group(
+		COMPANY,
+		"9801",
+		"bulk masters",
+		masters=[{"master_doctype": "Customer"}, {"master_doctype": "Employee"}],
+	)
 	leaves = [_leaf(COMPANY, group.name, str(index + 1), f"{PREFIX}leaf {index}").name for index in range(4)]
 	run_name = bulk.start_create_masters(COMPANY, "Customer", group.name)
 	bulk.run(run_name)
@@ -133,7 +158,11 @@ def run_create_masters_check():
 	employees = bulk.start_create_masters(COMPANY, "Employee", group.name)
 	bulk.run(employees)
 	listed = frappe.get_doc("Tafsili Bulk Run", employees)
-	assert listed.skipped == 4 and listed.done == 0 and {row.master_name for row in listed.failures} == set(leaves)
+	assert (
+		listed.skipped == 4
+		and listed.done == 0
+		and {row.master_name for row in listed.failures} == set(leaves)
+	)
 	return "ok"
 
 
@@ -151,7 +180,11 @@ def run_pairs_check():
 	_leaf(COMPANY, group.name, "3", f"{PREFIX}twin")
 	_leaf(COMPANY, group.name, "4", f"{PREFIX}twin")
 	twin = _customer(f"{PREFIX}twin")
-	pairs = [pair for pair in bulk.propose_pairs(COMPANY, "Customer", group.name) if pair["master"].startswith(PREFIX)]
+	pairs = [
+		pair
+		for pair in bulk.propose_pairs(COMPANY, "Customer", group.name)
+		if pair["master"].startswith(PREFIX)
+	]
 	by_master = {pair["master"]: pair for pair in pairs}
 	assert by_master[ali.name]["leaf"] == leaf_ali.name, "yeh and kaf do not matter"
 	assert by_master[sara.name]["leaf"] == leaf_sara.name, "case does not matter"
@@ -160,8 +193,14 @@ def run_pairs_check():
 	result = bulk.apply_pairs(COMPANY, "Customer", group.name, [by_master[ali.name], by_master[sara.name]])
 	assert result == {"linked": 2, "failed": []}
 	assert connection.connections("Customer", ali.name)[0]["leaf"] == leaf_ali.name
-	again = [pair for pair in bulk.propose_pairs(COMPANY, "Customer", group.name) if pair["master"].startswith(PREFIX)]
+	again = [
+		pair
+		for pair in bulk.propose_pairs(COMPANY, "Customer", group.name)
+		if pair["master"].startswith(PREFIX)
+	]
 	assert ali.name not in {pair["master"] for pair in again}, "linked pairs are not proposed twice"
-	failed = bulk.apply_pairs(COMPANY, "Customer", group.name, [{"leaf": leaf_sara.name, "master": "no such customer"}])
+	failed = bulk.apply_pairs(
+		COMPANY, "Customer", group.name, [{"leaf": leaf_sara.name, "master": "no such customer"}]
+	)
 	assert failed["linked"] == 0 and failed["failed"]
 	return "ok"

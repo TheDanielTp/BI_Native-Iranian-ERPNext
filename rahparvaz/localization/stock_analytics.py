@@ -10,7 +10,11 @@ from erpnext.accounts.utils import get_fiscal_year
 from erpnext.stock.report.stock_analytics import stock_analytics as upstream
 
 from rahparvaz.localization.calendar import (
-	PERSIAN_DIGITS, _bucket_start, _label, format_jalali, from_jalali,
+	PERSIAN_DIGITS,
+	_bucket_start,
+	_label,
+	format_jalali,
+	from_jalali,
 	get_jalali_period_list,
 )
 
@@ -24,7 +28,12 @@ def _period_ranges(filters):
 		year, month = _bucket_start(start, width)
 		start = from_jalali(year, month, 1)
 		periods = get_jalali_period_list(
-			None, None, start, end, "Date Range", filters.range,
+			None,
+			None,
+			start,
+			end,
+			"Date Range",
+			filters.range,
 			ignore_fiscal_year=True,
 		)
 		return [(period.from_date, period.to_date) for period in periods]
@@ -54,7 +63,9 @@ def _period_label(day, filters):
 	if filters.range == "Weekly":
 		day = getdate(day)
 		start = day - timedelta(days=(day.weekday() - 5) % 7)
-		return f"هفته {format_jalali(start)} تا {format_jalali(start + timedelta(days=6))}".translate(PERSIAN_DIGITS)
+		return f"هفته {format_jalali(start)} تا {format_jalali(start + timedelta(days=6))}".translate(
+			PERSIAN_DIGITS
+		)
 	return str(get_fiscal_year(day, company=filters.company)[0]).translate(PERSIAN_DIGITS)
 
 
