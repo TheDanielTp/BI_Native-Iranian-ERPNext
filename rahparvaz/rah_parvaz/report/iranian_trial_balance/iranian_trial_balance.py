@@ -7,7 +7,7 @@ from erpnext.accounts.doctype.accounting_dimension.accounting_dimension import (
 	get_dimension_with_children,
 )
 from erpnext.accounts.report.financial_statements import get_cost_centers_with_children
-from erpnext.accounts.utils import get_zero_cutoff
+from erpnext.accounts.utils import FiscalYearError, get_fiscal_year, get_zero_cutoff
 from frappe import _
 from frappe.utils import cint, flt, getdate
 
@@ -62,6 +62,7 @@ def validate_filters(filters):
 		frappe.throw(_("From Date cannot be greater than To Date."))
 	if filters.from_date < filters.year_start_date or filters.to_date > filters.year_end_date:
 		frappe.throw(_("The report date range must be inside the selected Fiscal Year."))
+	validate_company_fiscal_year(filters)
 	if str(filters.column_format) not in COLUMN_FORMATS:
 		frappe.throw(_("Trial Balance Columns must be 2, 4, 6, or 8."))
 	if filters.report_level not in ACCOUNT_LEVELS | TAFSILI_LEVELS:
@@ -89,6 +90,28 @@ def validate_filters(filters):
 					"To use a Finance Book other than the company default, disable Include Default Finance Book Entries."
 				)
 			)
+
+
+def validate_company_fiscal_year(filters):
+	"""The selected fiscal year must be the company's own for the report's start date.
+
+	Opening balances and income and expense are split on the year's start date, so a year of
+	another company, or a global year where the company keeps its own (a July-June company
+	against the global March years), would put movements on the wrong side of that date.
+	"""
+	company_year = get_fiscal_year(filters.from_date, company=filters.company, raise_on_missing=False)
+	if company_year and company_year[0] == filters.fiscal_year:
+		return
+	if company_year:
+		frappe.throw(
+			_("Fiscal Year {0} is not the fiscal year of {1} on {2}: use {3}.").format(
+				filters.fiscal_year, filters.company, filters.from_date, company_year[0]
+			)
+		)
+	frappe.throw(
+		_("{0} has no fiscal year for {1}.").format(filters.company, filters.from_date),
+		FiscalYearError,
+	)
 
 
 def get_data(filters):

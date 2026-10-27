@@ -15,6 +15,11 @@ frappe.query_reports["Iranian Trial Balance"] = {
 			options: "Fiscal Year",
 			default: erpnext.utils.get_fiscal_year(frappe.datetime.get_today()),
 			reqd: 1,
+			// Only the years that apply to the company: global ones and its own.
+			get_query: () => ({
+				query: "rahparvaz.rah_parvaz.report.iranian_accounting_ledger.iranian_accounting_ledger.fiscal_year_query",
+				filters: { company: frappe.query_report.get_filter_value("company") },
+			}),
 			on_change(query_report) {
 				const fiscal_year = query_report.get_values().fiscal_year;
 				if (!fiscal_year) return;
