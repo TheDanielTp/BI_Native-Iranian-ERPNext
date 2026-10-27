@@ -1,0 +1,55 @@
+<style>
+	.ir-pl { direction: rtl; font-family: Vazirmatn, Tahoma, sans-serif; font-size: 11px; }
+	.ir-pl table { width: 100%; border-collapse: collapse; }
+	.ir-pl th { border-bottom: 1px solid #000; padding: 4px; text-align: center; }
+	.ir-pl td { padding: 3px 4px; }
+	.ir-pl td.amount { text-align: left; white-space: nowrap; }
+	.ir-pl tr.total td.amount { border-top: 1px solid #000; font-weight: bold; }
+	.ir-pl tr.result td.amount { border-bottom: 3px double #000; }
+	.ir-pl tr.account td { color: #555; }
+	.ir-pl .heading { text-align: center; line-height: 1.9; margin-bottom: 10px; }
+	.ir-pl .signatures { margin-top: 40px; display: flex; justify-content: space-around; }
+</style>
+{%
+	var digits = "۰۱۲۳۴۵۶۷۸۹";
+	var fa = function (text) { return String(text).replace(/[0-9]/g, function (d) { return digits[Number(d)]; }); };
+	var amount = function (value, precision) {
+		var number = Number(value);
+		if (!isFinite(number) || Math.abs(number) < 0.5 / Math.pow(10, precision)) return "-";
+		var text = fa(Math.abs(number).toLocaleString("en-US", {minimumFractionDigits: precision, maximumFractionDigits: precision}).replace(/,/g, "٬").replace(".", "٫"));
+		return number < 0 ? "(" + text + ")" : text;
+	};
+	/* Every column the view has, after the description: note, amounts, percentages. */
+	var columns = report.columns.filter(function (column) { return column.fieldname !== "label"; });
+	var cell = function (row, column) {
+		var value = row[column.fieldname];
+		if (column.fieldname === "note") return fa(value || "");
+		if (row.is_heading) return "";
+		if (column.fieldname === "percent" || column.fieldname === "change") {
+			return value === null || value === undefined || value === "" ? "" : amount(value, 0) + "٪";
+		}
+		return amount(value, 0);
+	};
+%}
+<div class="ir-pl">
+	<div class="heading">{{ report.message || "" }}</div>
+	<table>
+		<thead>
+			<tr>
+				<th style="text-align:right">شرح</th>
+				{% for (var c = 0; c < columns.length; c++) { %}<th>{{ columns[c].label }}</th>{% } %}
+			</tr>
+		</thead>
+		<tbody>
+		{% for (var i = 0; i < data.length; i++) { var row = data[i]; %}
+			<tr class="{{ row.bold ? 'total' : '' }} {{ row.reference_code === 'NP' ? 'result' : '' }} {{ row.is_account ? 'account' : '' }}">
+				<td style="padding-right:{{ (row.indent || 0) * 14 + 4 }}px">{{ row.bold || row.is_heading || row.is_kol ? "<b>" + fa(row.label) + "</b>" : fa(row.label) }}</td>
+				{% for (var c = 0; c < columns.length; c++) { %}
+					<td class="{{ columns[c].fieldname === 'note' ? '' : 'amount' }}" style="{{ columns[c].fieldname === 'note' ? 'text-align:center' : '' }}">{{ cell(row, columns[c]) }}</td>
+				{% } %}
+			</tr>
+		{% } %}
+		</tbody>
+	</table>
+	<div class="signatures"><div>تهیه‌کننده</div><div>تأییدکننده</div></div>
+</div>

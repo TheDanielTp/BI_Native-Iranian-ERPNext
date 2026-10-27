@@ -1,0 +1,30 @@
+{
+ "actions": [],
+ "autoname": "naming_series:",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["naming_series", "company", "movement_date", "movement_type", "number_of_shares", "reference_journal_entry", "description"],
+ "fields": [
+  {"default": "SCM-.#####", "fieldname": "naming_series", "fieldtype": "Select", "hidden": 1, "label": "Series", "options": "SCM-.#####", "reqd": 1},
+  {"fieldname": "company", "fieldtype": "Link", "in_list_view": 1, "in_standard_filter": 1, "label": "Company", "options": "Company", "reqd": 1},
+  {"fieldname": "movement_date", "fieldtype": "Date", "in_list_view": 1, "label": "Date", "reqd": 1},
+  {"fieldname": "movement_type", "fieldtype": "Select", "in_list_view": 1, "label": "Movement Type", "reqd": 1,
+   "options": "Opening Balance\nIssue\nBonus Issue\nShare Split\nShare Consolidation\nTreasury Purchase\nTreasury Sale",
+   "description": "Bonus issues, splits and consolidations change the number of shares without resources and are applied to every period presented (Iranian Accounting Standard 30)."},
+  {"fieldname": "number_of_shares", "fieldtype": "Int", "in_list_view": 1, "label": "Number of Shares", "reqd": 1,
+   "description": "A positive number; the movement type decides whether it adds to or takes from the ordinary shares outstanding."},
+  {"fieldname": "reference_journal_entry", "fieldtype": "Link", "label": "Journal Entry", "options": "Journal Entry"},
+  {"fieldname": "description", "fieldtype": "Small Text", "label": "Description"}
+ ],
+ "module": "Rah Parvaz",
+ "name": "Share Capital Movement",
+ "naming_rule": "By \"Naming Series\" field",
+ "permissions": [
+  {"create": 1, "delete": 1, "email": 1, "export": 1, "print": 1, "read": 1, "report": 1, "role": "Accounts Manager", "share": 1, "write": 1},
+  {"read": 1, "report": 1, "role": "Accounts User"},
+  {"read": 1, "report": 1, "role": "Auditor"}
+ ],
+ "sort_field": "movement_date",
+ "sort_order": "DESC",
+ "track_changes": 1
+}

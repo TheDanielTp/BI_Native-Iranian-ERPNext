@@ -1,0 +1,15 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["fiscal_year", "reference_code", "note_number"],
+ "fields": [
+  {"fieldname": "fiscal_year", "fieldtype": "Link", "in_list_view": 1, "label": "Fiscal Year", "options": "Fiscal Year", "reqd": 1},
+  {"fieldname": "reference_code", "fieldtype": "Data", "in_list_view": 1, "label": "Line Reference Code", "reqd": 1},
+  {"fieldname": "note_number", "fieldtype": "Data", "in_list_view": 1, "label": "Note Number", "reqd": 1}
+ ],
+ "istable": 1,
+ "module": "Rah Parvaz",
+ "name": "Financial Reporting Note",
+ "permissions": []
+}

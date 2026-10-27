@@ -1,0 +1,15 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["reference_code", "label"],
+ "fields": [
+  {"fieldname": "reference_code", "fieldtype": "Data", "in_list_view": 1, "label": "Line Reference Code", "reqd": 1,
+   "description": "The Reference Code of a row of the layout."},
+  {"fieldname": "label", "fieldtype": "Data", "in_list_view": 1, "label": "Title", "reqd": 1}
+ ],
+ "istable": 1,
+ "module": "Rah Parvaz",
+ "name": "Financial Reporting Label",
+ "permissions": []
+}

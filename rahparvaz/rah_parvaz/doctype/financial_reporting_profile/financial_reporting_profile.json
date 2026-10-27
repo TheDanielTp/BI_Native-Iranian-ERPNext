@@ -1,0 +1,197 @@
+{
+ "actions": [],
+ "autoname": "field:company",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "entity_type",
+  "expense_analysis",
+  "statement_scope",
+  "column_break_basis",
+  "reporting_unit",
+  "present_eps",
+  "eps_section",
+  "dilution",
+  "templates_section",
+  "pl_template",
+  "oci_template",
+  "labels_section",
+  "labels",
+  "notes_section",
+  "notes",
+  "history_section",
+  "template_history"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "For-profit",
+   "fieldname": "entity_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Entity Type",
+   "options": "For-profit\nNon-profit",
+   "reqd": 1,
+   "description": "Non-profit entities may retitle statements and lines (Iranian Accounting Standard 1, para 5)."
+  },
+  {
+   "default": "By Function",
+   "fieldname": "expense_analysis",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Expense Analysis",
+   "options": "By Function\nBy Nature",
+   "reqd": 1,
+   "description": "How the Profit and Loss Statement analyses expenses (Iranian Accounting Standard 1, paras 93-98)."
+  },
+  {
+   "default": "Separate",
+   "fieldname": "statement_scope",
+   "fieldtype": "Select",
+   "label": "Statement Scope",
+   "options": "Separate\nConsolidated",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_basis",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Million Rial",
+   "fieldname": "reporting_unit",
+   "fieldtype": "Select",
+   "label": "Reporting Unit",
+   "options": "Rial\nThousand Rial\nMillion Rial",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "present_eps",
+   "fieldtype": "Check",
+   "label": "Present Earnings per Share",
+   "description": "Iranian Accounting Standard 30. Uses the company's Share Capital Movements."
+  },
+  {
+   "collapsible": 1,
+   "depends_on": "eval:doc.present_eps",
+   "fieldname": "eps_section",
+   "fieldtype": "Section Break",
+   "label": "Earnings per Share"
+  },
+  {
+   "depends_on": "eval:doc.present_eps",
+   "fieldname": "dilution",
+   "fieldtype": "Table",
+   "label": "Dilutive Potential Shares",
+   "options": "Dilutive Potential Share",
+   "description": "When a year has dilutive instruments, diluted earnings per share are presented too. Income tax is split between operating and non-operating earnings per share in proportion to their profit before tax."
+  },
+  {
+   "fieldname": "templates_section",
+   "fieldtype": "Section Break",
+   "label": "Layouts"
+  },
+  {
+   "fieldname": "pl_template",
+   "fieldtype": "Link",
+   "label": "Profit and Loss Layout",
+   "options": "Financial Report Template",
+   "description": "Empty: the shipped layout for the chosen expense analysis."
+  },
+  {
+   "fieldname": "oci_template",
+   "fieldtype": "Link",
+   "label": "Comprehensive Income Layout",
+   "options": "Financial Report Template",
+   "description": "Empty: the shipped layout."
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "labels_section",
+   "fieldtype": "Section Break",
+   "label": "Line Titles"
+  },
+  {
+   "fieldname": "labels",
+   "fieldtype": "Table",
+   "label": "Line Title Overrides",
+   "options": "Financial Reporting Label"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "notes_section",
+   "fieldtype": "Section Break",
+   "label": "Note References"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Table",
+   "label": "Note References",
+   "options": "Financial Reporting Note"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "history_section",
+   "fieldtype": "Section Break",
+   "label": "Layout History"
+  },
+  {
+   "fieldname": "template_history",
+   "fieldtype": "Table",
+   "label": "Layout History",
+   "options": "Financial Reporting Template History",
+   "description": "The layout used for each fiscal year. A change from the previous year must be disclosed (Commercial Code art. 233)."
+  }
+ ],
+ "module": "Rah Parvaz",
+ "name": "Financial Reporting Profile",
+ "naming_rule": "By fieldname",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Accounts User"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Auditor"
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "company",
+ "sort_order": "ASC",
+ "track_changes": 1
+}

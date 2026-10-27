@@ -1,0 +1,14 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["fiscal_year", "template"],
+ "fields": [
+  {"fieldname": "fiscal_year", "fieldtype": "Link", "in_list_view": 1, "label": "Fiscal Year", "options": "Fiscal Year", "reqd": 1},
+  {"fieldname": "template", "fieldtype": "Link", "in_list_view": 1, "label": "Profit and Loss Layout", "options": "Financial Report Template", "reqd": 1}
+ ],
+ "istable": 1,
+ "module": "Rah Parvaz",
+ "name": "Financial Reporting Template History",
+ "permissions": []
+}

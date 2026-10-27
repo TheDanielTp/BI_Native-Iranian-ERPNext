@@ -105,20 +105,6 @@ Firuzeh Automatic,فیروزه خودکار
 Turquoise on warm light surfaces,فیروزه‌ای روی زمینهٔ روشن و گرم
 Turquoise on deep teal surfaces,فیروزه‌ای روی زمینهٔ تیره
 Switches between Firuzeh Light and Firuzeh Night with the system theme,همراه با پوستهٔ سیستم بین فیروزه روشن و فیروزه شب جابه‌جا می‌شود
-Lajevard Light,لاجورد روشن
-Lajevard Night,لاجورد شب
-Lajevard Dark,لاجورد شب
-Lajevard Automatic,لاجورد خودکار
-Lapis and gold on ivory paper,لاجوردی و طلایی روی کاغذ عاجی
-Lapis and gold on midnight blue,لاجوردی و طلایی روی آبی شب
-Switches between Lajevard Light and Lajevard Night with the system theme,همراه با پوستهٔ سیستم بین لاجورد روشن و لاجورد شب جابه‌جا می‌شود
-Zarrin Light,زرین روشن
-Zarrin Night,زرین شب
-Zarrin Dark,زرین شب
-Zarrin Automatic,زرین خودکار
-Gold on white,طلایی روی سفید
-Gold on black,طلایی روی مشکی
-Switches between Zarrin Light and Zarrin Night with the system theme,همراه با پوستهٔ سیستم بین زرین روشن و زرین شب جابه‌جا می‌شود
 Memorandum Ledger Entry,ردیف دفتر انتظامی
 Journal Entry Memorandum Account,حساب انتظامی سند
 Memorandum Accounts,حساب‌های انتظامی
@@ -135,6 +121,112 @@ Row {0}: {1} is a memorandum account. Enter it in the Memorandum Accounts sectio
 Account {0} is not a memorandum account.,حساب {0} حساب انتظامی نیست.
 Debit and credit cannot be negative.,بدهکار و بستانکار نمی‌توانند منفی باشند.
 "Memorandum Accounts: debit {0}, credit {1}. The difference of {2} must be zero.","حساب‌های انتظامی: بدهکار {0}، بستانکار {1}. اختلاف {2} باید صفر باشد."
+Financial Reporting Profile,پروفایل گزارشگری مالی
+Entity Type,نوع واحد گزارشگر
+For-profit,انتفاعی
+Non-profit,غیرانتفاعی
+Expense Analysis,طبقه‌بندی هزینه‌ها
+By Function,بر حسب کارکرد
+By Nature,بر حسب ماهیت
+Statement Scope,دامنه صورت‌های مالی
+Consolidated,تلفیقی
+Reporting Unit,واحد مبالغ
+Thousand Rial,هزار ریال
+Million Rial,میلیون ریال
+Present Earnings per Share,ارائه سود هر سهم
+EPS Tax Allocation,تخصیص مالیات در سود هر سهم
+Pro Rata,تسهیم به نسبت
+Separate Tax Accounts,حساب‌های مالیات تفکیک‌شده
+Layouts,قالب‌ها
+Profit and Loss Layout,قالب صورت سود و زیان
+Comprehensive Income Layout,قالب صورت سود و زیان جامع
+Line Titles,عنوان سطرها
+Line Title Overrides,عنوان‌های جایگزین سطرها
+Note References,شماره یادداشت‌ها
+Note Number,شماره یادداشت
+Layout History,سابقه قالب‌ها
+Line Reference Code,کد مرجع سطر
+Financial Reporting Label,عنوان سطر گزارشگری مالی
+Financial Reporting Note,یادداشت گزارشگری مالی
+Financial Reporting Template History,سابقه قالب گزارشگری مالی
+Expense Nature,ماهیت هزینه
+Materials and Supplies Consumed,مواد اولیه و ملزومات مصرف‌شده
+Employee Benefits,هزینه مزایای کارکنان
+"Depreciation of Property, Plant and Equipment",استهلاک دارایی‌های ثابت مشهود
+Amortisation of Intangible Assets,استهلاک دارایی‌های نامشهود
+Operation Scope,نوع عملیات
+Continuing,در حال تداوم
+Discontinued,متوقف‌شده
+Account Classification,طبقه‌بندی حساب
+{0} is required for income and expense accounts of a company with a Financial Reporting Profile.,{0} برای حساب‌های درآمد و هزینه شرکتی که پروفایل گزارشگری مالی دارد الزامی است.
+"Account Category {0} is for {1} accounts, but this account is {2}.","طبقه حساب {0} برای حساب‌های {1} است، اما این حساب {2} است."
+"Consolidated statements need a consolidation module, which is not installed.","صورت‌های مالی تلفیقی به ماژول تلفیق نیاز دارد که نصب نشده است."
+Earnings per share are presented only by entities with share capital.,سود هر سهم فقط توسط واحدهای دارای سرمایه سهمی ارائه می‌شود.
+{0}: row {1} repeats an earlier row.,{0}: ردیف {1} تکرار ردیف‌های قبلی است.
+{0} must be a layout of type {1}.,{0} باید قالبی از نوع {1} باشد.
+Lajevard Light,لاجورد روشن
+Lajevard Night,لاجورد شب
+Lajevard Dark,لاجورد شب
+Lajevard Automatic,لاجورد خودکار
+Lapis and gold on ivory paper,لاجوردی و طلایی روی کاغذ عاجی
+Lapis and gold on midnight blue,لاجوردی و طلایی روی آبی شب
+Switches between Lajevard Light and Lajevard Night with the system theme,همراه با پوستهٔ سیستم بین لاجورد روشن و لاجورد شب جابه‌جا می‌شود
+Account Classification Review,بررسی طبقه‌بندی حساب‌ها
+Unclassified,بدون طبقه
+No Expense Nature,بدون ماهیت هزینه
+Category Root Mismatch,طبقه ناسازگار با نوع حساب
+Category Outside Iranian Set,طبقه خارج از طبقه‌های ایرانی
+Disabled With Postings,غیرفعال با گردش
+Classified,طبقه‌بندی‌شده
+Only Accounts Needing Attention,فقط حساب‌های نیازمند بررسی
+Assign Classification,تعیین طبقه‌بندی
+Assign,تعیین
+Select one or more accounts first.,ابتدا یک یا چند حساب را انتخاب کنید.
+Select accounts and a category or an expense nature.,حساب‌ها و یک طبقه یا ماهیت هزینه را انتخاب کنید.
+Unknown expense nature {0}.,ماهیت هزینه {0} نامعتبر است.
+Account {0} is not an expense account.,حساب {0} حساب هزینه نیست.
+Postings,تعداد گردش
+Net Movement (Debit - Credit),گردش خالص (بدهکار - بستانکار)
+Changes in Inventories of Finished Goods and Work in Progress,تغییرات در موجودی کالای ساخته‌شده و کالای در جریان ساخت
+Iranian Profit and Loss Statement,صورت سود و زیان
+Company {0} has no Financial Reporting Profile. Create one to choose its statement layout.,شرکت {0} پروفایل گزارشگری مالی ندارد. برای انتخاب قالب صورت‌های مالی آن، یک پروفایل ایجاد کنید.
+The statement periods do not match the fiscal years.,دوره‌های صورت با سال‌های مالی مطابقت ندارد.
+Fiscal Year {0} is not a fiscal year of {1}.,سال مالی {0} سال مالی {1} نیست.
+Account {0} is counted in more than one line: {1}.,حساب {0} در بیش از یک سطر منظور شده است: {1}.
+Fiscal Year {0}: the statement result {1} differs from the ledger {2} by {3}. Accounts not placed in any line: {4},سال مالی {0}: نتیجه صورت ({1}) با دفاتر ({2}) به مبلغ {3} اختلاف دارد. حساب‌هایی که در هیچ سطری منظور نشده‌اند: {4}
+No previous fiscal year exists for this company; the comparative column is not shown.,برای این شرکت سال مالی قبلی وجود ندارد؛ ستون مقایسه‌ای نمایش داده نمی‌شود.
+This statement is incomplete,این صورت ناقص است
+Iranian Statement of Comprehensive Income,صورت سود و زیان جامع
+Discontinued Operation From,عملیات متوقف‌شده از تاریخ
+Comparative Restatement,تجدید ارائه ارقام مقایسه‌ای
+Comparative Restatement Line,ردیف تجدید ارائه ارقام مقایسه‌ای
+Restated Fiscal Year,سال مالی تجدید ارائه‌شده
+Correction of an Error,اصلاح اشتباه
+Change in Accounting Policy,تغییر در رویه حسابداری
+Reclassification,طبقه‌بندی مجدد
+Correcting Journal Entry,سند اصلاحی
+Effect on the Restated Year,اثر بر سال تجدید ارائه‌شده
+Effect on Result,اثر بر سود (زیان)
+Row {0}: account {1} belongs to another company.,ردیف {0}: حساب {1} متعلق به شرکت دیگری است.
+Row {0}: a restatement line must be an income or expense ledger account.,ردیف {0}: ردیف تجدید ارائه باید یک حساب معین درآمد یا هزینه باشد.
+Row {0}: the effect on the result cannot be zero.,ردیف {0}: اثر بر سود (زیان) نمی‌تواند صفر باشد.
+The correcting Journal Entry belongs to another company.,سند اصلاحی متعلق به شرکت دیگری است.
+Share Capital Movement,گردش سرمایه سهمی
+Movement Type,نوع گردش
+Bonus Issue,افزایش سرمایه از محل اندوخته‌ها و سود انباشته
+Share Split,تجزیه سهام
+Share Consolidation,تجمیع سهام
+Treasury Purchase,خرید سهام خزانه
+Treasury Sale,فروش سهام خزانه
+Number of Shares,تعداد سهام
+"The number of shares must be positive; the movement type gives its direction.","تعداد سهام باید مثبت باشد؛ جهت آن را نوع گردش تعیین می‌کند."
+A company has one opening balance of shares.,هر شرکت فقط یک مانده ابتدای دوره سهام دارد.
+Dilutive Potential Share,سهام عادی بالقوه کاهنده
+Dilutive Potential Shares,سهام عادی بالقوه کاهنده
+Weighted Dilutive Potential Shares,میانگین موزون سهام عادی بالقوه کاهنده
+Profit Adjustment,تعدیل سود
+Earnings per Share,سود هر سهم
+"Fiscal Year {0}: no ordinary shares are outstanding; record the company's Share Capital Movements.","سال مالی {0}: سهام عادی در جریانی وجود ندارد؛ گردش سرمایه سهمی شرکت را ثبت کنید."
 Tafsili 1,تفصیلی ۱
 Tafsili 2,تفصیلی ۲
 Tafsili 3,تفصیلی ۳
@@ -233,7 +325,32 @@ The consolidation module returned an attribution that does not match the stateme
 {0}: owners' and non-controlling shares ({1}) do not add up to the result ({2}).,{0}: جمع سهم مالکان و منافع فاقد حق کنترل ({1}) با نتیجه ({2}) برابر نیست.
 The interim period must be quarter 1 to 4.,دوره میان‌دوره‌ای باید سه‌ماهه ۱ تا ۴ باشد.
 Unknown statement view {0}.,نمایش {0} نامعتبر است.
+Create a Financial Reporting Profile to change them.,برای تغییر آن‌ها، پروفایل گزارشگری مالی شرکت را ایجاد کنید.
+"This statement uses the default settings: {0}, expenses {1}, amounts in {2}.",این صورت با تنظیمات پیش‌فرض تهیه شده است: واحد {0}، طبقه‌بندی هزینه‌ها {1} و مبالغ به {2}.
+This statement needs attention,این صورت نیازمند بررسی است
+Review the classification of accounts,بررسی طبقه‌بندی حساب‌ها
+"{0} accounts with postings are not classified for any line of this layout; until they are, they are shown as «{1}»: {2}",{0} حساب دارای گردش برای هیچ سطری از این قالب طبقه‌بندی نشده‌اند و تا زمان طبقه‌بندی، در سطر «{1}» نشان داده می‌شوند: {2}
+Expense accounts with postings but no expense nature are left out of the disclosure by nature: {0},حساب‌های هزینه دارای گردش که ماهیت هزینه ندارند، در افشای هزینه‌ها بر حسب ماهیت منظور نشده‌اند: {0}
+"The layout {0} has no control rows ACT_INCOME and ACT_EXPENSE, so the statement cannot be checked against the ledger.",قالب {0} سطرهای کنترلی ACT_INCOME و ACT_EXPENSE را ندارد و تطبیق صورت با دفاتر ممکن نیست.
+A statement for a period needs its start and end dates.,برای صورت یک دوره، تاریخ شروع و پایان آن لازم است.
+The period starts after it ends.,تاریخ شروع دوره پس از تاریخ پایان آن است.
+Remaining Accounts,حساب‌های باقی‌مانده
+"The row takes only the accounts of its filter that no other shown row of the same operations takes, such as accounts not classified yet, so the statement always adds up to the ledger.",این سطر فقط حساب‌هایی از فیلتر خود را می‌گیرد که در هیچ سطر نمایش‌داده‌شده دیگری از همان نوع عملیات منظور نشده‌اند (مانند حساب‌های طبقه‌بندی‌نشده)، تا جمع صورت همواره با دفاتر برابر باشد.
+Zarrin Light,زرین روشن
+Zarrin Night,زرین شب
+Zarrin Dark,زرین شب
+Zarrin Automatic,زرین خودکار
+Gold on white,طلایی روی سفید
+Gold on black,طلایی روی مشکی
+Switches between Zarrin Light and Zarrin Night with the system theme,همراه با پوستهٔ سیستم بین زرین روشن و زرین شب جابه‌جا می‌شود
 A Tafsili account that postings or account setups use cannot move to another group or company.,حساب تفصیلی‌ای که ثبت‌ها یا تنظیمات حساب‌ها از آن استفاده کرده‌اند به گروه یا شرکت دیگری منتقل نمی‌شود.
+Own Classification,طبقه‌بندی اختصاصی
+Unticked: the account category and expense nature come from the parent account (the Kol) and follow it when it changes. Ticked: they were set on this account and stay. Untick to take the parent's again.,بدون تیک: طبقه حساب و ماهیت هزینه از حساب بالادست (حساب کل) گرفته می‌شود و با تغییر آن تغییر می‌کند. با تیک: روی همین حساب تعیین شده و ثابت می‌ماند. برای گرفتن دوباره طبقه‌بندی حساب کل، تیک را بردارید.
+"The nature of the expense, for the statement by nature and the disclosures of the statement by function (Iranian Accounting Standard 1, paras 96-98). Set it on a Kol account; its Moein accounts take it.",ماهیت هزینه، برای صورت سود و زیان بر حسب ماهیت و افشاهای صورت بر حسب کارکرد (استاندارد حسابداری ۱، بندهای ۹۶ تا ۹۸). آن را روی حساب کل تعیین کنید تا حساب‌های معین آن از آن پیروی کنند.
+Take Kol Classification,گرفتن طبقه‌بندی حساب کل
+Moein Accounts,حساب‌های معین
+Moein Accounts With Own Classification,حساب‌های معین با طبقه‌بندی اختصاصی
+Classified On,طبقه‌بندی‌شده روی
 The company of a Tafsili group cannot change.,شرکتِ گروه تفصیلی تغییر نمی‌کند.
 Account {0} cannot be merged into {1}: its postings carry Tafsili accounts in layer {2} that {1} does not accept.,"حساب {0} را نمی‌توان در {1} ادغام کرد: ثبت‌های آن در لایهٔ {2} حساب‌های تفصیلی‌ای دارند که {1} نمی‌پذیرد."
 Tafsili Type,نوع گروه تفصیلی

@@ -44,6 +44,7 @@ app_include_js = [
 	"/assets/rahparvaz/js/persian_digits.js?v=20261006-4",
 	"/assets/rahparvaz/js/report_tables.js?v=20261008-2",
 	"/assets/rahparvaz/js/ledger_columns.js?v=20261011-1",
+	"/assets/rahparvaz/js/performance_statements.js?v=20261020-7",
 	"jalali.bundle.js",
 	"/assets/rahparvaz/js/desk_themes.js?v=20261020-3",
 ]
@@ -52,13 +53,13 @@ app_include_js = [
 # The original Report documents, filters, permissions, chart and exports remain intact.
 extend_doctype_class = {
 	"Report": ["rahparvaz.localization.report_extension.JalaliReportExtension"],
+	"Sales Invoice": ["rahparvaz.tafsili.sales_invoice.TafsiliSalesInvoiceExtension"],
+	"Purchase Invoice": ["rahparvaz.tafsili.purchase_invoice.TafsiliPurchaseInvoiceExtension"],
+	"Payment Entry": ["rahparvaz.tafsili.payment_entry.TafsiliPaymentEntryExtension"],
 	"Journal Entry": [
 		"rahparvaz.memorandum.journal_entry.JournalEntryMemorandumExtension",
 		"rahparvaz.tafsili.posting.TafsiliPostingExtension",
 	],
-	"Sales Invoice": ["rahparvaz.tafsili.sales_invoice.TafsiliSalesInvoiceExtension"],
-	"Purchase Invoice": ["rahparvaz.tafsili.purchase_invoice.TafsiliPurchaseInvoiceExtension"],
-	"Payment Entry": ["rahparvaz.tafsili.payment_entry.TafsiliPaymentEntryExtension"],
 }
 
 # include js, css files in header of web template
@@ -77,7 +78,11 @@ web_include_js = "/assets/rahparvaz/js/persian_digits.js?v=20261006-4"
 
 # include js in doctype views
 doctype_js = {
-	"Account": ["public/js/tafsili_account.js", "public/js/memorandum_account.js"],
+	"Account": [
+		"public/js/tafsili_account.js",
+		"public/js/memorandum_account.js",
+		"public/js/account_classification.js",
+	],
 	"Journal Entry": ["public/js/tafsili_journal_entry.js", "public/js/memorandum_journal_entry.js"],
 	"Sales Invoice": "public/js/tafsili_sales_invoice.js",
 	"Purchase Invoice": "public/js/tafsili_purchase_invoice.js",
@@ -180,13 +185,20 @@ doctype_js = {
 
 doc_events = {
 	"Account": {
+		"before_validate": [
+			"rahparvaz.financial_reporting.inheritance.allow_classification_in_child_company",
+			"rahparvaz.tafsili.account_tools.inherit_on_create",
+		],
 		"validate": [
 			"rahparvaz.memorandum.accounts.validate_account",
 			"rahparvaz.tafsili.account_layers.validate_account",
+			"rahparvaz.financial_reporting.validation.validate_account",
 		],
-		"on_update": "rahparvaz.memorandum.accounts.propagate_flag",
+		"on_update": [
+			"rahparvaz.memorandum.accounts.propagate_flag",
+			"rahparvaz.financial_reporting.inheritance.propagate_classification",
+		],
 		"before_rename": "rahparvaz.tafsili.account_layers.before_rename_account",
-		"before_validate": "rahparvaz.tafsili.account_tools.inherit_on_create",
 	},
 	"Journal Entry": {
 		"validate": [
@@ -247,6 +259,7 @@ after_migrate = [
 	"rahparvaz.tafsili.schema.after_migrate",
 	"rahparvaz.party_identity.setup.ensure_identity_fields",
 	"rahparvaz.memorandum.setup.after_migrate",
+	"rahparvaz.financial_reporting.setup.after_migrate",
 	"rahparvaz.accounting_import.rial_capacity.ensure_accounting_capacity",
 	"rahparvaz.localization.desk_theme.after_migrate",
 	"rahparvaz.utils.reports.keep_reports_interactive",

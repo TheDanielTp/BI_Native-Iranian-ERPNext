@@ -1,0 +1,17 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["fiscal_year", "potential_shares", "profit_adjustment"],
+ "fields": [
+  {"fieldname": "fiscal_year", "fieldtype": "Link", "in_list_view": 1, "label": "Fiscal Year", "options": "Fiscal Year", "reqd": 1},
+  {"fieldname": "potential_shares", "fieldtype": "Int", "in_list_view": 1, "label": "Weighted Dilutive Potential Shares", "reqd": 1,
+   "description": "Weighted average number of ordinary shares that dilutive instruments would add in the year."},
+  {"fieldname": "profit_adjustment", "fieldtype": "Currency", "in_list_view": 1, "label": "Profit Adjustment",
+   "description": "Change in the year's profit if the instruments were converted (e.g. interest saved, after tax)."}
+ ],
+ "istable": 1,
+ "module": "Rah Parvaz",
+ "name": "Dilutive Potential Share",
+ "permissions": []
+}

@@ -1,0 +1,17 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["account", "amount", "description"],
+ "fields": [
+  {"fieldname": "account", "fieldtype": "Link", "in_list_view": 1, "label": "Account", "options": "Account", "reqd": 1,
+   "description": "An income or expense account of the company."},
+  {"fieldname": "amount", "fieldtype": "Currency", "in_list_view": 1, "label": "Effect on Result", "reqd": 1,
+   "description": "Positive increases the restated year's profit (or surplus); negative decreases it."},
+  {"fieldname": "description", "fieldtype": "Data", "in_list_view": 1, "label": "Description"}
+ ],
+ "istable": 1,
+ "module": "Rah Parvaz",
+ "name": "Comparative Restatement Line",
+ "permissions": []
+}
