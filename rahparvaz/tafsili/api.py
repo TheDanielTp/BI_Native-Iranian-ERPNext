@@ -131,6 +131,8 @@ def get_leaf_labels(leaves):
 
 	frappe.has_permission("Tafsili Leaf", "read", throw=True)
 	names = frappe.parse_json(leaves) or []
+	# Only the Tafsili accounts the user may read (their company among them).
+	names = frappe.get_list("Tafsili Leaf", filters={"name": ("in", names or [""])}, pluck="name")
 	return {name: f"{label.code} - {label.title}" for name, label in leaf_labels(names).items()}
 
 
@@ -328,6 +330,22 @@ def bulk_apply_pairs(company, doctype, group, pairs):
 # --- Excel ------------------------------------------------------------------------------------------------------------
 
 
+def _read_uploaded_sheet(file_url):
+	"""The rows of an uploaded .xlsx the user may read.
+
+	The File's own permission is checked (the user uploaded it, or may read what it is attached
+	to), so a file_url cannot be used to read someone else's private file.
+	"""
+	from frappe.utils.xlsxutils import read_xlsx_file_from_attached_file
+
+	files = frappe.get_all("File", filters={"file_url": file_url}, pluck="name")
+	if not files:
+		frappe.throw(_("File {0} does not exist.").format(file_url), frappe.DoesNotExistError)
+	if not any(frappe.has_permission("File", "read", doc=name) for name in files):
+		frappe.throw(_("You do not have permission to read this file."), frappe.PermissionError)
+	return read_xlsx_file_from_attached_file(file_url=file_url)
+
+
 @frappe.whitelist()
 def excel_export(company, group=None):
 	"""Download the Tafsili accounts of a company (or one group) as an Excel sheet, codes as text."""
@@ -343,12 +361,10 @@ def excel_export(company, group=None):
 @frappe.whitelist()
 def excel_import(company, file_url, dry_run=1):
 	"""Read an uploaded sheet and create or update Tafsili accounts by code; ``dry_run`` only shows what would happen."""
-	from frappe.utils.xlsxutils import read_xlsx_file_from_attached_file
-
 	from rahparvaz.tafsili import excel
 
 	frappe.get_doc("Company", company).check_permission("read")
-	rows = read_xlsx_file_from_attached_file(file_url=file_url)
+	rows = _read_uploaded_sheet(file_url)
 	return excel.import_leaves(company, rows, cint(dry_run))
 
 
@@ -369,12 +385,10 @@ def opening_template(company):
 @frappe.whitelist()
 def opening_import(company, file_url, posting_date, temp_account=None, dry_run=1):
 	"""Check an uploaded opening-balance sheet and, unless ``dry_run``, post it as Opening Entry vouchers."""
-	from frappe.utils.xlsxutils import read_xlsx_file_from_attached_file
-
 	from rahparvaz.tafsili import opening
 
 	frappe.get_doc("Company", company).check_permission("read")
-	rows = read_xlsx_file_from_attached_file(file_url=file_url)
+	rows = _read_uploaded_sheet(file_url)
 	return opening.import_opening(company, rows, posting_date, temp_account or None, cint(dry_run))
 
 
@@ -382,17 +396,17 @@ def opening_import(company, file_url, posting_date, temp_account=None, dry_run=1
 def opening_temporary_account(company):
 	from rahparvaz.tafsili import opening
 
+	frappe.get_doc("Company", company).check_permission("read")
 	return opening.temporary_account(company)
 
 
 @frappe.whitelist()
 def cheque_opening_import(company, file_url, dry_run=1):
 	"""Check an uploaded sheet of open cheques and, unless ``dry_run``, register them as opening cheques."""
-	from frappe.utils.xlsxutils import read_xlsx_file_from_attached_file
-
 	from rahparvaz.cheque import opening
 
-	rows = read_xlsx_file_from_attached_file(file_url=file_url)
+	frappe.get_doc("Company", company).check_permission("read")
+	rows = _read_uploaded_sheet(file_url)
 	return opening.import_open_cheques(company, rows, cint(dry_run))
 
 

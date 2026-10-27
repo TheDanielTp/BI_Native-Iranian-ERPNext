@@ -147,14 +147,18 @@ def _enqueue(run_name):
 
 
 def cancel(run_name):
-	frappe.has_permission("Tafsili Bulk Run", "read", run_name, throw=True)
-	if frappe.db.get_value("Tafsili Bulk Run", run_name, "status") in ("Queued", "Running"):
+	run = frappe.get_doc("Tafsili Bulk Run", run_name)
+	run.check_permission("read")
+	# Stopping a run takes the same rights as starting one.
+	_check(run.company, run.master_doctype, run.tafsili_group)
+	if run.status in ("Queued", "Running"):
 		frappe.db.set_value("Tafsili Bulk Run", run_name, "status", "Cancelled")
 
 
 def retry(run_name):
 	"""A new run over the masters that failed in ``run_name``."""
 	run = frappe.get_doc("Tafsili Bulk Run", run_name)
+	run.check_permission("read")
 	names = [row.master_name for row in run.failures]
 	if not names:
 		frappe.throw(_("Nothing failed in this run."))
