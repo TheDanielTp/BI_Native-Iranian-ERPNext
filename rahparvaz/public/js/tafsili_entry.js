@@ -30,7 +30,10 @@ frappe.provide("rahparvaz.tafsili");
 	// What "Create a new Tafsili account" from a cell starts with: the company, the first group the layer accepts
 	// whole (an Only Selected group cannot take a new account), and the text the person typed as the title.
 	tafsili.new_leaf_options = (company, account, layer, field) => {
-		const info = (resolved[account] && (resolved[account].layers || []).find((item) => item.layer === layer)) || null;
+		const info =
+			(resolved[account] &&
+				(resolved[account].layers || []).find((item) => item.layer === layer)) ||
+			null;
 		const target = info && (info.targets || []).find((item) => item.scope !== "Only Selected");
 		const options = { company };
 		if (target) options.tafsili_group = target.group;
@@ -42,7 +45,9 @@ frappe.provide("rahparvaz.tafsili");
 	// Layers any ledger account of a company defines.
 	tafsili.company_layers = (company) => {
 		if (!company_cache[company]) {
-			company_cache[company] = frappe.xcall("rahparvaz.tafsili.api.get_company_layers", { company }).catch(() => 0);
+			company_cache[company] = frappe
+				.xcall("rahparvaz.tafsili.api.get_company_layers", { company })
+				.catch(() => 0);
 		}
 		return company_cache[company];
 	};
@@ -62,19 +67,28 @@ frappe.provide("rahparvaz.tafsili");
 		const original = proto.validate_link_and_fetch;
 		proto.validate_link_and_fetch = function (value) {
 			const field = (this.df && this.df.fieldname) || "";
-			if (this.df.options !== "Tafsili Leaf" || !/tafsili_\d+$/.test(field) || !value || !this.get_search_args) {
+			if (
+				this.df.options !== "Tafsili Leaf" ||
+				!/tafsili_\d+$/.test(field) ||
+				!value ||
+				!this.get_search_args
+			) {
 				return original.call(this, value);
 			}
 			const args = this.get_search_args(value);
 			if (!args) return original.call(this, value);
 			return frappe
-				.xcall("rahparvaz.tafsili.api.resolve_leaf", { text: value, filters: args.filters })
+				.xcall("rahparvaz.tafsili.api.resolve_leaf", {
+					text: value,
+					filters: args.filters,
+				})
 				.then((name) => original.call(this, name || value));
 		};
 		proto._rahparvaz_tafsili = true;
 	};
 
-	const present = (docfields, fieldnames) => fieldnames.filter((name) => docfields.some((df) => df.fieldname === name));
+	const present = (docfields, fieldnames) =>
+		fieldnames.filter((name) => docfields.some((df) => df.fieldname === name));
 
 	// Completion in the browser: the cell shows what saving would store (the server completes again on save).
 	// `bits` is the row's automatic marker: bit n set means layer n was filled by completion, so it follows the
@@ -95,10 +109,17 @@ frappe.provide("rahparvaz.tafsili");
 						query: "rahparvaz.tafsili.api.search_allowed_leaves",
 						filters: { account: account_of(locals[cdt][cdn]) || "", layer: index + 1 },
 					}));
-					const docfield = grid() && (grid().docfields || []).find((df) => df.fieldname === fieldname);
+					const docfield =
+						grid() &&
+						(grid().docfields || []).find((df) => df.fieldname === fieldname);
 					if (docfield) {
 						docfield.get_route_options_for_new_doc = (field) =>
-							tafsili.new_leaf_options(frm.doc.company, account_of(field.doc || {}), index + 1, field);
+							tafsili.new_leaf_options(
+								frm.doc.company,
+								account_of(field.doc || {}),
+								index + 1,
+								field
+							);
 					}
 				});
 			},
@@ -128,7 +149,12 @@ frappe.provide("rahparvaz.tafsili");
 					if (!layer && row[fieldname]) {
 						await frappe.model.set_value(row.doctype, row.name, fieldname, null);
 					} else if (layer && layer.single_leaf && !row[fieldname] && account_changed) {
-						await frappe.model.set_value(row.doctype, row.name, fieldname, layer.single_leaf);
+						await frappe.model.set_value(
+							row.doctype,
+							row.name,
+							fieldname,
+							layer.single_leaf
+						);
 					}
 				}
 				await api.apply_flags(row);
@@ -156,7 +182,13 @@ frappe.provide("rahparvaz.tafsili");
 				});
 				if (result.problem) {
 					// Nothing is changed: the person decides, and saving explains again.
-					frappe.show_alert({ message: `${__("Row {0}", [row.idx])}: ${result.problem}`, indicator: "orange" }, 8);
+					frappe.show_alert(
+						{
+							message: `${__("Row {0}", [row.idx])}: ${result.problem}`,
+							indicator: "orange",
+						},
+						8
+					);
 					return result.problem;
 				}
 				api.deriving = true;
@@ -167,8 +199,16 @@ frappe.provide("rahparvaz.tafsili");
 							await frappe.model.set_value(row.doctype, row.name, fieldname, next);
 						}
 					}
-					if ((row.tafsili_auto || 0) !== result.bits && frappe.meta.has_field(row.doctype, "tafsili_auto")) {
-						await frappe.model.set_value(row.doctype, row.name, "tafsili_auto", result.bits);
+					if (
+						(row.tafsili_auto || 0) !== result.bits &&
+						frappe.meta.has_field(row.doctype, "tafsili_auto")
+					) {
+						await frappe.model.set_value(
+							row.doctype,
+							row.name,
+							"tafsili_auto",
+							result.bits
+						);
 					}
 				} finally {
 					api.deriving = false;
@@ -180,7 +220,8 @@ frappe.provide("rahparvaz.tafsili");
 			typed(row, layer) {
 				if (api.deriving || !frappe.meta.has_field(row.doctype, "tafsili_auto")) return;
 				const bits = (row.tafsili_auto || 0) & ~bit(layer);
-				if (bits !== (row.tafsili_auto || 0)) frappe.model.set_value(row.doctype, row.name, "tafsili_auto", bits);
+				if (bits !== (row.tafsili_auto || 0))
+					frappe.model.set_value(row.doctype, row.name, "tafsili_auto", bits);
 			},
 
 			// Apply the flags when a row opens for editing (the cells exist only from then on).
@@ -197,7 +238,9 @@ frappe.provide("rahparvaz.tafsili");
 			// Show the layer columns the company uses (and any a row already carries), and only those.
 			// Calls run one after another: two overlapping calls could apply layouts out of order.
 			refresh_columns() {
-				api.queue = (api.queue || Promise.resolve()).then(() => api.apply_layout()).catch(() => {});
+				api.queue = (api.queue || Promise.resolve())
+					.then(() => api.apply_layout())
+					.catch(() => {});
 				return api.queue;
 			},
 
@@ -214,7 +257,9 @@ frappe.provide("rahparvaz.tafsili");
 				const kept = layout.filter((column) => !hidden.includes(column.fieldname));
 				for (const fieldname of shown) {
 					if (kept.some((column) => column.fieldname === fieldname)) continue;
-					let at = kept.map((column) => tafsili.layer_fields().includes(column.fieldname)).lastIndexOf(true);
+					let at = kept
+						.map((column) => tafsili.layer_fields().includes(column.fieldname))
+						.lastIndexOf(true);
 					if (at < 0) at = kept.findIndex((column) => column.fieldname === "account");
 					kept.splice(at + 1, 0, { fieldname, columns: 2, sticky: 0 });
 				}
@@ -245,7 +290,8 @@ frappe.provide("rahparvaz.tafsili");
 				// every existing row in line, or a column shows in the header but not in the cell.
 				(grid().grid_rows || []).forEach((grid_row) => {
 					(grid_row.docfields || []).forEach((df) => {
-						if (fieldnames.includes(df.fieldname)) df.hidden = shown.includes(df.fieldname) ? 0 : 1;
+						if (fieldnames.includes(df.fieldname))
+							df.hidden = shown.includes(df.fieldname) ? 0 : 1;
 					});
 				});
 				api.bind_rows();
@@ -256,7 +302,9 @@ frappe.provide("rahparvaz.tafsili");
 				return Promise.all(
 					columns()
 						.filter((fieldname) => row[fieldname])
-						.map((fieldname) => frappe.model.set_value(row.doctype, row.name, fieldname, null))
+						.map((fieldname) =>
+							frappe.model.set_value(row.doctype, row.name, fieldname, null)
+						)
 				);
 			},
 
@@ -270,7 +318,8 @@ frappe.provide("rahparvaz.tafsili");
 	// The header of a voucher can hold the layers of its own posting row (the receivable of an invoice).
 	tafsili.header = (frm, account_field, prefix, context_of = () => ({})) => {
 		tafsili.patch_link_control();
-		const fieldnames = () => tafsili.layer_fields(prefix).filter((name) => frm.fields_dict[name]);
+		const fieldnames = () =>
+			tafsili.layer_fields(prefix).filter((name) => frm.fields_dict[name]);
 		const marker = `${prefix}tafsili_auto`;
 		const api = {
 			// The same completion as a row's, for the header's own posting row (the receivable or payable).
@@ -300,9 +349,13 @@ frappe.provide("rahparvaz.tafsili");
 				try {
 					for (const [index, fieldname] of names.entries()) {
 						const next = (result.values || {})[index + 1] || null;
-						if ((frm.doc[fieldname] || null) !== next) await frm.set_value(fieldname, next);
+						if ((frm.doc[fieldname] || null) !== next)
+							await frm.set_value(fieldname, next);
 					}
-					if ((frm.doc[marker] || 0) !== result.bits && frm.fields_dict[marker] !== undefined) {
+					if (
+						(frm.doc[marker] || 0) !== result.bits &&
+						frm.fields_dict[marker] !== undefined
+					) {
 						await frm.set_value(marker, result.bits);
 					} else if ((frm.doc[marker] || 0) !== result.bits) {
 						frm.doc[marker] = result.bits;
@@ -324,7 +377,12 @@ frappe.provide("rahparvaz.tafsili");
 					}));
 					if (frm.fields_dict[fieldname]) {
 						frm.fields_dict[fieldname].df.get_route_options_for_new_doc = (field) =>
-							tafsili.new_leaf_options(frm.doc.company, frm.doc[account_field], index + 1, field);
+							tafsili.new_leaf_options(
+								frm.doc.company,
+								frm.doc[account_field],
+								index + 1,
+								field
+							);
 					}
 				});
 			},
@@ -336,15 +394,25 @@ frappe.provide("rahparvaz.tafsili");
 					const layer = by_layer[index + 1];
 					frm.toggle_display(fieldname, Boolean(layer) || Boolean(frm.doc[fieldname]));
 					frm.toggle_reqd(fieldname, Boolean(layer && layer.mandatory));
-					frm.set_df_property(fieldname, "read_only", layer && !frm.doc.docstatus ? 0 : 1);
+					frm.set_df_property(
+						fieldname,
+						"read_only",
+						layer && !frm.doc.docstatus ? 0 : 1
+					);
 					if (!layer && frm.doc[fieldname]) await frm.set_value(fieldname, null);
-					else if (layer && layer.single_leaf && !frm.doc[fieldname] && account_changed) {
+					else if (
+						layer &&
+						layer.single_leaf &&
+						!frm.doc[fieldname] &&
+						account_changed
+					) {
 						await frm.set_value(fieldname, layer.single_leaf);
 					}
 				}
 			},
 			async clear() {
-				for (const fieldname of fieldnames()) if (frm.doc[fieldname]) await frm.set_value(fieldname, null);
+				for (const fieldname of fieldnames())
+					if (frm.doc[fieldname]) await frm.set_value(fieldname, null);
 			},
 		};
 		return api;

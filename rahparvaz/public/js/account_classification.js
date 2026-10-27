@@ -13,7 +13,8 @@
 		const { message } = await frappe.db.get_value("Account", frm.doc.parent_account, FIELDS);
 		inheriting = true;
 		try {
-			for (const fieldname of FIELDS) await frm.set_value(fieldname, message?.[fieldname] || "");
+			for (const fieldname of FIELDS)
+				await frm.set_value(fieldname, message?.[fieldname] || "");
 		} finally {
 			inheriting = false;
 		}

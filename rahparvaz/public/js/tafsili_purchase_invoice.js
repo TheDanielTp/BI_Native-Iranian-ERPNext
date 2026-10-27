@@ -8,7 +8,10 @@
 				frm,
 				table,
 				table === "items" ? (row) => row.expense_account : (row) => row.account_head,
-				(row) => ({ cost_center: row.cost_center, project: row.project || frm.doc.project })
+				(row) => ({
+					cost_center: row.cost_center,
+					project: row.project || frm.doc.project,
+				})
 			);
 		}
 		return rows[table];
@@ -74,7 +77,8 @@
 			handlers[field] = (frm, cdt, cdn) => table_for(frm, table).derive(locals[cdt][cdn]);
 		});
 		tafsili.layer_fields().forEach((field, index) => {
-			handlers[field] = (frm, cdt, cdn) => table_for(frm, table).typed(locals[cdt][cdn], index + 1);
+			handlers[field] = (frm, cdt, cdn) =>
+				table_for(frm, table).typed(locals[cdt][cdn], index + 1);
 		});
 		return handlers;
 	};

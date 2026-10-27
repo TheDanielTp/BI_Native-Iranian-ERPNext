@@ -54,8 +54,12 @@ frappe.query_reports[CLASSIFICATION_REVIEW] = {
 	},
 
 	onload(report) {
-		report.page.add_inner_button(__("Assign Classification"), () => assign_classification(report));
-		report.page.add_inner_button(__("Take Kol Classification"), () => inherit_classification(report));
+		report.page.add_inner_button(__("Assign Classification"), () =>
+			assign_classification(report)
+		);
+		report.page.add_inner_button(__("Take Kol Classification"), () =>
+			inherit_classification(report)
+		);
 	},
 
 	formatter(value, row, column, data, default_formatter) {

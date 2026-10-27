@@ -27,9 +27,9 @@ function parse_position_level(value) {
 }
 
 function show_position_level(report, level) {
-	report.$tree_footer?.find("#tree-level").val(
-		String(level).replace(/[0-9]/g, (digit) => POSITION_PERSIAN_DIGITS[Number(digit)])
-	);
+	report.$tree_footer
+		?.find("#tree-level")
+		.val(String(level).replace(/[0-9]/g, (digit) => POSITION_PERSIAN_DIGITS[Number(digit)]));
 }
 
 frappe.query_reports[POSITION_REPORT] = position_settings;
@@ -79,16 +79,22 @@ position_settings.filters.push(
 	// Iranian books close the permanent accounts with a closing document dated on the
 	// last day of the year, so a statement for that day starts without it by default.
 	{
-		fieldname: "exclude_opening_documents", label: "نادیده گرفتن اسناد افتتاحیه",
-		fieldtype: "Check", default: 0,
+		fieldname: "exclude_opening_documents",
+		label: "نادیده گرفتن اسناد افتتاحیه",
+		fieldtype: "Check",
+		default: 0,
 	},
 	{
-		fieldname: "exclude_closing_documents", label: "نادیده گرفتن اسناد اختتامیه",
-		fieldtype: "Check", default: 1,
+		fieldname: "exclude_closing_documents",
+		label: "نادیده گرفتن اسناد اختتامیه",
+		fieldtype: "Check",
+		default: 1,
 	},
 	{
-		fieldname: "exclude_account_closing_documents", label: "نادیده گرفتن اسناد بستن حساب‌ها",
-		fieldtype: "Check", default: 0,
+		fieldname: "exclude_account_closing_documents",
+		label: "نادیده گرفتن اسناد بستن حساب‌ها",
+		fieldtype: "Check",
+		default: 0,
 	},
 	{
 		fieldname: "show_zero_values",
@@ -135,25 +141,40 @@ position_settings.formatter = function (value, row, column, data, default_format
 		column.is_tree = true;
 		const title = frappe.utils.escape_html(data.account_title || "");
 		const action = frappe.utils.escape_html(
-			`erpnext.financial_statements.open_general_ledger(${JSON.stringify(data)}); return false;`
+			`erpnext.financial_statements.open_general_ledger(${JSON.stringify(
+				data
+			)}); return false;`
 		);
-		return `<a href="#" onclick="${action}"${data.is_group ? ' class="iranian-position-heading"' : ""}>${title}</a>`;
+		return `<a href="#" onclick="${action}"${
+			data.is_group ? ' class="iranian-position-heading"' : ""
+		}>${title}</a>`;
 	}
-	if (frappe.query_report.get_filter_value("selected_view") === "Growth" &&
-		!frappe.query_report.get_filter_value("report_template")) {
+	if (
+		frappe.query_report.get_filter_value("selected_view") === "Growth" &&
+		!frappe.query_report.get_filter_value("report_template")
+	) {
 		// ERPNext detects growth columns by numeric position. Splitting Account
 		// into code and title shifts the first period into that position, so use
 		// period fieldnames instead. The first period remains a currency baseline.
-		const periods = (frappe.query_report.columns || []).filter((item) =>
-			item.fieldtype === "Currency" && item.fieldname !== "total"
+		const periods = (frappe.query_report.columns || []).filter(
+			(item) => item.fieldtype === "Currency" && item.fieldname !== "total"
 		);
 		if (periods.slice(1).some((item) => item.fieldname === column.fieldname)) {
 			return erpnext.financial_statements._format_special_view(
-				value, row, column, data, default_formatter
+				value,
+				row,
+				column,
+				data,
+				default_formatter
 			);
 		}
 		return erpnext.financial_statements._format_standard_report(
-			value, row, column, data, default_formatter, filter
+			value,
+			row,
+			column,
+			data,
+			default_formatter,
+			filter
 		);
 	}
 	return stock_formatter.call(this, value, row, column, data, default_formatter, filter);
@@ -168,7 +189,8 @@ position_settings.onload = function (report) {
 	const stock_get_chart_options = report.get_chart_options.bind(report);
 	report.get_chart_options = function (data) {
 		const options = stock_get_chart_options(data);
-		if (options?.axisOptions) options.axisOptions.numberFormatter = format_position_axis_number;
+		if (options?.axisOptions)
+			options.axisOptions.numberFormatter = format_position_axis_number;
 		return options;
 	};
 
@@ -181,13 +203,17 @@ position_settings.onload = function (report) {
 	const stock_set_tree_level = report.set_tree_level.bind(report);
 	report.set_tree_level = function (...args) {
 		stock_set_tree_level(...args);
-		this._iranian_position_level = parse_position_level(this.$tree_footer?.find("#tree-level").val());
+		this._iranian_position_level = parse_position_level(
+			this.$tree_footer?.find("#tree-level").val()
+		);
 		apply_position_level(this);
 	};
 	const stock_expand_all = report.expand_all_rows.bind(report);
 	report.expand_all_rows = function (...args) {
 		stock_expand_all(...args);
-		this._iranian_position_level = parse_position_level(this.$tree_footer?.find("#tree-level").val());
+		this._iranian_position_level = parse_position_level(
+			this.$tree_footer?.find("#tree-level").val()
+		);
 		apply_position_level(this);
 	};
 	const stock_collapse_all = report.collapse_all_rows.bind(report);
@@ -217,7 +243,8 @@ function renumber_position_rows(report, datamanager) {
 	const serial_index = datamanager.getColumnIndexById("_rowIndex");
 	if (serial_index < 0) return serial_index;
 	let number = 0;
-	for (const index of datamanager.rowViewOrder || datamanager.getRows().map((row) => row.meta.rowIndex)) {
+	for (const index of datamanager.rowViewOrder ||
+		datamanager.getRows().map((row) => row.meta.rowIndex)) {
 		const row = datamanager.getRow(index);
 		if (!row?.[serial_index]) continue;
 		const content = report.data?.[index]?.statement_separator ? "" : String(++number);
@@ -236,7 +263,10 @@ function apply_position_level(report) {
 	const rows = manager.datamanager.getRows();
 	const serial_index = renumber_position_rows(report, manager.datamanager);
 	const max_depth = rows.reduce((max, row) => Math.max(max, Number(row.meta.indent) || 0), 0);
-	const level = Math.min(max_depth + 1, Math.max(1, parse_position_level(report._iranian_position_level)));
+	const level = Math.min(
+		max_depth + 1,
+		Math.max(1, parse_position_level(report._iranian_position_level))
+	);
 	report._iranian_position_level = level;
 	show_position_level(report, level);
 	const depth = level - 1;
@@ -256,12 +286,18 @@ function apply_position_level(report) {
 				row.meta.isTreeNodeClose = !show_lower && row.meta.indent >= depth;
 			}
 		});
-		manager.showRows(rows.filter((row) =>
-			row.meta.indent === depth || (show_parents && row.meta.indent < depth) ||
-			(show_lower && row.meta.indent > depth) ||
-			report.data?.[row.meta.rowIndex]?.statement_total ||
-			report.data?.[row.meta.rowIndex]?.statement_separator
-		).map((row) => row.meta.rowIndex));
+		manager.showRows(
+			rows
+				.filter(
+					(row) =>
+						row.meta.indent === depth ||
+						(show_parents && row.meta.indent < depth) ||
+						(show_lower && row.meta.indent > depth) ||
+						report.data?.[row.meta.rowIndex]?.statement_total ||
+						report.data?.[row.meta.rowIndex]?.statement_separator
+				)
+				.map((row) => row.meta.rowIndex)
+		);
 	}
 	const style_depth = show_lower ? max_depth : depth;
 	const parent_styles = Array.from({ length: style_depth }, (_, index) => {
@@ -273,9 +309,13 @@ function apply_position_level(report) {
 	const separator_style = `.iranian-position-report .dt-row:has(.iranian-position-separator) .dt-cell {
 		background: var(--dt-cell-bg) !important;
 	}
-	${serial_index < 0 ? "" : `.iranian-position-report .dt-row:has(.iranian-position-separator) .dt-cell--col-${serial_index} .dt-cell__content {
+	${
+		serial_index < 0
+			? ""
+			: `.iranian-position-report .dt-row:has(.iranian-position-separator) .dt-cell--col-${serial_index} .dt-cell__content {
 		visibility: hidden;
-	}`}`;
+	}`
+	}`;
 	document.getElementById("iranian-position-level-style").textContent = `
 		.iranian-position-heading { font-weight: 600; }
 		.iranian-position-report.iranian-position-no-expand .dt-tree-node__toggle {

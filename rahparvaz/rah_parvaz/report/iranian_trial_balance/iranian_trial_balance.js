@@ -67,7 +67,8 @@ frappe.query_reports["Iranian Trial Balance"] = {
 			default: "Moein",
 			reqd: 1,
 			on_change(query_report) {
-				const is_tafsili = query_report.get_filter_value("report_level") === "Tafsili Account";
+				const is_tafsili =
+					query_report.get_filter_value("report_level") === "Tafsili Account";
 				query_report.toggle_filter_display("tafsili_group", !is_tafsili);
 				if (!is_tafsili) query_report.set_filter_value("tafsili_group", "");
 			},
@@ -190,7 +191,7 @@ frappe.query_reports["Iranian Trial Balance"] = {
 			if (filter_value !== undefined && filter_value !== null) {
 				params.set(
 					key,
-					typeof filter_value === "string" ? filter_value : JSON.stringify(filter_value),
+					typeof filter_value === "string" ? filter_value : JSON.stringify(filter_value)
 				);
 			}
 		}

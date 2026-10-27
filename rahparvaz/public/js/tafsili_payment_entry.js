@@ -17,7 +17,9 @@
 		return { ...common, bank_account: frm.doc.bank_account };
 	};
 	const side = (frm, account_field, prefix) => {
-		sides[prefix] = sides[prefix] || tafsili.header(frm, account_field, prefix, context_of(frm, account_field));
+		sides[prefix] =
+			sides[prefix] ||
+			tafsili.header(frm, account_field, prefix, context_of(frm, account_field));
 		return sides[prefix];
 	};
 	const both = (frm) => [side(frm, "paid_from", "paid_from_"), side(frm, "paid_to", "paid_to_")];
@@ -25,7 +27,12 @@
 	const deduction_table = (frm) => {
 		deductions.table =
 			deductions.table ||
-			tafsili.table(frm, "deductions", (row) => row.account, (row) => ({ cost_center: row.cost_center, project: frm.doc.project }));
+			tafsili.table(
+				frm,
+				"deductions",
+				(row) => row.account,
+				(row) => ({ cost_center: row.cost_center, project: frm.doc.project })
+			);
 		return deductions.table;
 	};
 
@@ -63,7 +70,10 @@
 	const typed = {};
 	["paid_from_", "paid_to_"].forEach((prefix) => {
 		tafsili.layer_fields(prefix).forEach((field, index) => {
-			typed[field] = (frm) => side(frm, prefix === "paid_from_" ? "paid_from" : "paid_to", prefix).typed(index + 1);
+			typed[field] = (frm) =>
+				side(frm, prefix === "paid_from_" ? "paid_from" : "paid_to", prefix).typed(
+					index + 1
+				);
 		});
 	});
 	frappe.ui.form.on("Payment Entry", typed);
@@ -79,7 +89,12 @@
 		cost_center: (frm, cdt, cdn) => deduction_table(frm).derive(locals[cdt][cdn]),
 		form_render: (frm, cdt, cdn) => deduction_table(frm).apply_row(locals[cdt][cdn]),
 		...Object.fromEntries(
-			tafsili.layer_fields().map((field, index) => [field, (frm, cdt, cdn) => deduction_table(frm).typed(locals[cdt][cdn], index + 1)])
+			tafsili
+				.layer_fields()
+				.map((field, index) => [
+					field,
+					(frm, cdt, cdn) => deduction_table(frm).typed(locals[cdt][cdn], index + 1),
+				])
 		),
 	});
 })();

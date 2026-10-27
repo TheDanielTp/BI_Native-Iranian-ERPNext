@@ -10,7 +10,8 @@
 	// Iranian statements show a negative amount in parentheses and zero as a dash.
 	function amount(value, precision = 0) {
 		const number = Number(value);
-		if (!Number.isFinite(number) || Math.abs(number) < 0.5 / Math.pow(10, precision)) return "-";
+		if (!Number.isFinite(number) || Math.abs(number) < 0.5 / Math.pow(10, precision))
+			return "-";
 		const formatted = Math.abs(number).toLocaleString("en-US", {
 			minimumFractionDigits: precision,
 			maximumFractionDigits: precision,
@@ -40,14 +41,23 @@
 	// A period statement starts from the selected fiscal year's dates.
 	function set_default_period(report) {
 		const fiscal_year = report.get_filter_value("fiscal_year");
-		if (report.get_filter_value("view") !== "Period" || report.get_filter_value("from_date") || !fiscal_year) {
+		if (
+			report.get_filter_value("view") !== "Period" ||
+			report.get_filter_value("from_date") ||
+			!fiscal_year
+		) {
 			report.refresh();
 			return;
 		}
-		frappe.db.get_value("Fiscal Year", fiscal_year, ["year_start_date", "year_end_date"]).then(({ message }) => {
-			if (!message) return report.refresh();
-			report.set_filter_value({ from_date: message.year_start_date, to_date: message.year_end_date });
-		});
+		frappe.db
+			.get_value("Fiscal Year", fiscal_year, ["year_start_date", "year_end_date"])
+			.then(({ message }) => {
+				if (!message) return report.refresh();
+				report.set_filter_value({
+					from_date: message.year_start_date,
+					to_date: message.year_end_date,
+				});
+			});
 	}
 
 	function filters({ account_details = true, nature_disclosure = false, books = false } = {}) {
@@ -61,7 +71,13 @@
 				reqd: 1,
 				on_change: (report) => set_default_year(report),
 			},
-			{ fieldname: "fiscal_year", label: __("Fiscal Year"), fieldtype: "Link", options: "Fiscal Year", reqd: 1 },
+			{
+				fieldname: "fiscal_year",
+				label: __("Fiscal Year"),
+				fieldtype: "Link",
+				options: "Fiscal Year",
+				reqd: 1,
+			},
 			{
 				fieldname: "view",
 				label: "نمایش",
@@ -112,7 +128,12 @@
 				default: "Monthly",
 				depends_on: "eval:doc.view == 'Management'",
 			},
-			{ fieldname: "comparative", label: "مقایسه با سال قبل", fieldtype: "Check", default: 1 },
+			{
+				fieldname: "comparative",
+				label: "مقایسه با سال قبل",
+				fieldtype: "Check",
+				default: 1,
+			},
 			{
 				fieldname: "unit",
 				label: "واحد مبالغ",
@@ -127,17 +148,21 @@
 		];
 		if (books) {
 			// The standard statement's lines, or the chart of accounts as in the books.
-			list.splice(list.findIndex((filter) => filter.fieldname === "view"), 0, {
-				fieldname: "basis",
-				label: "مبنای گزارش",
-				fieldtype: "Select",
-				options: [
-					{ value: "Standard", label: "صورت استاندارد" },
-					{ value: "Books", label: "طبق دفاتر" },
-				],
-				default: "Standard",
-				reqd: 1,
-			});
+			list.splice(
+				list.findIndex((filter) => filter.fieldname === "view"),
+				0,
+				{
+					fieldname: "basis",
+					label: "مبنای گزارش",
+					fieldtype: "Select",
+					options: [
+						{ value: "Standard", label: "صورت استاندارد" },
+						{ value: "Books", label: "طبق دفاتر" },
+					],
+					default: "Standard",
+					reqd: 1,
+				}
+			);
 		}
 		if (account_details) {
 			list.push({
@@ -153,16 +178,39 @@
 		}
 		if (nature_disclosure) {
 			list.push({
-				fieldname: "show_nature_disclosure", label: "افشای ماهیت هزینه‌ها", fieldtype: "Check", default: 0,
+				fieldname: "show_nature_disclosure",
+				label: "افشای ماهیت هزینه‌ها",
+				fieldtype: "Check",
+				default: 0,
 				depends_on: "eval:doc.view != 'Management' && doc.basis != 'Books'",
 			});
 		}
 		list.push(
 			// Flow statements leave out the opening, closing and account-closing documents.
-			{ fieldname: "include_opening_documents", label: "شامل اسناد افتتاحیه", fieldtype: "Check", default: 0 },
-			{ fieldname: "include_account_closing_documents", label: "شامل اسناد بستن حساب‌ها", fieldtype: "Check", default: 0 },
-			{ fieldname: "include_closing_documents", label: "شامل اسناد اختتامیه", fieldtype: "Check", default: 0 },
-			{ fieldname: "finance_book", label: __("Finance Book"), fieldtype: "Link", options: "Finance Book" },
+			{
+				fieldname: "include_opening_documents",
+				label: "شامل اسناد افتتاحیه",
+				fieldtype: "Check",
+				default: 0,
+			},
+			{
+				fieldname: "include_account_closing_documents",
+				label: "شامل اسناد بستن حساب‌ها",
+				fieldtype: "Check",
+				default: 0,
+			},
+			{
+				fieldname: "include_closing_documents",
+				label: "شامل اسناد اختتامیه",
+				fieldtype: "Check",
+				default: 0,
+			},
+			{
+				fieldname: "finance_book",
+				label: __("Finance Book"),
+				fieldtype: "Link",
+				options: "Finance Book",
+			},
 			{
 				fieldname: "include_default_book_entries",
 				label: __("Include Default FB Entries"),
@@ -173,17 +221,19 @@
 				fieldname: "cost_center",
 				label: __("Cost Center"),
 				fieldtype: "MultiSelectList",
-				get_data: (txt) => frappe.db.get_link_options("Cost Center", txt, {
-					company: frappe.query_report.get_filter_value("company"),
-				}),
+				get_data: (txt) =>
+					frappe.db.get_link_options("Cost Center", txt, {
+						company: frappe.query_report.get_filter_value("company"),
+					}),
 			},
 			{
 				fieldname: "project",
 				label: __("Project"),
 				fieldtype: "MultiSelectList",
-				get_data: (txt) => frappe.db.get_link_options("Project", txt, {
-					company: frappe.query_report.get_filter_value("company"),
-				}),
+				get_data: (txt) =>
+					frappe.db.get_link_options("Project", txt, {
+						company: frappe.query_report.get_filter_value("company"),
+					}),
 			}
 		);
 		return list;
@@ -218,32 +268,51 @@
 	}
 
 	function after_datatable_render(datatable) {
-		$(datatable.wrapper).off("click.rahparvaz_statement").on("click.rahparvaz_statement", ".rahparvaz-statement-drill", function (event) {
-			event.preventDefault();
-			const report = frappe.query_report;
-			const row = report.data[Number(this.dataset.row)];
-			if (!row?.accounts?.length) return;
-			const value = (fieldname) => report.get_filter_value(fieldname);
-			frappe.route_options = {
-				company: value("company"),
-				// The ledger book that shows exactly the amount clicked: a group's subtree in the
-				// Kol book, one account in the Moein book, several accounts' lines in the Journal.
-				ledger_type: row.group_account ? "Kol" : row.accounts.length === 1 ? "Moein" : "Journal",
-				account: row.group_account ? [row.group_account] : row.accounts,
-				from_date: this.dataset.from,
-				to_date: this.dataset.to,
-				// The ledger shows what the statement counted: the same documents and dimensions.
-				exclude_opening_documents: value("include_opening_documents") ? 0 : 1,
-				exclude_closing_documents: value("include_closing_documents") ? 0 : 1,
-				exclude_account_closing_documents: value("include_account_closing_documents") ? 0 : 1,
-			};
-			for (const fieldname of ["cost_center", "project", "finance_book", ...dimension_fieldnames]) {
-				const selected = value(fieldname);
-				if (selected && (!Array.isArray(selected) || selected.length)) frappe.route_options[fieldname] = selected;
-			}
-			if (value("finance_book")) frappe.route_options.include_default_book_entries = value("include_default_book_entries") ? 1 : 0;
-			frappe.set_route("query-report", "Iranian Accounting Ledger");
-		});
+		$(datatable.wrapper)
+			.off("click.rahparvaz_statement")
+			.on("click.rahparvaz_statement", ".rahparvaz-statement-drill", function (event) {
+				event.preventDefault();
+				const report = frappe.query_report;
+				const row = report.data[Number(this.dataset.row)];
+				if (!row?.accounts?.length) return;
+				const value = (fieldname) => report.get_filter_value(fieldname);
+				frappe.route_options = {
+					company: value("company"),
+					// The ledger book that shows exactly the amount clicked: a group's subtree in the
+					// Kol book, one account in the Moein book, several accounts' lines in the Journal.
+					ledger_type: row.group_account
+						? "Kol"
+						: row.accounts.length === 1
+						? "Moein"
+						: "Journal",
+					account: row.group_account ? [row.group_account] : row.accounts,
+					from_date: this.dataset.from,
+					to_date: this.dataset.to,
+					// The ledger shows what the statement counted: the same documents and dimensions.
+					exclude_opening_documents: value("include_opening_documents") ? 0 : 1,
+					exclude_closing_documents: value("include_closing_documents") ? 0 : 1,
+					exclude_account_closing_documents: value("include_account_closing_documents")
+						? 0
+						: 1,
+				};
+				for (const fieldname of [
+					"cost_center",
+					"project",
+					"finance_book",
+					...dimension_fieldnames,
+				]) {
+					const selected = value(fieldname);
+					if (selected && (!Array.isArray(selected) || selected.length))
+						frappe.route_options[fieldname] = selected;
+				}
+				if (value("finance_book"))
+					frappe.route_options.include_default_book_entries = value(
+						"include_default_book_entries"
+					)
+						? 1
+						: 0;
+				frappe.set_route("query-report", "Iranian Accounting Ledger");
+			});
 	}
 
 	// Accounting dimensions, added as filters of every statement once they are known.
@@ -254,15 +323,18 @@
 			method: "erpnext.accounts.doctype.accounting_dimension.accounting_dimension.get_dimensions",
 			callback: ({ message }) => {
 				const list = frappe.query_reports[report_name].filters;
-				let position = list.findIndex((filter) => filter.fieldname === "project") + 1 || list.length;
+				let position =
+					list.findIndex((filter) => filter.fieldname === "project") + 1 || list.length;
 				for (const dimension of message?.[0] || []) {
-					if (!dimension_fieldnames.includes(dimension.fieldname)) dimension_fieldnames.push(dimension.fieldname);
+					if (!dimension_fieldnames.includes(dimension.fieldname))
+						dimension_fieldnames.push(dimension.fieldname);
 					if (list.some((filter) => filter.fieldname === dimension.fieldname)) continue;
 					list.splice(position++, 0, {
 						fieldname: dimension.fieldname,
 						label: __(dimension.label),
 						fieldtype: "MultiSelectList",
-						get_data: (txt) => frappe.db.get_link_options(dimension.document_type, txt),
+						get_data: (txt) =>
+							frappe.db.get_link_options(dimension.document_type, txt),
 					});
 				}
 			},
@@ -282,7 +354,12 @@
 			const options = get_chart_options.call(this, data);
 			if (options && this.report_settings?.rahparvaz_statement) {
 				// frappe-charts calls the formatter only when shortening is on; it formats in full.
-				options.axisOptions = { ...options.axisOptions, shortenYAxisNumbers: 1, numberFormatter: axis_amount, seriesLabelSpaceRatio: 1 };
+				options.axisOptions = {
+					...options.axisOptions,
+					shortenYAxisNumbers: 1,
+					numberFormatter: axis_amount,
+					seriesLabelSpaceRatio: 1,
+				};
 				options.tooltipOptions = { formatTooltipY: (value) => amount(value) };
 			}
 			return options;
@@ -304,6 +381,12 @@
 
 	frappe.provide("rahparvaz.performance_statements");
 	Object.assign(rahparvaz.performance_statements, {
-		persian, amount, filters, formatter, settings, set_default_year, add_dimensions,
+		persian,
+		amount,
+		filters,
+		formatter,
+		settings,
+		set_default_year,
+		add_dimensions,
 	});
 })();

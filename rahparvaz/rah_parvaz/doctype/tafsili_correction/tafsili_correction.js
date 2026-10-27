@@ -16,7 +16,10 @@ frappe.ui.form.on("Tafsili Correction", {
 			});
 			frm.dashboard.set_headline(
 				frm.doc.line_count
-					? __("{0} postings listed, {1} blocked. Untick the ones to leave alone, then submit.", [frm.doc.line_count, frm.doc.blocked_count || 0])
+					? __(
+							"{0} postings listed, {1} blocked. Untick the ones to leave alone, then submit.",
+							[frm.doc.line_count, frm.doc.blocked_count || 0]
+					  )
 					: __("Preview the postings this correction would change.")
 			);
 		}
@@ -36,14 +39,27 @@ function render_tie_out(frm) {
 	const rows = (figures) => Object.entries(figures || {});
 	const table = (title, figures) =>
 		figures && Object.keys(figures).length
-			? `<h6>${title}</h6><table class="table table-bordered table-sm"><thead><tr><th>${__("Account")}</th><th>${__("Tafsili Layer")}</th><th>${__("Tafsili Account")}</th><th>${__("Debit")}</th><th>${__("Credit")}</th></tr></thead><tbody>` +
+			? `<h6>${title}</h6><table class="table table-bordered table-sm"><thead><tr><th>${__(
+					"Account"
+			  )}</th><th>${__("Tafsili Layer")}</th><th>${__("Tafsili Account")}</th><th>${__(
+					"Debit"
+			  )}</th><th>${__("Credit")}</th></tr></thead><tbody>` +
 			  rows(figures)
 					.map(([key, [debit, credit]]) => {
 						const [account, layer, leaf] = key.split("|");
-						return `<tr><td>${frappe.utils.escape_html(account)}</td><td>${layer}</td><td>${frappe.utils.escape_html(leaf)}</td><td>${format_currency(debit)}</td><td>${format_currency(credit)}</td></tr>`;
+						return `<tr><td>${frappe.utils.escape_html(
+							account
+						)}</td><td>${layer}</td><td>${frappe.utils.escape_html(
+							leaf
+						)}</td><td>${format_currency(debit)}</td><td>${format_currency(
+							credit
+						)}</td></tr>`;
 					})
 					.join("") +
 			  "</tbody></table>"
 			: "";
-	frm.dashboard.add_section(table(__("Before"), data.before) + table(__("After"), data.after), __("Tie-out"));
+	frm.dashboard.add_section(
+		table(__("Before"), data.before) + table(__("After"), data.after),
+		__("Tie-out")
+	);
 }

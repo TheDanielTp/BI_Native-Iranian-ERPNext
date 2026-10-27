@@ -37,7 +37,10 @@
 
 	// "Firuzeh Light", "firuzeh light" and "firuzeh-light" all mean the same mode.
 	function parse(mode) {
-		const value = String(mode || "light").trim().toLowerCase().replace(/\s+/g, "-");
+		const value = String(mode || "light")
+			.trim()
+			.toLowerCase()
+			.replace(/\s+/g, "-");
 		const family = Object.keys(FAMILIES).find((name) => value.startsWith(`${name}-`));
 		return family
 			? { family, mode: value.slice(family.length + 1), value }
@@ -53,9 +56,12 @@
 		if (family) root.setAttribute("data-rp-theme", family);
 		else root.removeAttribute("data-rp-theme");
 		if (!theme) {
-			theme = mode === "automatic"
-				? (frappe.ui.dark_theme_media_query.matches ? "dark" : "light")
-				: mode;
+			theme =
+				mode === "automatic"
+					? frappe.ui.dark_theme_media_query.matches
+						? "dark"
+						: "light"
+					: mode;
 		}
 		root.setAttribute("data-theme", theme);
 	};
@@ -88,8 +94,12 @@
 		const { family, mode } = parse(theme.name);
 		if (family) {
 			const $window = $preview.find(".theme-preview-container").first();
-			$window.attr({ "data-theme": mode === "dark" ? "dark" : "light", "data-rp-theme": family });
-			if (mode === "automatic") $window.clone().attr("data-theme", "dark").insertAfter($window);
+			$window.attr({
+				"data-theme": mode === "dark" ? "dark" : "light",
+				"data-rp-theme": family,
+			});
+			if (mode === "automatic")
+				$window.clone().attr("data-theme", "dark").insertAfter($window);
 		}
 		return $preview;
 	};
@@ -105,15 +115,44 @@
 	// in place when the theme changes.
 
 	const NAMED_FAMILY = {
-		red: "red", "light-red": "red", orange: "orange", "light-orange": "orange",
-		yellow: "yellow", "light-yellow": "yellow", green: "green", "light-green": "green",
-		teal: "teal", "light-teal": "teal", cyan: "teal", "light-cyan": "teal",
-		blue: "blue", "light-blue": "blue", "dark-blue": "blue", purple: "purple",
-		violet: "purple", "light-purple": "purple", pink: "pink", "light-pink": "pink",
-		magenta: "pink", grey: "grey", gray: "grey", "light-grey": "grey", "dark-grey": "grey",
+		red: "red",
+		"light-red": "red",
+		orange: "orange",
+		"light-orange": "orange",
+		yellow: "yellow",
+		"light-yellow": "yellow",
+		green: "green",
+		"light-green": "green",
+		teal: "teal",
+		"light-teal": "teal",
+		cyan: "teal",
+		"light-cyan": "teal",
+		blue: "blue",
+		"light-blue": "blue",
+		"dark-blue": "blue",
+		purple: "purple",
+		violet: "purple",
+		"light-purple": "purple",
+		pink: "pink",
+		"light-pink": "pink",
+		magenta: "pink",
+		grey: "grey",
+		gray: "grey",
+		"light-grey": "grey",
+		"dark-grey": "grey",
 	};
-	const LIBRARY_DEFAULTS = ["#F683AE", "#318AD8", "#48BB74", "#A6B1B9", "#F56B6B",
-		"#FACF7A", "#44427B", "#5FD8C4", "#15CCEF", "#F8814F"];
+	const LIBRARY_DEFAULTS = [
+		"#F683AE",
+		"#318AD8",
+		"#48BB74",
+		"#A6B1B9",
+		"#F56B6B",
+		"#FACF7A",
+		"#44427B",
+		"#5FD8C4",
+		"#15CCEF",
+		"#F8814F",
+	];
 	const LIBRARY_HEATMAP = ["#ebedf0", "#c6e48b", "#7bc96f", "#239a3b", "#196127"];
 
 	const probe = document.createElement("span");
@@ -125,12 +164,16 @@
 		const m = getComputedStyle(probe).color.match(/[\d.]+/g);
 		return m ? m.slice(0, 3).map(Number) : null;
 	}
-	const to_hex = (rgb) => "#" + rgb.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+	const to_hex = (rgb) =>
+		"#" + rgb.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
 	const mix = (a, b, t) => to_hex(a.map((v, i) => v + (b[i] - v) * t));
 
 	function hue_family(rgb) {
 		const [r, g, b] = rgb.map((v) => v / 255);
-		const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+		const max = Math.max(r, g, b),
+			min = Math.min(r, g, b),
+			d = max - min,
+			l = (max + min) / 2;
 		const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
 		if (s < 0.18) return "grey";
 		let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
@@ -154,7 +197,9 @@
 		if (!root.hasAttribute("data-rp-theme") || !theme_var("1")) return null;
 		const asked = (requested || []).filter(Boolean);
 		if (type === "heatmap") {
-			return asked.length ? asked.map(themed_color) : [0, 1, 2, 3, 4].map((i) => theme_var(`heat-${i}`));
+			return asked.length
+				? asked.map(themed_color)
+				: [0, 1, 2, 3, 4].map((i) => theme_var(`heat-${i}`));
 		}
 		const palette = [1, 2, 3, 4, 5, 6].map((i) => theme_var(String(i)));
 		return [...asked.map(themed_color), ...palette, ...palette];
@@ -167,8 +212,18 @@
 		const tone = family && to_rgb(theme_var(family));
 		if (!tone) return color;
 		// "light-blue" and other pale requests are pale for a reason (backgrounds, ranges).
-		const pale = name.startsWith("light-") || (rgb && Math.max(...rgb) + Math.min(...rgb) > 2 * 255 * 0.8);
-		return pale ? mix(tone, to_rgb(getComputedStyle(root).getPropertyValue("--card-bg").trim()) || [255, 255, 255], 0.55) : to_hex(tone);
+		const pale =
+			name.startsWith("light-") ||
+			(rgb && Math.max(...rgb) + Math.min(...rgb) > 2 * 255 * 0.8);
+		return pale
+			? mix(
+					tone,
+					to_rgb(getComputedStyle(root).getPropertyValue("--card-bg").trim()) || [
+						255, 255, 255,
+					],
+					0.55
+			  )
+			: to_hex(tone);
 	}
 
 	const live_charts = new Set();
@@ -188,8 +243,9 @@
 	function recolor(chart) {
 		if (!chart.parent?.isConnected || typeof chart.draw !== "function") return false;
 		const requested = chart.rahparvaz_requested;
-		const colors = chart_colors(chart.rahparvaz_type, requested)
-			|| (chart.rahparvaz_type === "heatmap" && !requested?.length
+		const colors =
+			chart_colors(chart.rahparvaz_type, requested) ||
+			(chart.rahparvaz_type === "heatmap" && !requested?.length
 				? LIBRARY_HEATMAP
 				: [...library_colors(requested), ...LIBRARY_DEFAULTS]);
 		chart.colors = colors;
@@ -199,14 +255,30 @@
 	}
 
 	// What the library itself would have used for requested colours (names to its hex).
-	const LIBRARY_NAMED = { red: "#F56B6B", "light-red": "#F6DFDF", orange: "#F8814F",
-		"light-orange": "#FECDB8", yellow: "#FACF7A", "light-yellow": "#FEE9BF", green: "#48BB74",
-		"light-green": "#48BB74", teal: "#5FD8C4", "light-teal": "#D3FDF6", cyan: "#15CCEF",
-		"light-cyan": "#DDF8FD", blue: "#318AD8", "light-blue": "#BFDDF7", purple: "#44427B",
-		"light-purple": "#E8E8F7", pink: "#F683AE", "light-pink": "#FED7E5", grey: "#A6B1B9",
-		"light-grey": "#F4F5F6" };
-	const library_colors = (requested) => (requested || []).filter(Boolean)
-		.map((c) => LIBRARY_NAMED[String(c).toLowerCase()] || c);
+	const LIBRARY_NAMED = {
+		red: "#F56B6B",
+		"light-red": "#F6DFDF",
+		orange: "#F8814F",
+		"light-orange": "#FECDB8",
+		yellow: "#FACF7A",
+		"light-yellow": "#FEE9BF",
+		green: "#48BB74",
+		"light-green": "#48BB74",
+		teal: "#5FD8C4",
+		"light-teal": "#D3FDF6",
+		cyan: "#15CCEF",
+		"light-cyan": "#DDF8FD",
+		blue: "#318AD8",
+		"light-blue": "#BFDDF7",
+		purple: "#44427B",
+		"light-purple": "#E8E8F7",
+		pink: "#F683AE",
+		"light-pink": "#FED7E5",
+		grey: "#A6B1B9",
+		"light-grey": "#F4F5F6",
+	};
+	const library_colors = (requested) =>
+		(requested || []).filter(Boolean).map((c) => LIBRARY_NAMED[String(c).toLowerCase()] || c);
 
 	// A timer rather than requestAnimationFrame: frames pause in background tabs, and a
 	// theme switched there must still recolour the charts.

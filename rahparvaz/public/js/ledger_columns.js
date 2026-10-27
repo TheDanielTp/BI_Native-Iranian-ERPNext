@@ -36,7 +36,9 @@
 		const escape = frappe.utils.escape_html;
 		const badge = column.mandatory
 			? `<span class="rahparvaz-col-badge">${TEXT.mandatory}</span>`
-			: column.automatic ? `<span class="rahparvaz-col-badge muted">${TEXT.automatic}</span>` : "";
+			: column.automatic
+			? `<span class="rahparvaz-col-badge muted">${TEXT.automatic}</span>`
+			: "";
 		return `
 			<li class="rahparvaz-col-item" data-field="${escape(column.fieldname)}"
 				data-mandatory="${column.mandatory ? 1 : 0}" data-initial="${column.checked ? 1 : 0}"
@@ -67,7 +69,8 @@
 		// appear ticked exactly when they are on screen.
 		const columns = response.message.columns.map((column) => ({
 			...column,
-			checked: column.mandatory || (shown.size ? shown.has(column.fieldname) : column.visible),
+			checked:
+				column.mandatory || (shown.size ? shown.has(column.fieldname) : column.visible),
 		}));
 		const initial_order = columns.map((column) => column.fieldname);
 
@@ -98,19 +101,24 @@
 		const items = () => [...list.querySelectorAll(".rahparvaz-col-item")];
 
 		const sortable = new Sortable(list, {
-			handle: ".rahparvaz-col-handle", animation: 150, ghostClass: "rahparvaz-col-ghost",
+			handle: ".rahparvaz-col-handle",
+			animation: 150,
+			ghostClass: "rahparvaz-col-ghost",
 		});
 		search.addEventListener("input", () => {
 			const term = search.value.trim().toLowerCase();
-			for (const item of items()) item.hidden = Boolean(term) && !item.dataset.search.includes(term);
+			for (const item of items())
+				item.hidden = Boolean(term) && !item.dataset.search.includes(term);
 			// Reordering a filtered list would be ambiguous.
 			sortable.option("disabled", Boolean(term));
 			list.classList.toggle("is-filtered", Boolean(term));
 		});
 		wrapper.on("click", "[data-move]", (event) => {
 			const item = event.currentTarget.closest(".rahparvaz-col-item");
-			const sibling = Number(event.currentTarget.dataset.move) < 0
-				? item.previousElementSibling : item.nextElementSibling;
+			const sibling =
+				Number(event.currentTarget.dataset.move) < 0
+					? item.previousElementSibling
+					: item.nextElementSibling;
 			if (!sibling) return;
 			if (Number(event.currentTarget.dataset.move) < 0) list.insertBefore(item, sibling);
 			else list.insertBefore(sibling, item);
@@ -129,7 +137,8 @@
 			for (const item of items()) {
 				if (item.dataset.mandatory === "1") continue;
 				const checked = item.querySelector("input").checked;
-				if (checked !== (item.dataset.initial === "1")) explicit[item.dataset.field] = checked;
+				if (checked !== (item.dataset.initial === "1"))
+					explicit[item.dataset.field] = checked;
 			}
 			if (order.join() === initial_order.join() && !Object.keys(explicit).length) {
 				dialog.hide();
@@ -137,7 +146,11 @@
 			}
 			await frappe.call({
 				method: API + "save_column_layout",
-				args: { ...args, order: JSON.stringify(order), explicit: JSON.stringify(explicit) },
+				args: {
+					...args,
+					order: JSON.stringify(order),
+					explicit: JSON.stringify(explicit),
+				},
 			});
 			dialog.hide();
 			report.refresh(true);

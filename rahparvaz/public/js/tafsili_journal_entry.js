@@ -19,7 +19,12 @@
 	const table_for = (frm, table) => {
 		entry[table] =
 			entry[table] ||
-			tafsili.table(frm, table, (row) => row.account, table === "accounts" ? row_context : () => ({}));
+			tafsili.table(
+				frm,
+				table,
+				(row) => row.account,
+				table === "accounts" ? row_context : () => ({})
+			);
 		return entry[table];
 	};
 
@@ -55,11 +60,13 @@
 		if (table === "accounts") {
 			// What the row names changed: the automatic cells follow it.
 			["party_type", "party", "cost_center", "project", "bank_account"].forEach((field) => {
-				handlers[field] = (frm, cdt, cdn) => table_for(frm, table).derive(locals[cdt][cdn]);
+				handlers[field] = (frm, cdt, cdn) =>
+					table_for(frm, table).derive(locals[cdt][cdn]);
 			});
 		}
 		tafsili.layer_fields().forEach((field, index) => {
-			handlers[field] = (frm, cdt, cdn) => table_for(frm, table).typed(locals[cdt][cdn], index + 1);
+			handlers[field] = (frm, cdt, cdn) =>
+				table_for(frm, table).typed(locals[cdt][cdn], index + 1);
 		});
 		frappe.ui.form.on(doctype, handlers);
 	});

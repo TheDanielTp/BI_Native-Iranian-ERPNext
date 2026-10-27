@@ -3,14 +3,19 @@
 	const tafsili = rahparvaz.tafsili;
 	const rows = {};
 	const item_account = (frm) => (row) =>
-		row.enable_deferred_revenue && !frm.doc.is_return ? row.deferred_revenue_account : row.income_account;
+		row.enable_deferred_revenue && !frm.doc.is_return
+			? row.deferred_revenue_account
+			: row.income_account;
 	const table_for = (frm, table) => {
 		if (!rows[table]) {
 			rows[table] = tafsili.table(
 				frm,
 				table,
 				table === "items" ? item_account(frm) : (row) => row.account_head,
-				(row) => ({ cost_center: row.cost_center, project: row.project || frm.doc.project })
+				(row) => ({
+					cost_center: row.cost_center,
+					project: row.project || frm.doc.project,
+				})
 			);
 		}
 		return rows[table];
@@ -76,10 +81,14 @@
 			handlers[field] = (frm, cdt, cdn) => table_for(frm, table).derive(locals[cdt][cdn]);
 		});
 		tafsili.layer_fields().forEach((field, index) => {
-			handlers[field] = (frm, cdt, cdn) => table_for(frm, table).typed(locals[cdt][cdn], index + 1);
+			handlers[field] = (frm, cdt, cdn) =>
+				table_for(frm, table).typed(locals[cdt][cdn], index + 1);
 		});
 		return handlers;
 	};
-	frappe.ui.form.on("Sales Invoice Item", reset("items", ["income_account", "deferred_revenue_account"]));
+	frappe.ui.form.on(
+		"Sales Invoice Item",
+		reset("items", ["income_account", "deferred_revenue_account"])
+	);
 	frappe.ui.form.on("Sales Taxes and Charges", reset("taxes", ["account_head"]));
 })();

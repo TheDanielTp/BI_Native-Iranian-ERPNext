@@ -14,8 +14,11 @@
 
 	function isReport(wrapper) {
 		const element = typeof wrapper === "string" ? document.querySelector(wrapper) : wrapper;
-		return Boolean(element && (element.classList.contains("report-wrapper") ||
-			element.closest(".page[data-page-route='query-report']")));
+		return Boolean(
+			element &&
+				(element.classList.contains("report-wrapper") ||
+					element.closest(".page[data-page-route='query-report']"))
+		);
 	}
 
 	function visibleText(value) {
@@ -34,10 +37,16 @@
 		if (numericTypes.has(column.fieldtype) && !Number.isNaN(Number(value))) {
 			const digits = String(value).replace(/^-/, "").split(".")[0].length;
 			const grouped = digits + Math.floor((digits - 1) / 3);
-			const decimal = String(value).includes(".") ? String(value).split(".")[1].length + 1 : 0;
+			const decimal = String(value).includes(".")
+				? String(value).split(".")[1].length + 1
+				: 0;
 			// Currency symbols and Persian labels are wider than a digit.
 			return `${"8".repeat(Math.max(1, grouped + decimal + (Number(value) < 0 ? 1 : 0)))}${
-				column.fieldtype === "Currency" ? " ریال" : column.fieldtype === "Percent" ? "%" : ""
+				column.fieldtype === "Currency"
+					? " ریال"
+					: column.fieldtype === "Percent"
+					? "%"
+					: ""
 			}`;
 		}
 		return visibleText(value);
@@ -53,25 +62,35 @@
 			if (!cache.has(value)) cache.set(value, context.measureText(value).width);
 			return cache.get(value);
 		};
-		const widths = columns.map((column) => Math.max(
-			Number(column.width) || 0,
-			// Header controls (sort, menu and resize handle) consume real width.
-			Math.ceil(measure(visibleText(column.name || column.label || "")) + 100),
-			60
-		));
+		const widths = columns.map((column) =>
+			Math.max(
+				Number(column.width) || 0,
+				// Header controls (sort, menu and resize handle) consume real width.
+				Math.ceil(measure(visibleText(column.name || column.label || "")) + 100),
+				60
+			)
+		);
 		for (const row of rows) {
 			for (let index = 0; index < columns.length; index++) {
 				const column = columns[index];
-				const value = Array.isArray(row) ? row[index] : row?.[column.id || column.fieldname];
+				const value = Array.isArray(row)
+					? row[index]
+					: row?.[column.id || column.fieldname];
 				const text = textForWidth(value, column);
 				if (!text) continue;
-				const treeIndent = options.treeView && index === 0 ? 20 * (Number(row?.indent) || 0) + 24 : 0;
+				const treeIndent =
+					options.treeView && index === 0 ? 20 * (Number(row?.indent) || 0) + 24 : 0;
 				// Frappe adds cell padding, tree toggles and bold/link wrappers after
 				// the canvas measurement. Leave room for all of them, including minus.
-				widths[index] = Math.max(widths[index], Math.ceil(measure(text) + 76 + treeIndent));
+				widths[index] = Math.max(
+					widths[index],
+					Math.ceil(measure(text) + 76 + treeIndent)
+				);
 			}
 		}
-		columns.forEach((column, index) => { column.width = widths[index]; });
+		columns.forEach((column, index) => {
+			column.width = widths[index];
+		});
 		return columns;
 	}
 
@@ -80,8 +99,9 @@
 		template.innerHTML = String(html ?? "");
 		const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
 		while (walker.nextNode()) {
-			walker.currentNode.nodeValue = window.rahparvazDigits?.toPersian(walker.currentNode.nodeValue)
-				|| walker.currentNode.nodeValue;
+			walker.currentNode.nodeValue =
+				window.rahparvazDigits?.toPersian(walker.currentNode.nodeValue) ||
+				walker.currentNode.nodeValue;
 		}
 		return `<div class="rahparvaz-report-identifier" dir="ltr">${template.innerHTML}</div>`;
 	}
@@ -110,7 +130,8 @@
 			const fragment = document.createDocumentFragment();
 			let start = 0;
 			for (const match of text.matchAll(NUMBER_RE)) {
-				if (match.index > start) fragment.append(document.createTextNode(text.slice(start, match.index)));
+				if (match.index > start)
+					fragment.append(document.createTextNode(text.slice(start, match.index)));
 				const number = document.createElement("bdi");
 				number.dir = "ltr";
 				number.className = "rahparvaz-report-number";
@@ -119,7 +140,8 @@
 					const sign = document.createElement("span");
 					sign.textContent = "-";
 					const digits = document.createElement("span");
-					digits.textContent = window.rahparvazDigits?.toPersian(match[0].slice(1)) || match[0].slice(1);
+					digits.textContent =
+						window.rahparvazDigits?.toPersian(match[0].slice(1)) || match[0].slice(1);
 					number.append(sign, digits);
 				} else {
 					number.textContent = window.rahparvazDigits?.toPersian(match[0]) || match[0];
@@ -166,8 +188,12 @@
 		Object.defineProperty(window, "DataTable", {
 			configurable: true,
 			enumerable: true,
-			get() { return current; },
-			set(value) { current = wrapDataTable(value); },
+			get() {
+				return current;
+			},
+			set(value) {
+				current = wrapDataTable(value);
+			},
 		});
 	}
 	window.rahparvazReportTables = { fitColumns, rtlContent, prepareColumns };

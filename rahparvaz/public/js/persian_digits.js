@@ -6,17 +6,24 @@
 
 	const PERSIAN = "۰۱۲۳۴۵۶۷۸۹";
 	const ARABIC = "٠١٢٣٤٥٦٧٨٩";
-	const toPersian = (value) => value == null ? value : String(value).replace(/[0-9٠-٩]/g, (digit) => {
-		const index = ARABIC.indexOf(digit);
-		return PERSIAN[index < 0 ? Number(digit) : index];
-	});
-	const toLatin = (value) => value == null ? value : String(value).replace(/[۰-۹٠-٩]/g, (digit) => {
-		const index = PERSIAN.indexOf(digit);
-		return String(index < 0 ? ARABIC.indexOf(digit) : index);
-	});
+	const toPersian = (value) =>
+		value == null
+			? value
+			: String(value).replace(/[0-9٠-٩]/g, (digit) => {
+					const index = ARABIC.indexOf(digit);
+					return PERSIAN[index < 0 ? Number(digit) : index];
+			  });
+	const toLatin = (value) =>
+		value == null
+			? value
+			: String(value).replace(/[۰-۹٠-٩]/g, (digit) => {
+					const index = PERSIAN.indexOf(digit);
+					return String(index < 0 ? ARABIC.indexOf(digit) : index);
+			  });
 	window.rahparvazDigits = { toPersian, toLatin, installed: true };
 
-	const skip = "script,style,template,noscript,textarea,code,pre,[contenteditable],.ace_editor,.CodeMirror,.monaco-editor";
+	const skip =
+		"script,style,template,noscript,textarea,code,pre,[contenteditable],.ace_editor,.CodeMirror,.monaco-editor";
 	const displayAttributes = ["title", "aria-label", "placeholder"];
 	function localizeSummary(element) {
 		if (!element?.matches?.(".summary-value") || element.children.length) return;
@@ -62,7 +69,8 @@
 		localizeSummary(node);
 		for (const summary of node.querySelectorAll(".summary-value")) localizeSummary(summary);
 		localizeElement(node);
-		for (const element of node.querySelectorAll("[title],[aria-label],[placeholder]")) localizeElement(element);
+		for (const element of node.querySelectorAll("[title],[aria-label],[placeholder]"))
+			localizeElement(element);
 		const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
 		while (walker.nextNode()) localizeNode(walker.currentNode);
 	}
@@ -81,18 +89,39 @@
 		// Capture runs before Frappe's field and report calculation handlers.
 		function normalizeEditable(event) {
 			const input = event.target;
-			if (event.isComposing || !(
-				input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement
-			)) return;
-			if (input instanceof HTMLInputElement && ![
-				"text", "search", "tel", "url", "email", "number", "date",
-				"datetime-local", "time", "month", "week",
-			].includes(input.type)) return;
+			if (
+				event.isComposing ||
+				!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)
+			)
+				return;
+			if (
+				input instanceof HTMLInputElement &&
+				![
+					"text",
+					"search",
+					"tel",
+					"url",
+					"email",
+					"number",
+					"date",
+					"datetime-local",
+					"time",
+					"month",
+					"week",
+				].includes(input.type)
+			)
+				return;
 			// Passwords and authentication secrets must never be rewritten, even
 			// when a "show password" button changes the native input type.
-			if (input.type === "password" || input.dataset.fieldtype === "Password" ||
-				["current-password", "new-password", "one-time-code"].includes(input.autocomplete) ||
-				/(?:password|passwd|pwd|secret|token)/i.test(`${input.id} ${input.name}`)) return;
+			if (
+				input.type === "password" ||
+				input.dataset.fieldtype === "Password" ||
+				["current-password", "new-password", "one-time-code"].includes(
+					input.autocomplete
+				) ||
+				/(?:password|passwd|pwd|secret|token)/i.test(`${input.id} ${input.name}`)
+			)
+				return;
 			const latin = toLatin(input.value);
 			if (latin === input.value) return;
 			let start, end;
@@ -168,7 +197,8 @@
 			window.frappe.render_template = function (template, ...args) {
 				const html = renderTemplate.call(this, template, ...args);
 				return template === "print_template" && typeof html === "string"
-					? localizeHtmlText(html) : html;
+					? localizeHtmlText(html)
+					: html;
 			};
 			window.frappe.render_template.__rahparvazDigits = true;
 		}
@@ -183,17 +213,25 @@
 
 		const data = controls.ControlData.prototype;
 		wrap(data, "format_for_input", null, function (value) {
-			return this.df?.fieldtype === "Data" && this.df?.options !== "URL" ? toPersian(value) : value;
+			return this.df?.fieldtype === "Data" && this.df?.options !== "URL"
+				? toPersian(value)
+				: value;
 		});
 		wrap(data, "get_input_value", null, function (value) {
-			return this.df?.fieldtype === "Data" && this.df?.options !== "URL" ? toLatin(value) : value;
+			return this.df?.fieldtype === "Data" && this.df?.options !== "URL"
+				? toLatin(value)
+				: value;
 		});
 
 		const link = controls.ControlLink.prototype;
 		wrap(link, "set_input_value", toPersian);
 		wrap(link, "get_input_value", null, function (value) {
 			const shown = this.$input?.val();
-			return this.title_value_map?.[shown] || this.title_value_map?.[toLatin(shown)] || toLatin(value);
+			return (
+				this.title_value_map?.[shown] ||
+				this.title_value_map?.[toLatin(shown)] ||
+				toLatin(value)
+			);
 		});
 	}
 
