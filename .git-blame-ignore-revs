@@ -1,0 +1,5 @@
+# Mechanical formatting commits; hide them from git blame with:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: format the Python code with ruff
+c3788e8d338d3c9c7310a48b41197ada3f3df1c1
