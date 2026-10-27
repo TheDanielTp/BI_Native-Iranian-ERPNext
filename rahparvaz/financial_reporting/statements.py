@@ -730,7 +730,7 @@ def _add_revenue_percentages(run):
 	index = keys.index("total")
 	revenue = flt(run.exact[code][index])
 	for line in run.lines:
-		if line.heading or line.get("per_share") or not revenue or not line.reference_code in run.exact:
+		if line.heading or line.get("per_share") or not revenue or line.reference_code not in run.exact:
 			continue
 		line.percent = round(flt(run.exact[line.reference_code][index]) / revenue * 100)
 

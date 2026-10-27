@@ -29,7 +29,7 @@ def record(company, voucher_type, voucher_no, account, layer, code, message):
 		try:
 			frappe.get_doc(row).insert(ignore_permissions=True, ignore_links=True)
 			frappe.db.commit()  # nosemgrep - the original transaction is already rolled back
-		except Exception:  # noqa: BLE001 - a failing log must never hide the refusal itself
+		except Exception:  # a failing log must never hide the refusal itself
 			frappe.log_error(title="Tafsili refusal log")
 
 	frappe.db.after_rollback.add(write)

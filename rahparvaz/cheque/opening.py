@@ -85,7 +85,7 @@ def parse_date(value):
 			raise ValueError(_("{0} is not a date.").format(text)) from None
 	try:
 		return getdate(f"{year:04d}-{month:02d}-{day:02d}")
-	except Exception:  # noqa: BLE001
+	except Exception:
 		raise ValueError(_("{0} is not a date.").format(text)) from None
 
 

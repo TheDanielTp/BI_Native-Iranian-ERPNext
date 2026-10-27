@@ -2,7 +2,7 @@
 
 import frappe
 from erpnext.accounts.doctype.financial_report_template.financial_report_engine import (
-	get_xlsx_styles,  # noqa: F401 - Frappe report export hook
+	get_xlsx_styles,  # Frappe report export hook
 )
 from frappe import _
 

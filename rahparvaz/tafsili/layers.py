@@ -30,7 +30,7 @@ SCOPES = (ALL, ONLY, EXCEPT)
 
 
 class Target:
-	__slots__ = ("group", "scope", "leaves")
+	__slots__ = ("group", "leaves", "scope")
 
 	def __init__(self, group, scope, leaves):
 		self.group, self.scope, self.leaves = group, scope, frozenset(leaves)
@@ -49,7 +49,7 @@ class Layer:
 	settings of design 2.2; ``policy`` resolves the blank ``if_no_leaf``.
 	"""
 
-	__slots__ = ("number", "mandatory", "targets", "default_leaf", "if_no_leaf", "auto_single")
+	__slots__ = ("auto_single", "default_leaf", "if_no_leaf", "mandatory", "number", "targets")
 
 	def __init__(self, number, mandatory, targets, default_leaf=None, if_no_leaf=None, auto_single=True):
 		self.number, self.mandatory, self.targets = number, bool(mandatory), targets

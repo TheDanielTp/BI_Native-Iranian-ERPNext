@@ -48,7 +48,7 @@ def _db_rejects(sql, values=()):
 	frappe.db.savepoint("db_rejects")
 	try:
 		frappe.db.sql(sql, values)
-	except Exception as error:  # noqa: BLE001
+	except Exception as error:
 		frappe.db.rollback(save_point="db_rejects")
 		return str(error)
 	frappe.db.rollback(save_point="db_rejects")

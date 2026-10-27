@@ -1,1 +1,1 @@
-from rahparvaz.cheque.document import Cheque  # noqa: F401
+from rahparvaz.cheque.document import Cheque

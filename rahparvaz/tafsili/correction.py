@@ -200,7 +200,7 @@ def period_problem(company, posting_date):
 		validate_against_pcv(False, posting_date, company)
 	except frappe.ValidationError as error:
 		return str(error)
-	except Exception as error:  # noqa: BLE001 - ERPNext raises its own types for a closed period
+	except Exception as error:  # ERPNext raises its own types for a closed period
 		return str(error)
 	return None
 

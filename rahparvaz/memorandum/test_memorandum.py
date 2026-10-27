@@ -48,7 +48,7 @@ def _isolated(function):
 def _expect_error(callable_, fragment=None):
 	try:
 		callable_()
-	except Exception as error:  # noqa: BLE001 - any rejection counts
+	except Exception as error:  # any rejection counts
 		if fragment and fragment not in str(error):
 			raise AssertionError(f"Rejected for another reason: {error}") from error
 		return str(error)

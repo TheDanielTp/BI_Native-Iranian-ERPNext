@@ -99,7 +99,7 @@ def refused_rows(doc, rows):
 		values = {number: row[column] for number, column in enumerate(columns, start=1) if row.get(column)}
 		try:
 			problem = rules.check_values(doc.company, row["account"], values)
-		except Exception as error:  # noqa: BLE001 - a rule problem is reported, not raised
+		except Exception as error:  # a rule problem is reported, not raised
 			problem = str(error)
 		if problem:
 			out.append({"account": row["account"], "problem": str(problem)})

@@ -67,7 +67,7 @@ def _amount(value):
 		return 0.0
 	try:
 		return flt(text)
-	except Exception:  # noqa: BLE001
+	except Exception:
 		raise ValueError(_("{0} is not a number.").format(text)) from None
 
 

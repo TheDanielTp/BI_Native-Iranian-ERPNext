@@ -36,7 +36,7 @@ def localize_typed_rows(columns, rows):
 		for row in rows:
 			if isinstance(row, dict):
 				key = fieldname if fieldname in row else column.get("label")
-				if key in row and row[key]:
+				if row.get(key):
 					row[key] = convert(row[key])
 			elif index < len(row) and row[index]:
 				row[index] = convert(row[index])
