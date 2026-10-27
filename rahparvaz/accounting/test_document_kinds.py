@@ -60,9 +60,8 @@ def check_voucher_types():
 
 
 def check_importer_mapping():
-	from rahparvaz.accounting_import.fund_excel import voucher_type_for as fund_voucher_type  # noqa: F401
 	from rahparvaz.accounting_import.source_kinds import (
-		FUND_SOURCE_KINDS,
+		FUND_SQL_SOURCE_KINDS,
 		VERESK_SOURCE_KINDS,
 		voucher_type_for,
 	)
@@ -71,12 +70,13 @@ def check_importer_mapping():
 	assert [voucher_type_for_source_kind(kind) for kind in ("1", "2", "3", "0", None)] == [
 		dk.OPENING_ENTRY, dk.CLOSING_ENTRY, dk.ACCOUNT_CLOSING_ENTRY, "Journal Entry", "Journal Entry",
 	]
-	assert [voucher_type_for(FUND_SOURCE_KINDS, kind) for kind in ("Closing", "Presentation Excel", None)] == [
-		dk.CLOSING_ENTRY, "Journal Entry", "Journal Entry",
-	]
+	assert [
+		voucher_type_for(FUND_SQL_SOURCE_KINDS, kind)
+		for kind in ("Opening", "Closing", "Account Closing", "Regular", None)
+	] == [dk.OPENING_ENTRY, dk.CLOSING_ENTRY, dk.ACCOUNT_CLOSING_ENTRY, "Journal Entry", "Journal Entry"]
 	# The patch and the importers read the same mappings.
 	assert set(VERESK_SOURCE_KINDS.values()) <= set(dk.KIND_VOUCHER_TYPES)
-	assert set(FUND_SOURCE_KINDS.values()) <= set(dk.KIND_VOUCHER_TYPES)
+	assert set(FUND_SQL_SOURCE_KINDS.values()) <= set(dk.KIND_VOUCHER_TYPES)
 	return {"mapped": True}
 
 
@@ -316,7 +316,19 @@ def check_patch_is_idempotent():
 	return {"stable": True}
 
 
+def test_flow_excluded_kinds():
+	"""Flow statements leave every kind out unless it is explicitly included."""
+	assert dk.flow_excluded_kinds({}) == set(dk.KINDS)
+	assert dk.flow_excluded_kinds(None) == set(dk.KINDS)
+	assert dk.flow_excluded_kinds({"include_account_closing_documents": 1}) == {"opening", "closing"}
+	assert dk.flow_excluded_kinds({"include_account_closing_documents": "0"}) == set(dk.KINDS)
+	assert dk.flow_excluded_kinds({f"include_{kind}_documents": 1 for kind in dk.KINDS}) == set()
+	# The balance-sheet convention is unchanged: absent means included.
+	assert dk.excluded_kinds({}) == set()
+
+
 def run_all():
+	test_flow_excluded_kinds()
 	return {
 		"voucher_types": check_voucher_types(),
 		"importer_mapping": check_importer_mapping(),

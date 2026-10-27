@@ -11,6 +11,7 @@ from erpnext.accounts.utils import get_zero_cutoff
 from frappe import _
 from frappe.utils import cint, flt, getdate
 
+from rahparvaz.accounting.document_kinds import exclusion_sql
 from rahparvaz.tafsili.leaves import CODE_SQL, ORDER_SQL
 from rahparvaz.tafsili.settings import layer_fieldnames
 
@@ -278,11 +279,13 @@ def query_metrics(filters, allowed_accounts, tafsili_group=None):
 	current_period = (
 		"(gle.posting_date between %(from_date)s and %(to_date)s and coalesce(gle.is_opening, 'No') != 'Yes')"
 	)
+	# «بستن حساب‌ها» is a Period Closing Voucher or an Account Closing Entry Journal Entry.
+	without_account_closing = exclusion_sql({"account_closing"}, "gle.")
 	if not cint(filters.get("with_period_closing_entry_for_opening", 1)):
-		opening = f"({opening} and gle.voucher_type != 'Period Closing Voucher')"
-		pre_period = f"({pre_period} and gle.voucher_type != 'Period Closing Voucher')"
+		opening = f"({opening}{without_account_closing})"
+		pre_period = f"({pre_period}{without_account_closing})"
 	if not cint(filters.get("with_period_closing_entry_for_current_period", 1)):
-		current_period = f"({current_period} and gle.voucher_type != 'Period Closing Voucher')"
+		current_period = f"({current_period}{without_account_closing})"
 
 	join = ""
 	group_field = "gle.account"

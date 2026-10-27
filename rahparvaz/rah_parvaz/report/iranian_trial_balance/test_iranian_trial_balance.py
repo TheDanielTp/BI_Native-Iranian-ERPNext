@@ -223,3 +223,32 @@ def _get_tafsili_period_movement(company, tafsili_group, from_date, to_date):
 	)[0]
 
 
+def check_account_closing_exclusion():
+	"""Without «بستن حساب‌ها», income and expense show the year's activity, for every company-year.
+
+	«بستن حساب‌ها» is either a Period Closing Voucher or an Account Closing Entry Journal Entry;
+	the "with period closing entry" options must leave out both.
+	"""
+	from rahparvaz.localization.test_standard_reports import _company_years, gl_result
+
+	checked = []
+	for year in _company_years():
+		base = {
+			"company": year.company, "fiscal_year": year.name,
+			"from_date": year.year_start_date, "to_date": year.year_end_date,
+			"report_level": "Group", "column_format": "8", "show_zero_values": 1,
+			"include_default_book_entries": 1, "with_period_closing_entry_for_opening": 1,
+		}
+		results = {}
+		for with_closing in (1, 0):
+			rows = execute({**base, "with_period_closing_entry_for_current_period": with_closing})[1]
+			results[with_closing] = sum(
+				flt(row["period_credit"]) - flt(row["period_debit"]) for row in rows[:-1]
+				if frappe.db.get_value("Account", row["account"], "root_type") in ("Income", "Expense")
+			)
+		without = gl_result(year.company, year.year_start_date, year.year_end_date, kinds={"opening", "account_closing"})
+		every = gl_result(year.company, year.year_start_date, year.year_end_date, kinds={"opening"})
+		assert abs(results[0] - without) < 0.01, (year.company, year.name, results[0], without)
+		assert abs(results[1] - every) < 0.01, (year.company, year.name, results[1], every)
+		checked.append((year.company, year.name, without, every))
+	return {"checked": checked}

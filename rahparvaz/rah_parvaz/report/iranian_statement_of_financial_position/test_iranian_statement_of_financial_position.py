@@ -33,20 +33,10 @@ def test_single_period_chart_type():
 
 
 def check_live():
-	company = frappe.db.get_value(
-		"GL Entry", {"posting_date": [">=", "2026-03-21"], "is_cancelled": 0}, "company"
-	)
-	assert company, "A company with posted accounting data is required"
-	base = frappe._dict(
-		company=company,
-		filter_based_on="Date Range",
-		period_start_date="2026-03-21",
-		period_end_date="2026-09-29",
-		periodicity="Monthly",
-		accumulated_values=1,
-		include_default_book_entries=1,
-		selected_view="Report",
-	)
+	from rahparvaz.localization.test_standard_reports import _monthly_filters, _sample_year
+
+	base = _monthly_filters(_sample_year(), accumulated_values=1)[0]
+	company = base.company
 	stock = execute_balance_sheet(base.copy())
 	report = frappe.get_doc("Report", "Iranian Statement of Financial Position")
 	statement = report.execute_script_report(base)
@@ -100,13 +90,13 @@ def check_live():
 	]
 	all_accounts = report.execute_script_report(frappe._dict(base, show_zero_values=1))
 	assert not any(row.get("account") in memorandum_accounts for row in all_accounts[1] if row)
-	if company == "شرکت اندیشه راه ورسک":
-		visible_codes = {
-			row["account_code"] for row in all_accounts[1] if row and row.get("statement_account")
-		}
-		# Neither a missing Account Category nor a questionable chart location may
-		# silently remove an account from a report based on the original tree.
-		assert {"11502", "21210", "22301", "22302"} <= visible_codes
+	# Neither a missing Account Category nor a questionable chart location may silently
+	# remove an account from a report based on the original tree.
+	stock_all = execute_balance_sheet(frappe._dict(base, show_zero_values=1))
+	assert {
+		row["account"] for row in stock_all[1]
+		if row and row.get("acc_name") is not None and row.get("account") not in memorandum_accounts
+	} <= {row["account"] for row in all_accounts[1] if row and row.get("statement_account")}
 	growth_filters = frappe._dict(base, selected_view="Growth")
 	growth_stock = execute_balance_sheet(growth_filters.copy())
 	growth_statement = report.execute_script_report(growth_filters)

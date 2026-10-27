@@ -46,9 +46,26 @@ KIND_VOUCHER_TYPES = {
 _FLAG = "rahparvaz_excluded_kinds"
 
 
+# Flow statements (profit and loss, cash flow) report a period's own activity. None of the
+# three kinds is activity: the account-closing document reverses the year's income and
+# expense, and the opening and closing documents only carry balances. So these statements
+# leave them out unless a request asks for them, which also protects callers (ERPNext's own
+# report pages, charts, the API) that never send a filter.
+INCLUDE_FILTERS = {
+	"opening": "include_opening_documents",
+	"closing": "include_closing_documents",
+	"account_closing": "include_account_closing_documents",
+}
+
+
 def excluded_kinds(filters):
 	"""The kinds a report was asked to leave out."""
 	return {kind for kind, fieldname in EXCLUDE_FILTERS.items() if frappe.utils.cint((filters or {}).get(fieldname))}
+
+
+def flow_excluded_kinds(filters):
+	"""The kinds a flow statement leaves out: all of them, except those explicitly included."""
+	return {kind for kind, fieldname in INCLUDE_FILTERS.items() if not frappe.utils.cint((filters or {}).get(fieldname))}
 
 
 # --- Classification -------------------------------------------------------------------------
@@ -125,6 +142,11 @@ def excluding(kinds):
 		yield
 	finally:
 		frappe.flags[_FLAG] = previous
+
+
+def active_exclusions():
+	"""The kinds the enclosing ``excluding`` block leaves out (empty outside one)."""
+	return frappe.flags.get(_FLAG) or set()
 
 
 def _install_statement_hook():

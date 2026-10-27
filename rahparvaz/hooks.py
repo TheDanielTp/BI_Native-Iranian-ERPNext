@@ -249,6 +249,7 @@ after_migrate = [
 	"rahparvaz.memorandum.setup.after_migrate",
 	"rahparvaz.accounting_import.rial_capacity.ensure_accounting_capacity",
 	"rahparvaz.localization.desk_theme.after_migrate",
+	"rahparvaz.utils.reports.keep_reports_interactive",
 ]
 
 # Scheduled Tasks

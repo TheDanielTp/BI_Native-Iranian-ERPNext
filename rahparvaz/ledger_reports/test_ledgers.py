@@ -206,8 +206,15 @@ def run_posting_order_test():
 def run_registered_smoke_test():
 	from frappe.desk.query_report import generate_report_result, get_report_doc, get_script
 
+	from rahparvaz.utils.reports import ADAPTED_FINANCIAL_STATEMENTS, interactive_reports
+
+	# No report of the app, nor an ERPNext statement it adapts, may turn into a background
+	# (prepared) report.
+	assert set(ADAPTED_FINANCIAL_STATEMENTS) <= set(interactive_reports())
+	for name in interactive_reports():
+		flags = frappe.db.get_value("Report", name, ["prepared_report", "disable_prepared_report_automation"])
+		assert flags == (0, 1), (name, flags)
 	report = get_report_doc("Iranian Accounting Ledger")
-	assert not report.prepared_report and report.disable_prepared_report_automation
 	for obsolete in (
 		"Iranian Journal Book", "Iranian General Ledger",
 		"Iranian Moein Ledger", "Tafsili Ledger",
