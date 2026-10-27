@@ -17,7 +17,7 @@ from rahparvaz.financial_reporting.inheritance import apply_inheritance
 def validate_account(doc, method=None):
 	# A Moein takes its Kol's classification unless one is set on it (inheritance.py).
 	apply_inheritance(doc)
-	# A category of another root type would put the account in the wrong statement; that
+	# A category of another statement would put the account in the wrong statement; that
 	# holds for every company, with or without a profile.
 	_validate_category_root(doc)
 	if doc.is_group or doc.get("is_memorandum") or not doc.company:
@@ -47,13 +47,23 @@ def _became_ledger_account(doc, previous):
 
 
 def _validate_category_root(doc):
+	"""Refuse a category of another statement.
+
+	An income category on an expense account (or the other way round) stays in the
+	performance statement: a gain-or-loss account belongs to either side, and ERPNext's own
+	chart puts "Gain/Loss on Asset Disposal", an expense account, under "Other Operating
+	Income". The Account Classification Review still lists such accounts for a look.
+	"""
 	if not doc.get("account_category"):
 		return
 	category_root = frappe.db.get_value("Account Category", doc.account_category, "root_type")
-	if category_root and category_root != doc.root_type:
-		frappe.throw(
-			_("Account Category {0} is for {1} accounts, but this account is {2}.").format(
-				frappe.bold(doc.account_category), _(category_root), _(doc.root_type)
-			),
-			title=_("Account Classification"),
-		)
+	if not category_root or category_root == doc.root_type:
+		return
+	if category_root in PERFORMANCE_ROOT_TYPES and doc.root_type in PERFORMANCE_ROOT_TYPES:
+		return
+	frappe.throw(
+		_("Account Category {0} is for {1} accounts, but this account is {2}.").format(
+			frappe.bold(doc.account_category), _(category_root), _(doc.root_type)
+		),
+		title=_("Account Classification"),
+	)
