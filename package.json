@@ -2,6 +2,9 @@
   "name": "rahparvaz",
   "private": true,
   "version": "0.1.0",
+  "scripts": {
+    "test": "node --test \"tests/*.cjs\""
+  },
   "dependencies": {
     "jalaali-js": "2.0.1"
   }
