@@ -54,3 +54,13 @@ jspm_packages/
 
 # Aider AI Chat
 .aider*
+
+# One-off, company-specific migration scripts kept out of git on purpose (see data-migrations/README.md)
+/data-migrations/fund_sql.py
+/data-migrations/extract_fund_sql.py
+/data-migrations/veresk_statement_categories.py
+
+# Research notes and reconciliations that hold real company figures; not part of the app
+/reports/
+/research_notes/
+/docs/*.docx
