@@ -9,6 +9,8 @@ Run with ``bench --site <site> run-tests --module`` and this module's dotted pat
 Everything is created inside the test and rolled back.
 """
 
+from unittest.mock import patch
+
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, flt
@@ -95,16 +97,20 @@ class TestClosingDocumentsLeftOut(IntegrationTestCase):
 
 def _company():
 	if not frappe.db.exists("Company", COMPANY):
-		frappe.get_doc(
-			{
-				"doctype": "Company",
-				"company_name": COMPANY,
-				"abbr": ABBR,
-				"default_currency": "IRR",
-				"country": "Iran",
-				"chart_of_accounts": "Standard",
-			}
-		).insert()
+		# Adding the company to the shared "Cash" Mode of Payment saves that record, which
+		# fails on a site whose Mode of Payment still names a deleted company; the test does
+		# not need it.
+		with patch("erpnext.setup.doctype.company.company.Company.set_mode_of_payment_account"):
+			frappe.get_doc(
+				{
+					"doctype": "Company",
+					"company_name": COMPANY,
+					"abbr": ABBR,
+					"default_currency": "IRR",
+					"country": "Iran",
+					"chart_of_accounts": "Standard",
+				}
+			).insert()
 	return COMPANY
 
 
@@ -115,6 +121,9 @@ def _fiscal_year(name, start, end):
 			"year": name,
 			"year_start_date": start,
 			"year_end_date": end,
+			# ERPNext only takes a year ending one Gregorian year after it starts unless it is
+			# marked short; a Jalali year (1469 has 366 days) can be a day longer or shorter.
+			"is_short_year": 1,
 			"companies": [{"company": COMPANY}],
 		}
 	).insert()
