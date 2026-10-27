@@ -195,7 +195,8 @@ function stripe_visible_rows(datatable) {
 	);
 	for (const row of datatable.bodyScrollable.querySelectorAll(".dt-row[data-row-index]")) {
 		const rank = ranks.get(row.dataset.rowIndex);
-		row.classList.toggle("rahparvaz-ledger-alt-row", rank !== undefined && rank % 2 === 1);
+		// The first row (rank 0) is shaded: odd rows grey, even rows white.
+		row.classList.toggle("rahparvaz-ledger-alt-row", rank !== undefined && rank % 2 === 0);
 		const row_number = row.querySelector(".dt-cell--col-0 .dt-cell__content");
 		if (row_number) {
 			row_number.style.visibility = row.querySelector(".rahparvaz-tafsili-section-marker")
