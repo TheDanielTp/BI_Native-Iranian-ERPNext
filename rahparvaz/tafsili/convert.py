@@ -1,8 +1,10 @@
-"""From the old flat layer rules to the layer, target and leaf tables.
+"""Build an Account's layer, target and leaf tables from rule rows.
 
-An old rule row is (layer, mandatory, entire group or one specific leaf, group). Rows of one
-layer are alternatives. A group allowed as a whole becomes a target of scope *All Leaves*; a
-group allowed through specific leaves becomes *Only Selected* with those leaves listed.
+A rule row is (layer, mandatory, entire group or one specific leaf, group): the way the Nosa XML
+and Behandish sources and the test fixtures say which Tafsili an account takes (the one-time
+move from the old flat rules used the same shape). Rows of one layer are alternatives. A group
+allowed as a whole becomes a target of scope *All Leaves*; a group allowed through specific
+leaves becomes *Only Selected* with those leaves listed.
 """
 
 from rahparvaz.tafsili import layers as rules
