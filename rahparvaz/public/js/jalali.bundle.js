@@ -211,11 +211,37 @@ function installControls() {
 		);
 		if (control.df.fieldtype !== "DateRange") control.set_t_for_today();
 	}
+	// Code written for Frappe's own picker calls control.datepicker: HRMS's Mark Attendance
+	// dialog and leave application, ERPNext's buying, sales order and employee forms. The
+	// Jalali picker reads its limits from the field, so the stand-in passes them there.
+	function datepickerShim(control) {
+		const iso = (value) =>
+			value instanceof Date ? frappe.datetime.obj_to_str(value) : value || null;
+		return {
+			update(options, value) {
+				if (typeof options === "string") options = { [options]: value };
+				if (options && "minDate" in options) control.df.min_date = iso(options.minDate);
+				if (options && "maxDate" in options) control.df.max_date = iso(options.maxDate);
+			},
+			selectDate(date) {
+				if (date) control.set_value(iso(date));
+			},
+			show() {
+				picker.show(control);
+			},
+			hide() {
+				picker.hide();
+			},
+			clear() {},
+			destroy() {},
+		};
+	}
 	for (const type of ["ControlDate", "ControlDatetime", "ControlDateRange"]) {
 		const proto = frappe.ui.form[type]?.prototype;
 		if (!proto) continue;
 		proto.make_picker = function () {
 			attach(this);
+			this.datepicker = datepickerShim(this);
 		};
 	}
 	// Desk may initialize report filters before app_include_js finishes loading.
