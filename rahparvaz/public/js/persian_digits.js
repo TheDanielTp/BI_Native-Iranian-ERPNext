@@ -20,7 +20,17 @@
 					const index = PERSIAN.indexOf(digit);
 					return String(index < 0 ? ARABIC.indexOf(digit) : index);
 			  });
-	window.rahparvazDigits = { toPersian, toLatin, installed: true };
+	// A typed or pasted amount may also carry the Persian thousands (٬) and decimal (٫)
+	// separators, which Frappe's number parsing does not know: "۱٬۲۳۴٬۵۶۷" would be read as 1.
+	// Thousands separators only group digits, so they go; the decimal separator becomes the
+	// number format's own (decimalSeparator), or "." when the format has no decimals.
+	const toLatinNumber = (value, decimalSeparator) =>
+		value == null || typeof value === "number"
+			? value
+			: toLatin(value)
+					.replace(/٬/g, "")
+					.replace(/٫/g, decimalSeparator || ".");
+	window.rahparvazDigits = { toPersian, toLatin, toLatinNumber, installed: true };
 
 	const skip =
 		"script,style,template,noscript,textarea,code,pre,[contenteditable],.ace_editor,.CodeMirror,.monaco-editor";
@@ -204,8 +214,12 @@
 		}
 		const int = controls.ControlInt.prototype;
 		const float = controls.ControlFloat.prototype;
-		wrap(int, "parse", toLatin);
-		wrap(float, "parse", toLatin);
+		const parseNumber = function (value) {
+			const format = this.get_number_format?.();
+			return toLatinNumber(value, window.get_number_format_info?.(format)?.decimal_str);
+		};
+		wrap(int, "parse", parseNumber);
+		wrap(float, "parse", parseNumber);
 		wrap(int, "format_for_input", null, toPersian);
 		wrap(float, "format_for_input", null, toPersian);
 		// Percent has its own format_for_input since Frappe 16.53 (parse is still Float's).
