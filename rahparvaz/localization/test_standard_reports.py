@@ -150,6 +150,141 @@ def check_cash_flow():
 	return {"company": year.company, "periods": labels, "profit": expected}
 
 
+def check_profit_and_loss_views():
+	"""Growth and Margin views run (ERPNext 16.52 changed both helpers) and have no Total column."""
+	year = _sample_year()
+	report = _report("Profit and Loss Statement")
+	filters, labels = _monthly_filters(year, accumulated_values=0)
+	report_columns = report.execute_script_report(filters.copy())[0]
+	assert any(column["fieldname"] == "total" for column in report_columns), "a monthly report has a Total column"
+	views = {}
+	for view in ("Growth", "Margin"):
+		columns, data, *_ = report.execute_script_report(dict(filters, selected_view=view))
+		assert _period_labels(columns) == labels, (view, _period_labels(columns), labels)
+		assert not any(column["fieldname"] == "total" for column in columns), (view, "no Total of percentages")
+		views[view] = len(data)
+	# In the Margin view the income row is the base: 100% wherever there is income.
+	columns, data, *_ = report.execute_script_report(dict(filters, selected_view="Margin"))
+	keys = [column["fieldname"] for column in columns if column["fieldname"].startswith("j")]
+	income = next((row for row in data if row and row.get("account_name") == frappe._("Income")), None)
+	if income:
+		assert all(income.get(key) in (100, 0, None) for key in keys), income
+	return {"company": year.company, "rows": views}
+
+
+def _account_type_gl(company, account_type, from_date, to_date, kinds):
+	"""ERPNext's cash-flow sum for one account type, straight from the GL, without the given kinds."""
+	default_book = frappe.get_cached_value("Company", company, "default_finance_book") or ""
+	total = frappe.db.sql(
+		f"""select coalesce(sum(gle.credit - gle.debit), 0)
+		from `tabGL Entry` gle inner join tabAccount account on account.name = gle.account
+		where gle.company = %s and gle.is_cancelled = 0 and gle.posting_date between %s and %s
+			and gle.voucher_type != 'Period Closing Voucher'
+			and account.company = %s and account.is_group = 0 and account.account_type = %s
+			and coalesce(gle.finance_book, '') in ('', %s){exclusion_sql(set(kinds), "gle.")}""",
+		(company, from_date, to_date, company, account_type, default_book),
+	)[0][0]
+	return -total if account_type == "Depreciation" else total
+
+
+def check_cash_flow_account_types():
+	"""The working-capital rows use ERPNext's own query plus the document-kind exclusions.
+
+	For every company and fiscal year, each row equals the GL without opening and closing
+	documents (and with them when they are asked for), lists only the company's accounts,
+	and honours the filters ERPNext's query knows: a project without entries leaves it 0.
+	"""
+	from erpnext.accounts.report.cash_flow.cash_flow import get_cash_flow_accounts
+
+	report = _report("Cash Flow")
+	types = {account_type["label"]: account_type["account_type"]
+		for section in get_cash_flow_accounts() for account_type in section["account_types"]}
+	everything = dict(include_opening_documents=1, include_closing_documents=1, include_account_closing_documents=1)
+	checked, busiest = [], None
+	for year in _company_years():
+		filters = frappe._dict(
+			company=year.company, filter_based_on="Fiscal Year",
+			from_fiscal_year=year.name, to_fiscal_year=year.name,
+			period_start_date=str(year.year_start_date), period_end_date=str(year.year_end_date),
+			periodicity="Yearly", accumulated_values=0, include_default_book_entries=1,
+			show_opening_and_closing_balance=0, selected_view="Report",
+		)
+		company_accounts = set(frappe.get_all("Account", {"company": year.company}, pluck="name"))
+		for extra, kinds in (({}, KINDS), (everything, ())):
+			columns, data, *_ = report.execute_script_report(dict(filters, **extra))
+			keys = [column["fieldname"] for column in columns
+				if column.get("fieldtype") == "Currency" and column["fieldname"] != "total"]
+			assert len(keys) == 1, keys
+			rows = {row.get("section"): row for row in data if row and row.get("section") in types}
+			for label, account_type in types.items():
+				row = rows[label]
+				assert set(row["accounts"]) <= company_accounts, (year.company, label, "accounts of another company")
+				expected = _account_type_gl(year.company, account_type, year.year_start_date, year.year_end_date, kinds)
+				actual = row.get(keys[0]) or 0
+				assert abs(actual - expected) < 0.01, (year.company, year.name, label, bool(kinds), actual, expected)
+				if kinds and expected and (not busiest or abs(expected) > busiest[2]):
+					busiest = (filters, keys[0], abs(expected))
+		checked.append((year.company, year.name))
+	if busiest:
+		filters, key, _amount = busiest
+		_columns, data, *_ = report.execute_script_report(dict(filters, project=["Zz No Such Project"]))
+		moved = [(row["section"], row.get(key)) for row in data if row and row.get("section") in types and row.get(key)]
+		assert not moved, moved
+	return {"checked": len(checked), "project_filter_on": busiest and (busiest[0].company, busiest[0].from_fiscal_year)}
+
+
+def check_cash_flow_filters_reach_account_types():
+	"""On the test company (rolled back): a typed account with an ordinary and an opening entry.
+
+	The working-capital row leaves the opening document out unless it is asked for, and a
+	project filter, which ERPNext's query applies, also reaches the row while kinds are left out.
+	"""
+	from erpnext.accounts.report.cash_flow.cash_flow import get_cash_flow_accounts
+
+	from rahparvaz.tafsili.sample_data import COMPANY, _account_by_number
+
+	year_name, start, end = get_fiscal_year(frappe.utils.nowdate(), company=COMPANY)
+	parent = frappe.db.get_value("Account", {"company": COMPANY, "root_type": "Equity", "is_group": 1}, "name", order_by="lft desc")
+	account = frappe.get_doc({
+		"doctype": "Account", "company": COMPANY, "account_name": "Zz Cash Flow Equity", "parent_account": parent,
+		"account_type": "Equity", "is_group": 0,
+	}).insert(ignore_permissions=True).name
+	cash = _account_by_number("110202")
+	for amount, extra in ((100, {}), (40, {"voucher_type": "Opening Entry", "is_opening": "Yes", "posting_date": str(start)})):
+		entry = frappe.get_doc({
+			"doctype": "Journal Entry", "company": COMPANY, "posting_date": frappe.utils.nowdate(), "voucher_type": "Journal Entry",
+			"accounts": [
+				{"account": cash, "debit_in_account_currency": amount},
+				{"account": account, "credit_in_account_currency": amount},
+			],
+			**extra,
+		}).insert(ignore_permissions=True)
+		entry.submit()
+	label = next(row["label"] for section in get_cash_flow_accounts() for row in section["account_types"]
+		if row["account_type"] == "Equity")
+	filters = frappe._dict(
+		company=COMPANY, filter_based_on="Fiscal Year", from_fiscal_year=year_name, to_fiscal_year=year_name,
+		period_start_date=str(start), period_end_date=str(end), periodicity="Yearly", accumulated_values=0,
+		include_default_book_entries=1, show_opening_and_closing_balance=0, selected_view="Report",
+	)
+	report = _report("Cash Flow")
+
+	def equity_row(**extra):
+		columns, data, *_ = report.execute_script_report(dict(filters, **extra))
+		key = next(column["fieldname"] for column in columns
+			if column.get("fieldtype") == "Currency" and column["fieldname"] != "total")
+		return next(row for row in data if row and row.get("section") == label).get(key) or 0
+
+	without = _account_type_gl(COMPANY, "Equity", start, end, KINDS)
+	with_all = _account_type_gl(COMPANY, "Equity", start, end, ())
+	assert with_all - without == 40, (without, with_all)
+	assert abs(equity_row() - without) < 0.01, (equity_row(), without)
+	everything = dict(include_opening_documents=1, include_closing_documents=1, include_account_closing_documents=1)
+	assert abs(equity_row(**everything) - with_all) < 0.01, (equity_row(**everything), with_all)
+	assert equity_row(project=["Zz No Such Project"]) == 0, "the project filter reaches the row"
+	return {"company": COMPANY, "fiscal_year": year_name, "without_kinds": without, "with_kinds": with_all}
+
+
 def check_gross_and_net_profit():
 	year = _sample_year()
 	filters, labels = _monthly_filters(year, accumulated_values=1)

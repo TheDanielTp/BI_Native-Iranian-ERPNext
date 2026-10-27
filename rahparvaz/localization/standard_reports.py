@@ -240,46 +240,48 @@ def _install_fast_query_hooks():
 	financial_statements.apply_additional_conditions = apply_additional_conditions
 
 
+_CASH_FLOW_KINDS = "rahparvaz_cash_flow_excluded_kinds"
+
+
 def _install_cash_flow_hook():
 	"""Make the cash flow's account-type sums honour the active document-kind exclusions.
 
-	ERPNext computes them with its own SQL, which only knows Period Closing Vouchers, so
-	the shared query hook does not reach them. The replacement keeps that query and adds
-	the exclusion conditions; outside an ``excluding`` block it calls the original.
+	ERPNext computes them in one query-builder query of its own, which only knows Period
+	Closing Vouchers, so the shared query hook does not reach them. Its only extension
+	point is the GL Entry permission condition it fetches from ``build_match_conditions``:
+	while the wrapped function runs inside an ``excluding`` block, that condition also
+	carries the exclusions. Everything else (finance book, cost center, project,
+	dimensions, permissions) stays ERPNext's own; outside a block it is the original.
 	"""
+	from frappe.desk import reportview
+
 	original = upstream_cash_flow.get_account_type_based_gl_data
 	if getattr(original, "_rahparvaz_kinds", False):
 		return
+	original_match = reportview.build_match_conditions
+
+	def build_match_conditions(doctype, *args, **kwargs):
+		conditions = original_match(doctype, *args, **kwargs)
+		kinds = frappe.flags.get(_CASH_FLOW_KINDS)
+		if not kinds or doctype != "GL Entry" or not isinstance(conditions, str):
+			return conditions
+		return f"({conditions or '1=1'}){exclusion_sql(kinds, '`tabGL Entry`.')}"
 
 	def get_account_type_based_gl_data(company, filters=None):
 		kinds = active_exclusions()
 		if not kinds:
 			return original(company, filters)
-		filters = frappe._dict(filters or {})
-		if filters.include_default_book_entries:
-			company_fb = frappe.get_cached_value("Company", company, "default_finance_book")
-			cond = " and (finance_book in ({}, {}, '') or finance_book is null)".format(
-				frappe.db.escape(filters.finance_book), frappe.db.escape(company_fb)
-			)
-		else:
-			cond = " and (finance_book in ({}, '') or finance_book is null)".format(
-				frappe.db.escape(frappe.utils.cstr(filters.finance_book))
-			)
-		if filters.get("cost_center"):
-			filters.cost_center = financial_statements.get_cost_centers_with_children(filters.cost_center)
-			cond += " and cost_center in %(cost_center)s"
-		total = frappe.db.sql_list(
-			f"""select sum(credit) - sum(debit)
-			from `tabGL Entry`
-			where company = %(company)s and posting_date >= %(start_date)s and posting_date <= %(end_date)s
-				and voucher_type != 'Period Closing Voucher'
-				and account in (select name from tabAccount where account_type = %(account_type)s)
-				{cond}{exclusion_sql(kinds)}""",
-			filters,
-		)
-		return total[0] if total and total[0] else 0
+		previous = frappe.flags.get(_CASH_FLOW_KINDS)
+		frappe.flags[_CASH_FLOW_KINDS] = kinds
+		try:
+			return original(company, filters)
+		finally:
+			frappe.flags[_CASH_FLOW_KINDS] = previous
 
+	build_match_conditions._rahparvaz_kinds = True
 	get_account_type_based_gl_data._rahparvaz_kinds = True
+	if not getattr(original_match, "_rahparvaz_kinds", False):
+		reportview.build_match_conditions = build_match_conditions
 	upstream_cash_flow.get_account_type_based_gl_data = get_account_type_based_gl_data
 
 
@@ -313,7 +315,8 @@ def execute_balance_sheet(filters=None):
 			accumulated_values=filters.accumulated_values,
 		)
 		provisional, total_credit = upstream_balance_sheet.get_provisional_profit_loss(
-			asset, liability, equity, period_list, filters.company, currency
+			asset, liability, equity, period_list, filters.company, currency,
+			accumulated_values=filters.accumulated_values,
 		)
 		message, opening_balance = upstream_balance_sheet.check_opening_balance(asset, liability, equity)
 		data = [*(asset or []), *(liability or []), *(equity or [])]
@@ -336,7 +339,8 @@ def execute_balance_sheet(filters=None):
 		if total_credit:
 			data.append(total_credit)
 		columns = financial_statements.get_columns(
-			filters.periodicity, period_list, filters.accumulated_values, company=filters.company
+			filters.periodicity, period_list, filters.accumulated_values, company=filters.company,
+			selected_view=filters.get("selected_view"),
 		)
 		chart = upstream_balance_sheet.get_chart_data(
 			filters, period_list, asset, liability, equity, currency
@@ -381,13 +385,15 @@ def execute_profit_and_loss(filters=None):
 			ignore_closing_entries=True,
 		)
 	net_profit_loss = upstream_profit_and_loss.get_net_profit_loss(
-		income, expense, period_list, filters.company, filters.presentation_currency
+		income, expense, period_list, filters.company, filters.presentation_currency,
+		accumulated_values=bool(filters.accumulated_values),
 	)
 	data = [*(income or []), *(expense or [])]
 	if net_profit_loss:
 		data.append(net_profit_loss)
 	columns = financial_statements.get_columns(
-		filters.periodicity, period_list, filters.accumulated_values, filters.company
+		filters.periodicity, period_list, filters.accumulated_values, filters.company,
+		selected_view=filters.get("selected_view"),
 	)
 	currency = filters.presentation_currency or frappe.get_cached_value(
 		"Company", filters.company, "default_currency"
@@ -401,7 +407,7 @@ def execute_profit_and_loss(filters=None):
 	if filters.get("selected_view") == "Growth":
 		financial_statements.compute_growth_view_data(data, period_list)
 	if filters.get("selected_view") == "Margin":
-		financial_statements.compute_margin_view_data(data, period_list, filters.accumulated_values)
+		financial_statements.compute_margin_view_data(data, period_list)
 	return columns, data, None, chart, summary, primitive_summary
 
 
@@ -435,7 +441,8 @@ def _execute_cash_flow(filters):
 		ignore_closing_entries=True, ignore_accumulated_values_for_fy=True,
 	)
 	profit = upstream_profit_and_loss.get_net_profit_loss(
-		income, expense, period_list, filters.company
+		income, expense, period_list, filters.company,
+		accumulated_values=bool(filters.accumulated_values),
 	)
 	data = []
 	summary_data = {}
@@ -463,7 +470,8 @@ def _execute_cash_flow(filters):
 				filters.accumulated_values, filters,
 			)
 			accounts = frappe.get_all(
-				"Account", filters={"account_type": row["account_type"], "is_group": 0},
+				"Account",
+				filters={"account_type": row["account_type"], "is_group": 0, "company": filters.company},
 				pluck="name",
 			)
 			row_data.update({

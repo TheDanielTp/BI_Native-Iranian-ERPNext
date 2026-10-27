@@ -40,7 +40,8 @@ class ChequeWorld(World):
 		self.in_collection = self._account("Zz Notes In Collection", asset_parent, {1: (1, banks), 2: (1, cheques)})
 		self.returned = self._account("Zz Returned Cheques", asset_parent, {1: (1, persons), 2: (1, cheques)})
 		self.notes_payable = self._account("Zz Notes Payable", liability_parent, {1: (1, persons), 2: (1, cheques)})
-		self.bank_ledger = self._account("Zz Cheque Bank", asset_parent, {1: (1, banks)})
+		# A company Bank Account's ledger must be a Bank-type leaf (ERPNext 16.52).
+		self.bank_ledger = self._account("Zz Cheque Bank", asset_parent, {1: (1, banks)}, account_type="Bank")
 		self.layered += [self.notes_receivable, self.in_collection, self.returned, self.notes_payable, self.bank_ledger]
 		# The party's account in a payment is the company's default (as for any customer without an account of its own).
 		frappe.db.set_value("Company", COMPANY, {"default_receivable_account": self.receivable, "default_payable_account": self.payable})

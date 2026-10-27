@@ -6,9 +6,9 @@ Run with ``bench --site <site> execute rahparvaz.register.test_status.run_all``.
 import frappe
 from frappe.utils import add_days, nowdate
 
-from rahparvaz.memorandum.test_memorandum import _expect_error, _isolated
+from rahparvaz.memorandum.test_memorandum import _expect_error
 from rahparvaz.register import core, renumber, status
-from rahparvaz.register.test_register import _invoice, _switch
+from rahparvaz.register.test_register import _empty_register, _invoice, _switch
 from rahparvaz.tafsili.sample_data import COMPANY
 from rahparvaz.tafsili.test_matrix import World
 
@@ -42,7 +42,7 @@ def _year(invoice):
 	return core.entry_of("Sales Invoice", invoice.name).fiscal_year
 
 
-@_isolated
+@_empty_register
 def run_permanent_and_guard_check():
 	w = World()
 	_switch()
@@ -80,7 +80,7 @@ def run_permanent_and_guard_check():
 	return "ok"
 
 
-@_isolated
+@_empty_register
 def run_final_and_reopen_check():
 	w = World()
 	_switch()
@@ -108,7 +108,7 @@ def run_final_and_reopen_check():
 	return "ok"
 
 
-@_isolated
+@_empty_register
 def run_renumber_check():
 	w = World()
 	_switch()
@@ -151,7 +151,7 @@ def run_renumber_check():
 	return "ok"
 
 
-@_isolated
+@_empty_register
 def run_correction_guard_check():
 	"""A Tafsili Correction over a permanent voucher needs the changer, over a final one nobody; the trail records it."""
 	from rahparvaz.tafsili.test_layers import _leaf
@@ -194,7 +194,7 @@ def run_correction_guard_check():
 	return "ok"
 
 
-@_isolated
+@_empty_register
 def run_update_guard_check():
 	"""Editing an allowed field of a submitted voucher: free while temporary, refused once permanent, allowed with a reason."""
 	w = World()

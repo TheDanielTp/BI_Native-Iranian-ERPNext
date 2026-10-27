@@ -178,6 +178,8 @@
 		wrap(float, "parse", toLatin);
 		wrap(int, "format_for_input", null, toPersian);
 		wrap(float, "format_for_input", null, toPersian);
+		// Percent has its own format_for_input since Frappe 16.53 (parse is still Float's).
+		wrap(controls.ControlPercent?.prototype, "format_for_input", null, toPersian);
 
 		const data = controls.ControlData.prototype;
 		wrap(data, "format_for_input", null, function (value) {

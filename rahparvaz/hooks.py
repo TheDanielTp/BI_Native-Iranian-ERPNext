@@ -36,7 +36,6 @@ app_include_css = [
 	"/assets/rahparvaz/css/zarrin_theme.css?v=20261020-1",
 ]
 app_include_js = [
-	"/assets/rahparvaz/js/account_tree_label.js",
 	"/assets/rahparvaz/js/tafsili_entry.js?v=20261020-4",
 	"/assets/rahparvaz/js/tafsili_masters.js?v=20261020-3",
 	"/assets/rahparvaz/js/ledger_navigation.js",

@@ -1453,7 +1453,7 @@ def run_ledger_filter_script_test():
 	# Load the script with stubbed Frappe globals and read the filters it defines.
 	harness = (
 		"global.__ = (x) => x; global.window = {}; global.document = {};"
-		"global.frappe = {query_reports: {}, boot: {party_account_types: {}},"
+		"global.frappe = {query_reports: {}, boot: {party_account_types: {}, sysdefaults: {}},"
 		" defaults: {get_user_default: () => null}, datetime: {add_months: () => 'x', get_today: () => 't'},"
 		" call: () => {}, utils: {}, db: {}, query_report: {get_filter_value: () => null}};"
 		"global.erpnext = {get_presentation_currency_list: () => [''], utils: {add_dimensions: () => {}}};"

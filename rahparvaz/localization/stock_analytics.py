@@ -61,6 +61,7 @@ def _period_label(day, filters):
 def _periodic_data(entries, filters, ranges):
 	"""Preserve ERPNext's reconciliation and carried-forward warehouse balance rules."""
 	expected = [_period_label(end, filters) for _start, end in ranges]
+	range_start = getdate(ranges[0][0]) if ranges else None
 	periodic_data = {}
 	for entry in entries:
 		period = _period_label(entry.posting_date, filters)
@@ -81,6 +82,9 @@ def _periodic_data(entries, filters, ranges):
 		item.setdefault(period, {}).setdefault(entry.warehouse, 0.0)
 		item["balance"][entry.warehouse] += value
 		item[period][entry.warehouse] = item["balance"][entry.warehouse]
+		# Movements before the first period make its opening balance.
+		if range_start and getdate(entry.posting_date) < range_start:
+			item[upstream.OPENING_KEY] = item["balance"].copy()
 	return periodic_data
 
 
@@ -108,7 +112,7 @@ def execute(filters=None):
 			"uom": item.stock_uom,
 			"brand": item.brand,
 		}
-		previous = 0.0
+		previous = sum(periodic_data.get(item.name, {}).get(upstream.OPENING_KEY, {}).values())
 		for start, end in ranges:
 			period = _period_label(end, filters)
 			balance = periodic_data.get(item.name, {}).get(period)

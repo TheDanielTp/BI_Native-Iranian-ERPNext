@@ -20,6 +20,8 @@ def export_query():
 	params["limit_page_length"] = None
 	params["as_list"] = True
 	csv_params = pop_csv_params(params)
+	# The report view sends this for its on-screen table; exports keep document names.
+	params.pop("with_link_titles", None)
 	background = int(params.pop("export_in_background", 0))
 	if background:
 		frappe.enqueue(
@@ -54,14 +56,27 @@ def _export_query(form_params, csv_params, populate_response=True):
 	report_name = params.pop("report_name", None)
 	add_totals_row = params.pop("add_totals_row", None) == "1"
 	translate_values = params.pop("translate_values", None) == "1"
+	visible_names = params.pop("visible_names", None)
+	if isinstance(visible_names, str):
+		visible_names = frappe.parse_json(visible_names)
+	if not (isinstance(visible_names, list) and visible_names):
+		visible_names = None
 	if selection := params.pop("selected_items", None):
 		params["filters"] = {"name": ("in", json.loads(selection))}
+	# The client's displayed rows, in display order, override filters, sort and paging.
+	if visible_names:
+		params["filters"] = {"name": ("in", visible_names)}
+		params["order_by"] = None
+		for key in ("page_length", "limit_page_length", "start"):
+			params.pop(key, None)
 	make_access_log(
 		doctype=doctype, file_type=file_format,
 		report_name=report_name, filters=params.filters,
 	)
 	query = DatabaseQuery(doctype)
 	rows = query.execute(**params)
+	if visible_names:
+		rows = reportview._reorder_by_visible_names(rows, params.get("fields", []), doctype, visible_names)
 	if not frappe.permissions.can_export(doctype):
 		if frappe.permissions.can_export(doctype, is_owner=True):
 			for row in rows:

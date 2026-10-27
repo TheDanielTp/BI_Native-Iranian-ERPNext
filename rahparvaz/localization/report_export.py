@@ -67,14 +67,13 @@ def _export_query(form_params, csv_params, populate_response=True):
 			_("No data to export"), _("You can try changing the filters of your report."),
 		)
 		return
-	if (
-		visible_idx and not ignore_visible_idx
-		and len(visible_idx) < len(data.result) - (1 if cint(data.get("add_total_row")) else 0)
-	):
-		selected = set(visible_idx)
-		data.result = [row for index, row in enumerate(data.result) if index in selected]
+	# visible_idx is the client's display order (total row excluded): follow it as a list so
+	# the user's sort survives into the file; skip indices a re-run no longer returns.
+	if visible_idx and not ignore_visible_idx:
+		row_count = len(data.result)
+		data.result = [data.result[index] for index in visible_idx if 0 <= index < row_count]
 		if cint(data.get("add_total_row")):
-			query_report.add_total_row(data.result, data.columns)
+			data.result = query_report.add_total_row(data.result, data.columns)
 
 	# The export owns these rows; the JSON report response and database retain ISO dates.
 	data.result = [row.copy() if isinstance(row, dict) else list(row) for row in data.result]

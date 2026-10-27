@@ -24,6 +24,25 @@ class TestAccountBalanceTimeline(unittest.TestCase):
 		weeks = _dates(from_jalali(1405, 1, 1), from_jalali(1405, 1, 20), "Weekly")
 		self.assertEqual(weeks[0].weekday(), 4)
 
+	def test_account_permission_is_checked(self):
+		"""Like ERPNext's source, the timeline authorises the account itself (ERPNext 16.52)."""
+		account = frappe.db.get_value("Account", {"is_group": 0}, "name")
+		chart = json.dumps({"timespan": "Last Month", "time_interval": "Daily", "filters_json": json.dumps({"account": account})})
+		user = frappe.session.user
+		frappe.set_user("Guest")
+		try:
+			with self.assertRaises(frappe.PermissionError):
+				get(chart=chart, no_cache=1)
+		finally:
+			frappe.set_user(user)
+
+	def test_missing_account_names_the_company(self):
+		company = frappe.db.get_value("Company", {}, "name")
+		chart = json.dumps({"timespan": "Last Month", "time_interval": "Daily", "filters_json": json.dumps({"company": company})})
+		with self.assertRaises(frappe.ValidationError) as raised:
+			get(chart=chart, no_cache=1)
+		self.assertIn(company, str(raised.exception))
+
 
 def run_tests():
 	stream = StringIO()

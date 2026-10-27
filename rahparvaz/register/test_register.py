@@ -5,6 +5,8 @@ Run with ``bench --site <site> execute rahparvaz.register.test_register.run_all`
 company.
 """
 
+import functools
+
 import frappe
 from frappe.utils import add_days, add_years, nowdate
 
@@ -24,6 +26,21 @@ def run_all():
 	):
 		results[function.__name__] = function()
 	return results
+
+
+def _empty_register(function):
+	"""Run a check in a savepoint, starting from an empty register for the test company.
+
+	The checks count from 1, but the company may already have numbered vouchers (the backfill
+	patch numbers the saved test vouchers on migrate); they are set aside until the rollback.
+	"""
+	@functools.wraps(function)
+	def wrapper(*args, **kwargs):
+		frappe.db.delete(ENTRY, {"company": COMPANY})
+		frappe.db.delete("Voucher Register Counter", {"company": COMPANY})
+		return function(*args, **kwargs)
+
+	return _isolated(wrapper)
 
 
 def _switch(on=True):
@@ -46,7 +63,7 @@ def _fiscal_years(company):
 	return frappe.get_all("Fiscal Year", pluck="name", limit=1)
 
 
-@_isolated
+@_empty_register
 def run_numbering_check():
 	w = World()
 	_switch()
@@ -73,7 +90,7 @@ def run_numbering_check():
 	return "ok"
 
 
-@_isolated
+@_empty_register
 def run_rollback_check():
 	w = World()
 	_switch()
@@ -87,7 +104,7 @@ def run_rollback_check():
 	return "ok"
 
 
-@_isolated
+@_empty_register
 def run_cancel_and_amend_check():
 	w = World()
 	_switch()
@@ -117,7 +134,7 @@ def run_cancel_and_amend_check():
 	return "ok"
 
 
-@_isolated
+@_empty_register
 def run_repost_check():
 	w = World()
 	_switch()
@@ -139,7 +156,7 @@ def run_repost_check():
 	return "ok"
 
 
-@_isolated
+@_empty_register
 def run_fiscal_year_check():
 	"""The sequence restarts with each fiscal year of the company; the counters are separate."""
 	w = World()
@@ -162,7 +179,7 @@ def run_fiscal_year_check():
 	return "ok"
 
 
-@_isolated
+@_empty_register
 def run_backfill_check():
 	w = World()
 	_switch(False)
@@ -196,7 +213,7 @@ def run_backfill_check():
 	return "ok"
 
 
-@_isolated
+@_empty_register
 def run_check_and_report():
 	w = World()
 	_switch()
@@ -228,7 +245,7 @@ def run_check_and_report():
 	return "ok"
 
 
-@_isolated
+@_empty_register
 def run_reference_and_source_check():
 	"""References of amendments and credit notes (live and by backfill), and the imported voucher's old number when the setting asks."""
 	from erpnext.accounts.doctype.sales_invoice.sales_invoice import make_sales_return

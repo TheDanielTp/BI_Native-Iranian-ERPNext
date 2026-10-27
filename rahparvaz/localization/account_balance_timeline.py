@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 import frappe
+from frappe import _
 from frappe.utils import getdate, nowdate
 from frappe.utils.dashboard import cache_source
 from frappe.utils.dateutils import get_from_date_from_timespan
@@ -44,7 +45,7 @@ def get(
 	heatmap_year=None,
 ):
 	if chart_name:
-		chart = frappe.get_doc("Dashboard Chart", chart_name)
+		chart = frappe.get_doc("Dashboard Chart", chart_name, check_permission="read")
 	else:
 		chart = frappe._dict(frappe.parse_json(chart))
 	timespan = chart.timespan
@@ -53,11 +54,21 @@ def get(
 	interval = chart.time_interval
 	filters = frappe.parse_json(filters) or frappe.parse_json(chart.filters_json) or {}
 	account = filters.get("account")
-	# Preserve the source's account validation and existing report permissions.
-	if chart_name and not account:
-		frappe.throw("Account is not set for the dashboard chart")
+	company = filters.get("company")
+	# Preserve the source's account validation and permission checks.
+	# The account defaults to the company's default bank account, which a new company has not set yet.
+	if not account:
+		if not company:
+			frappe.throw(_("Choose a company in this chart's filters to see its bank balance."))
+		frappe.throw(
+			_(
+				"Choose a bank account in this chart's filters, or set a default bank account on {0}, to see its balance."
+			).format(company)
+		)
 	if chart_name and not frappe.db.exists("Account", account):
 		frappe.throw("Account does not exist")
+	# Authorise the account itself, as get_balance_on() does; doc= brings User Permissions with it.
+	frappe.has_permission("Account", doc=account, throw=True)
 	to_date = to_date or nowdate()
 	if not from_date:
 		from_date = get_from_date_from_timespan(to_date, timespan)

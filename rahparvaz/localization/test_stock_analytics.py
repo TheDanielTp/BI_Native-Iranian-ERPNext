@@ -9,6 +9,7 @@ import frappe
 
 from rahparvaz.localization.calendar import from_jalali
 from rahparvaz.localization.stock_analytics import _period_label, _period_ranges, _periodic_data
+from rahparvaz.localization.stock_analytics import execute as execute_stock
 from rahparvaz.localization.production_analytics import execute as execute_production
 
 
@@ -33,6 +34,26 @@ class TestStockAnalytics(unittest.TestCase):
 		balances = _periodic_data(entries, filters, ranges)["Test Item"]
 		self.assertEqual(balances["فروردین ۱۴۰۵"]["Test Warehouse"], 1)
 		self.assertEqual(balances["اردیبهشت ۱۴۰۵"]["Test Warehouse"], 3)
+
+	def test_opening_stock_carries_into_leading_periods(self):
+		"""Stock moved before the first period is its opening balance, not zero (ERPNext 16.52)."""
+		filters = self.filters()
+		entries = [frappe._dict(
+			item_code="Test Item", warehouse="Test Warehouse", posting_date=day,
+			voucher_type="Purchase Receipt", batch_no=None, actual_qty=quantity,
+			stock_value_difference=quantity,
+		) for day, quantity in ((from_jalali(1404, 12, 10), 5), (from_jalali(1405, 2, 10), 2))]
+		item = frappe._dict(name="Test Item", item_name="Test Item", item_group="", stock_uom="Nos", brand=None)
+		stock = "rahparvaz.localization.stock_analytics.upstream"
+		with (
+			patch(f"{stock}.is_reposting_item_valuation_in_progress"),
+			patch(f"{stock}.get_items", return_value=["Test Item"]),
+			patch(f"{stock}.get_stock_ledger_entries", return_value=entries),
+			patch(f"{stock}.get_item_details", return_value={"Test Item": item}),
+		):
+			columns, rows, *_ = execute_stock(filters)
+		periods = [column["fieldname"] for column in columns if column.get("fieldtype") == "Float"]
+		self.assertEqual([rows[0][period] for period in periods[:2]], [5, 7])
 
 	def test_quarter_and_week_labels(self):
 		quarter = self.filters("Quarterly")

@@ -2,17 +2,20 @@
 
 import unittest
 import csv
+import json
 from datetime import date, datetime
 from io import BytesIO, StringIO
+from unittest.mock import patch
 
 import frappe
+from frappe.desk import query_report
 from openpyxl import load_workbook
 
 from rahparvaz.localization.export_dates import (
 	date_for_display, datetime_for_display, localize_filter_value, localize_typed_rows,
 )
 from rahparvaz.localization.report_export import _export_query
-from rahparvaz.localization.list_export import _export_query as export_list
+from rahparvaz.localization.list_export import _export_query as export_list, export_query as export_report_view
 from rahparvaz.localization.print_dates import _jalali_formatting
 
 
@@ -42,6 +45,46 @@ class TestExportDates(unittest.TestCase):
 			self.assertEqual(child.get_formatted("reference_due_date"), "۱۴۰۵/۰۱/۰۱")
 		self.assertEqual(child.get_formatted("reference_due_date"), original)
 		self.assertEqual(child.reference_due_date, date(2026, 3, 21))
+
+	def test_report_view_export_takes_the_new_client_params(self):
+		"""Frappe 16.53's report view sends with_link_titles and visible_names with every export."""
+		names = frappe.get_all("Account", pluck="name", order_by="name asc", limit=3)
+		self.assertEqual(len(names), 3, "three accounts are needed")
+		shown = [names[1], names[2], names[0]]  # the user's on-screen order, not the database's
+		form_dict, response = frappe.local.form_dict, frappe.local.response
+		frappe.local.form_dict = frappe._dict(
+			doctype="Account", title="Account", file_format_type="CSV",
+			fields=json.dumps(["`tabAccount`.`name`", "`tabAccount`.`account_name`"]),
+			filters=json.dumps([]), order_by="`tabAccount`.`name` desc", start=0, page_length=1,
+			with_link_titles=1, visible_names=json.dumps(shown),
+		)
+		frappe.local.response = frappe._dict()
+		try:
+			export_report_view()
+			content = frappe.local.response.filecontent
+		finally:
+			frappe.local.form_dict, frappe.local.response = form_dict, response
+		rows = list(csv.reader(StringIO(content.decode("utf-8-sig"))))[1:]
+		self.assertEqual([row[1] for row in rows], shown)
+
+	def test_query_report_export_follows_display_order(self):
+		"""visible_idx is the on-screen order (a sorted column); the file keeps it, total row last."""
+		columns = [
+			{"fieldname": "account", "label": "Account", "fieldtype": "Data"},
+			{"fieldname": "amount", "label": "Amount", "fieldtype": "Float"},
+		]
+		result = [{"account": name, "amount": amount} for name, amount in (("a", 1), ("b", 2), ("c", 3))]
+		result.append({"account": "Total", "amount": 6})
+		params = frappe._dict(
+			report_name="Zz Ordered Report", file_format_type="CSV", filters={}, custom_columns=[],
+			visible_idx=json.dumps([2, 0, 1]), include_indentation=0, include_filters=0, include_hidden_columns=0,
+		)
+		ran = {"columns": columns, "result": result, "add_total_row": 1}
+		with patch.object(query_report, "run", return_value=ran):
+			_name, _extension, content = _export_query(params, {}, populate_response=False)
+		rows = list(csv.reader(StringIO(content.decode("utf-8-sig"))))[1:]
+		self.assertEqual([row[0] for row in rows][:3], ["c", "a", "b"])
+		self.assertEqual(len(rows), 4)
 
 
 def run_tests():

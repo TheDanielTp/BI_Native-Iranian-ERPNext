@@ -175,9 +175,18 @@ def _get_imported_company():
 
 
 def _get_fiscal_year_with_entries(company):
+	from erpnext.accounts.utils import FiscalYearError, get_fiscal_year
+
 	for fiscal_year in frappe.get_all(
 		"Fiscal Year", fields=["name", "year_start_date", "year_end_date"], order_by="year_start_date desc"
 	):
+		# Only the company's own year: ERPNext creates years for other companies (and for
+		# none) whose dates overlap this company's GL; it resolves the company's dates to one.
+		try:
+			if get_fiscal_year(fiscal_year.year_end_date, company=company)[0] != fiscal_year.name:
+				continue
+		except FiscalYearError:
+			continue
 		if frappe.db.exists(
 			"GL Entry",
 			{
