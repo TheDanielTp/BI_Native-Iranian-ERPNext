@@ -78,6 +78,44 @@ All commits are on `claude/erpnext-audit-cleanup-995f82`, with no behaviour chan
 
   No hook, schema or asset changed, so no migrate or build was needed.
 
+**Step 3 — Critical/High correctness fixes: done (C-1, H-1, H-2, H-4, M-3, H-11, M-24), plus one new fix (H-17).**
+
+One commit per finding, each with a test:
+
+| Finding | Fix | Test | Verified |
+|---|---|---|---|
+| **C-1** | A left-out closing document now takes effect from the company's next opening document: re-dated in ERPNext's Balance Sheet path, and folded into the opening or period sums in the template path. With opening documents left out as well, both stay out as before. | `test_closing_documents.py`: 4 tests, on a synthetic company with a late opening document. **Fails on the old code (2 of 4) and passes on the new.** | Fund, real books: total assets **28.49T** at the end of 1403-04 (= ledger before closing) and **30.93T** at the end of 1404-05 (= whole ledger); was 59.42T. |
+| **H-1** | A typed ISO date with a year of 1700 or later is Gregorian; Jalali needs a four-digit year from 1200 to 1599. The pure conversions moved to `public/js/jalali/dates.js`. | `tests/test_jalali_dates.cjs` | Browser: `2024-05-10` stays `2024-05-10`. |
+| **H-2** | Number inputs drop `٬` and map `٫` to the field's decimal separator. The `persian_digits.js` cache key was bumped. | `tests/test_persian_number_parse.cjs`: 3 number formats | Browser: `۱٬۲۳۴٬۵۶۷` gives 1,234,567. |
+| **H-4** | Date controls get a `datepicker` stand-in (`update` sets the field's min/max). | — | Browser: `update({minDate})` sets the field's `min_date`. |
+| **M-3** | `obj_to_user` accepts what moment accepts. | — | Browser: works with a string and with no argument. |
+| **H-11** | The Trial Balance runs only on the fiscal year ERPNext uses for the company on the start date; the filter lists only applicable years. | `test_company_fiscal_year.py`: 3 tests | — |
+| **M-24** | New option "Leave Out the Year's Closing Document". At Tafsili level, a posting with two leaves of the group is refused, as the ledger already does. | `test_closing_and_leaves.py`: 3 tests | — |
+| **H-17** (new, fixed) | Company creation with ERPNext's Standard chart failed. The category check refused "Gain/Loss on Asset Disposal" (Expense) under "Other Operating Income"; only categories of another *statement* are now refused. Income/expense crossovers are still listed by the Account Classification Review. | `test_category_statement.py`: 3 tests | — |
+
+**How to run the tests**
+- `CI=1 bench --site rahparvaz.localhost run-tests --skip-before-tests --module <dotted module>`. `CI=1` satisfies the runner's test switch without changing `site_config.json`.
+- Everything is created inside the test class and rolled back. After the runs there were no `_Test` companies, fiscal years or GL rows left.
+- `npm test` runs the 5 node tests.
+- Shared fixtures are in `rahparvaz/tests/fixtures.py`.
+
+**Deployed**
+- `bench build --app rahparvaz` and clear-cache were run.
+- No DocType, patch or schema change, so no migrate.
+- No console errors on the Journal Entry form, Iranian Trial Balance or Iranian Accounting Ledger.
+- New Error Log entries: only four "From Date cannot be after To Date" from someone entering earlier to-dates in the ledger, which is correct validation. The ledger's defaults parse correctly.
+
+**New findings from step 3 (not fixed: they change existing data, so they need your decision)**
+- **H-18 · Fiscal years off the Jalali calendar by a day.** Four global fiscal years were created as Gregorian-length years and don't match Jalali years:
+  - 1398-1399 ends on 1399/01/01;
+  - 1399-1400 starts on 1399/01/02;
+  - 1402-1403 ends on 1403/01/01;
+  - 1403-1404 starts on 1403/01/02.
+
+  Veresk's opening documents of 1399 and 1403, dated 1399/01/01 and 1403/01/01 (74 GL rows, plus 2 other rows on 1403/01/01), are therefore filed under the previous fiscal year. Reports by fiscal year include them in the wrong year, and the voucher register numbered them there. ERPNext's daily auto-create keeps making Gregorian-length years. Fixing it means correcting those years (as short years), re-filing the GL rows' `fiscal_year` and the register entries, and deciding about auto-create (Q15).
+- **M-25 · Stale Mode of Payment rows.** "Cash" and "Wire Transfer" still name a deleted company (موسسه اعتباری فناوری یکپارچه ایران), a company that no longer exists (راه پرواز) and an old Veresk account. Creating any new company on this site fails, and the Error Log's "set the default account in Wire Transfer" entries come from the same rows. Cleanup candidate for step 10 (Q16).
+- **Follow-up (low):** the Iranian ledger's "exclude closing documents" option (off by default) has the same multi-year double count as C-1 when it is ticked. The deferred-closing rule should be applied there too.
+
 **Conventions**
 - Code paths are relative to the **live checkout** `frappe-bench/apps/rahparvaz/`. This is the code the bench actually runs: branch `codex/iranian-ledger-reports`, HEAD `183f7ea`, **plus 66 uncommitted changes** (§3.3).
 - This audit's own worktree is based on `main` (`e4199ff`), which is 81 commits behind HEAD. It still contains files that the live line deleted long ago, so it must not be used as the base for Phase 4 (see Q1).
@@ -1033,6 +1071,8 @@ These are only the questions the code and data can't answer.
 12. **Economic code.** Should `ir_economic_code` replace or mirror ERPNext's `tax_id` on Customer and Supplier, so there is one source?
 13. **Account display.** With the abbreviation hidden, links show only the account name, which is ambiguous across companies. Should the title be "number – name"?
 14. **Official-app checkouts.** May I set `git config core.fileMode false` in frappe, erpnext and hrms to silence the 37 false "modified" files?
+15. **Fiscal years (H-18, added in step 3).** May I correct the four Jalali-misaligned fiscal years (as short years) and re-file the affected GL rows and voucher-register entries with a patch? Should ERPNext's automatic creation of Gregorian-length fiscal years be switched off in favour of creating Jalali years?
+16. **Mode of Payment (M-25, added in step 3).** May I remove the three Mode of Payment Account rows that name deleted companies or accounts?
 
 ---
 
@@ -1058,6 +1098,9 @@ These are only the questions the code and data can't answer.
 | H-14 | High | Import | Company-specific destructive scripts in the package |
 | H-15 | High | Tests | Live-DB scripts instead of tests; persistent test data; Error Log noise |
 | H-16 | High | Infra | Backups not running (no cron) |
+| H-17 | High | Classification | Company creation with ERPNext's Standard chart refused by the category check (found and fixed in step 3) |
+| H-18 | High | Data | Four fiscal years a day off the Jalali calendar; two years' opening documents filed under the previous year (found in step 3) |
+| M-25 | Medium | Data | Stale Mode of Payment rows (deleted companies or accounts) block creating companies (found in step 3) |
 | M-1 | Medium | Schema | No fixtures or module on custom fields; setup scattered; fresh ≠ upgraded |
 | M-2 | Medium | Reports | Uncoordinated monkeypatches of ERPNext/Frappe |
 | M-3 | Medium | Jalali | `obj_to_user` override breaks CRM activities and cheque print preview |
