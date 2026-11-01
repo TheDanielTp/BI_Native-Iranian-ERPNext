@@ -1,13 +1,8 @@
-"""Move the old memorandum (انتظامی) accounts and vouchers into the Account tree and the memorandum ledger."""
-
-from rahparvaz.accounting_import.rial_capacity import ensure_accounting_capacity
-from rahparvaz.memorandum import migration
-from rahparvaz.memorandum.setup import after_migrate as ensure_schema
+"""Moved the old memorandum (انتظامی) model (Memorandum Account, Memorandum Voucher and its lines) into flagged Accounts, a
+Journal Entry section and the memorandum ledger. It ran on every site that had the old model; the move itself
+(rahparvaz/memorandum/migration.py) was removed on 2026-11-01 once the old tables were gone everywhere. The patch stays
+listed so the Patch Log of existing sites keeps its record and a fresh site records it as applied."""
 
 
 def execute():
-	# Custom fields are normally created after the patches; the move needs them first.
-	ensure_schema()
-	# Rial amounts can exceed the default column range.
-	ensure_accounting_capacity()
-	migration.migrate()
+	pass
