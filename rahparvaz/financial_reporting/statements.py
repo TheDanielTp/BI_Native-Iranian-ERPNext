@@ -788,18 +788,7 @@ def _rounded_values(run, context):
 			continue
 		if row.data_source == "Calculated Amount":
 			values[code] = [
-				flt(
-					frappe.safe_eval(
-						row.calculation_formula,
-						{
-							**{key: value[index] for key, value in values.items()},
-							"abs": abs,
-							"round": round,
-							"min": min,
-							"max": max,
-						},
-					)
-				)
+				_formula_value(row.calculation_formula, {key: value[index] for key, value in values.items()})
 				* (-1 if row.reverse_sign else 1)
 				for index in range(len(run.periods))
 			]
@@ -813,6 +802,22 @@ def _rounded_values(run, context):
 		else:
 			values[code] = [_scale(value, run.divisor) for value in run.exact.get(code, [])]
 	return values
+
+
+def _formula_value(formula, lines):
+	"""A layout formula on the rounded lines, evaluated as ERPNext's engine evaluates it.
+
+	The engine has already evaluated it on the exact amounts and logged any error; like the
+	engine, a formula that cannot be evaluated (such as a division by a zero line) gives 0.
+	"""
+	from erpnext.accounts.doctype.financial_report_template.financial_report_validation import (
+		FORMULA_FUNCTIONS,
+	)
+
+	try:
+		return flt(frappe.safe_eval(formula, eval_globals=None, eval_locals={**lines, **FORMULA_FUNCTIONS}))
+	except Exception:
+		return 0.0
 
 
 def integrity_issues(run, context):
