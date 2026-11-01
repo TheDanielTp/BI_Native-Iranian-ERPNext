@@ -1,17 +1,20 @@
 """Status of the register's documents: making a period permanent, the guards that keep a permanent voucher from changing, and the
 changer's reasoned cancel.
 
-Temporary (موقت) documents are free. Permanent (دائم) ones change only through a user with the changer role (Accounts Manager unless
-the settings say otherwise, System Manager always) who gives a reason, which is written to the entry's trail. Final (قطعی) ones do not
-change at all: the year is closed. Status moves forward by actions over a period; it moves back only by a System Manager, with a trail.
+Temporary (موقت) documents are free. A Permanent (دائم) one is cancelled, or has its ledger reposted, only by a user with the
+changer role (Accounts Manager unless the settings say otherwise, System Manager always) who gives a reason, which is written to
+the entry's trail; an edit after submit that leaves its ledger as it is only goes to the trail. Final (قطعی) ones do not change at
+all, and nothing is posted into their fiscal year: the year is closed. Status moves forward by actions over a period; it moves
+back only by a System Manager, with a trail.
 """
 
 import frappe
 from frappe import _
+from frappe.model import table_fields
 from frappe.utils import cint, flt, getdate, now_datetime
 
 from rahparvaz.register import FINAL, PERMANENT, STATUSES, TEMPORARY
-from rahparvaz.register.core import ENTRY, enabled, entry_of
+from rahparvaz.register.core import COUNTER, ENTRY, enabled, entry_of, fiscal_year_of
 
 SYSTEM_FLAGS = ("in_import", "in_patch", "in_migrate", "in_install", "in_setup_wizard")
 
@@ -148,18 +151,31 @@ def _system_context():
 	return any(getattr(frappe.flags, flag, False) for flag in SYSTEM_FLAGS)
 
 
+def _where(voucher_type, voucher_no, entry):
+	return _("{0} {1} is document number {2} of {3} and is {4}.").format(
+		_(voucher_type), voucher_no, entry.register_number, entry.fiscal_year, _(entry.status)
+	)
+
+
+def _closed(where):
+	frappe.throw(where + " " + _("The fiscal year is closed: a System Manager must reopen it first."))
+
+
 def guard(doc, action):
-	"""Refuse to cancel or change a voucher that is no longer Temporary, unless the user may and has given a reason."""
-	if doc.doctype in (ENTRY, "Voucher Register Counter") or _system_context() or not enabled():
+	"""Refuse to cancel a voucher that is no longer Temporary, unless the user may and has given a reason."""
+	if doc.doctype in (ENTRY, COUNTER) or _system_context() or not enabled():
 		return
-	entry = entry_of(doc.doctype, doc.name)
+	guard_voucher(doc.doctype, doc.name, action)
+
+
+def guard_voucher(voucher_type, voucher_no, action):
+	"""Refuse a change to a voucher that is no longer Temporary, unless the user may and has given a reason."""
+	entry = entry_of(voucher_type, voucher_no)
 	if not entry or entry.status == TEMPORARY:
 		return
-	where = _("{0} {1} is document number {2} of {3} and is {4}.").format(
-		_(doc.doctype), doc.name, entry.register_number, entry.fiscal_year, _(entry.status)
-	)
+	where = _where(voucher_type, voucher_no, entry)
 	if entry.status == FINAL:
-		frappe.throw(where + " " + _("The fiscal year is closed: a System Manager must reopen it first."))
+		_closed(where)
 	reason = (frappe.flags.get("register_reason") or "").strip()
 	if not may_change():
 		frappe.throw(
@@ -176,6 +192,27 @@ def guard(doc, action):
 	_trail(entry.name, _("{0}: {1}").format(_(action), reason))
 
 
+def _changed_fields(doc):
+	"""The fields (and child tables) an edit after submit changed."""
+	before = doc.get_doc_before_save()
+	if not before:
+		return []
+	changed = []
+	for field in doc.meta.fields:
+		if field.fieldtype in table_fields:
+			names = [f.fieldname for f in frappe.get_meta(field.options).fields if f.allow_on_submit]
+			old, new = before.get(field.fieldname) or [], doc.get(field.fieldname) or []
+			if len(old) != len(new) or any(
+				row.get(name) != other.get(name)
+				for row, other in zip(old, new, strict=True)
+				for name in names
+			):
+				changed.append(field.fieldname)
+		elif field.allow_on_submit and before.get(field.fieldname) != doc.get(field.fieldname):
+			changed.append(field.fieldname)
+	return changed
+
+
 def correction_problem(voucher_type, voucher_no):
 	"""Why a Tafsili Correction may not touch a voucher, or None (a temporary voucher, or a permanent one and a changer)."""
 	if not enabled():
@@ -183,9 +220,7 @@ def correction_problem(voucher_type, voucher_no):
 	entry = entry_of(voucher_type, voucher_no)
 	if not entry or entry.status == TEMPORARY:
 		return None
-	where = _("{0} {1} is document number {2} of {3} and is {4}.").format(
-		_(voucher_type), voucher_no, entry.register_number, entry.fiscal_year, _(entry.status)
-	)
+	where = _where(voucher_type, voucher_no, entry)
 	if entry.status == FINAL:
 		return where + " " + _("The fiscal year is closed: a System Manager must reopen it first.")
 	if not may_change():
@@ -205,7 +240,53 @@ def before_cancel(doc, method=None):
 
 
 def before_update_after_submit(doc, method=None):
-	guard(doc, "update after submit")
+	"""An edit after submit of a voucher that is no longer Temporary goes to its trail.
+
+	The edit itself is guarded only where it would change the ledger: ERPNext then reposts the voucher through a Repost
+	Accounting Ledger, which ``before_repost`` guards. ERPNext's own flows (payment reconciliation, asset splits) mark their
+	saves with ``ignore_validate_update_after_submit``; they are noted, never refused. A Final voucher takes no user edit.
+	"""
+	if doc.doctype in (ENTRY, COUNTER) or _system_context() or not enabled():
+		return
+	entry = entry_of(doc.doctype, doc.name)
+	if not entry or entry.status == TEMPORARY:
+		return
+	if doc.flags.ignore_validate_update_after_submit:
+		_trail(entry.name, _("updated after submit by ERPNext"))
+		return
+	if entry.status == FINAL:
+		_closed(_where(doc.doctype, doc.name, entry))
+	if changed := _changed_fields(doc):
+		_trail(entry.name, _("updated after submit: {0}").format(", ".join(changed)))
+
+
+def before_repost(doc, method=None):
+	"""Repost Accounting Ledger before_validate: reposting changes a voucher's ledger, so it is guarded like a cancel."""
+	if _system_context() or not enabled():
+		return
+	for row in doc.get("vouchers") or []:
+		guard_voucher(row.voucher_type, row.voucher_no, "ledger repost")
+
+
+def refuse_closed_year(company, posting_date):
+	"""Nothing is posted into a fiscal year the register has closed (Final), not even by a System Manager: reopen it first."""
+	if _system_context() or not enabled():
+		return
+	fiscal_year = fiscal_year_of(company, posting_date)
+	if fiscal_year and frappe.db.exists(
+		ENTRY, {"company": company, "fiscal_year": fiscal_year, "status": FINAL}
+	):
+		frappe.throw(
+			_(
+				"Fiscal year {0} of {1} is closed (Final) in the voucher register: a System Manager must reopen it before anything is posted into it."
+			).format(fiscal_year, company),
+			title=_("Fiscal Year Closed"),
+		)
+
+
+def validate_gl_entry(doc, method=None):
+	"""GL Entry validate: every posting, cancellation and repost writes GL rows, so none reaches a closed year."""
+	refuse_closed_year(doc.company, doc.posting_date)
 
 
 @frappe.whitelist()

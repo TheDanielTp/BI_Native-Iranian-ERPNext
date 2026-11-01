@@ -222,6 +222,7 @@ doc_events = {
 	"GL Entry": {
 		"before_validate": "rahparvaz.tafsili.stages.complete_gl_entry",
 		"validate": [
+			"rahparvaz.register.status.validate_gl_entry",
 			"rahparvaz.memorandum.accounts.block_gl_entry",
 			"rahparvaz.tafsili.stages.validate_gl_entry",
 		],
@@ -229,6 +230,9 @@ doc_events = {
 	},
 	"Financial Report Template": {
 		"validate": "rahparvaz.financial_reporting.layouts.protect_shipped_layout",
+	},
+	"Repost Accounting Ledger": {
+		"before_validate": "rahparvaz.register.status.before_repost",
 	},
 	"*": {
 		"before_cancel": "rahparvaz.register.status.before_cancel",

@@ -15,3 +15,7 @@ def on_doctype_update():
 		"Voucher Register Entry", ["company", "fiscal_year", "register_number"], constraint_name="vre_number"
 	)
 	frappe.db.add_index("Voucher Register Entry", ["company", "posting_date"], index_name="vre_company_date")
+	# Every GL row asks whether its fiscal year is closed (register.status.refuse_closed_year).
+	frappe.db.add_index(
+		"Voucher Register Entry", ["company", "fiscal_year", "status"], index_name="vre_company_year_status"
+	)

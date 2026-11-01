@@ -252,7 +252,8 @@ def run_correction_guard_check():
 
 @_empty_register
 def run_update_guard_check():
-	"""Editing an allowed field of a submitted voucher: free while temporary, refused once permanent, allowed with a reason."""
+	"""Editing an allowed field of a submitted voucher: free while temporary, written to the trail once permanent. Reposting a
+	permanent voucher's ledger is refused until the changer gives a reason."""
 	w = World()
 	_switch()
 	invoice = _invoice(w)
@@ -267,17 +268,17 @@ def run_update_guard_check():
 	status.make_permanent(COMPANY, _year(invoice), nowdate())
 	doc = frappe.get_doc("Sales Invoice", invoice.name)
 	doc.set(field, "second note")
-	message = _expect_error(lambda: doc.save(), "reasoned change")
+	doc.save()
+	entry = core.entry_of("Sales Invoice", invoice.name).name
+	assert frappe.db.get_value("Sales Invoice", invoice.name, field) == "second note"
+	assert f"updated after submit: {field}" in frappe.db.get_value(ENTRY, entry, "trail")
+	repost = frappe._dict(vouchers=[frappe._dict(voucher_type="Sales Invoice", voucher_no=invoice.name)])
+	message = _expect_error(lambda: status.before_repost(repost), "reasoned change")
 	assert "Permanent" in message, message
-	frappe.flags.register_reason = "typo in the note"
+	frappe.flags.register_reason = "wrong income account"
 	try:
-		doc = frappe.get_doc("Sales Invoice", invoice.name)
-		doc.set(field, "second note")
-		doc.save()
+		status.before_repost(repost)
 	finally:
 		frappe.flags.register_reason = None
-	assert frappe.db.get_value("Sales Invoice", invoice.name, field) == "second note"
-	assert "typo in the note" in frappe.db.get_value(
-		ENTRY, core.entry_of("Sales Invoice", invoice.name).name, "trail"
-	)
+	assert "wrong income account" in frappe.db.get_value(ENTRY, entry, "trail")
 	return "ok"
