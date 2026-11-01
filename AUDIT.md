@@ -140,6 +140,42 @@ One commit per finding, each with a test:
 - `connection_connected_names` still returns the names of all connected masters of a doctype the user can read.
 - `number_existing_vouchers` (all companies, synchronous, no lock) moves to the register step (6).
 
+**Step 5 — report layer robustness: done (H-3, M-2, M-17).**
+
+| Finding | Fix |
+|---|---|
+| **H-3** | The Report extension maps each adapted report to its adapter's dotted path, and imports only the adapter of the report being run. If that import fails, the error is logged, the user sees a notice, and the report runs as ERPNext ships it. Other reports are not affected. |
+| **M-2** | `accounting/statement_hooks.py` is now the only place that replaces ERPNext or Frappe functions: five functions, all for the statements. It wraps each once, in a fixed order, with one marker. Before wrapping, it checks that the upstream function still takes the parameters the wrapper reads, and refuses with a clear error if not. The wrappers pass every argument through. Before this step, two installers with their own markers both wrapped `apply_additional_conditions`, so after a fast-query block the document-kind conditions were applied twice. |
+| **M-17** | <ul><li>**Formulas:** the rounding pass evaluates layout formulas with ERPNext's `FORMULA_FUNCTIONS`. Like the engine, it gives 0 for a formula that can't be evaluated (such as a division by a zero line) instead of crashing the statement.</li><li>**Sync:** a shipped layout is written only when its file changed (the file's hash is kept as a global default). A layout file that fails validation is logged and no longer blocks migrate.</li><li>**Edits:** outside developer mode a shipped layout can't be edited on the site; the message says to copy it and select the copy in the Financial Reporting Profile. In developer mode an edit is still exported to the files.</li><li>**Engine internals:** tests now pin the internals the adapters use (methods, their parameters, data-model fields), so an ERPNext upgrade that changes them fails a test.</li></ul> |
+
+**Q8 (non-accounting adapters): kept.** It has no answer yet, and removing them would delete features, which needs your approval. With H-3 they can no longer take other reports down. Whether to drop them is still open.
+
+**Plan corrections**
+- **M-17:** the plan said "stop overwriting templates". Insert-only, as ERPNext does it, would mean a layout fix in a commit never reaches a site without a patch. That contradicts `layouts.py`'s documented design, where the app owns its layouts. So instead, a layout is written only when its file changed, and site edits are refused outside developer mode, so no edit is silently lost.
+- **M-2:** the JS prototype patches (`ControlLink`, `QuickEntryForm` and the localization layer's) move to step 13 (one desk bundle).
+
+**Tests:** 20 new tests in 4 modules.
+- `rahparvaz.localization.test_report_extension` (4)
+- `rahparvaz.accounting.test_statement_hooks` (8: 4 installer tests, 4 engine-contract tests)
+- `rahparvaz.financial_reporting.test_layout_sync` (5)
+- `rahparvaz.financial_reporting.test_formula_value` (3)
+
+**Existing checks brought up to date:** three of them still asserted the behaviour from before step 3.
+- `test_document_kinds.check_statement_exclusion`: the expected totals now follow the deferred-closing rule (C-1).
+- `test_foundations.check_account_validation` and `test_account_classification_review`: an income account with an expense category is accepted (H-17), and the review lists it as a root mismatch.
+
+**Verified**
+- **Same figures.** 44 report runs on the books of the two real companies give byte-identical results before and after. They cover the five adapted ERPNext statements, the Balance Sheet with closing documents left out, the P&L Margin view, the Iranian Statement of Financial Position, the Iranian P&L (standard and books basis) and the comprehensive income, for each company's two latest years. A second run of the "before" snapshot was identical as well, so the comparison is stable.
+- **Existing checks:** 30 of the 31 `bench execute` checks pass. The other, `test_filters.run_all`, fails on the old code too. Since 14:20 today the fund has a Financial Reporting Profile with its own layout, «صورت مازاد درآمد بر هزینه - صندوق». It was created on the site, apparently by the fund-data session, and it hides its `NP_CONT` line, while the check assumes every line a formula uses is shown. That is a limitation of the check, for step 12 (synthetic test companies).
+- **Deployed:** `bench migrate`, `bench build --app rahparvaz` and clear-cache all succeeded. Migrate wrote the three shipped layouts once and stored their file hashes. A second sync on the site writes nothing.
+- **Tests on the deployed code:** 82 tests in 18 modules pass. They are the 20 new ones, those from steps 3 and 4, and the localization adapters' own tests.
+- **Error Log:** no entries come from step 5. After the deploy there are two "Unsupported report periodicity: None" entries (15:42 and 15:53): runs of the Iranian Statement of Financial Position without a periodicity, which the Jalali period builder refuses. That validation hasn't changed since October. Earlier today:
+  - two runs of the Iranian Statement of Financial Position without a fiscal year (13:46), which is the report's own validation;
+  - three entries left by my first runs of the new tests ("Jalali adapter of Stock Analytics unavailable" twice, and "Shipped layout … not updated"), before the tests mocked the logger. They are test artifacts and can be deleted.
+- **Browser:** the Balance Sheet, Iranian P&L and Stock Analytics pages load, with no console errors from the app.
+
+**New finding (low, not fixed): L-14.** The adapted Balance Sheet with a single period (yearly) draws a line chart with one point. Frappe Charts then logs SVG path errors (`M299,undefined`) and `removeChild` errors in the console. The Iranian Statement of Financial Position already switches to a bar chart for one period (`test_single_period_chart_type`); the stock-statement adapters could do the same.
+
 **Conventions**
 - Code paths are relative to the **live checkout** `frappe-bench/apps/rahparvaz/`. This is the code the bench actually runs: branch `codex/iranian-ledger-reports`, HEAD `183f7ea`, **plus 66 uncommitted changes** (§3.3).
 - This audit's own worktree is based on `main` (`e4199ff`), which is 81 commits behind HEAD. It still contains files that the live line deleted long ago, so it must not be used as the base for Phase 4 (see Q1).
@@ -1162,6 +1198,7 @@ These are only the questions the code and data can't answer.
 | L-11 | Low | Portability | MariaDB-only FULLTEXT and `information_schema` checks |
 | L-12 | Low | Ops | Error Log noise (74 maintenance-mode scheduler errors from the failed update, 36 deadlocks on tabUser, 58 test-user errors) |
 | L-13 | Low | Identity | `ir_economic_code` duplicates `tax_id` |
+| L-14 | Low | Reports | A single-period adapted statement draws a one-point line chart; Frappe Charts logs SVG errors (step 5) |
 
 ---
 
