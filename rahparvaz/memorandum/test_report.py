@@ -140,7 +140,8 @@ def run_isolation_check():
 	# The Tafsili layer rules also need to know whether a memorandum account already has postings
 	# (to protect a layer in use) and which doctypes get layer columns; no report is among them. The Tafsili
 	# Correction changes the Tafsili cell of memorandum rows like those of the general ledger (it reads nothing for
-	# a report).
+	# a report). The voucher register numbers memorandum-only vouchers, so it reads which vouchers posted memorandum
+	# rows, never their amounts.
 	allowed = {
 		"memorandum",
 		"accounting_import",
@@ -154,6 +155,7 @@ def run_isolation_check():
 		"tafsili/test_entries.py",
 		"tafsili/correction.py",
 		"tafsili/test_correction.py",
+		"register/core.py",
 	}
 	offenders = []
 	for path in root.rglob("*.py"):
