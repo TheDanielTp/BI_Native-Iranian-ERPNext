@@ -63,8 +63,6 @@ function installFormatters() {
 		return frappe.datetime.str_to_user(date);
 	};
 	frappe.form.formatters.Datetime = (value) => displayDateTime(value);
-	window.rahparvaz = window.rahparvaz || {};
-	window.rahparvaz.calendar = { formatDate, isoFromJalali, jalaliFromISO, toLatin, toPersian };
 }
 
 class JalaliPicker {

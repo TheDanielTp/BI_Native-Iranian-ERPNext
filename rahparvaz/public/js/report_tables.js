@@ -196,5 +196,5 @@
 			},
 		});
 	}
-	window.rahparvazReportTables = { fitColumns, rtlContent, prepareColumns };
+	window.rahparvazReportTables = { fitColumns };
 })();
