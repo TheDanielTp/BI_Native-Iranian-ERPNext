@@ -116,6 +116,30 @@ One commit per finding, each with a test:
 - **M-25 · Stale Mode of Payment rows.** "Cash" and "Wire Transfer" still name a deleted company (موسسه اعتباری فناوری یکپارچه ایران), a company that no longer exists (راه پرواز) and an old Veresk account. Creating any new company on this site fails, and the Error Log's "set the default account in Wire Transfer" entries come from the same rows. Cleanup candidate for step 10 (Q16).
 - **Follow-up (low):** the Iranian ledger's "exclude closing documents" option (off by default) has the same multi-year double count as C-1 when it is ticked. The deferred-closing rule should be applied there too.
 
+**Step 4 — security fixes: done (H-10, H-12, M-6, M-7, M-8, M-9).**
+
+| Finding | Fix |
+|---|---|
+| **H-10** | `rahparvaz/utils/permissions.py` returns the user's permission condition (`build_match_conditions`) for a raw query, written against the table alias. The Iranian Trial Balance, the Account Classification Review and the statements' GL cross-check now apply it. |
+| **H-12** | Cheque `status`, `history` and the opening voucher fields are no longer `allow_on_submit`; the cheque's own steps write them with `db_set`. |
+| **M-7** | Voucher Register Settings and Tafsili Settings: write access for System Manager only (was Accounts Manager too). The register's own actions keep their role checks. |
+| **M-6** | The Tafsili, opening-balance and open-cheque sheet imports read only a File the user may read. The open-cheque import and temporary-account lookup check the Company. Cancelling a bulk run needs the rights to start one; retry checks read access to the run. Default-leaf labels only for readable Tafsili accounts. |
+| **M-8** | Party Identity Check, Person Card and the cheque reports use `get_list` or add the permission condition, so User Permissions apply. |
+| **M-9** | "Closing Entry" and "Account Closing Entry" Journal Entries need Accounts Manager or System Manager (patches, migrations and installs exempt). |
+
+**Test:** `rahparvaz.tests.test_security_checks`, 10 tests. The GL-permission case runs the real Trial Balance with a permission condition standing in for a User Permission.
+
+**Verified**
+- `bench migrate` applied the DocType changes.
+- The 10 new tests pass, and the 13 tests from step 3 still pass.
+- The existing cheque lifecycle checks (`rahparvaz.cheque.test_cheque.run_all`, 8 checks) all pass with the locked fields.
+- No new Error Log entries come from these changes.
+- The devcontainer was restarted between the migrate and the tests, which stopped cron again; it was restarted. It needs a start command in the devcontainer config to survive restarts (see step 0).
+
+**Not changed (low)**
+- `connection_connected_names` still returns the names of all connected masters of a doctype the user can read.
+- `number_existing_vouchers` (all companies, synchronous, no lock) moves to the register step (6).
+
 **Conventions**
 - Code paths are relative to the **live checkout** `frappe-bench/apps/rahparvaz/`. This is the code the bench actually runs: branch `codex/iranian-ledger-reports`, HEAD `183f7ea`, **plus 66 uncommitted changes** (§3.3).
 - This audit's own worktree is based on `main` (`e4199ff`), which is 81 commits behind HEAD. It still contains files that the live line deleted long ago, so it must not be used as the base for Phase 4 (see Q1).
