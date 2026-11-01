@@ -11,6 +11,7 @@ from decimal import Decimal
 import frappe
 
 from rahparvaz.accounting import document_kinds as dk
+from rahparvaz.accounting import statement_hooks
 from rahparvaz.rah_parvaz.report.iranian_accounting_ledger.iranian_accounting_ledger import (
 	execute as accounting_ledger,
 )
@@ -325,10 +326,10 @@ def check_statement_hook_scope():
 	execute_balance_sheet(frappe._dict(filters, exclude_closing_documents=1, exclude_opening_documents=1))
 	assert frappe.flags.get(dk._FLAG) is None
 	assert execute_balance_sheet(filters.copy())[1] == before
-	assert getattr(financial_statements.apply_additional_conditions, "_rahparvaz_kinds", False)
+	assert statement_hooks.is_installed(financial_statements, "apply_additional_conditions")
 	# Installing twice must not stack wrappers.
 	function = financial_statements.apply_additional_conditions
-	dk._install_statement_hook()
+	statement_hooks.install()
 	assert financial_statements.apply_additional_conditions is function
 	return {"scoped": True}
 

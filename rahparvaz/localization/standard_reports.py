@@ -1,8 +1,5 @@
 """Jalali adapters for standard ERPNext reports; no report metadata is replaced."""
 
-import copy
-from contextlib import contextmanager
-
 import frappe
 from erpnext.accounts.doctype.financial_report_template.financial_report_engine import (
 	DataCollector,
@@ -25,16 +22,15 @@ from frappe.query_builder.functions import Sum
 from frappe.utils import flt, getdate
 
 from rahparvaz.accounting.document_kinds import (
-	active_exclusions,
 	closing_only_query,
 	defers_closing,
 	excluded_kinds,
 	excluding,
 	exclusion_query,
-	exclusion_sql,
 	flow_excluded_kinds,
 	reopening_date,
 )
+from rahparvaz.accounting.statement_hooks import fast_account_queries
 from rahparvaz.localization.calendar import get_jalali_period_list
 
 # Set on the filters of a flow statement (profit and loss, cash flow) before its template
@@ -272,117 +268,6 @@ def _periods(filters):
 	)
 
 
-_FAST_FLAG = "rahparvaz_fast_statement_queries"
-
-
-@contextmanager
-def _fast_account_queries():
-	"""Make ERPNext's per-root GL queries cheap without changing what they return.
-
-	``get_data`` queries every root account of the root type, of every company, and
-	forces ``posting_date_company_index``. With all of a company's rows before the
-	report date in range, that index reads the whole company's GL once per root (about
-	1.3 s each for the Fund's 107k rows, 15 roots). Inside this block, roots of other
-	companies are skipped (their accounts cannot carry this company's GL rows; ERPNext
-	would reject such a row anyway), and the database picks the index, which for a
-	subtree is the account index. Index hints never change a query's result.
-	"""
-	_install_fast_query_hooks()
-	previous = frappe.flags.get(_FAST_FLAG)
-	frappe.flags[_FAST_FLAG] = True
-	try:
-		yield
-	finally:
-		frappe.flags[_FAST_FLAG] = previous
-
-
-def _install_fast_query_hooks():
-	original_entries = financial_statements.set_gl_entries_by_account
-	if getattr(original_entries, "_rahparvaz_fast", False):
-		return
-	original_conditions = financial_statements.apply_additional_conditions
-
-	def set_gl_entries_by_account(
-		company,
-		from_date,
-		to_date,
-		filters,
-		gl_entries_by_account,
-		root_lft=None,
-		root_rgt=None,
-		*args,
-		**kwargs,
-	):
-		if (
-			frappe.flags.get(_FAST_FLAG)
-			and root_lft
-			and root_rgt
-			and not frappe.db.exists(
-				"Account", {"company": company, "lft": (">=", root_lft), "rgt": ("<=", root_rgt)}
-			)
-		):
-			return gl_entries_by_account
-		return original_entries(
-			company, from_date, to_date, filters, gl_entries_by_account, root_lft, root_rgt, *args, **kwargs
-		)
-
-	def apply_additional_conditions(doctype, query, from_date, ignore_closing_entries, filters):
-		query = original_conditions(doctype, query, from_date, ignore_closing_entries, filters)
-		if frappe.flags.get(_FAST_FLAG) and getattr(query, "_force_indexes", None):
-			query = copy.copy(query)
-			query._force_indexes = []
-		return query
-
-	set_gl_entries_by_account._rahparvaz_fast = True
-	financial_statements.set_gl_entries_by_account = set_gl_entries_by_account
-	financial_statements.apply_additional_conditions = apply_additional_conditions
-
-
-_CASH_FLOW_KINDS = "rahparvaz_cash_flow_excluded_kinds"
-
-
-def _install_cash_flow_hook():
-	"""Make the cash flow's account-type sums honour the active document-kind exclusions.
-
-	ERPNext computes them in one query-builder query of its own, which only knows Period
-	Closing Vouchers, so the shared query hook does not reach them. Its only extension
-	point is the GL Entry permission condition it fetches from ``build_match_conditions``:
-	while the wrapped function runs inside an ``excluding`` block, that condition also
-	carries the exclusions. Everything else (finance book, cost center, project,
-	dimensions, permissions) stays ERPNext's own; outside a block it is the original.
-	"""
-	from frappe.desk import reportview
-
-	original = upstream_cash_flow.get_account_type_based_gl_data
-	if getattr(original, "_rahparvaz_kinds", False):
-		return
-	original_match = reportview.build_match_conditions
-
-	def build_match_conditions(doctype, *args, **kwargs):
-		conditions = original_match(doctype, *args, **kwargs)
-		kinds = frappe.flags.get(_CASH_FLOW_KINDS)
-		if not kinds or doctype != "GL Entry" or not isinstance(conditions, str):
-			return conditions
-		return f"({conditions or '1=1'}){exclusion_sql(kinds, '`tabGL Entry`.')}"
-
-	def get_account_type_based_gl_data(company, filters=None):
-		kinds = active_exclusions()
-		if not kinds:
-			return original(company, filters)
-		previous = frappe.flags.get(_CASH_FLOW_KINDS)
-		frappe.flags[_CASH_FLOW_KINDS] = kinds
-		try:
-			return original(company, filters)
-		finally:
-			frappe.flags[_CASH_FLOW_KINDS] = previous
-
-	build_match_conditions._rahparvaz_kinds = True
-	get_account_type_based_gl_data._rahparvaz_kinds = True
-	if not getattr(original_match, "_rahparvaz_kinds", False):
-		reportview.build_match_conditions = build_match_conditions
-	upstream_cash_flow.get_account_type_based_gl_data = get_account_type_based_gl_data
-
-
 def execute_balance_sheet(filters=None):
 	"""Preserve ERPNext Balance Sheet calculations with Jalali period boundaries."""
 	filters = frappe._dict(filters or {})
@@ -392,7 +277,7 @@ def execute_balance_sheet(filters=None):
 	# Closing documents zero every balance on the last day of a year; the statement can
 	# leave out whichever kinds the user chose, in ERPNext's own account queries. A left-out
 	# closing document still counts once the next year is opened (document_kinds).
-	with excluding(excluded_kinds(filters), defer_closing=True), _fast_account_queries():
+	with excluding(excluded_kinds(filters), defer_closing=True), fast_account_queries():
 		period_list = _periods(filters)
 		filters.period_start_date = period_list[0].year_start_date
 		currency = filters.get("presentation_currency") or frappe.get_cached_value(
@@ -484,7 +369,7 @@ def execute_profit_and_loss(filters=None):
 		return JalaliFinancialReportEngine().execute(filters)
 
 	period_list = _periods(filters)
-	with excluding(flow_excluded_kinds(filters)), _fast_account_queries():
+	with excluding(flow_excluded_kinds(filters)), fast_account_queries():
 		income = financial_statements.get_data(
 			filters.company,
 			"Income",
@@ -548,8 +433,7 @@ def execute_cash_flow(filters=None):
 	if filters.get("report_template"):
 		return JalaliFinancialReportEngine().execute(filters)
 
-	_install_cash_flow_hook()
-	with excluding(flow_excluded_kinds(filters)), _fast_account_queries():
+	with excluding(flow_excluded_kinds(filters)), fast_account_queries():
 		return _execute_cash_flow(filters)
 
 
@@ -668,7 +552,7 @@ def execute_gross_and_net_profit(filters=None):
 	Year-end closing documents are left out, as in the Profit and Loss Statement.
 	"""
 	filters = frappe._dict(filters or {})
-	with excluding(flow_excluded_kinds(filters)), _fast_account_queries():
+	with excluding(flow_excluded_kinds(filters)), fast_account_queries():
 		return _execute_gross_and_net_profit(filters)
 
 
