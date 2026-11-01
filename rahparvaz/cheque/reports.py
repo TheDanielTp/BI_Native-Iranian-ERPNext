@@ -12,8 +12,6 @@ from rahparvaz.cheque import COLLECTED, ENDORSED, GIVEN_BACK, IN_COLLECTION, IN_
 from rahparvaz.utils.permissions import and_match_condition
 
 EXPECTED_IN = (IN_HAND, IN_COLLECTION)
-OPEN_STATUSES = (IN_HAND, IN_COLLECTION, "Returned", ISSUED_STATUS)
-CLOSED_STATUSES = (COLLECTED, ENDORSED, GIVEN_BACK, "Cleared", "Cancelled")
 
 
 def _company(filters):

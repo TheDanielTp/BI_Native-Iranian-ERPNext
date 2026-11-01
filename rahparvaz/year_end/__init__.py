@@ -5,5 +5,4 @@ STEP_TEMPORARY = "Temporary Accounts"
 STEP_SUMMARY = "Summary to Retained Earnings"
 STEP_PERMANENT = "Permanent Accounts"
 STEP_OPENING = "Opening"
-STEPS = (STEP_TEMPORARY, STEP_SUMMARY, STEP_PERMANENT, STEP_OPENING)
 CHUNK = 90
