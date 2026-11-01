@@ -1,5 +1,7 @@
 """Giving a voucher its place in the register: the number, the daily number, the reference, and the cancellation mark."""
 
+from contextlib import contextmanager
+
 import frappe
 from frappe.utils import cint, now_datetime
 
@@ -7,6 +9,34 @@ from rahparvaz.register import CANCELLED, LIVE, REFERENCE_FIELDS, TEMPORARY
 
 ENTRY = "Voucher Register Entry"
 COUNTER = "Voucher Register Counter"
+
+
+@contextmanager
+def latest_committed():
+	"""Locking reads in this block read the latest committed rows, whatever this transaction read before.
+
+	The counter row stays locked until the posting transaction ends, so a rolled-back voucher gives its number back and a
+	company's postings are numbered one after another. MariaDB 11.6 and later run with ``innodb_snapshot_isolation`` on:
+	a locking read of a row that another transaction changed after this one's first read then fails with error 1020
+	("Record has changed since last read"). Every posting reads before it reaches the register, so the second of two
+	concurrent postings in a company would fail. In this block such a read waits for the lock and then reads the
+	committed row, as InnoDB's repeatable read always did.
+	"""
+	switch = _snapshot_isolation_on()
+	if switch:
+		frappe.db.sql("set session innodb_snapshot_isolation = OFF")
+	try:
+		yield
+	finally:
+		if switch:
+			frappe.db.sql("set session innodb_snapshot_isolation = ON")
+
+
+def _snapshot_isolation_on():
+	if frappe.db.db_type != "mariadb":
+		return False
+	row = frappe.db.sql("show session variables like 'innodb_snapshot_isolation'")
+	return bool(row) and row[0][1] == "ON"
 
 
 def enabled():
@@ -25,20 +55,32 @@ def next_number(company, fiscal_year):
 	"""The next number of the company's fiscal year. The counter row is locked until the posting transaction ends, so a voucher
 	that is rolled back gives its number back and no gap can appear from a failure."""
 	now, user = now_datetime(), frappe.session.user
-	frappe.db.sql(
-		f"""insert ignore into `tab{COUNTER}` (name, company, fiscal_year, last_number, creation, modified, modified_by, owner, docstatus, idx)
-		values (%s, %s, %s, 0, %s, %s, %s, %s, 0, 0)""",  # nosec B608 - fixed text, values bound
-		(frappe.generate_hash(length=12), company, fiscal_year, now, now, user, user),
-	)
-	last = frappe.db.sql(
-		f"select last_number from `tab{COUNTER}` where company = %s and fiscal_year = %s for update",
-		(company, fiscal_year),  # nosec B608
-	)[0][0]
-	frappe.db.sql(
-		f"update `tab{COUNTER}` set last_number = %s where company = %s and fiscal_year = %s",
-		(cint(last) + 1, company, fiscal_year),  # nosec B608
-	)
+	with latest_committed():
+		frappe.db.sql(
+			f"""insert ignore into `tab{COUNTER}` (name, company, fiscal_year, last_number, creation, modified, modified_by, owner, docstatus, idx)
+			values (%s, %s, %s, 0, %s, %s, %s, %s, 0, 0)""",  # nosec B608 - fixed text, values bound
+			(frappe.generate_hash(length=12), company, fiscal_year, now, now, user, user),
+		)
+		last = frappe.db.sql(
+			f"select last_number from `tab{COUNTER}` where company = %s and fiscal_year = %s for update",
+			(company, fiscal_year),  # nosec B608
+		)[0][0]
+		frappe.db.sql(
+			f"update `tab{COUNTER}` set last_number = %s where company = %s and fiscal_year = %s",
+			(cint(last) + 1, company, fiscal_year),  # nosec B608
+		)
 	return cint(last) + 1
+
+
+def daily_number(company, posting_date):
+	"""The voucher's position within its posting date. Taken under the year's counter lock, so it counts every voucher
+	numbered before it, including those committed after this transaction's first read."""
+	with latest_committed():
+		count = frappe.db.sql(
+			f"select count(*) from `tab{ENTRY}` where company = %s and posting_date = %s lock in share mode",
+			(company, posting_date),  # nosec B608
+		)[0][0]
+	return cint(count) + 1
 
 
 def reference_of(voucher_type, voucher_no):
@@ -73,15 +115,7 @@ def assign(company, voucher_type, voucher_no, posting_date):
 	if not fiscal_year:
 		return None
 	number = next_number(company, fiscal_year)
-	daily = (
-		cint(
-			frappe.db.sql(
-				f"select count(*) from `tab{ENTRY}` where company = %s and posting_date = %s",
-				(company, posting_date),
-			)[0][0]
-		)
-		+ 1
-	)  # nosec B608
+	daily = daily_number(company, posting_date)
 	reference = reference_of(voucher_type, voucher_no) or source_reference(voucher_type, voucher_no)
 	now, user = now_datetime(), frappe.session.user
 	entry = frappe.get_doc(
