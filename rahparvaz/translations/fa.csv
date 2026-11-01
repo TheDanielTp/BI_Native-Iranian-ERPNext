@@ -982,3 +982,4 @@ Fiscal Year {0} is not the fiscal year of {1} on {2}: use {3}.,سال مالی {
 File {0} does not exist.,فایل {0} وجود ندارد.
 You do not have permission to read this file.,اجازهٔ خواندن این فایل را ندارید.
 Only an Accounts Manager can post a {0}: it is left out of the profit and loss and the cash flow.,فقط مدیر حسابداری می‌تواند {0} ثبت کند: این سند در صورت سود و زیان و صورت جریان‌های نقدی نمی‌آید.
+The Jalali version of this report is unavailable; it is shown as ERPNext computes it.,نسخهٔ شمسی این گزارش در دسترس نیست؛ گزارش همان‌طور که ERPNext محاسبه می‌کند نمایش داده می‌شود.

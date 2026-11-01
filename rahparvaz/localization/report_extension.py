@@ -1,46 +1,49 @@
-"""Targeted Frappe Report extension for Jalali calculation adapters."""
+"""Targeted Frappe Report extension for Jalali calculation adapters.
+
+Only the adapter of the report being run is imported. The adapters build on ERPNext
+internals, so an upgrade can break one: its report then runs as ERPNext ships it, with a
+notice and an Error Log entry, and no other report is affected.
+"""
+
+import frappe
+from frappe import _
+
+ADAPTERS = {
+	"Balance Sheet": "rahparvaz.localization.standard_reports.execute_balance_sheet",
+	"Cash Flow": "rahparvaz.localization.standard_reports.execute_cash_flow",
+	"Financial Ratios": "rahparvaz.localization.standard_reports.execute_financial_ratios",
+	"Gross and Net Profit Report": "rahparvaz.localization.standard_reports.execute_gross_and_net_profit",
+	"Profit and Loss Statement": "rahparvaz.localization.standard_reports.execute_profit_and_loss",
+	"Sales Analytics": "rahparvaz.localization.transaction_analytics.execute_sales",
+	"Purchase Analytics": "rahparvaz.localization.transaction_analytics.execute_purchase",
+	"Stock Analytics": "rahparvaz.localization.stock_analytics.execute",
+	"Production Analytics": "rahparvaz.localization.production_analytics.execute",
+	"Work Order Summary": "rahparvaz.localization.manufacturing_summaries.execute_work_order",
+	"Job Card Summary": "rahparvaz.localization.manufacturing_summaries.execute_job_card",
+	"Issue Analytics": "rahparvaz.localization.issue_analytics.execute",
+	"Fixed Asset Register": "rahparvaz.localization.fixed_asset_register.execute",
+	"Exponential Smoothing Forecasting": "rahparvaz.localization.forecasting.execute",
+}
 
 
 class JalaliReportExtension:
 	def get_module_method(self, method):
-		if method == "execute":
-			from rahparvaz.localization.fixed_asset_register import execute as execute_fixed_asset_register
-			from rahparvaz.localization.forecasting import execute as execute_forecasting
-			from rahparvaz.localization.issue_analytics import execute as execute_issue_analytics
-			from rahparvaz.localization.manufacturing_summaries import (
-				execute_job_card,
-				execute_work_order,
-			)
-			from rahparvaz.localization.production_analytics import execute as execute_production_analytics
-			from rahparvaz.localization.standard_reports import (
-				execute_balance_sheet,
-				execute_cash_flow,
-				execute_financial_ratios,
-				execute_gross_and_net_profit,
-				execute_profit_and_loss,
-			)
-			from rahparvaz.localization.stock_analytics import execute as execute_stock_analytics
-			from rahparvaz.localization.transaction_analytics import (
-				execute_purchase,
-				execute_sales,
-			)
-
-			adapters = {
-				"Balance Sheet": execute_balance_sheet,
-				"Cash Flow": execute_cash_flow,
-				"Financial Ratios": execute_financial_ratios,
-				"Gross and Net Profit Report": execute_gross_and_net_profit,
-				"Profit and Loss Statement": execute_profit_and_loss,
-				"Sales Analytics": execute_sales,
-				"Purchase Analytics": execute_purchase,
-				"Stock Analytics": execute_stock_analytics,
-				"Production Analytics": execute_production_analytics,
-				"Work Order Summary": execute_work_order,
-				"Job Card Summary": execute_job_card,
-				"Issue Analytics": execute_issue_analytics,
-				"Fixed Asset Register": execute_fixed_asset_register,
-				"Exponential Smoothing Forecasting": execute_forecasting,
-			}
-			if adapter := adapters.get(self.name):
+		if method == "execute" and (path := ADAPTERS.get(self.name)):
+			if adapter := load_adapter(self.name, path):
 				return adapter
 		return super().get_module_method(method)
+
+
+def load_adapter(report, path):
+	"""The adapter at ``path``, or None (logged) when it can no longer be imported."""
+	try:
+		return frappe.get_attr(path)
+	except Exception:
+		# The plain traceback: rendering every frame's locals takes about a minute here.
+		frappe.log_error(title=f"Jalali adapter of {report} unavailable", message=frappe.get_traceback())
+		frappe.msgprint(
+			_("The Jalali version of this report is unavailable; it is shown as ERPNext computes it."),
+			indicator="orange",
+			alert=True,
+		)
+		return None
