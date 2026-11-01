@@ -77,20 +77,6 @@ def import_masters(batch_name):
 	}
 
 
-def complete_reference_masters(batch_name):
-	"""Complete reference masters for a batch whose accounting masters already exist."""
-	batch = frappe.get_doc("Accounting Import Batch", batch_name)
-	if batch.status != "Masters Imported" or not batch.target_company:
-		frappe.throw(_("The batch must have imported accounting masters first."))
-	records = _load_records(batch.name)
-	_create_reference_masters(batch, records)
-	return {
-		"departments": len(records["Department"]),
-		"units": len(records["Unit"]),
-		"currencies": len(records["Currency"]),
-	}
-
-
 def _validate_execution_request(batch):
 	if batch.status != "Validated":
 		frappe.throw(_("Only a validated batch can import master data."))

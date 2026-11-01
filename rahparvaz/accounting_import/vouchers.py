@@ -91,33 +91,6 @@ def import_vouchers(batch_name):
 	return {"created": created, "reused": reused, "reconciliation": reconciliation}
 
 
-def validate_sample(batch_name, voucher_source_keys=None):
-	"""Submit representative vouchers and roll them back, leaving no accounting data."""
-	batch = frappe.get_doc("Accounting Import Batch", batch_name)
-	create_import_custom_fields()
-	context = _load_context(batch)
-	_preflight(batch, context)
-	keys = voucher_source_keys or _representative_voucher_keys(context["vouchers"])
-	results = []
-	for source_key in keys:
-		voucher_record = context["voucher_by_key"][str(source_key)]
-		frappe.db.savepoint("accounting_import_sample")
-		try:
-			doc = _create_journal_entry(batch, voucher_record, context)
-			results.append(
-				{
-					"source_key": source_key,
-					"journal_entry": doc.name,
-					"lines": len(doc.accounts) + len(doc.memorandum_accounts),
-					"debit": str(doc.total_debit + sum(row.debit for row in doc.memorandum_accounts)),
-					"credit": str(doc.total_credit + sum(row.credit for row in doc.memorandum_accounts)),
-				}
-			)
-		finally:
-			frappe.db.rollback(save_point="accounting_import_sample")
-	return results
-
-
 def reconcile_batch(batch_name):
 	batch = frappe.get_doc("Accounting Import Batch", batch_name)
 	scale = Decimal(str(batch.get("source_amount_scale") or 1))
@@ -408,13 +381,6 @@ def _mark_failed(voucher_record, traceback):
 		{"import_status": "Failed", "validation_messages": traceback},
 		update_modified=False,
 	)
-
-
-def _representative_voucher_keys(vouchers):
-	first = vouchers[0]
-	opening = next((row for row in vouchers if row.payload.get("Kind") == "1"), first)
-	most_lines = max(vouchers, key=lambda row: int(row.payload.get("Ver") or 0))
-	return list(dict.fromkeys([first.source_key, opening.source_key, most_lines.source_key]))
 
 
 def _merge_reconciliation(summary_json, reconciliation):
