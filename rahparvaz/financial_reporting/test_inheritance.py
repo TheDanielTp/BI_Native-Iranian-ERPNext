@@ -5,6 +5,7 @@ Accounts and profiles are made inside savepoints that are rolled back.
 """
 
 import frappe
+from frappe.utils import cint
 
 from rahparvaz.financial_reporting.classification import (
 	EMPLOYEE_BENEFITS,
@@ -12,8 +13,9 @@ from rahparvaz.financial_reporting.classification import (
 	OTHER_EXPENSES,
 )
 from rahparvaz.financial_reporting.inheritance import (
+	CLASSIFICATION_FIELDS,
 	OWN_FIELD,
-	classification_source,
+	_values,
 	mark_own_classifications,
 )
 from rahparvaz.rah_parvaz.report.account_classification_review import account_classification_review as review
@@ -21,6 +23,21 @@ from rahparvaz.rah_parvaz.report.account_classification_review import account_cl
 ADMIN = "هزینه‌های اداری و عمومی"
 SELLING = "هزینه‌های فروش و توزیع"
 FINANCE = "هزینه‌های مالی"
+
+
+def classification_source(account):
+	"""The account its classification comes from: itself, or the nearest parent that set it (the checks' oracle)."""
+	name = account
+	while name:
+		row = frappe.db.get_value(
+			"Account", name, ["parent_account", OWN_FIELD, *CLASSIFICATION_FIELDS], as_dict=True
+		)
+		if not row:
+			return None
+		if cint(row.get(OWN_FIELD)) or not row.parent_account:
+			return name if any(_values(row).values()) else None
+		name = row.parent_account
+	return None
 
 
 def _target():

@@ -135,20 +135,3 @@ def mark_own_classifications():
 		inherited = by_name.get(account.parent_account) or dict.fromkeys(CLASSIFICATION_FIELDS)
 		if any(current.values()) and current != inherited:
 			frappe.db.set_value("Account", account.name, OWN_FIELD, 1, update_modified=False)
-
-
-@frappe.whitelist()
-def classification_source(account):
-	"""The account its classification comes from: itself, or the nearest parent that set it."""
-	frappe.get_doc("Account", account).check_permission("read")
-	name = account
-	while name:
-		row = frappe.db.get_value(
-			"Account", name, ["parent_account", OWN_FIELD, *CLASSIFICATION_FIELDS], as_dict=True
-		)
-		if not row:
-			return None
-		if cint(row.get(OWN_FIELD)) or not row.parent_account:
-			return name if any(_values(row).values()) else None
-		name = row.parent_account
-	return None
