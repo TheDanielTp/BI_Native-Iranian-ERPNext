@@ -176,6 +176,50 @@ One commit per finding, each with a test:
 
 **New finding (low, not fixed): L-14.** The adapted Balance Sheet with a single period (yearly) draws a line chart with one point. Frappe Charts then logs SVG path errors (`M299,undefined`) and `removeChild` errors in the console. The Iranian Statement of Financial Position already switches to a bar chart for one period (`test_single_period_chart_type`); the stock-statement adapters could do the same.
 
+**Step 6 — voucher register: done (H-6, H-5, M-10 numbering and period check, M-7 `number_existing_vouchers`).** Q5, as you answered: numbers are given at posting, and a company's postings are numbered one after another.
+
+| Finding | Fix |
+|---|---|
+| **H-6** | **Reproduced on this server.** MariaDB 11.8 runs with `innodb_snapshot_isolation` on. When another posting had committed a number after this transaction's first read, the counter's locking read failed with error 1020, so the second of two concurrent postings in a company failed. The counter is now locked and read inside `register.core.latest_committed()`, which turns snapshot isolation off for those statements only: the read waits for the lock and then sees the committed row. The lock is still held until commit, so a rolled-back voucher gives its number back. The daily number is now a locking count taken under the same lock; the non-locking count could give two vouchers the same daily number. |
+| **H-5** | <ul><li>**Edits that keep the ledger:** an edit after submit of a Permanent voucher that leaves the ledger as it is goes to the entry's trail.</li><li>**Ledger changes:** a change to the ledger is guarded where ERPNext makes it, in the Repost Accounting Ledger (`before_validate`). It needs the changer role and a reason, like a cancel.</li><li>**ERPNext's own flows:** they mark their saves with `ignore_validate_update_after_submit` (payment reconciliation, process payment reconciliation, asset splits). They are noted in the trail and never refused.</li><li>**Final years:** a Final voucher takes no user edit. Every GL row refuses a date in a fiscal year the register has closed, so new postings, cancellations and reposts are all refused, for everyone, until a System Manager reopens the year. A new index `(company, fiscal_year, status)` keeps that lookup cheap. On existing sites, the patch `v1_1.add_voucher_register_status_index` creates it, because the DocType file itself didn't change.</li></ul> |
+| **M-10** | <ul><li>**Numbering:** a memorandum-only Journal Entry gets its register entry on submit.</li><li>**Period checks:** its period check adds ERPNext's period-closing check (`validate_against_pcv`) and the register's closed-year rule, on submit and cancel alike.</li><li>**Backfill and check:** they treat memorandum ledger rows as posting rows.</li><li>**New defect found and fixed:** with an empty accounts table, ERPNext's `validate_stock_accounts` checks every stock account of the company. It refused any memorandum-only entry when one of them held its stock value, as all of a new company's do. That check is now skipped when the entry has no account rows.</li></ul> |
+| **M-7** | `number_existing_vouchers` creates the missing counters of the years it numbers, then locks all of the company's counters until it commits, so a voucher posted during the run waits for it. It also checks the System Manager role explicitly. |
+| **L-15** (new, fixed) | The print of a cancelled (باطل) voucher showed an empty table: it read only rows with `is_cancelled = 0`, and ERPNext marks a cancelled voucher's rows cancelled. It now prints the voucher's own rows and leaves out ERPNext's reversing rows ("On cancellation of …"). Found by the parallel review session (its R-55). |
+
+**Plan corrections**
+- **"Set an Accounting Period on Final":** not done. The GL row check enforces the closed year for every GL row and for the memorandum lines, with the register's own message. An ERPNext Accounting Period would be a second copy of the same state that every `reopen` would have to keep in step.
+- **"Guard only GL-relevant fields":** ERPNext decides for each doctype which edits after submit change the ledger, and every such change goes through a Repost Accounting Ledger. So the guard sits on that document rather than on a field list of our own.
+
+**Tests:** 13 new tests in 3 modules.
+- `rahparvaz.register.test_register_concurrency` (2): the counter and daily number under a second connection's commit, and the System Manager check.
+- `rahparvaz.register.test_register_guards` (8, including the cancelled-voucher print)
+- `rahparvaz.register.test_memorandum_vouchers` (3)
+
+The concurrency case fails with error 1020 on the old code and passes on the new. Two existing checks were updated:
+- `test_status.run_update_guard_check` now expects the new rule;
+- the memorandum isolation rule (`memorandum/test_report.py`) now lists the register, which reads which vouchers posted memorandum rows, never their amounts.
+
+**Verified (before deploying, on the worktree code)**
+- **Existing checks:** 13 bench-execute checks cover the register, status, memorandum, cheque (3), year-end, Tafsili correction, payment entry, purchase invoice, native flows, stages and document kinds. 12 pass. `tafsili.test_stages.run_all` fails on the old code too: a local variable shadows the `_group` helper ("'TafsiliGroup' object is not callable"). That is a defect in the check, for step 7.
+- **Considered and not changed:** the review's R-53 ("a voucher without a fiscal year posts unnumbered") can't happen. ERPNext's GL Entry validation sets the fiscal year with `get_fiscal_year(raise)` and refuses such a date before the register's hook runs. Its R-56 (the backfill treats a year with an account-closing document as closed, though the year-end tool posts one at its first step) is low: the backfill runs only on the explicit action.
+
+**Deployed**
+- **Migrate:** two runs; the second applied the index patch (the index `vre_company_year_status` exists). `bench build` and clear-cache succeeded.
+- **Tests on the deployed code:** 44 tests in 8 modules pass: the 13 new ones, steps 4 and 5, and C-1. The 13 bench-execute checks give the same result as before deploying: 12 pass, and `test_stages` has its own defect.
+- **Error Log:** no entries since the deploy.
+- **Browser:** the Voucher Register report loads, with no console errors.
+- **Another session:** "Rahparvaz app review and cleanup" works on its own branch (`claude/rahparvaz-review-cleanup-4d5b0f`). We agreed which files each of us edits, and it doesn't deploy. Its review (`docs/review/REVIEW.md` on that branch) found the same register defects independently (its R-50 to R-55). Merging its branch, and its fa.csv terminology change («لایه» → «سطح» in 68 rows), need your OK.
+
+**Not changed: needs your decision**
+- **The 277 existing memorandum-only Journal Entries** have no register number:
+  - fund: 144 in 1403-04 (Permanent) and 129 in 1404-05 (Temporary);
+  - Veresk: 4, in Permanent years;
+  - test company: 1.
+
+  The Voucher Register Check now lists them as unnumbered. Numbering them is the existing "Number existing vouchers" action, which writes register entries, so it needs your sign-off. They would be numbered after each year's last number (3838–3981 Permanent and 3252–3380 Temporary for the fund). The renumbering tool can then put the fund's Temporary year back in date order.
+- **Back-dated postings into a Permanent period:** `docs/voucher_register_design.md` §4 decided they need the changer role. That rule was never built and isn't in the plan, so today any user can still post into a Permanent period, and the voucher is numbered at the end of the year.
+- **The rest of M-10** (Reverse Journal Entry for memorandum lines, layers 5–8 in the Memorandum Ledger, foreign currency, the print) has no plan step yet.
+
 **Conventions**
 - Code paths are relative to the **live checkout** `frappe-bench/apps/rahparvaz/`. This is the code the bench actually runs: branch `codex/iranian-ledger-reports`, HEAD `183f7ea`, **plus 66 uncommitted changes** (§3.3).
 - This audit's own worktree is based on `main` (`e4199ff`), which is 81 commits behind HEAD. It still contains files that the live line deleted long ago, so it must not be used as the base for Phase 4 (see Q1).
@@ -1199,6 +1243,7 @@ These are only the questions the code and data can't answer.
 | L-12 | Low | Ops | Error Log noise (74 maintenance-mode scheduler errors from the failed update, 36 deadlocks on tabUser, 58 test-user errors) |
 | L-13 | Low | Identity | `ir_economic_code` duplicates `tax_id` |
 | L-14 | Low | Reports | A single-period adapted statement draws a one-point line chart; Frappe Charts logs SVG errors (step 5) |
+| L-15 | Low | Register | The print of a cancelled voucher showed an empty table (step 6, fixed) |
 
 ---
 
