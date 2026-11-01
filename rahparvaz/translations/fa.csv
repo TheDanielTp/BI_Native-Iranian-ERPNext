@@ -1,5 +1,5 @@
 Tafsili Setup,تنظیمات تفصیلی
-Tafsili Layer Rules,قواعد لایه‌های تفصیلی
+Tafsili Layer Rules,قواعد سطوح تفصیلی
 Tafsili Group,گروه تفصیلی
 Iranian Trial Balance,تراز آزمایشی ایرانی
 Iranian Statement of Financial Position,صورت وضعیت مالی
@@ -13,7 +13,7 @@ Show Lower Levels,نمایش سطوح پایین‌دست
 {0} account(s) have no statement-line Account Category and are shown as unclassified.,برای {0} حساب طبقهٔ صورت وضعیت مالی تعیین نشده است و در بخش طبقه‌بندی‌نشده نمایش داده می‌شوند.
 Iranian Accounting Ledger,دفتر حسابداری ایرانی
 Tafsili {0},تفصیلی {0}
-Consolidated voucher rows cannot show individual Tafsili layers.,ردیف‌های تجمیعی سند نمی‌توانند لایه‌های تفصیلی هر ثبت را نشان دهند.
+Consolidated voucher rows cannot show individual Tafsili layers.,ردیف‌های تجمیعی سند نمی‌توانند سطوح تفصیلی هر ثبت را نشان دهند.
 You do not have permission to read accounting entries.,شما مجوز مشاهده ثبت‌های حسابداری را ندارید.
 Trial Balance Columns,تعداد ستون‌های تراز
 2 Columns,۲ ستونی
@@ -55,11 +55,11 @@ Tafsili Allocation Detail,جزئیات تخصیص تفصیلی
 Tafsili,تفصیلی
 Select Tafsili,انتخاب تفصیلی
 Tafsili Summary,خلاصه تفصیلی
-Tafsili Layers,لایه‌های تفصیلی
-Layer,لایه
-Layer Number,شماره لایه
+Tafsili Layers,سطوح تفصیلی
+Layer,سطح
+Layer Number,شماره سطح
 Mandatory,الزامی
-Layer Mandatory,الزامی بودن لایه
+Layer Mandatory,الزامی بودن سطح
 Allowed Target Type,نوع محدوده مجاز
 Entire Group,تمام گروه
 Specific Leaf,حساب تفصیلی مشخص
@@ -243,17 +243,17 @@ Payable Tafsili 1,تفصیلی ۱ حساب پرداختنی
 Payable Tafsili 2,تفصیلی ۲ حساب پرداختنی
 Payable Tafsili 3,تفصیلی ۳ حساب پرداختنی
 Payable Tafsili 4,تفصیلی ۴ حساب پرداختنی
-Account Tafsili Layer,لایه تفصیلی حساب
-Account Tafsili Target,گروه مجاز لایه تفصیلی
-Account Tafsili Leaf,حساب تفصیلی لایه
+Account Tafsili Layer,سطح تفصیلی حساب
+Account Tafsili Target,گروه مجاز سطح تفصیلی
+Account Tafsili Leaf,حساب تفصیلی سطح
 Tafsili Settings,تنظیمات تفصیلی
 Tafsili Leaf Reference,پیوند حساب تفصیلی به اصل
-Maximum Tafsili Layers,بیشینه لایه‌های تفصیلی
+Maximum Tafsili Layers,بیشینه سطوح تفصیلی
 Master Type,نوع اصل
 Linked Masters,اصل‌های پیوندی
 Master,اصل
-Tafsili Layer Targets,گروه‌های مجاز لایه‌ها
-Tafsili Layer Leaves,حساب‌های تفصیلی لایه‌ها
+Tafsili Layer Targets,گروه‌های مجاز سطوح
+Tafsili Layer Leaves,حساب‌های تفصیلی سطوح
 Allowed Leaves,حساب‌های مجاز
 All Leaves,همه حساب‌ها
 Only Selected,فقط انتخاب‌شده‌ها
@@ -264,12 +264,12 @@ Item row {0},ردیف کالا {0}
 Tax row {0},ردیف مالیات {0}
 Memorandum row {0},ردیف انتظامی {0}
 Row {0},ردیف {0}
-A Tafsili account can be listed only once per layer.,هر حساب تفصیلی در هر لایه فقط یک‌بار می‌تواند بیاید.
+A Tafsili account can be listed only once per layer.,هر حساب تفصیلی در هر سطح فقط یک‌بار می‌تواند بیاید.
 A Tafsili group can be used only once per account: {0}.,هر گروه تفصیلی در هر حساب فقط یک‌بار می‌تواند بیاید: {0}.
-A Tafsili layer number can be used only once.,شمارهٔ هر لایه فقط یک‌بار می‌تواند بیاید.
-Account {0} has no Tafsili layer {1}.,حساب {0} لایهٔ تفصیلی {1} ندارد.
-An account already uses layer {0}; the maximum cannot be lower.,یک حساب لایهٔ {0} را به کار برده است؛ بیشینه نمی‌تواند کمتر باشد.
-Maximum Tafsili Layers must be between 1 and {0}.,بیشینهٔ لایه‌های تفصیلی باید بین ۱ و {0} باشد.
+A Tafsili layer number can be used only once.,شمارهٔ هر سطح فقط یک‌بار می‌تواند بیاید.
+Account {0} has no Tafsili layer {1}.,حساب {0} سطح تفصیلی {1} ندارد.
+An account already uses layer {0}; the maximum cannot be lower.,یک حساب سطح {0} را به کار برده است؛ بیشینه نمی‌تواند کمتر باشد.
+Maximum Tafsili Layers must be between 1 and {0}.,بیشینهٔ سطوح تفصیلی باید بین ۱ و {0} باشد.
 Disabled Tafsili Group cannot be used.,گروه تفصیلی غیرفعال قابل استفاده نیست.
 Group Code must be unique within the company.,کد گروه باید در شرکت یکتا باشد.
 Group Title is required.,عنوان گروه الزامی است.
@@ -278,34 +278,34 @@ Leaf Title is required.,عنوان حساب تفصیلی الزامی است.
 Tafsili Group does not exist.,گروه تفصیلی وجود ندارد.
 Tafsili Group must belong to the same company.,گروه تفصیلی باید به همین شرکت تعلق داشته باشد.
 The master type of a group cannot change once it has Tafsili accounts.,نوع اصلِ گروه پس از ثبت حساب تفصیلی تغییر نمی‌کند.
-Postings of {0} use {1} in layer {2}; it cannot be removed.,ثبت‌های {0} در لایهٔ {2} از {1} استفاده کرده‌اند؛ حذف آن ممکن نیست.
-Row {0}: Tafsili layers are numbered 1 to {1}.,ردیف {0}: لایه‌های تفصیلی از ۱ تا {1} شماره‌گذاری می‌شوند.
+Postings of {0} use {1} in layer {2}; it cannot be removed.,ثبت‌های {0} در سطح {2} از {1} استفاده کرده‌اند؛ حذف آن ممکن نیست.
+Row {0}: Tafsili layers are numbered 1 to {1}.,ردیف {0}: سطوح تفصیلی از ۱ تا {1} شماره‌گذاری می‌شوند.
 Row {0}: a disabled Tafsili account cannot be added.,ردیف {0}: حساب تفصیلی غیرفعال را نمی‌توان افزود.
 Row {0}: a disabled Tafsili group cannot be added.,ردیف {0}: گروه تفصیلی غیرفعال را نمی‌توان افزود.
 Row {0}: a group with all leaves allowed lists none.,ردیف {0}: گروهی که همهٔ حساب‌هایش مجاز است، فهرست حساب ندارد.
-Row {0}: layer {1} is not defined.,ردیف {0}: لایهٔ {1} تعریف نشده است.
+Row {0}: layer {1} is not defined.,ردیف {0}: سطح {1} تعریف نشده است.
 Row {0}: the Tafsili account is not a leaf of {1}.,ردیف {0}: حساب تفصیلی از {1} نیست.
 Row {0}: the Tafsili group must belong to the account's company.,ردیف {0}: گروه تفصیلی باید به شرکت حساب تعلق داشته باشد.
 Row {0}: the master is listed twice.,ردیف {0}: اصل دوبار آمده است.
 Row {0}: this group takes {1} masters only.,ردیف {0}: این گروه فقط اصل‌های {1} را می‌پذیرد.
 Row {0}: unknown scope {1}.,ردیف {0}: دامنهٔ {1} ناشناخته است.
-Row {0}: {1} is not a group of layer {2}.,ردیف {0}: {1} گروهِ لایهٔ {2} نیست.
+Row {0}: {1} is not a group of layer {2}.,ردیف {0}: {1} گروهِ سطح {2} نیست.
 Row {0}: {1} {2} already belongs to the Tafsili account {3}.,ردیف {0}: {1} {2} پیش‌تر به حساب تفصیلی {3} تعلق دارد.
 Row {0}: {1} {2} does not exist.,ردیف {0}: {1} {2} وجود ندارد.
 Select at least one Tafsili account for {0}.,دست‌کم یک حساب تفصیلی برای {0} انتخاب کنید.
 Tafsili account {0} belongs to another company.,حساب تفصیلی {0} به شرکت دیگری تعلق دارد.
 Tafsili account {0} does not exist.,حساب تفصیلی {0} وجود ندارد.
 Tafsili account {0} is disabled.,حساب تفصیلی {0} غیرفعال است.
-Tafsili account {0} is not allowed in layer {1} of account {2}.,حساب تفصیلی {0} در لایهٔ {1} حساب {2} مجاز نیست.
-Tafsili layer {0} is mandatory for account {1}.,لایهٔ تفصیلی {0} برای حساب {1} اجباری است.
-Tafsili layer {0} is used by postings of {1} and cannot be removed.,لایهٔ تفصیلی {0} در ثبت‌های {1} به کار رفته و حذف‌شدنی نیست.
-Tafsili layer {0} needs at least one Tafsili group.,لایهٔ تفصیلی {0} دست‌کم یک گروه تفصیلی لازم دارد.
-Tafsili layers can only be defined for ledger accounts.,لایه‌های تفصیلی فقط برای حساب‌های معین تعریف می‌شوند.
-Tafsili layers,لایه‌های تفصیلی
+Tafsili account {0} is not allowed in layer {1} of account {2}.,حساب تفصیلی {0} در سطح {1} حساب {2} مجاز نیست.
+Tafsili layer {0} is mandatory for account {1}.,سطح تفصیلی {0} برای حساب {1} اجباری است.
+Tafsili layer {0} is used by postings of {1} and cannot be removed.,سطح تفصیلی {0} در ثبت‌های {1} به کار رفته و حذف‌شدنی نیست.
+Tafsili layer {0} needs at least one Tafsili group.,سطح تفصیلی {0} دست‌کم یک گروه تفصیلی لازم دارد.
+Tafsili layers can only be defined for ledger accounts.,سطوح تفصیلی فقط برای حساب‌های معین تعریف می‌شوند.
+Tafsili layers,سطوح تفصیلی
 Tafsili accounts,حساب‌های تفصیلی
 Add Tafsili group,افزودن گروه تفصیلی
-Add layer,افزودن لایه
-Remove layer,حذف لایه
+Add layer,افزودن سطح
+Remove layer,حذف سطح
 All leaves,همهٔ حساب‌ها
 Only selected leaves,فقط حساب‌های انتخاب‌شده
 All leaves except the selected,همهٔ حساب‌ها به‌جز انتخاب‌شده‌ها
@@ -314,11 +314,11 @@ Search code or title,جست‌وجوی کد یا عنوان
 Select all matching,انتخاب همهٔ نتایج
 Clear selection,پاک‌کردن انتخاب
 Show more,نمایش بیشتر
-Layer {0},لایه {0}
-No layers: postings to this account carry no Tafsili.,بدون لایه: ثبت‌های این حساب تفصیلی ندارند.
+Layer {0},سطح {0}
+No layers: postings to this account carry no Tafsili.,بدون سطح: ثبت‌های این حساب تفصیلی ندارند.
 Every Tafsili group is already used by this account.,همهٔ گروه‌های تفصیلی در این حساب به کار رفته‌اند.
 Select the company first.,ابتدا شرکت را انتخاب کنید.
-Tafsili layers of {0},لایه‌های تفصیلی {0}
+Tafsili layers of {0},سطوح تفصیلی {0}
 {0} selected; {1} match the search,{0} انتخاب‌شده؛ {1} مورد با جست‌وجو می‌خواند
 The consolidated statement needs a consolidation module, which is not installed.,صورت تلفیقی به ماژول تلفیق نیاز دارد که نصب نشده است.
 The consolidation module returned an attribution that does not match the statement columns.,تخصیص ارائه‌شده توسط ماژول تلفیق با ستون‌های صورت مطابقت ندارد.
@@ -352,7 +352,7 @@ Moein Accounts,حساب‌های معین
 Moein Accounts With Own Classification,حساب‌های معین با طبقه‌بندی اختصاصی
 Classified On,طبقه‌بندی‌شده روی
 The company of a Tafsili group cannot change.,شرکتِ گروه تفصیلی تغییر نمی‌کند.
-Account {0} cannot be merged into {1}: its postings carry Tafsili accounts in layer {2} that {1} does not accept.,"حساب {0} را نمی‌توان در {1} ادغام کرد: ثبت‌های آن در لایهٔ {2} حساب‌های تفصیلی‌ای دارند که {1} نمی‌پذیرد."
+Account {0} cannot be merged into {1}: its postings carry Tafsili accounts in layer {2} that {1} does not accept.,"حساب {0} را نمی‌توان در {1} ادغام کرد: ثبت‌های آن در سطح {2} حساب‌های تفصیلی‌ای دارند که {1} نمی‌پذیرد."
 Tafsili Type,نوع گروه تفصیلی
 Tafsili Type Master,اصل قابل اتصال نوع تفصیلی
 Tafsili Group Master,اصل قابل اتصال گروه تفصیلی
@@ -399,22 +399,22 @@ Leaf Code is required.,کد حساب تفصیلی الزامی است.
 Leaf Code is required: this group does not number its accounts automatically.,کد حساب تفصیلی الزامی است: این گروه حساب‌هایش را خودکار شماره‌گذاری نمی‌کند.
 A code may have at most {0} digits.,کد حداکثر {0} رقم دارد.
 Leaf Code must be unique within its Tafsili Group (01 and 1 are the same number).,کد حساب تفصیلی باید در گروه خود یکتا باشد (۰۱ و ۱ یک شمارهٔ یکسان‌اند).
-This Tafsili account is the default leaf of a layer of account {0}.,این حساب تفصیلی، حساب تفصیلیِ پیش‌فرضِ یکی از لایه‌های حساب {0} است.
+This Tafsili account is the default leaf of a layer of account {0}.,این حساب تفصیلی، حساب تفصیلیِ پیش‌فرضِ یکی از سطوح حساب {0} است.
 Could not allocate a free leaf code in this group; try again.,کد آزادی در این گروه پیدا نشد؛ دوباره تلاش کنید.
 Row {0}: group {1} is not set up for {2} records. Add {2} to the group's connectable masters first.,ردیف {0}: گروه {1} برای رکوردهای {2} تنظیم نشده است. نخست {2} را به اصل‌های قابل اتصال گروه بیفزایید.
 "Row {0}: {1} {2} belongs to company {3}, not {4}.",ردیف {0}: {1} {2} به شرکت {3} تعلق دارد، نه {4}.
 Row {0}: {1} {2} cannot be connected ({3}).,ردیف {0}: {1} {2} را نمی‌توان وصل کرد ({3}).
 The Tafsili group of Tafsili account {0} is disabled.,گروه تفصیلیِ حساب تفصیلی {0} غیرفعال است.
 Row {0}: unknown setting {1}.,ردیف {0}: تنظیم {1} ناشناخته است.
-"Layer {0}: choose a default leaf, or another setting.",لایهٔ {0}: حساب تفصیلی پیش‌فرض را انتخاب کنید یا تنظیم دیگری بگذارید.
-Layer {0}: the default leaf must be a Tafsili account of the account's company.,لایهٔ {0}: حساب تفصیلیِ پیش‌فرض باید از شرکتِ حساب باشد.
-Layer {0}: the default leaf is disabled.,لایهٔ {0}: حساب تفصیلیِ پیش‌فرض غیرفعال است.
-Layer {0}: the default leaf {1} is not one the layer accepts.,لایهٔ {0}: حساب تفصیلیِ پیش‌فرض {1} از حساب‌هایی نیست که لایه می‌پذیرد.
+"Layer {0}: choose a default leaf, or another setting.",سطح {0}: حساب تفصیلی پیش‌فرض را انتخاب کنید یا تنظیم دیگری بگذارید.
+Layer {0}: the default leaf must be a Tafsili account of the account's company.,سطح {0}: حساب تفصیلیِ پیش‌فرض باید از شرکتِ حساب باشد.
+Layer {0}: the default leaf is disabled.,سطح {0}: حساب تفصیلیِ پیش‌فرض غیرفعال است.
+Layer {0}: the default leaf {1} is not one the layer accepts.,سطح {0}: حساب تفصیلیِ پیش‌فرض {1} از حساب‌هایی نیست که سطح می‌پذیرد.
 Refuse and say what to create,نپذیر و بگو چه چیزی باید ساخته شود
 Use the default Tafsili account,حساب تفصیلیِ پیش‌فرض را بگذار
 Leave the cell empty,خانه خالی بماند
-Refuse (the default for a mandatory layer),نپذیر (پیش‌فرضِ لایهٔ الزامی)
-Leave empty (the default for an optional layer),خالی بماند (پیش‌فرضِ لایهٔ اختیاری)
+Refuse (the default for a mandatory layer),نپذیر (پیش‌فرضِ سطح الزامی)
+Leave empty (the default for an optional layer),خالی بماند (پیش‌فرضِ سطح اختیاری)
 none,هیچ
 Fill the only possible Tafsili account,تنها حساب تفصیلیِ ممکن را بگذار
 When the voucher row does not name a Tafsili account,وقتی ردیف سند حساب تفصیلی را مشخص نکرده است
@@ -426,15 +426,15 @@ Later,بعداً
 Set,تنظیم
 "Tafsili account {0} belongs to {1} {2}, but the row is for {1} {3}.",حساب تفصیلی {0} به {1} {2} تعلق دارد، اما ردیف برای {1} {3} است.
 "{0} {1} has the Tafsili account {2} in this group, not {3}.",{0} {1} در این گروه حساب تفصیلی {2} را دارد، نه {3}.
-{0} has no usable Tafsili account for layer {1} of account {2}: create or connect one.,{0} برای لایهٔ {1} حساب {2} حساب تفصیلیِ قابل‌استفاده ندارد: یکی بسازید یا وصل کنید.
-Tafsili layer {0} is mandatory for account {1} and nothing can fill it.,لایهٔ تفصیلی {0} برای حساب {1} الزامی است و چیزی نمی‌تواند آن را پر کند.
+{0} has no usable Tafsili account for layer {1} of account {2}: create or connect one.,{0} برای سطح {1} حساب {2} حساب تفصیلیِ قابل‌استفاده ندارد: یکی بسازید یا وصل کنید.
+Tafsili layer {0} is mandatory for account {1} and nothing can fill it.,سطح تفصیلی {0} برای حساب {1} الزامی است و چیزی نمی‌تواند آن را پر کند.
 Tafsili Refusal Log,سابقهٔ ردّ تفصیلی
 Reason Code,کد دلیل
 Job,کار پس‌زمینه
-Tafsili Layer,لایهٔ تفصیلی
+Tafsili Layer,سطح تفصیلی
 "The background job that was running, if any.",کار پس‌زمینه‌ای که در حال اجرا بود، در صورت وجود.
-Tafsili layers on a system account,لایه‌های تفصیلی روی حساب سیستمی
-"{0} is the company's {1}: rows ERPNext builds for it carry no party, so mandatory layer {2} would refuse the document unless the layer has a default Tafsili account (with the setting to use it) or is optional.",{0} «{1}» شرکت است: ردیف‌هایی که ERPNext برای آن می‌سازد طرف‌حساب ندارند، پس لایهٔ الزامیِ {2} سند را رد می‌کند، مگر اینکه لایه حساب تفصیلیِ پیش‌فرض (با تنظیم استفاده از آن) داشته باشد یا اختیاری شود.
+Tafsili layers on a system account,سطوح تفصیلی روی حساب سیستمی
+"{0} is the company's {1}: rows ERPNext builds for it carry no party, so mandatory layer {2} would refuse the document unless the layer has a default Tafsili account (with the setting to use it) or is optional.",{0} «{1}» شرکت است: ردیف‌هایی که ERPNext برای آن می‌سازد طرف‌حساب ندارند، پس سطح الزامیِ {2} سند را رد می‌کند، مگر اینکه سطح حساب تفصیلیِ پیش‌فرض (با تنظیم استفاده از آن) داشته باشد یا اختیاری شود.
 Search Key,کلید جستجو
 Tafsili Health Check,سلامت تفصیلی
 Severity,شدت
@@ -449,14 +449,14 @@ Masters without a Tafsili account,اصل‌های بدون حساب تفصیلی
 Tafsili accounts without a master,حساب‌های تفصیلی بدون اصل
 Duplicate Tafsili titles,عنوان‌های تفصیلیِ تکراری
 Master and Tafsili account state differ,وضعیت اصل و حساب تفصیلی یکی نیست
-System accounts with a mandatory layer,حساب‌های سیستمی با لایهٔ الزامی
+System accounts with a mandatory layer,حساب‌های سیستمی با سطح الزامی
 Balances against the account's nature,مانده‌های برخلاف ماهیت حساب
 Disabled Tafsili accounts with a balance,حساب‌های تفصیلی غیرفعال دارای مانده
-Groups of another company in a layer,گروه‌های شرکت دیگر در یک لایه
+Groups of another company in a layer,گروه‌های شرکت دیگر در یک سطح
 Cancellations that do not net to zero,ابطال‌هایی که به صفر نمی‌رسند
 Recent refusals,ردّهای اخیر
-Layer {0} is mandatory and {1} postings carry no Tafsili account in it (the remainder).,لایهٔ {0} الزامی است و {1} ثبت در آن حساب تفصیلی ندارند (باقیمانده).
-Tafsili account {0} is not allowed in layer {1} any more ({2} postings).,حساب تفصیلی {0} دیگر در لایهٔ {1} مجاز نیست ({2} ثبت).
+Layer {0} is mandatory and {1} postings carry no Tafsili account in it (the remainder).,سطح {0} الزامی است و {1} ثبت در آن حساب تفصیلی ندارند (باقیمانده).
+Tafsili account {0} is not allowed in layer {1} any more ({2} postings).,حساب تفصیلی {0} دیگر در سطح {1} مجاز نیست ({2} ثبت).
 {0} {1} is connected to Tafsili account {2} but {3} postings carry {4}.,{0} {1} به حساب تفصیلی {2} وصل است اما {3} ثبت، {4} را دارند.
 {0} {1} records have no Tafsili account in group {2} (for example {3}).,{0} رکورد {1} در گروه {2} حساب تفصیلی ندارند (برای نمونه {3}).
 {0} accounts of group {1} are connected to no master.,{0} حساب از گروه {1} به هیچ اصلی وصل نیستند.
@@ -471,7 +471,7 @@ debit-nature,بدهکار
 credit-nature,بستانکار
 Disabled Tafsili account {0} still has a balance.,حساب تفصیلی غیرفعال {0} هنوز مانده دارد.
 "Account {0} lists Tafsili group {1}, which belongs to {2}.",حساب {0} گروه تفصیلی {1} را فهرست کرده که از {2} است.
-{0} {1} is cancelled but its rows do not cancel on Tafsili account {2} (layer {3}).,{0} {1} باطل شده اما ردیف‌هایش روی حساب تفصیلی {2} (لایهٔ {3}) یکدیگر را خنثی نمی‌کنند.
+{0} {1} is cancelled but its rows do not cancel on Tafsili account {2} (layer {3}).,{0} {1} باطل شده اما ردیف‌هایش روی حساب تفصیلی {2} (سطح {3}) یکدیگر را خنثی نمی‌کنند.
 (none),(هیچ)
 {0} refusals ({1}) in the last 30 days; the latest: {2},{0} ردّ ({1}) در ۳۰ روز گذشته؛ آخرین: {2}
 {0} more rows of this check are not shown.,{0} ردیف دیگر از این بررسی نمایش داده نمی‌شود.
@@ -574,12 +574,12 @@ Tafsili account does not exist.,حساب تفصیلی وجود ندارد.
 Both Tafsili accounts must belong to company {0}.,هر دو حساب تفصیلی باید از شرکت {0} باشند.
 A merge joins two accounts of the same group; use Move for an account of another group.,ادغام دو حساب از یک گروه را یکی می‌کند؛ برای حسابِ گروهِ دیگر «انتقال» را به کار ببرید.
 A move is for an account that sits in the wrong group; use Replace or Merge inside one group.,انتقال برای حسابی است که در گروهِ نادرست مانده؛ در یک گروه از «جایگزینی» یا «ادغام» استفاده کنید.
-Tafsili layers are numbered 1 to {0}; 0 means every layer.,لایه‌های تفصیلی از ۱ تا {0} شماره‌گذاری شده‌اند؛ ۰ یعنی همهٔ لایه‌ها.
+Tafsili layers are numbered 1 to {0}; 0 means every layer.,سطوح تفصیلی از ۱ تا {0} شماره‌گذاری شده‌اند؛ ۰ یعنی همهٔ سطوح.
 "The immutable ledger is on: a Tafsili Correction would have to post reversing rows, which is not supported yet.",دفترِ تغییرناپذیر روشن است: اصلاح تفصیلی باید ردیف برگشتی ثبت کند که هنوز پشتیبانی نمی‌شود.
 "More than {0} postings match: narrow the dates, the accounts or the voucher type, and correct in several documents.",بیش از {0} ثبت مطابقت دارد: تاریخ‌ها، حساب‌ها یا نوع سند را محدود کنید و در چند سند اصلاح کنید.
 The new Tafsili account belongs to another company.,حساب تفصیلیِ جدید از شرکت دیگری است.
 The new Tafsili account is disabled.,حساب تفصیلیِ جدید غیرفعال است.
-Layer {0} of account {1} does not accept the new Tafsili account.,لایهٔ {0} حساب {1} حساب تفصیلیِ جدید را نمی‌پذیرد.
+Layer {0} of account {1} does not accept the new Tafsili account.,سطح {0} حساب {1} حساب تفصیلیِ جدید را نمی‌پذیرد.
 "{0} {1} is connected to Tafsili account {2}, not to the new one.",{0} {1} به حساب تفصیلی {2} وصل است، نه به حساب جدید.
 Only users with the role {0} can apply a Tafsili Correction.,فقط کاربران با نقش {0} می‌توانند اصلاح تفصیلی را اعمال کنند.
 Only users with the role {0} can reverse a Tafsili Correction.,فقط کاربران با نقش {0} می‌توانند اصلاح تفصیلی را برگردانند.
@@ -618,20 +618,20 @@ Status,وضعیت
 Message,پیام
 Close,بستن
 The source must be a ledger account.,مبدأ باید حساب معین باشد.
-{0} has no Tafsili layers to copy.,{0} لایهٔ تفصیلی‌ای برای کپی ندارد.
+{0} has no Tafsili layers to copy.,{0} سطح تفصیلی‌ای برای کپی ندارد.
 {0} belongs to another company.,{0} از شرکت دیگری است.
-{0} is a group: Tafsili layers belong to ledger accounts.,{0} گروه است: لایه‌های تفصیلی به حساب‌های معین تعلق دارند.
-Copy the layers here,لایه‌ها اینجا کپی شود
-{0} accounts now have these layers.,{0} حساب اکنون این لایه‌ها را دارند.
-Apply Tafsili layers below {0},اعمال لایه‌های تفصیلی زیر {0}
-Take the layers of,لایه‌ها را از این حساب بگیر
-Only accounts without layers,فقط حساب‌های بدون لایه
-Apply layers to accounts below,اعمال لایه‌ها به حساب‌های زیرین
-Copy layers to other accounts,کپی لایه‌ها به حساب‌های دیگر
+{0} is a group: Tafsili layers belong to ledger accounts.,{0} گروه است: سطوح تفصیلی به حساب‌های معین تعلق دارند.
+Copy the layers here,سطوح اینجا کپی شود
+{0} accounts now have these layers.,{0} حساب اکنون این سطوح را دارند.
+Apply Tafsili layers below {0},اعمال سطوح تفصیلی زیر {0}
+Take the layers of,سطوح را از این حساب بگیر
+Only accounts without layers,فقط حساب‌های بدون سطح
+Apply layers to accounts below,اعمال سطوح به حساب‌های زیرین
+Copy layers to other accounts,کپی سطوح به حساب‌های دیگر
 Add every group of a type,افزودن همهٔ گروه‌های یک نوع
 Every group of this type is already used by this account.,همهٔ گروه‌های این نوع پیش‌تر در این حساب به کار رفته‌اند.
 Add,افزودن
-New Accounts Inherit the Layers of Their Siblings,حساب‌های تازه لایه‌های هم‌ردیفانشان را به ارث ببرند
+New Accounts Inherit the Layers of Their Siblings,حساب‌های تازه سطوح هم‌ردیفانشان را به ارث ببرند
 Paid From Tafsili 1,تفصیلی ۱ حساب پرداخت‌کننده
 Paid To Tafsili 1,تفصیلی ۱ حساب دریافت‌کننده
 Paid From Tafsili 2,تفصیلی ۲ حساب پرداخت‌کننده
@@ -652,8 +652,8 @@ The account is empty.,حساب خالی است.
 Account {0} does not exist in company {1}.,حساب {0} در شرکت {1} وجود ندارد.
 "Exactly one of debit and credit must be filled, with a positive amount.",دقیقاً یکی از بدهکار و بستانکار باید با مبلغ مثبت پر شود.
 Amounts must be positive.,مبلغ‌ها باید مثبت باشند.
-"Account {0} has no Tafsili layer {1}, but the sheet names {2}.",حساب {0} لایهٔ تفصیلی {1} ندارد، اما جدول {2} را نام برده است.
-{0} is not a Tafsili account that layer {1} of {2} takes (or it is ambiguous).,{0} تفصیلی‌ای نیست که لایهٔ {1} حساب {2} بپذیرد (یا مبهم است).
+"Account {0} has no Tafsili layer {1}, but the sheet names {2}.",حساب {0} سطح تفصیلی {1} ندارد، اما جدول {2} را نام برده است.
+{0} is not a Tafsili account that layer {1} of {2} takes (or it is ambiguous).,{0} تفصیلی‌ای نیست که سطح {1} حساب {2} بپذیرد (یا مبهم است).
 {0} needs a party.,{0} طرف حساب می‌خواهد.
 {0} is not a party type.,{0} نوع طرف حساب نیست.
 The party type,نوع طرف حساب
@@ -906,7 +906,7 @@ The same {0} {1} is on {2} {3} records: {4}.,{0} یکسان {1} روی {2} رک�
 The same National Code {0} is on: {1}. Probably one person with several roles.,کد ملی یکسان {0} روی این‌ها است: {1}. احتمالاً یک شخص با چند نقش.
 Year End Closing,بستن سال مالی
 Year End Step,مرحلهٔ بستن سال
-Year End Layer Choice,انتخاب لایهٔ سال‌به‌سال
+Year End Layer Choice,انتخاب سطح سال‌به‌سال
 Next Fiscal Year,سال مالی بعد
 Profit and Loss Summary Account,حساب خلاصه سود و زیان
 Retained Earnings Account,حساب سود و زیان انباشته
@@ -917,10 +917,10 @@ Closing and Opening,اختتامیه / افتتاحیه
 Income and expense accounts are closed to this temporary account (خلاصه سود و زیان).,حساب‌های درآمد و هزینه به این حساب موقت بسته می‌شوند (خلاصه سود و زیان).
 The summary is closed to this account (سود و زیان انباشته).,خلاصه به این حساب بسته می‌شود (سود و زیان انباشته).
 The balance sheet is closed against it on the last day and opened against it on the first day of the next year.,ترازنامه در آخرین روز در برابر آن بسته و در نخستین روز سال بعد در برابر آن باز می‌شود.
-Tafsili Layers to Carry to the Next Year,لایه‌های تفصیلی که به سال بعد منتقل می‌شوند
+Tafsili Layers to Carry to the Next Year,سطوح تفصیلی که به سال بعد منتقل می‌شوند
 Carry to the Next Year,انتقال به سال بعد
-Layers,لایه‌ها
-A layer that is not carried is left out of the opening entry; rows that become equal are merged.,لایه‌ای که منتقل نشود در سند افتتاحیه نمی‌آید؛ ردیف‌هایی که یکسان شوند ادغام می‌شوند.
+Layers,سطوح
+A layer that is not carried is left out of the opening entry; rows that become equal are merged.,سطحی که منتقل نشود در سند افتتاحیه نمی‌آید؛ ردیف‌هایی که یکسان شوند ادغام می‌شوند.
 What Was Posted,آنچه ثبت شد
 Steps,مراحل
 Draft,پیش‌نویس
