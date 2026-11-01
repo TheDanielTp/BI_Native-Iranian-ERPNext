@@ -30,11 +30,12 @@ class TestReportAdapters(IntegrationTestCase):
 		)
 
 	def test_a_broken_adapter_falls_back_to_the_erpnext_report(self):
-		errors = frappe.db.count("Error Log")
-		with patch.dict(ADAPTERS, {"Stock Analytics": "rahparvaz.localization.no_such_adapter.execute"}):
+		broken = {"Stock Analytics": "rahparvaz.localization.no_such_adapter.execute"}
+		with patch.dict(ADAPTERS, broken), patch.object(report_extension.frappe, "log_error") as log_error:
 			method = execute_of("Stock Analytics")
 			self.assertEqual(method.__module__, "erpnext.stock.report.stock_analytics.stock_analytics")
 			# Every other report keeps its adapter.
 			self.assertIs(execute_of("Balance Sheet"), standard_reports.execute_balance_sheet)
 			self.assertEqual(execute_of("General Ledger").__name__, "execute")
-		self.assertEqual(frappe.db.count("Error Log"), errors + 1)
+		log_error.assert_called_once()
+		self.assertIn("ModuleNotFoundError", log_error.call_args.kwargs["message"])

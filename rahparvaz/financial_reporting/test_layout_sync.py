@@ -50,13 +50,15 @@ class TestLayoutSync(IntegrationTestCase):
 		formula = next(row for row in data["rows"] if row["data_source"] == "Calculated Amount")
 		formula["calculation_formula"] = "(1 + 1"
 		frappe.db.set_global(layouts._synced_key(FOLDER), "an older file")
-		errors = frappe.db.count("Error Log")
 		load = layouts.load_layout
-		with patch.object(
-			layouts, "load_layout", side_effect=lambda folder: data if folder == FOLDER else load(folder)
+		with (
+			patch.object(
+				layouts, "load_layout", side_effect=lambda folder: data if folder == FOLDER else load(folder)
+			),
+			patch.object(layouts.frappe, "log_error") as log_error,
 		):
 			self.assertEqual(layouts.sync_layouts(), {})
-		self.assertEqual(frappe.db.count("Error Log"), errors + 1)
+		log_error.assert_called_once()
 		self.assertNotIn("(1 + 1", [row.calculation_formula for row in shipped().rows])
 
 
