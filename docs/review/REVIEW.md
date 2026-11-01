@@ -810,9 +810,11 @@ What the roadmap (`tafsili_roadmap.md` §5) gets right: the critical path (A →
   hooks.py, patches, DocType JSON, financial_reporting, localization, tests), by agreement with that session;
   my findings for those areas are in §4 for it to pick up. The one Persian string in
   `ledger_reports/account.py:215` (the owner is editing the ledger reports).
-- **Removals.** The owner's standing rule is no deletion of features, DocTypes, fields, scripts or data
-  without explicit approval. The verified dead-code list is in `STRUCTURE.md` §4 with the grep evidence; I
-  removed nothing.
+- **Removals: approved and executed after this report** ("Yes, remove all", 2026-11-01). Nine commits
+  remove D-1, D-3, D-10 to D-13, D-15, D-18 to D-20 (`STRUCTURE.md` §4.2 has the outcome per item); the
+  Tafsili items D-2, D-4 to D-9 and D-17 went to the audit session for its steps 7 and 12 by agreement, since it
+  is editing those files; D-14 stays test-only and D-16 waits for its step 9. All checks of the touched packages
+  pass afterwards (9/9), with lint, imports and node tests clean.
 - `docs/tafsili_completion_model.py` stays at the docs root (the completion check loads it by path from a
   file the audit session owns); the nine design documents did move to `docs/design/` once step 6 had landed,
   and the four docstrings in that session's files that name the old paths were handed to it.

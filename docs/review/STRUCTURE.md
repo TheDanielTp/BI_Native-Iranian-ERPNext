@@ -142,7 +142,25 @@ and new person-card paths resolve to the same functions.
 | P-8 | `tafsili/safety.py`: a `savepoint(label, dry_run=False)` context manager replacing the hand-rolled copies in `accounting_import/masters.py`, `vouchers.py`, `cheque/opening.py`, `tafsili/account_tools.py`, `tafsili/excel.py`, `tafsili/opening.py`, `rah_parvaz/doctype/tafsili_leaf/tafsili_leaf.py` | audit steps 7-9 | savepoint-hygiene check | low |
 | P-9 | `rahparvaz/person_card/` shims removed | me | the owner confirms no external script names the old path | none |
 
-### 4.2 Removals (verified dead; **wait for the owner's approval**)
+### 4.2 Removals (verified dead; **approved by the owner on 2026-11-01, "remove all"**)
+
+**Outcome.** Executed on this branch, one commit per package, each message carrying the grep evidence:
+D-1 (`0c7382c`), D-3 (`1a21494`), D-10 (`3db3097`), D-11 (`4b43bf2`), D-12 and D-13 (`5968100`), D-15
+(`3d6a107`), D-18 and D-19 (`e32a4e4`), D-20 (`8f14ce8`; 40 rows, see below). Handed to the audit session by
+agreement, because it is editing those files next: D-2, D-4 to D-9 in its step 7 (it will confirm the Tafsili
+removals with the owner itself), D-17 in its step 12 (folded into the real tests, not deleted). Kept on purpose:
+D-14's `balance`/`rebuild_all` (test-only, the audit agreed) and `TAFSILI_COLUMNS` (in `memorandum/posting.py`,
+the audit's file; its last user went with D-1); D-16 waits for the audit's step 9. After the removals: ruff and
+format clean, 321 modules / 54 hook targets / 11 patches import, node tests 5/5, and the checks of every touched
+package pass (memorandum, register ×2, cheque reports, year end, inheritance, person card, ledger suite,
+classification review: 9/9).
+
+**D-20 as executed.** The whole-string search over-counted: eight of the 74 "stale" rows are messages the
+code builds from concatenated literals (`setup.py` descriptions, `tafsili_group.py`, `ledger_reports/tafsili.py`,
+`layouts.py`, `preflight.py`) and are live; the layer labels (`Tafsili 5`…, `Receivable/Payable/Paid From/Paid
+To Tafsili 1-4`) and theme modes (`Firuzeh Dark`…) are built at run time and are live. 40 rows went, each
+verified as a whole and by a distinctive fragment, and absent from frappe/erpnext/hrms as well; row 276 went
+because the live wording has its own row (401).
 
 Grep = whole-word hits over every tracked file type (`py js json html txt md csv cjs`), excluding the
 definition itself, `AUDIT.md` and `docs/`. "Patch-referenced" means `patches.txt` lists a patch that imports it,
