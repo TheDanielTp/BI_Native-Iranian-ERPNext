@@ -9,6 +9,7 @@ from collections import Counter
 from decimal import Decimal
 
 import frappe
+from frappe.utils import getdate
 
 from rahparvaz.accounting import document_kinds as dk
 from rahparvaz.accounting import statement_hooks
@@ -214,7 +215,11 @@ def check_ledger_exclusion():
 
 
 def _expected_roots(company, through_date, excluded):
-	"""Direct SQL net (debit - credit) per root type for the statement's accounts."""
+	"""Direct SQL net (debit - credit) per root type for the statement's accounts.
+
+	A left-out closing document still counts from the company's next opening document on
+	(``document_kinds.defers_closing``), so only the closing documents of the open year stay out.
+	"""
 	rows = frappe.db.sql(
 		f"""select a.root_type, coalesce(sum(g.debit - g.credit), 0) net
 		from `tabGL Entry` g inner join `tabAccount` a on a.name = g.account
@@ -225,7 +230,24 @@ def _expected_roots(company, through_date, excluded):
 		(company, through_date),
 		as_dict=True,
 	)
-	return {row.root_type: _amount(row.net) for row in rows}
+	roots = {row.root_type: _amount(row.net) for row in rows}
+	if not dk.defers_closing(excluded):
+		return roots
+	closing = frappe.db.sql(
+		f"""select a.root_type, g.posting_date, coalesce(sum(g.debit - g.credit), 0) net
+		from `tabGL Entry` g inner join `tabAccount` a on a.name = g.account
+		where g.company = %s and g.is_cancelled = 0 and g.posting_date <= %s
+			and (g.finance_book is null or g.finance_book = '') and g.voucher_subtype = %s
+			{dk.exclusion_sql(set(excluded) - {"closing"}, prefix="g.")}
+		group by a.root_type, g.posting_date""",
+		(company, through_date, dk.CLOSING_ENTRY),
+		as_dict=True,
+	)
+	for row in closing:
+		effective = dk.reopening_date(company, row.posting_date)
+		if effective and effective <= getdate(through_date):
+			roots[row.root_type] = roots.get(row.root_type, 0) + _amount(row.net)
+	return roots
 
 
 def check_statement_exclusion():

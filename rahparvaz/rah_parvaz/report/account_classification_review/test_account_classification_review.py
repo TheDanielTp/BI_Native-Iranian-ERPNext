@@ -76,13 +76,12 @@ def check_statuses_and_assignment():
 		if foreign:
 			frappe.db.set_value("Account", expense.name, "account_category", foreign)
 			assert status(expense.name) == review.FOREIGN_CATEGORY
-		# A category of the wrong root type is refused by the Account validation.
-		_expect_error(lambda: review.assign_classification([income.name], account_category=expense_category))
+		# A category of the other performance side is accepted (H-17) and listed for a look.
+		review.assign_classification([income.name], account_category=expense_category)
+		assert status(income.name) == review.ROOT_MISMATCH
 		_expect_error(lambda: review.assign_classification([income.name], expense_nature=EXPENSE_NATURES[0]))
 		review.assign_classification([income.name], account_category=income_category)
 		assert status(income.name) == review.CLASSIFIED
-		frappe.db.set_value("Account", income.name, "account_category", expense_category)
-		assert status(income.name) == review.ROOT_MISMATCH
 		frappe.db.set_value("Account", income.name, "disabled", 1)
 		_columns, data, _message, _chart, summary = review.execute({"company": company, "only_issues": 1})
 		assert all(row["status"] != review.CLASSIFIED for row in data)

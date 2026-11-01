@@ -109,10 +109,9 @@ def check_account_validation():
 		_expect_error(
 			lambda: _new_account(company, groups["Income"], "No category").insert(ignore_permissions=True)
 		)
-		_expect_error(
-			lambda: _new_account(
-				company, groups["Income"], "Wrong root", account_category=expense_category
-			).insert(ignore_permissions=True)
+		# A gain-or-loss account may take a category of the other performance side (H-17).
+		_new_account(company, groups["Income"], "Other side", account_category=expense_category).insert(
+			ignore_permissions=True
 		)
 		_expect_error(
 			lambda: _new_account(
