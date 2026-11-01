@@ -13,7 +13,7 @@ from frappe import _
 from frappe.model import table_fields
 from frappe.utils import cint, flt, getdate, now_datetime
 
-from rahparvaz.register import FINAL, PERMANENT, STATUSES, TEMPORARY
+from rahparvaz.register import FINAL, PERMANENT, TEMPORARY
 from rahparvaz.register.core import COUNTER, ENTRY, enabled, entry_of, fiscal_year_of
 
 SYSTEM_FLAGS = ("in_import", "in_patch", "in_migrate", "in_install", "in_setup_wizard")
@@ -305,11 +305,6 @@ def cancel_with_reason(voucher_type, voucher_no, reason):
 def status_of(voucher_type, voucher_no):
 	entry = entry_of(voucher_type, voucher_no)
 	return entry.status if entry else None
-
-
-def assert_status(value):
-	if value not in STATUSES:
-		frappe.throw(_("Unknown status {0}.").format(value))
 
 
 @frappe.whitelist()
