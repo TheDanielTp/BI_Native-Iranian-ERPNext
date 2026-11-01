@@ -2,14 +2,15 @@
 
 A fiscal year with a submitted Period Closing Voucher is Permanent, the others Temporary. Nothing is written to the vouchers; a
 company that already has some entries continues from its counters, so the run can be repeated. The fiscal year of each posting
-date comes from ERPNext's own lookup, so a company with its own fiscal years (the fund's July year) is numbered by them.
+date comes from ERPNext's own lookup, so a company with its own fiscal years (the fund's July year) is numbered by them. A
+voucher is any document with GL rows or memorandum ledger rows (a memorandum-only Journal Entry has only the latter).
 """
 
 import frappe
 from frappe import _
 
 from rahparvaz.register import PERMANENT, TEMPORARY
-from rahparvaz.register.core import COUNTER, ENTRY
+from rahparvaz.register.core import COUNTER, ENTRY, ledger_rows
 
 
 def backfill(company=None):
@@ -24,9 +25,9 @@ def unnumbered_dates(company):
 	return [
 		row[0]
 		for row in frappe.db.sql(
-			f"""select distinct gl.posting_date from `tabGL Entry` gl where gl.company = %s and not exists (
+			f"""select distinct gl.posting_date from ({ledger_rows("company = %(company)s")}) gl where not exists (
 			select 1 from `tab{ENTRY}` e where e.voucher_type = gl.voucher_type and e.voucher_no = gl.voucher_no)""",  # nosec B608
-			(company,),
+			{"company": company},
 		)
 	]
 
@@ -78,7 +79,7 @@ def _backfill_company(company):
 		from (
 			select gl.voucher_type, gl.voucher_no, gl.company, min(gl.posting_date) as posting_date, min(gl.creation) as first_created,
 			max(gl.is_cancelled = 0) as live
-			from `tabGL Entry` gl where gl.company = %(company)s and not exists (
+			from ({ledger_rows("company = %(company)s")}) gl where not exists (
 				select 1 from `tab{ENTRY}` e where e.voucher_type = gl.voucher_type and e.voucher_no = gl.voucher_no)
 			group by gl.voucher_type, gl.voucher_no, gl.company
 		) v

@@ -3,7 +3,7 @@
 import frappe
 from frappe import _
 
-from rahparvaz.register.core import COUNTER, ENTRY
+from rahparvaz.register.core import COUNTER, ENTRY, LEDGERS, ledger_rows
 
 ERROR, WARNING = "Error", "Warning"
 LIMIT = 500
@@ -43,9 +43,9 @@ def run(company, fiscal_year=None):
 		)
 
 	for voucher_type, voucher_no, date in frappe.db.sql(
-		f"""select gl.voucher_type, gl.voucher_no, min(gl.posting_date) from `tabGL Entry` gl
+		f"""select gl.voucher_type, gl.voucher_no, min(gl.posting_date) from ({ledger_rows("company = %(company)s")}) gl
 		left join `tab{ENTRY}` e on e.voucher_type = gl.voucher_type and e.voucher_no = gl.voucher_no
-		where gl.company = %(company)s and e.name is null group by gl.voucher_type, gl.voucher_no limit {LIMIT}""",  # nosec B608
+		where e.name is null group by gl.voucher_type, gl.voucher_no limit {LIMIT}""",  # nosec B608
 		values,
 	):
 		rows.append(
@@ -61,8 +61,12 @@ def run(company, fiscal_year=None):
 
 	for voucher_type, voucher_no, number, fy in frappe.db.sql(
 		f"""select e.voucher_type, e.voucher_no, e.register_number, e.fiscal_year from `tab{ENTRY}` e
-		where e.company = %(company)s {year_e} and not exists (
-			select 1 from `tabGL Entry` gl where gl.voucher_type = e.voucher_type and gl.voucher_no = e.voucher_no) limit {LIMIT}""",  # nosec B608
+		where e.company = %(company)s {year_e} and {
+			" and ".join(
+				f"not exists (select 1 from `tab{ledger}` gl where gl.voucher_type = e.voucher_type and gl.voucher_no = e.voucher_no)"
+				for ledger in LEDGERS
+			)
+		} limit {LIMIT}""",  # nosec B608
 		values,
 	):
 		rows.append(

@@ -13,6 +13,8 @@ from frappe.utils import flt
 
 from rahparvaz.memorandum import posting
 from rahparvaz.memorandum.accounts import is_memorandum_account
+from rahparvaz.register.core import number_voucher
+from rahparvaz.register.status import refuse_closed_year
 
 
 class JournalEntryMemorandumExtension:
@@ -26,6 +28,12 @@ class JournalEntryMemorandumExtension:
 		if self.get("accounts"):
 			return super().get_title()
 		return self.pay_to_recd_from or self.memorandum_accounts[0].account
+
+	def validate_stock_accounts(self):
+		# With no account rows ERPNext checks every stock account of the company, and refuses the document when one of
+		# them holds its stock value (a new company's do). A memorandum-only document touches none of them.
+		if self.get("accounts"):
+			super().validate_stock_accounts()
 
 
 def validate(doc, method=None):
@@ -75,8 +83,12 @@ def validate_section(doc):
 
 
 def _check_period(doc):
-	"""The same frozen-date and closed-period rules ERPNext applies to GL postings."""
-	from erpnext.accounts.general_ledger import check_freezing_date, validate_accounting_period
+	"""The frozen-date, closed-period and period-closing rules ERPNext applies to GL postings, and the register's closed years."""
+	from erpnext.accounts.general_ledger import (
+		check_freezing_date,
+		validate_accounting_period,
+		validate_against_pcv,
+	)
 	from erpnext.accounts.utils import get_fiscal_year
 
 	get_fiscal_year(doc.posting_date, company=doc.company)
@@ -84,6 +96,8 @@ def _check_period(doc):
 		[frappe._dict(posting_date=doc.posting_date, company=doc.company, voucher_type=doc.doctype)]
 	)
 	check_freezing_date(doc.posting_date, doc.company)
+	validate_against_pcv(doc.get("is_opening") == "Yes", doc.posting_date, doc.company)
+	refuse_closed_year(doc.company, doc.posting_date)
 
 
 def on_submit(doc, method=None):
@@ -91,6 +105,8 @@ def on_submit(doc, method=None):
 		return
 	_check_period(doc)
 	posting.post(doc)
+	# The register numbers a voucher at its first GL row; a memorandum-only document has none.
+	number_voucher(doc.company, doc.doctype, doc.name, doc.posting_date)
 
 
 def on_cancel(doc, method=None):

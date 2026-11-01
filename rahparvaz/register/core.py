@@ -9,6 +9,16 @@ from rahparvaz.register import CANCELLED, LIVE, REFERENCE_FIELDS, TEMPORARY
 
 ENTRY = "Voucher Register Entry"
 COUNTER = "Voucher Register Counter"
+# The ledgers a voucher posts to: the GL, and the memorandum ledger, the only one a memorandum-only Journal Entry posts to.
+LEDGERS = ("GL Entry", "Memorandum Ledger Entry")
+
+
+def ledger_rows(where):
+	"""A subquery of every ledger row matching ``where``: voucher_type, voucher_no, company, posting_date, creation, is_cancelled."""
+	return " union all ".join(
+		f"select voucher_type, voucher_no, company, posting_date, creation, is_cancelled from `tab{ledger}` where {where}"
+		for ledger in LEDGERS
+	)
 
 
 @contextmanager
@@ -166,14 +176,20 @@ def entry_of(voucher_type, voucher_no):
 # --- Hooks ---------------------------------------------------------------------------------------------------------------
 
 
+def number_voucher(company, voucher_type, voucher_no, posting_date):
+	"""Give a voucher its register entry when it first posts. Returns the new entry, or None when it has one already."""
+	if not voucher_type or not voucher_no or not enabled():
+		return None
+	if frappe.db.exists(ENTRY, {"voucher_type": voucher_type, "voucher_no": voucher_no}):
+		return None
+	return assign(company, voucher_type, voucher_no, posting_date)
+
+
 def on_gl_entry(doc, method=None):
 	"""A voucher is numbered when its first GL Entry is inserted: the one place every posting voucher passes, whoever wrote it.
-	A repost, a cancellation's mirror rows and every later row of the same voucher find the entry and change nothing."""
-	if not doc.voucher_type or not doc.voucher_no or not enabled():
-		return
-	if frappe.db.exists(ENTRY, {"voucher_type": doc.voucher_type, "voucher_no": doc.voucher_no}):
-		return
-	assign(doc.company, doc.voucher_type, doc.voucher_no, doc.posting_date)
+	A repost, a cancellation's mirror rows and every later row of the same voucher find the entry and change nothing.
+	A memorandum-only Journal Entry has no GL rows; the memorandum posting numbers it."""
+	number_voucher(doc.company, doc.voucher_type, doc.voucher_no, doc.posting_date)
 
 
 def on_cancel(doc, method=None):
