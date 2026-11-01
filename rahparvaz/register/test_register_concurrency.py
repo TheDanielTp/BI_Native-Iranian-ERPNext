@@ -1,13 +1,15 @@
-"""H-6: register numbers under concurrent postings.
+"""H-6 and M-7: register numbers under concurrent postings, and numbering the existing vouchers.
 
 Run with ``bench --site <site> run-tests --module rahparvaz.register.test_register_concurrency``. The rows the test commits
 from a second connection are deleted again.
 """
 
+from unittest.mock import patch
+
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from rahparvaz.register import core
+from rahparvaz.register import backfill, core
 from rahparvaz.register.core import COUNTER, ENTRY
 
 
@@ -44,3 +46,12 @@ class TestCounterUnderConcurrency(IntegrationTestCase):
 			frappe.db.commit()
 		self.assertEqual(core.next_number(self.COMPANY, self.YEAR), 42)
 		self.assertEqual(core.daily_number(self.COMPANY, self.DATE), 2)
+
+
+class TestNumberExistingVouchers(IntegrationTestCase):
+	"""M-7: numbering existing vouchers is a System Manager's action."""
+
+	def test_an_accounts_manager_is_refused(self):
+		with patch.object(backfill.frappe, "get_roles", return_value=["Accounts Manager"]):
+			with self.assertRaises(frappe.PermissionError):
+				backfill.number_existing_vouchers()

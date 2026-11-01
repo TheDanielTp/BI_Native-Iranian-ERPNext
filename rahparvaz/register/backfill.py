@@ -4,13 +4,15 @@ A fiscal year with a submitted Period Closing Voucher is Permanent, the others T
 company that already has some entries continues from its counters, so the run can be repeated. The fiscal year of each posting
 date comes from ERPNext's own lookup, so a company with its own fiscal years (the fund's July year) is numbered by them. A
 voucher is any document with GL rows or memorandum ledger rows (a memorandum-only Journal Entry has only the latter).
+
+The run holds the company's counters locked, so a voucher posted meanwhile waits for it instead of taking a number twice.
 """
 
 import frappe
 from frappe import _
 
 from rahparvaz.register import PERMANENT, TEMPORARY
-from rahparvaz.register.core import COUNTER, ENTRY, ledger_rows
+from rahparvaz.register.core import COUNTER, ENTRY, latest_committed, ledger_rows
 
 
 def backfill(company=None):
@@ -33,6 +35,11 @@ def unnumbered_dates(company):
 
 
 def _backfill_company(company):
+	with latest_committed():
+		return _number_company(company)
+
+
+def _number_company(company):
 	from rahparvaz.register.core import fiscal_year_of
 
 	dates = unnumbered_dates(company)
@@ -57,6 +64,7 @@ def _backfill_company(company):
 		rows.append((date, fiscal_year, PERMANENT if fiscal_year in closed else TEMPORARY))
 	if not rows:
 		return {"numbered": 0, "without_fiscal_year": missing}
+	_lock_counters(company, {fiscal_year for _date, fiscal_year, _status in rows})
 	# The posting date -> fiscal year map, as a derived table (a temporary table would be DDL inside the transaction).
 	params = {"company": company}
 	terms = []
@@ -67,7 +75,7 @@ def _backfill_company(company):
 			f"select %(d{index})s{alias}, %(f{index})s{' as fiscal_year' if index == 0 else ''}, %(s{index})s{' as status' if index == 0 else ''}"
 		)
 	derived = " union all ".join(terms)
-	before = frappe.db.count(ENTRY, {"company": company})
+	before = _entries(company)
 	frappe.db.sql(
 		f"""insert into `tab{ENTRY}` (name, creation, modified, modified_by, owner, docstatus, idx, company, fiscal_year, voucher_type,
 		voucher_no, register_number, daily_number, posting_date, status, state, numbered_on)
@@ -89,7 +97,7 @@ def _backfill_company(company):
 			on x.posting_date = v.posting_date""",  # nosec B608 - fixed text, values bound
 		params,
 	)
-	numbered = frappe.db.count(ENTRY, {"company": company}) - before
+	numbered = _entries(company) - before
 	frappe.db.sql(
 		f"""insert into `tab{COUNTER}` (name, creation, modified, modified_by, owner, docstatus, idx, company, fiscal_year, last_number)
 		select concat('VC', uuid_short()), now(6), now(6), 'Administrator', 'Administrator', 0, 0, company, fiscal_year, max(register_number)
@@ -99,6 +107,24 @@ def _backfill_company(company):
 	)
 	_references(company)
 	return {"numbered": numbered, "without_fiscal_year": missing}
+
+
+def _lock_counters(company, fiscal_years):
+	"""Create the missing counters of these fiscal years and lock every counter of the company until the run commits."""
+	for fiscal_year in fiscal_years:
+		frappe.db.sql(
+			f"""insert ignore into `tab{COUNTER}` (name, creation, modified, modified_by, owner, docstatus, idx, company, fiscal_year,
+			last_number) values (concat('VC', uuid_short()), now(6), now(6), 'Administrator', 'Administrator', 0, 0, %s, %s, 0)""",  # nosec B608
+			(company, fiscal_year),
+		)
+	frappe.db.sql(f"select name from `tab{COUNTER}` where company = %s for update", (company,))  # nosec B608
+
+
+def _entries(company):
+	return frappe.db.sql(
+		f"select count(*) from `tab{ENTRY}` where company = %s lock in share mode",
+		(company,),  # nosec B608
+	)[0][0]
 
 
 def _references(company):
@@ -139,8 +165,10 @@ def switch_on():
 
 @frappe.whitelist()
 def number_existing_vouchers(company=None):
-	"""The button of the settings form: number the vouchers that posted before the register existed."""
-	if not frappe.has_permission("Voucher Register Settings", "write"):
+	"""The button of the settings form: number the vouchers that posted before the register existed (System Manager)."""
+	if "System Manager" not in frappe.get_roles() or not frappe.has_permission(
+		"Voucher Register Settings", "write"
+	):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	result = backfill(company)
 	switch_on()
