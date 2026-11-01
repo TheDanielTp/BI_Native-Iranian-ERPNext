@@ -1,7 +1,7 @@
 # انتظامی (memorandum) accounts design
 
 Status: decisions agreed, details marked **to confirm** below. Not yet implemented. This
-comes **before** the Tafsili redesign (`tafsili_design.md`), which then serves whatever
+comes **before** the Tafsili redesign (`archive/tafsili_design.md`), which then serves whatever
 this model leaves.
 
 ## What انتظامی accounts are

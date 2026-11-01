@@ -65,8 +65,9 @@ package for schema, bundles, `locale/fa.po`, real tests) and differs in three pl
 rahparvaz/
   README.md                       one paragraph per subsystem, how to run the checks, where the designs are
   docs/
-    design/                       the 10 design documents and tafsili_completion_model.py (differs: audit keeps docs/ flat)
-    design/archive/               tafsili_design.md (v1), superseded
+    design/                       the nine design documents (differs: audit keeps docs/ flat)   [done]
+    design/archive/               tafsili_design.md (v1), superseded                            [done]
+    tafsili_completion_model.py   stays here while tafsili/test_completion.py loads it by path (P-1 remainder)
     review/                       REVIEW.md, STRUCTURE.md
   data-migrations/                unchanged
   scripts/                        unchanged (build tools whose outputs are committed)
@@ -117,6 +118,7 @@ rahparvaz/
 | `b94ac6e` | `rahparvaz/person_card/card.py` → `rahparvaz/party_identity/person_card.py`; `person_card/test_card.py` → `party_identity/test_person_card.py`; the Person Card report imports the new path; `person_card/__init__.py`, `card.py`, `test_card.py` become two-line shims (`from rahparvaz.party_identity.person_card import *`, `run_all` re-export) | the card is the report side of party identity (one person across roles via identity numbers); a one-module package is noise; nothing in hooks, JSON or JS names the package, and the Report's module path (`rah_parvaz/report/person_card`) is unchanged, so **no migrate, no DocType change** | `git revert b94ac6e` (pure file move + import line); or keep and delete the shims once no script outside the repo names `rahparvaz.person_card` |
 | `c77ce73` | `translations/fa.csv`: 68 rows «لایه» → «سطح»/«سطوح», in place | the owner's settled term for a Tafsili layer | `git revert c77ce73`; the rows keep their line numbers, so the concurrent session's appended rows merge cleanly |
 | (this) | `docs/review/REVIEW.md`, `docs/review/STRUCTURE.md` | deliverables | delete the folder |
+| (this) | the nine design documents → `docs/design/`, the superseded v1 → `docs/design/archive/tafsili_design.md`; prose references inside them updated; a "Documentation" section in `README.md`. **`docs/tafsili_completion_model.py` stays at the docs root** because `tafsili/test_completion.py:20` loads it by file path (`MODEL_PATH`); moving it needs that file's owner and would break the check in between | one folder for designs, one for reviews, the archive marked | `git mv` back; four code docstrings in the audit session's files name the old paths (list sent to that session): `register/__init__.py:2`, `cheque/__init__.py:1`, `rah_parvaz/doctype/cheque/cheque.js:1`, `year_end/__init__.py:2` |
 
 Verified after the moves: ruff check and format clean (pinned 0.14.10); all 318 modules import from the
 worktree inside the bench environment; all 52 `hooks.py` dotted paths resolve; all 10 patches import; the old
@@ -130,7 +132,7 @@ and new person-card paths resolve to the same functions.
 
 | # | Move | Owner | Needs | Risk |
 |---|---|---|---|---|
-| P-1 | `docs/*.md`, `docs/tafsili_completion_model.py` → `docs/design/`; `tafsili_design.md` → `docs/design/archive/` | me, after audit step 6 | fix 6 code references: `register/__init__.py:2`, `tafsili/completion.py:5`, `tafsili/test_completion.py:3`, `cheque/__init__.py:1`, `rah_parvaz/doctype/cheque/cheque.js:1`, `year_end/__init__.py:2` (all the audit session's), plus ~40 cross-references inside the docs | none |
+| P-1 | **done** (§3) for the `.md` files; still proposed: `docs/tafsili_completion_model.py` → `docs/design/` together with `tafsili/test_completion.py:20` (`MODEL_PATH`) and the docstrings at `tafsili/completion.py:5`, `test_completion.py:3` | audit session (step 7 touches those files) | one commit, model and path together | none |
 | P-2 | `ledger_columns.js`, `performance_statements.js` out of `app_include_js` into the reports that use them (or the bundle) | audit step 13 | hooks.py | none |
 | P-3 | `accounting/tree.py`: one `account_structure(company)` (leaf → Kol → group) used by the trial balance, `ledger_reports/presentation.py`, `financial_reporting/statements.py`, the classification review | ledger/statement owners | tests of the four consumers | low |
 | P-4 | `utils/digits.py`: `to_persian`, `to_latin` (both Arabic sets) replacing `calendar.PERSIAN_DIGITS`, `statements._persian` and the inline `maketrans`, `party_identity/checks.PERSIAN_DIGITS`; `tafsili/text.normalize_digits` becomes an import of it | localization/tafsili owners | the `title_key` index depends on `normalize_digits` staying byte-identical: keep its behaviour, test with the search check | low |

@@ -1,4 +1,4 @@
-// Cheque: the steps of its life are buttons; each posts one voucher (see docs/cheque_design.md).
+// Cheque: the steps of its life are buttons; each posts one voucher (see docs/design/cheque_design.md).
 const CHEQUE_STEPS = {
 	Received: {
 		"In Hand": ["deposit", "endorse", "give_back"],

@@ -656,7 +656,7 @@ the sheet did not name; it now compares per account and per Tafsili account.
 
 # Phase I-core — Cheques
 
-Design: `docs/cheque_design.md`.
+Design: `docs/design/cheque_design.md`.
 
 ## I1 + I2 — The cheque, its first voucher and every step (2026-10-20)
 
@@ -841,7 +841,7 @@ directly); a company-setup cleanup is worth offering in C2.
 
 # Track T1 — Voucher register
 
-Design: `docs/voucher_register_design.md`.
+Design: `docs/design/voucher_register_design.md`.
 
 ## T1a — The register, the numbers, the backfill, the report and the check (2026-10-20)
 
@@ -1011,7 +1011,7 @@ use the shared national code; completeness gates on invoices above a threshold; 
 
 # Phase H — Year end
 
-Design: `docs/year_end_design.md`.
+Design: `docs/design/year_end_design.md`.
 
 ## H2 — The year-end close: temporary accounts, اختتامیه and افتتاحیه (2026-10-21)
 

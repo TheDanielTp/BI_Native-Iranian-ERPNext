@@ -2,7 +2,7 @@
 
 Status: **decisions settled 2026-10-20, design consolidated and reviewed twice in `tafsili_design_v2.md`
 (version 2.2), implementation not started.** Sections 1 to 3 describe what was found; section 4 states the
-architecture's shape; sections 5 to 9 are the plan. Companion to `tafsili_design.md` (what is built; its
+architecture's shape; sections 5 to 9 are the plan. Companion to `archive/tafsili_design.md` (what is built; its
 decisions 13 to 15 are superseded) and `memorandum_design.md`.
 
 Rule for everything below: the roadmap serves any Iranian company. The live companies are only used to

@@ -31,3 +31,12 @@ Pre-commit is configured to use the following tools for checking and formatting 
 ### License
 
 mit
+
+### Documentation
+
+- `docs/design/`: the design documents of each subsystem (Tafsili, memorandum, cheques, voucher register,
+  year end, statements, Jalali coverage) and the implementation log; `docs/design/archive/` holds superseded
+  versions.
+- `docs/tafsili_completion_model.py`: the executable specification of the Tafsili completion rules; the
+  check `rahparvaz.tafsili.test_completion.run_all` loads it from this path.
+- `docs/review/`: the independent review of 2026-11-01 (`REVIEW.md`) and the structure notes (`STRUCTURE.md`).

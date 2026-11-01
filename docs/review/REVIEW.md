@@ -152,16 +152,16 @@ in `data-migrations/`. Remaining oddities:
 
 | Document | State | Drift |
 |---|---|---|
-| `docs/tafsili_design.md` (v1) | superseded by v2.2, says so in v2's header | keeps "as built" notes for the allocation model that no longer exists; should move to an `archive/` folder with a one-line pointer |
-| `docs/tafsili_design_v2.md` (v2.2) | single source of truth, matches the code for phases A-B, D1, C4 | §3.5 "automatic creation" and §12 "open points" are not updated with the decisions of 2026-10-20/21 |
-| `docs/tafsili_roadmap.md` | **stale progress block** (2026-10-20): says T1-T3, D2, E1, H2, J2 are "not started" | T1 (register, four slices), T2 (identity), E1, D2/E2 tests, H2 (year end) and J2a (person card) are built and committed; the roadmap's own "where we stand" §1.3 still lists defects that are fixed (party-vs-leaf, Payment Entry refusals) |
-| `docs/tafsili_implementation_log.md` | sections for A1-A7, B1-B6, D1, C4, I1-I4, E1, D2/E2, T1a-d | **no section for T2 (party identity), H2 (year end), J2a (person card)**, which the memory and commits say were delivered on 2026-10-21; the log's "compared with Iranian practice" discipline is missing exactly for the two features an auditor cares most about |
-| `docs/voucher_register_design.md` | "Status: design, not built" | T1a-d are built; the header is wrong; §4 edge cases are the right place to record what step 6 of the audit changes (serialised counter, Q5) |
-| `docs/year_end_design.md` | matches `year_end/` for H2a/b | H3 (FX revaluation, memorandum carry) not built; the "memorandum balances carried" promise in §2 is unmet and not flagged |
-| `docs/cheque_design.md` | matches `cheque/` | the design's "Returned Cheques (optional)" role and the `Returned` status exist; cheque books, Sayad fetch out of scope as written |
-| `docs/memorandum_design.md` | matches; has "as built" per slice | fine |
-| `docs/profit_and_loss_design.md` | matches `financial_reporting/` | does not say that OCI lines are *all* equity movements of a category (R-14) nor the interim non-restatement (R-13) |
-| `docs/jalali_coverage.md` | test matrix for the adapters | fine |
+| `docs/design/archive/tafsili_design.md` (v1) | superseded by v2.2, says so in v2's header | keeps "as built" notes for the allocation model that no longer exists; should move to an `archive/` folder with a one-line pointer |
+| `docs/design/tafsili_design_v2.md` (v2.2) | single source of truth, matches the code for phases A-B, D1, C4 | §3.5 "automatic creation" and §12 "open points" are not updated with the decisions of 2026-10-20/21 |
+| `docs/design/tafsili_roadmap.md` | **stale progress block** (2026-10-20): says T1-T3, D2, E1, H2, J2 are "not started" | T1 (register, four slices), T2 (identity), E1, D2/E2 tests, H2 (year end) and J2a (person card) are built and committed; the roadmap's own "where we stand" §1.3 still lists defects that are fixed (party-vs-leaf, Payment Entry refusals) |
+| `docs/design/tafsili_implementation_log.md` | sections for A1-A7, B1-B6, D1, C4, I1-I4, E1, D2/E2, T1a-d | **no section for T2 (party identity), H2 (year end), J2a (person card)**, which the memory and commits say were delivered on 2026-10-21; the log's "compared with Iranian practice" discipline is missing exactly for the two features an auditor cares most about |
+| `docs/design/voucher_register_design.md` | "Status: design, not built" | T1a-d are built; the header is wrong; §4 edge cases are the right place to record what step 6 of the audit changes (serialised counter, Q5) |
+| `docs/design/year_end_design.md` | matches `year_end/` for H2a/b | H3 (FX revaluation, memorandum carry) not built; the "memorandum balances carried" promise in §2 is unmet and not flagged |
+| `docs/design/cheque_design.md` | matches `cheque/` | the design's "Returned Cheques (optional)" role and the `Returned` status exist; cheque books, Sayad fetch out of scope as written |
+| `docs/design/memorandum_design.md` | matches; has "as built" per slice | fine |
+| `docs/design/profit_and_loss_design.md` | matches `financial_reporting/` | does not say that OCI lines are *all* equity movements of a category (R-14) nor the interim non-restatement (R-13) |
+| `docs/design/jalali_coverage.md` | test matrix for the adapters | fine |
 | `README.md` | boilerplate | says nothing about the app; should carry a paragraph per subsystem and the test instructions |
 | `AUDIT.md` | the other session's; current | owned by that session; not edited here |
 
@@ -802,6 +802,8 @@ What the roadmap (`tafsili_roadmap.md` §5) gets right: the critical path (A →
 2. The 68 Persian translation rows that said «لایه» now say «سطح»/«سطوح», in place, English sources and row
    order untouched.
 3. `docs/review/REVIEW.md` and `docs/review/STRUCTURE.md` (this folder).
+4. The design documents moved to `docs/design/` (v1 under `archive/`), with their prose references updated and
+   a "Documentation" section in `README.md`.
 
 **Deliberately left alone:**
 - Everything the audit session owns and is changing (register, memorandum, tafsili, cheque, year_end,
@@ -811,8 +813,9 @@ What the roadmap (`tafsili_roadmap.md` §5) gets right: the critical path (A →
 - **Removals.** The owner's standing rule is no deletion of features, DocTypes, fields, scripts or data
   without explicit approval. The verified dead-code list is in `STRUCTURE.md` §4 with the grep evidence; I
   removed nothing.
-- Moving the design documents into `docs/design/` (agreed to wait until the audit's step 6 lands, so its
-  references can be fixed in one commit).
+- `docs/tafsili_completion_model.py` stays at the docs root (the completion check loads it by path from a
+  file the audit session owns); the nine design documents did move to `docs/design/` once step 6 had landed,
+  and the four docstrings in that session's files that name the old paths were handed to it.
 - `AUDIT.md`.
 
 **Handed over to the audit session:** the F401 list (§4.5), the hooks.py suggestions (R-16 guard, the

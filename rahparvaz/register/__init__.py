@@ -1,5 +1,5 @@
 """The voucher register (track T1): a gapless document number per company and fiscal year over every posting voucher, with its daily
-number, reference number and status. See docs/voucher_register_design.md."""
+number, reference number and status. See docs/design/voucher_register_design.md."""
 
 LIVE, CANCELLED = "Live", "Cancelled"
 TEMPORARY, PERMANENT, FINAL = "Temporary", "Permanent", "Final"

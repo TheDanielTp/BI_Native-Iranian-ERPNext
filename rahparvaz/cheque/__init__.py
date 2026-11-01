@@ -1,4 +1,4 @@
-"""Cheques (phase I-core): the instrument, its statuses, and the vouchers each step posts. See docs/cheque_design.md."""
+"""Cheques (phase I-core): the instrument, its statuses, and the vouchers each step posts. See docs/design/cheque_design.md."""
 
 RECEIVED, ISSUED = "Received", "Issued"
 
