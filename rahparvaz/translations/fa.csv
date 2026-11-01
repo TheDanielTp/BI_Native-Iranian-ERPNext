@@ -1,19 +1,12 @@
-Tafsili Setup,تنظیمات تفصیلی
-Tafsili Layer Rules,قواعد سطوح تفصیلی
 Tafsili Group,گروه تفصیلی
 Iranian Trial Balance,تراز آزمایشی ایرانی
 Iranian Statement of Financial Position,صورت وضعیت مالی
 Iranian Statement,صورت وضعیت مالی استاندارد
 Presentation,نحوه ارائه
-Account Tree,درخت حساب
 Show Parent Levels,نمایش سطوح بالادست
 Show Lower Levels,نمایش سطوح پایین‌دست
-{0} account(s) need an Account Category mapping for the statement.,{0} حساب برای ارائه در صورت وضعیت مالی به طبقه حساب نیاز دارند.
-{0} account(s) use provisional chart-of-accounts grouping; assign Account Categories to approve statement lines.,گروه‌بندی {0} حساب بر اساس درخت حساب و به‌صورت موقت انجام شده است؛ برای تأیید ردیف‌های صورت وضعیت مالی طبقه حساب تعیین کنید.
-{0} account(s) have no statement-line Account Category and are shown as unclassified.,برای {0} حساب طبقهٔ صورت وضعیت مالی تعیین نشده است و در بخش طبقه‌بندی‌نشده نمایش داده می‌شوند.
 Iranian Accounting Ledger,دفتر حسابداری ایرانی
 Tafsili {0},تفصیلی {0}
-Consolidated voucher rows cannot show individual Tafsili layers.,ردیف‌های تجمیعی سند نمی‌توانند سطوح تفصیلی هر ثبت را نشان دهند.
 You do not have permission to read accounting entries.,شما مجوز مشاهده ثبت‌های حسابداری را ندارید.
 Trial Balance Columns,تعداد ستون‌های تراز
 2 Columns,۲ ستونی
@@ -33,11 +26,8 @@ Show Unclosed Prior Fiscal Year P&L Balances,نمایش مانده حساب‌ه
 Show Zero Values,نمایش مقادیر صفر
 Account Code,کد حساب
 Account Title,عنوان حساب
-Against Account Code,کد حساب در مقابل
-Against Account Title,عنوان حساب در مقابل
 Tafsili Code {0},کد تفصیلی {0}
 Tafsili Title {0},عنوان تفصیلی {0}
-Tafsili Group Code,کد گروه تفصیلی
 Tafsili Account Code,کد حساب تفصیلی
 Closing Debit,مانده بدهکار
 Closing Credit,مانده بستانکار
@@ -53,46 +43,24 @@ Tafsili Leaf,حساب تفصیلی
 Tafsili Allocation,تخصیص تفصیلی
 Tafsili Allocation Detail,جزئیات تخصیص تفصیلی
 Tafsili,تفصیلی
-Select Tafsili,انتخاب تفصیلی
-Tafsili Summary,خلاصه تفصیلی
 Tafsili Layers,سطوح تفصیلی
 Layer,سطح
 Layer Number,شماره سطح
 Mandatory,الزامی
 Layer Mandatory,الزامی بودن سطح
-Allowed Target Type,نوع محدوده مجاز
 Entire Group,تمام گروه
 Specific Leaf,حساب تفصیلی مشخص
-Specific Tafsili Leaf,حساب تفصیلی مشخص
 Group Code,کد گروه
 Group Title,عنوان گروه
 Leaf Code,کد حساب تفصیلی
 Leaf Title,عنوان حساب تفصیلی
-Full Code,کد کامل
 Apply,اعمال
-No Tafsili selection,بدون انتخاب تفصیلی
 Memorandum Account,حساب انتظامی
 Memorandum Voucher,سند انتظامی
 Memorandum Voucher Line,ردیف سند انتظامی
-Memorandum Voucher Lines,ردیف‌های سند انتظامی
 Memorandum Ledger,دفتر انتظامی
-Account Level,سطح حساب
-All Levels,همه سطوح
-Account Level must be between 1 and 20.,سطح حساب باید بین ۱ و ۲۰ باشد.
 Total assets,مجموع دارایی‌ها
-Total liabilities,مجموع بدهی‌ها
-Total shareholders' equity,مجموع حقوق صاحبان سهام
-Total equity,مجموع حقوق مالکانه
-Total liabilities and equity,مجموع بدهی‌ها و حقوق مالکانه
-Shareholders' equity,حقوق صاحبان سهام
-Equity ownership,حقوق مالکانه
-Provisional profit (loss),سود (زیان) موقت
-Unclosed prior years' profit (loss),سود (زیان) سنوات قبل بسته‌نشده
 Unexpected Balance Sheet report result.,خروجی گزارش ترازنامه غیرمنتظره است.
-Active memorandum entries remain in the financial general ledger; reconcile them before generating this statement.,ثبت انتظامی فعال در دفتر کل مالی باقی مانده است؛ پیش از تهیه این صورت وضعیت آن را تطبیق دهید.
-Parent Memorandum Account,حساب انتظامی بالادست
-Related Journal Entry,سند حسابداری مرتبط
-Former ERPNext Account,حساب پیشین ERPNext
 Source Voucher Number,شماره سند مبدأ
 Source Voucher Key,شناسه سند مبدأ
 Source Voucher Line Key,شناسه ردیف سند مبدأ
@@ -134,9 +102,6 @@ Reporting Unit,واحد مبالغ
 Thousand Rial,هزار ریال
 Million Rial,میلیون ریال
 Present Earnings per Share,ارائه سود هر سهم
-EPS Tax Allocation,تخصیص مالیات در سود هر سهم
-Pro Rata,تسهیم به نسبت
-Separate Tax Accounts,حساب‌های مالیات تفکیک‌شده
 Layouts,قالب‌ها
 Profit and Loss Layout,قالب صورت سود و زیان
 Comprehensive Income Layout,قالب صورت سود و زیان جامع
@@ -189,8 +154,6 @@ Postings,تعداد گردش
 Net Movement (Debit - Credit),گردش خالص (بدهکار - بستانکار)
 Changes in Inventories of Finished Goods and Work in Progress,تغییرات در موجودی کالای ساخته‌شده و کالای در جریان ساخت
 Iranian Profit and Loss Statement,صورت سود و زیان
-Company {0} has no Financial Reporting Profile. Create one to choose its statement layout.,شرکت {0} پروفایل گزارشگری مالی ندارد. برای انتخاب قالب صورت‌های مالی آن، یک پروفایل ایجاد کنید.
-The statement periods do not match the fiscal years.,دوره‌های صورت با سال‌های مالی مطابقت ندارد.
 Fiscal Year {0} is not a fiscal year of {1}.,سال مالی {0} سال مالی {1} نیست.
 Account {0} is counted in more than one line: {1}.,حساب {0} در بیش از یک سطر منظور شده است: {1}.
 Fiscal Year {0}: the statement result {1} differs from the ledger {2} by {3}. Accounts not placed in any line: {4},سال مالی {0}: نتیجه صورت ({1}) با دفاتر ({2}) به مبلغ {3} اختلاف دارد. حساب‌هایی که در هیچ سطری منظور نشده‌اند: {4}
@@ -273,11 +236,9 @@ Maximum Tafsili Layers must be between 1 and {0}.,بیشینهٔ سطوح تفص
 Disabled Tafsili Group cannot be used.,گروه تفصیلی غیرفعال قابل استفاده نیست.
 Group Code must be unique within the company.,کد گروه باید در شرکت یکتا باشد.
 Group Title is required.,عنوان گروه الزامی است.
-Leaf Code must be unique within its Tafsili Group.,کد حساب تفصیلی باید در گروه خود یکتا باشد.
 Leaf Title is required.,عنوان حساب تفصیلی الزامی است.
 Tafsili Group does not exist.,گروه تفصیلی وجود ندارد.
 Tafsili Group must belong to the same company.,گروه تفصیلی باید به همین شرکت تعلق داشته باشد.
-The master type of a group cannot change once it has Tafsili accounts.,نوع اصلِ گروه پس از ثبت حساب تفصیلی تغییر نمی‌کند.
 Postings of {0} use {1} in layer {2}; it cannot be removed.,ثبت‌های {0} در سطح {2} از {1} استفاده کرده‌اند؛ حذف آن ممکن نیست.
 Row {0}: Tafsili layers are numbered 1 to {1}.,ردیف {0}: سطوح تفصیلی از ۱ تا {1} شماره‌گذاری می‌شوند.
 Row {0}: a disabled Tafsili account cannot be added.,ردیف {0}: حساب تفصیلی غیرفعال را نمی‌توان افزود.
@@ -287,7 +248,6 @@ Row {0}: layer {1} is not defined.,ردیف {0}: سطح {1} تعریف نشده 
 Row {0}: the Tafsili account is not a leaf of {1}.,ردیف {0}: حساب تفصیلی از {1} نیست.
 Row {0}: the Tafsili group must belong to the account's company.,ردیف {0}: گروه تفصیلی باید به شرکت حساب تعلق داشته باشد.
 Row {0}: the master is listed twice.,ردیف {0}: اصل دوبار آمده است.
-Row {0}: this group takes {1} masters only.,ردیف {0}: این گروه فقط اصل‌های {1} را می‌پذیرد.
 Row {0}: unknown scope {1}.,ردیف {0}: دامنهٔ {1} ناشناخته است.
 Row {0}: {1} is not a group of layer {2}.,ردیف {0}: {1} گروهِ سطح {2} نیست.
 Row {0}: {1} {2} already belongs to the Tafsili account {3}.,ردیف {0}: {1} {2} پیش‌تر به حساب تفصیلی {3} تعلق دارد.
