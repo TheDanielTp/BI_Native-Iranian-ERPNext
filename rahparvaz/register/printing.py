@@ -8,14 +8,19 @@ from rahparvaz.tafsili.leaves import leaf_labels
 
 
 def document_rows(voucher_type, voucher_no):
-	"""{"rows": [...], "debit": total, "credit": total} for the live ledger rows of a voucher, in posting order."""
+	"""{"rows": [...], "debit": total, "credit": total} for the voucher's own ledger rows, in posting order.
+
+	A cancelled voucher (باطل) prints the rows it posted. ERPNext's cancellation marks them cancelled and adds reversing
+	rows remarked "On cancellation of <voucher>" (or keeps both live, with the immutable ledger); those are left out.
+	"""
 	frappe.has_permission(voucher_type, "read", voucher_no, throw=True)
 	columns = settings.layer_fieldnames()
 	rows = frappe.db.sql(
 		f"""select gl.account, acc.account_number, acc.account_name, gl.party_type, gl.party, gl.cost_center, gl.project, gl.debit, gl.credit,
 		gl.remarks, {", ".join(f"gl.`{column}`" for column in columns)}
 		from `tabGL Entry` gl inner join `tabAccount` acc on acc.name = gl.account
-		where gl.voucher_type = %s and gl.voucher_no = %s and gl.is_cancelled = 0 order by gl.creation, gl.name""",  # nosec B608 - column names come from settings
+		where gl.voucher_type = %s and gl.voucher_no = %s and ifnull(gl.remarks, '') != concat('On cancellation of ', gl.voucher_no)
+		order by gl.creation, gl.name""",  # nosec B608 - column names come from settings
 		(voucher_type, voucher_no),
 		as_dict=True,
 	)

@@ -10,7 +10,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days
 
 from rahparvaz.localization.calendar import from_jalali
-from rahparvaz.register import core, status
+from rahparvaz.register import core, printing, status
 from rahparvaz.register.core import ENTRY
 from rahparvaz.tests.fixtures import ledger_account, make_company, make_jalali_year, make_journal
 
@@ -114,3 +114,15 @@ class TestClosedYear(RegisterCompany):
 
 	def test_other_years_are_open(self):
 		self.assertTrue(core.entry_of("Journal Entry", self.journal().name))
+
+
+class TestCancelledVoucherPrint(RegisterCompany):
+	"""A cancelled voucher (باطل) prints the rows it posted, not an empty table."""
+
+	def test_the_rows_it_posted(self):
+		entry = self.journal(amount=70)
+		entry.cancel()
+		rows = printing.document_rows("Journal Entry", entry.name)
+		self.assertEqual(len(rows["rows"]), 2)
+		self.assertEqual((rows["debit"], rows["credit"]), (70, 70))
+		self.assertEqual({row.account for row in rows["rows"] if row.debit}, {self.cash})
