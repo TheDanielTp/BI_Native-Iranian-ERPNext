@@ -227,6 +227,9 @@ doc_events = {
 		],
 		"after_insert": "rahparvaz.register.core.on_gl_entry",
 	},
+	"Financial Report Template": {
+		"validate": "rahparvaz.financial_reporting.layouts.protect_shipped_layout",
+	},
 	"*": {
 		"before_cancel": "rahparvaz.register.status.before_cancel",
 		"before_update_after_submit": "rahparvaz.register.status.before_update_after_submit",

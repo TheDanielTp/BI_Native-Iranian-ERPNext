@@ -985,3 +985,4 @@ Only an Accounts Manager can post a {0}: it is left out of the profit and loss a
 The Jalali version of this report is unavailable; it is shown as ERPNext computes it.,نسخهٔ شمسی این گزارش در دسترس نیست؛ گزارش همان‌طور که ERPNext محاسبه می‌کند نمایش داده می‌شود.
 {0}.{1} no longer takes {2}; Rah Parvaz's statement adjustments must be updated.,{0}.{1} دیگر {2} را نمی‌پذیرد؛ تنظیمات صورت‌های مالی راه پرواز باید به‌روز شود.
 Incompatible ERPNext version,نسخهٔ ناسازگار ERPNext
+"{0} ships with the app and changes only with it. Copy it under a new name to change it, and select the copy in the company's Financial Reporting Profile.",{0} همراه برنامه ارائه می‌شود و فقط با آن تغییر می‌کند. برای تغییر، آن را با نام تازه‌ای رونوشت کنید و رونوشت را در پروفایل گزارشگری مالی شرکت برگزینید.

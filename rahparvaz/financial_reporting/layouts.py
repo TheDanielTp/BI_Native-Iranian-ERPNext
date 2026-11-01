@@ -4,10 +4,12 @@ The layouts are Financial Report Templates kept as JSON in
 ``rah_parvaz/financial_report_template/<folder>/<folder>.json``. They are owned by the app:
 ``sync_layouts`` (after_migrate) makes the site match the files, so a layout changes only
 through a reviewed commit (Commercial Code art. 233 asks for the same format every year).
-A company that needs another layout copies one under a new name and selects the copy in its
-Financial Reporting Profile; copies are never touched.
+Outside developer mode (where an edit is written back to the files) a shipped layout cannot
+be edited on the site. A company that needs another layout copies one under a new name and
+selects the copy in its Financial Reporting Profile; copies are never touched.
 """
 
+import hashlib
 import json
 import os
 
@@ -59,8 +61,21 @@ def layout_name(folder):
 	return load_layout(folder)["name"]
 
 
+def _synced_key(folder):
+	return f"rahparvaz_synced_layout:{folder}"
+
+
+def _file_hash(folder):
+	with open(layout_file(folder), "rb") as handle:
+		return hashlib.sha1(handle.read()).hexdigest()
+
+
 def sync_layouts():
-	"""Make the shipped layouts on the site match their files, and validate them."""
+	"""Bring the site's shipped layouts up to their files, writing only those whose file changed.
+
+	A layout whose file fails ERPNext's template validation is logged and left as it is on the
+	site, so a broken file never blocks a migrate. Returns the written layouts' warnings.
+	"""
 	from erpnext.accounts.doctype.financial_report_template.financial_report_validation import (
 		TemplateValidator,
 	)
@@ -71,7 +86,10 @@ def sync_layouts():
 	try:
 		for folder in FOLDERS:
 			data = load_layout(folder)
+			file_hash = _file_hash(folder)
 			exists = frappe.db.exists("Financial Report Template", data["name"])
+			if exists and frappe.db.get_global(_synced_key(folder)) == file_hash:
+				continue
 			if exists:
 				doc = frappe.get_doc("Financial Report Template", data["name"])
 				doc.update(
@@ -84,17 +102,38 @@ def sync_layouts():
 				doc.append("rows", row)
 			result = TemplateValidator(doc).validate()
 			if result.issues:
-				frappe.throw(
-					_("The shipped layout {0} is invalid: {1}").format(
-						data["name"], "; ".join(str(issue) for issue in result.issues)
-					)
+				frappe.log_error(
+					title=f"Shipped layout {data['name']} not updated",
+					message="\n".join(str(issue) for issue in result.issues),
 				)
+				continue
 			doc.flags.ignore_permissions = True
 			doc.save() if exists else doc.insert()
+			frappe.db.set_global(_synced_key(folder), file_hash)
 			synced[doc.name] = [str(warning) for warning in result.warnings]
 	finally:
 		frappe.flags.in_import = previous
 	return synced
+
+
+def protect_shipped_layout(doc, method=None):
+	"""Financial Report Template validate: a shipped layout changes only through its file."""
+	flags = frappe.flags
+	if (
+		flags.in_import
+		or flags.in_install
+		or flags.in_migrate
+		or flags.in_patch
+		or frappe.conf.developer_mode
+	):
+		return
+	if not doc.is_new() and doc.name in {layout_name(folder) for folder in FOLDERS}:
+		frappe.throw(
+			_(
+				"{0} ships with the app and changes only with it. Copy it under a new name to "
+				"change it, and select the copy in the company's Financial Reporting Profile."
+			).format(frappe.bold(doc.name))
+		)
 
 
 def profile_layout(profile, kind="profit_and_loss"):
