@@ -477,7 +477,7 @@ def _expense_journal(expense, center, amount=100):
 
 @_isolated
 def run_post_submit_check():
-	_group, centers, leaves, expense = _cost_center_world(2)
+	_centers_group, centers, leaves, expense = _cost_center_world(2)
 	doc = _expense_journal(expense, centers[0])
 	doc.insert(ignore_permissions=True)
 	assert doc.accounts[0].tafsili_1 == leaves[0] and doc.accounts[0].tafsili_auto == 1
@@ -496,12 +496,11 @@ def run_post_submit_check():
 		)
 		assert [(r.cost_center, r.tafsili_1) for r in gl] == [(centers[1], leaves[1])], gl
 		assert frappe.db.get_value("Journal Entry Account", edited.accounts[0].name, "tafsili_1") == leaves[1]
-		# A typed cell on a submitted voucher cannot be edited (the correction document is the way).
+		# A typed cell on a submitted voucher cannot be edited (the correction document is the way): the row did not
+		# move, so it is left alone and Frappe's own rule refuses the change.
 		typed = frappe.get_doc("Journal Entry", doc.name)
 		typed.accounts[0].tafsili_1 = leaves[0]
-		_expect_error(
-			lambda: typed.save(ignore_permissions=True), "belongs to"
-		)  # typed over an automatic cell: now typed, and it contradicts
+		_expect_error(lambda: typed.save(ignore_permissions=True), "after submission")
 		# A typed cell of a layer no master explains: the standard "not allowed after submission" refusal.
 		manual = _group(COMPANY, "9612", "stage manual")
 		first, second = _leaf(COMPANY, manual.name, "1", "a"), _leaf(COMPANY, manual.name, "2", "b")
@@ -527,7 +526,7 @@ def run_post_submit_check():
 
 @_isolated
 def run_allocation_check():
-	_group, centers, leaves, expense = _cost_center_world(3)
+	_centers_group, centers, leaves, expense = _cost_center_world(3)
 	pool, part_a, part_b = centers
 	allocation = frappe.get_doc(
 		{

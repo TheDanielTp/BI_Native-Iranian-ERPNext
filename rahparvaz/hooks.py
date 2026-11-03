@@ -205,19 +205,22 @@ doc_events = {
 			"rahparvaz.tafsili.stages.complete_voucher",
 			"rahparvaz.memorandum.journal_entry.validate",
 		],
-		"before_update_after_submit": "rahparvaz.tafsili.stages.complete_journal_entry_after_submit",
+		"before_update_after_submit": "rahparvaz.tafsili.stages.complete_after_submit",
 		"on_submit": "rahparvaz.memorandum.journal_entry.on_submit",
 		"on_cancel": "rahparvaz.memorandum.journal_entry.on_cancel",
 		"on_trash": "rahparvaz.memorandum.journal_entry.on_trash",
 	},
 	"Sales Invoice": {
 		"validate": "rahparvaz.tafsili.stages.complete_voucher",
+		"before_update_after_submit": "rahparvaz.tafsili.stages.complete_after_submit",
 	},
 	"Purchase Invoice": {
 		"validate": "rahparvaz.tafsili.stages.complete_voucher",
+		"before_update_after_submit": "rahparvaz.tafsili.stages.complete_after_submit",
 	},
 	"Payment Entry": {
 		"validate": "rahparvaz.tafsili.stages.complete_voucher",
+		"before_update_after_submit": "rahparvaz.tafsili.stages.complete_after_submit",
 	},
 	"GL Entry": {
 		"before_validate": "rahparvaz.tafsili.stages.complete_gl_entry",

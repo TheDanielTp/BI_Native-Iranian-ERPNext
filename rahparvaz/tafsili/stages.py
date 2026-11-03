@@ -435,36 +435,49 @@ def complete_voucher(doc, method=None):
 		posting.store(result.values, result.filled)
 
 
-def complete_journal_entry_after_submit(doc, method=None):
-	"""A submitted Journal Entry may change the cost center or project of a row (and ERPNext then reposts).
+def _row_signature(posting):
+	"""What a row's automatic Tafsili is derived from: its account and its context (party, cost center, project...)."""
+	return posting.account, tuple(sorted((key, value or None) for key, value in posting.context.items()))
 
-	The row's automatic Tafsili cells are recomputed and a typed cell that now contradicts the row is refused. The
-	columns are not editable after submit, so the recomputed values are written straight to the database and the
-	in-memory row, which keeps Frappe's update-after-submit check (it compares with the database) satisfied; a
-	typed change made by hand still fails that check, by design.
+
+def _columns(prefix):
+	return [f"{prefix}tafsili_{number}" for number in range(1, settings.max_layers() + 1)] + [
+		f"{prefix}tafsili_auto"
+	]
+
+
+def complete_after_submit(doc, method=None):
+	"""``before_update_after_submit`` of a Journal Entry, a Sales or Purchase Invoice and a Payment Entry.
+
+	ERPNext lets a submitted voucher change a row's cost center or project (an invoice item also its income or expense
+	account) and then reposts the ledger from the rows' stored Tafsili. A row whose account or context changed gets its
+	automatic cells recomputed, and a typed cell it now contradicts is refused. Every other row is left alone, so a
+	save that changes nothing of the kind (payment reconciliation, a title) never fails on history that today's rules
+	would not accept. The columns are not editable after submit, so the recomputed values are written straight to the
+	database and the in-memory row, which keeps Frappe's update-after-submit check (it compares with the database)
+	satisfied; a typed change made by hand still fails that check, by design.
 	"""
-	for row in doc.get("accounts") or []:
-		if row.is_new() or not row.account:
+	before = doc.get_doc_before_save()
+	if before is None:
+		return
+	previous = {(p.target.doctype, p.target.name, p.prefix): _row_signature(p) for p in voucher_rows(before)}
+	for posting in voucher_rows(doc):
+		key = (posting.target.doctype, posting.target.name, posting.prefix)
+		if (
+			not posting.account
+			or key not in previous
+			or previous[key] == _row_signature(posting)
+			or not posting.has_columns()
+			or not rules.get_layers(posting.account)
+		):
 			continue
-		posting = PostingRow(
-			_("Row {0}").format(row.idx),
-			row.account,
-			row,
-			{
-				"party_type": row.get("party_type"),
-				"party": row.get("party"),
-				"cost_center": row.get("cost_center"),
-				"project": row.get("project"),
-				"bank_account": row.get("bank_account"),
-			},
-			previous=_previous(doc, "accounts", row),
-		)
-		layers = rules.get_layers(row.account)
-		if not layers or not posting.has_columns():
-			continue
-		context = dict(posting.context)
 		result = completion.complete_row(
-			doc.company, row.account, posting.values(), context, completion.STAGE_A, posting.auto
+			doc.company,
+			posting.account,
+			posting.values(),
+			dict(posting.context),
+			completion.STAGE_A,
+			posting.auto,
 		)
 		if result.problem and result.problem.code not in ROW_CONTEXT_PROBLEMS:
 			continue  # history that today's rules would not accept is not this edit's business
@@ -474,16 +487,17 @@ def complete_journal_entry_after_submit(doc, method=None):
 				company=doc.company,
 				voucher_type=doc.doctype,
 				voucher_no=doc.name,
-				account=row.account,
+				account=posting.account,
 				layer=result.problem.layer,
 				code=result.problem.code,
 			)
-		before = {number: row.get(f"tafsili_{number}") for number in range(1, settings.max_layers() + 1)}
+		columns = _columns(posting.prefix)
+		old = {column: posting.target.get(column) for column in columns}
 		posting.store(result.values, result.filled)
 		changed = {
-			f"tafsili_{number}": row.get(f"tafsili_{number}")
-			for number in before
-			if (row.get(f"tafsili_{number}") or None) != (before[number] or None)
+			column: posting.target.get(column)
+			for column in columns
+			if (posting.target.get(column) or None) != (old[column] or None)
 		}
-		changed["tafsili_auto"] = row.get("tafsili_auto")
-		frappe.db.set_value(row.doctype, row.name, changed, update_modified=False)
+		if changed:
+			frappe.db.set_value(posting.target.doctype, posting.target.name, changed, update_modified=False)
