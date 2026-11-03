@@ -10,6 +10,7 @@ The run holds the company's counters locked, so a voucher posted meanwhile waits
 
 import frappe
 from frappe import _
+from frappe.utils import now_datetime
 
 from rahparvaz.register import PERMANENT, TEMPORARY
 from rahparvaz.register.core import COUNTER, ENTRY, latest_committed, ledger_rows
@@ -64,9 +65,11 @@ def _number_company(company):
 		rows.append((date, fiscal_year, PERMANENT if fiscal_year in closed else TEMPORARY))
 	if not rows:
 		return {"numbered": 0, "without_fiscal_year": missing}
-	_lock_counters(company, {fiscal_year for _date, fiscal_year, _status in rows})
+	# The site's time, not the database's clock (which may run in another time zone, as here: UTC).
+	now = now_datetime()
+	_lock_counters(company, {fiscal_year for _date, fiscal_year, _status in rows}, now)
 	# The posting date -> fiscal year map, as a derived table (a temporary table would be DDL inside the transaction).
-	params = {"company": company}
+	params = {"company": company, "now": now}
 	terms = []
 	for index, (date, fiscal_year, status) in enumerate(rows):
 		params[f"d{index}"], params[f"f{index}"], params[f"s{index}"] = date, fiscal_year, status
@@ -79,11 +82,11 @@ def _number_company(company):
 	frappe.db.sql(
 		f"""insert into `tab{ENTRY}` (name, creation, modified, modified_by, owner, docstatus, idx, company, fiscal_year, voucher_type,
 		voucher_no, register_number, daily_number, posting_date, status, state, numbered_on)
-		select concat('VR', uuid_short()), now(6), now(6), 'Administrator', 'Administrator', 0, 0, v.company, d.fiscal_year, v.voucher_type,
+		select concat('VR', uuid_short()), %(now)s, %(now)s, 'Administrator', 'Administrator', 0, 0, v.company, d.fiscal_year, v.voucher_type,
 		v.voucher_no,
 		ifnull(c.last_number, 0) + row_number() over (partition by d.fiscal_year order by v.posting_date, v.first_created, v.voucher_no),
 		ifnull(x.entries, 0) + row_number() over (partition by v.posting_date order by v.first_created, v.voucher_no),
-		v.posting_date, d.status, if(v.live = 0, 'Cancelled', 'Live'), now(6)
+		v.posting_date, d.status, if(v.live = 0, 'Cancelled', 'Live'), %(now)s
 		from (
 			select gl.voucher_type, gl.voucher_no, gl.company, min(gl.posting_date) as posting_date, min(gl.creation) as first_created,
 			max(gl.is_cancelled = 0) as live
@@ -100,22 +103,22 @@ def _number_company(company):
 	numbered = _entries(company) - before
 	frappe.db.sql(
 		f"""insert into `tab{COUNTER}` (name, creation, modified, modified_by, owner, docstatus, idx, company, fiscal_year, last_number)
-		select concat('VC', uuid_short()), now(6), now(6), 'Administrator', 'Administrator', 0, 0, company, fiscal_year, max(register_number)
-		from `tab{ENTRY}` where company = %s group by company, fiscal_year
+		select concat('VC', uuid_short()), %(now)s, %(now)s, 'Administrator', 'Administrator', 0, 0, company, fiscal_year, max(register_number)
+		from `tab{ENTRY}` where company = %(company)s group by company, fiscal_year
 		on duplicate key update last_number = values(last_number)""",  # nosec B608
-		(company,),
+		params,
 	)
 	_references(company)
 	return {"numbered": numbered, "without_fiscal_year": missing}
 
 
-def _lock_counters(company, fiscal_years):
+def _lock_counters(company, fiscal_years, now):
 	"""Create the missing counters of these fiscal years and lock every counter of the company until the run commits."""
 	for fiscal_year in fiscal_years:
 		frappe.db.sql(
 			f"""insert ignore into `tab{COUNTER}` (name, creation, modified, modified_by, owner, docstatus, idx, company, fiscal_year,
-			last_number) values (concat('VC', uuid_short()), now(6), now(6), 'Administrator', 'Administrator', 0, 0, %s, %s, 0)""",  # nosec B608
-			(company, fiscal_year),
+			last_number) values (concat('VC', uuid_short()), %s, %s, 'Administrator', 'Administrator', 0, 0, %s, %s, 0)""",  # nosec B608
+			(now, now, company, fiscal_year),
 		)
 	frappe.db.sql(f"select name from `tab{COUNTER}` where company = %s for update", (company,))  # nosec B608
 

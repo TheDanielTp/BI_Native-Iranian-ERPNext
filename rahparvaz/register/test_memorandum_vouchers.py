@@ -6,6 +6,7 @@ Run with ``bench --site <site> run-tests --module rahparvaz.register.test_memora
 from unittest.mock import patch
 
 import frappe
+from frappe.utils import now_datetime
 
 from rahparvaz.register import backfill, check, core
 from rahparvaz.register.core import ENTRY
@@ -83,5 +84,9 @@ class TestMemorandumOnlyVouchers(RegisterCompany):
 			entry.name, [row["voucher_no"] for row in check.run(COMPANY) if row["check"] == "unnumbered"]
 		)
 		self.assertEqual(backfill.backfill(COMPANY)[COMPANY]["numbered"], 1)
-		self.assertTrue(core.entry_of("Journal Entry", entry.name))
+		numbered_on = frappe.db.get_value(
+			ENTRY, core.entry_of("Journal Entry", entry.name).name, "numbered_on"
+		)
+		# The site's time, even where the database's clock runs in another time zone.
+		self.assertLess(abs((now_datetime() - numbered_on).total_seconds()), 300)
 		self.assertFalse([row for row in check.run(COMPANY) if row["voucher_no"] == entry.name])
