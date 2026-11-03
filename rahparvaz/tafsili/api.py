@@ -205,15 +205,6 @@ def connection_apply(doctype, name, choices):
 
 
 @frappe.whitelist()
-def connection_remove(doctype, name, group):
-	from rahparvaz.tafsili import connection
-
-	_master_readable(doctype, name)
-	frappe.has_permission("Tafsili Leaf", "write", throw=True)
-	return connection.disconnect(doctype, name, group)
-
-
-@frappe.whitelist()
 def leaf_master_options(leaf):
 	"""The master doctypes the dialog after a new leaf offers (those its group connects)."""
 	from rahparvaz.tafsili import connection
@@ -290,13 +281,6 @@ def bulk_start_connect(company, doctype, group):
 	from rahparvaz.tafsili import bulk
 
 	return bulk.start_connect(company, doctype, group)
-
-
-@frappe.whitelist()
-def bulk_start_disconnect(company, doctype, group, names):
-	from rahparvaz.tafsili import bulk
-
-	return bulk.start_disconnect(company, doctype, group, frappe.parse_json(names))
 
 
 @frappe.whitelist()
@@ -448,13 +432,6 @@ def account_copy_layers(source, targets):
 	from rahparvaz.tafsili import account_tools
 
 	return account_tools.copy_layers(source, frappe.parse_json(targets))
-
-
-@frappe.whitelist()
-def account_below(group_account):
-	from rahparvaz.tafsili import account_tools
-
-	return account_tools.accounts_below(group_account)
 
 
 @frappe.whitelist()

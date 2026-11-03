@@ -19,9 +19,7 @@ from rahparvaz.tafsili import layers as rules
 MAX_LINES = 5000
 GL, MEMORANDUM = "GL Entry", "Memorandum Ledger Entry"
 
-# Where a voucher stores the Tafsili of a ledger row: (table, parent field filter column, header prefix or None)
 JOURNAL = "Journal Entry"
-INVOICES = {"Sales Invoice": ("debit_to", "receivable_"), "Purchase Invoice": ("credit_to", "payable_")}
 
 
 # --- The scope ---------------------------------------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 """Masters a Tafsili group can be connected to, and what the app knows about each.
 
 ``MASTERS`` is the registry of design 2.4. A doctype that is not in it can still be connected: its
-type or group row names the company field and the title field. Other apps extend the registry with
+title is the doctype's title field, and it has no company field. Other apps extend the registry with
 the ``tafsili_masters`` hook (a dotted path to a function returning ``{doctype: {...}}``).
 
 An entry has:
@@ -46,19 +46,10 @@ def known_masters():
 	return masters
 
 
-def master_info(doctype, row=None):
-	"""What is known about a master doctype: the registry entry, else the fields a type/group row names.
-
-	Returns None for a doctype the app cannot read a title from.
-	"""
-	info = known_masters().get(doctype)
-	if info:
-		return info
-	title_field = getattr(row, "title_field", None) if row else None
-	if not title_field:
-		title_field = frappe.get_meta(doctype).title_field or "name"
-	return {
-		"company_field": (getattr(row, "company_field", None) if row else None) or None,
-		"title_field": title_field,
+def master_info(doctype):
+	"""What is known about a master doctype: the registry entry, else its title field and no company field."""
+	return known_masters().get(doctype) or {
+		"company_field": None,
+		"title_field": frappe.get_meta(doctype).title_field or "name",
 		"eligible": {},
 	}

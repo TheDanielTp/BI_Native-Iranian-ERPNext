@@ -238,13 +238,6 @@ def check_values(company, account, values, layers=None):
 	return None
 
 
-def validate_row(company, account, row, *, label=None):
-	"""Throw with a row-level message when the row's Tafsili values break the account's rules."""
-	problem = check_values(company, account, row_values(row))
-	if problem:
-		frappe.throw(f"{label}: {problem}" if label else problem)
-
-
 # --- The link search and the client description -------------------------------------------
 
 

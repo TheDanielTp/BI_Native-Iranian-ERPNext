@@ -11,7 +11,3 @@ def clean_code(value: str | None, label: str) -> str:
 	if not re.fullmatch(r"[0-9]+", value):
 		frappe.throw(_("{0} must contain digits only.").format(_(label)))
 	return value
-
-
-def natural_layer_sort(value):
-	return int(value or 0)

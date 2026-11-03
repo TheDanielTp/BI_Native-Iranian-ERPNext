@@ -151,7 +151,6 @@ def run_isolation_check():
 		"tafsili/layers.py",
 		"tafsili/settings.py",
 		"tafsili/test_layers.py",
-		"tafsili/migration.py",
 		"tafsili/test_entries.py",
 		"tafsili/correction.py",
 		"tafsili/test_correction.py",

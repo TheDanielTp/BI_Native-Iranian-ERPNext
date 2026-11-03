@@ -17,7 +17,7 @@ MAX_FAILURES = 5000
 # A run commits after every batch and is queued for a worker. Tests switch this off: they run inside a savepoint and
 # call ``run`` themselves.
 BACKGROUND = True
-CONNECT, DISCONNECT, CREATE, LINK = "Connect masters", "Disconnect masters", "Create masters", "Link pairs"
+CONNECT, DISCONNECT, CREATE = "Connect masters", "Disconnect masters", "Create masters"
 
 
 # --- Which masters are left --------------------------------------------------------------------------------------

@@ -1,10 +1,8 @@
-"""Move Tafsili Allocations and flat layer rules to layer columns and layer tables."""
-
-from rahparvaz.tafsili import migration
-from rahparvaz.tafsili.schema import after_migrate as ensure_schema
+"""Moved Tafsili Allocations and flat layer rules to layer columns and layer tables. It ran on every site that had the
+old model; the move itself (rahparvaz/tafsili/migration.py) was removed on 2026-11-03 once the old tables were gone
+everywhere. The patch stays listed so the Patch Log of existing sites keeps its record and a fresh site records it as
+applied."""
 
 
 def execute():
-	# Custom fields are normally created after the patches; the move needs them first.
-	ensure_schema()
-	migration.migrate()
+	pass
