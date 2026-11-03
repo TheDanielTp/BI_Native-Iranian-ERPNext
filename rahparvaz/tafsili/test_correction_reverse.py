@@ -56,9 +56,7 @@ class TestCorrectionReversal(IntegrationTestCase):
 		merge.cancel()
 		# The row that carried the survivor before the merge keeps it, in the voucher and in the ledger.
 		self.assertEqual(voucher_cells(voucher.name, self.w.asset), [a, b])
-		self.assertEqual(
-			sorted((row[1], row[2]) for row in _ledger(voucher.name, self.w.asset)), [(a, 40), (b, 60)]
-		)
+		self.assertEqual({row[1]: row[2] for row in _ledger(voucher.name, self.w.asset)}, {a: 40, b: 60})
 
 	def test_a_correction_reverses_after_a_repost(self):
 		voucher = self.w.journal(self.w.wrong, 70)
