@@ -229,6 +229,14 @@ A dry run, rolled back, gave the same result before the patch ran. Afterwards no
 - **Back-dated postings into a Permanent period:** `docs/voucher_register_design.md` §4 decided they need the changer role. That rule was never built and isn't in the plan, so today any user can still post into a Permanent period, and the voucher is numbered at the end of the year.
 - **The rest of M-10** (Reverse Journal Entry for memorandum lines, layers 5–8 in the Memorandum Ledger, foreign currency, the print) has no plan step yet.
 
+**Owner requests handled during Phase 4 (2026-11-03)**
+- **Statement of Financial Position:** the account code now comes before the title, and the report offers ERPNext's "Group by Dimension" filter. Requested through the fund data session.
+  - The filter needed the adapters too. ERPNext 16.52's Balance Sheet, Profit and Loss and Cash Flow group their columns by a dimension (`build_period_list`), but our Jalali adapters built only the periods, so ERPNext's own filter on those three reports was silently ignored.
+  - `standard_reports._statement_periods` now builds the same dimension × period cells from the Jalali periods.
+  - **Verified:** the 44 report runs on the real books are unchanged, except the statement's column order (same rows and chart). A new test module, `test_dimension_grouping` (3 tests), covers it. In the browser, grouping Veresk by cost center gives one "Main" column.
+- **Typed digits in Vazirmatn under a Rahparvaz theme:** the theme session's change (`62c5dac`), committed as it was so the running checkout stays a fast-forward of this branch.
+- **Account Types on the fund's and Veresk's charts:** set by the fund data session (72 accounts, backup `20261103_120132`), so Cash Flow now runs for both companies.
+
 **Conventions**
 - Code paths are relative to the **live checkout** `frappe-bench/apps/rahparvaz/`. This is the code the bench actually runs: branch `codex/iranian-ledger-reports`, HEAD `183f7ea`, **plus 66 uncommitted changes** (§3.3).
 - This audit's own worktree is based on `main` (`e4199ff`), which is 81 commits behind HEAD. It still contains files that the live line deleted long ago, so it must not be used as the base for Phase 4 (see Q1).
