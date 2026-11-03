@@ -10,9 +10,7 @@
  *   --rp-accent(-soft)      ornament colour (marks, rules, selection)
  *   --rp-canvas-glow        radial washes over the page
  *   --rp-canvas-pattern     repeating tile over the page
- *   --rp-sidebar-bg         sidebar gradient (panel and dock rail); --rp-sidebar-tile its ornament,
- *                           a background layer that may carry its own position and size
- *                           (--rp-edge-side is the sidebar's content-facing side)
+ *   --rp-sidebar-bg         sidebar background (panel and dock rail); --rp-sidebar-tile its ornament
  *   --rp-sidebar-text, -muted, -light, -faint, -soft, -softer, -icon
  *   --rp-sidebar-toggle     solid sidebar colour (rail under the gradient, edge buttons)
  *   --rp-sidebar-edge       optional line on the sidebar's content-facing edge
@@ -63,12 +61,6 @@
 	--border-radius-lg: var(--radius-lg);
 	--border-radius-xl: var(--radius-xl);
 	--border-radius-2xl: var(--radius-2xl);
-
-	--rp-edge-side: right;
-}
-
-[data-rp-theme][dir="rtl"] {
-	--rp-edge-side: left;
 }
 
 /* --- Canvas ---------------------------------------------------------------------- */

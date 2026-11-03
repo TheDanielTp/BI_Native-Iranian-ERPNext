@@ -4,14 +4,19 @@ Usage: python scripts/themes/build_themes.py [firuzeh|lajevard|zarrin ...]
 
 Each theme's colours live in scripts/themes/<theme>_template.css. Its ornaments (the
 page pattern and the sidebar tile) are SVGs drawn here and URL-encoded into the
-template's @@NAME@@ placeholders, so a pattern is changed here, not in the output. The
-result is written to rahparvaz/public/css/<theme>_theme.css; edit the template, never
-the generated file. With no arguments every theme is rebuilt.
+template's @@NAME@@ placeholders, so a pattern is changed here, not in the output. Its
+palette (PALETTES) recolours Frappe's own hue ramps, read from the bench (see
+palette.py), into @@RAMPS_LIGHT@@ / @@RAMPS_DARK@@, and the chart tones of each hue
+family into @@CHART_TONES_LIGHT@@ / @@CHART_TONES_DARK@@. The result is written to
+rahparvaz/public/css/<theme>_theme.css; edit the template, never the generated file.
+With no arguments every theme is rebuilt.
 """
 
 import sys
 from pathlib import Path
 from urllib.parse import quote
+
+import palette
 
 HERE = Path(__file__).resolve().parent
 OUTPUT = HERE.parents[1] / "rahparvaz/public/css"
@@ -24,7 +29,7 @@ def url(svg):
 # --- Firuzeh ---------------------------------------------------------------------------
 
 
-# Page: a girih lattice, diamonds joined by fine lines, saffron dots where they meet.
+# Page: a girih lattice, diamonds joined by fine lines, jade dots where they meet.
 def girih(line, line_opacity, dot, dot_opacity):
 	corners = "".join(f"<circle cx='{x}' cy='{y}' r='1.4'/>" for x, y in ((0, 0), (48, 0), (0, 48), (48, 48)))
 	return url(
@@ -46,8 +51,8 @@ def khatam(color, opacity):
 
 
 FIRUZEH = {
-	"GIRIH_LIGHT": girih("#0e8c88", "0.075", "#c8963e", "0.32"),
-	"GIRIH_DARK": girih("#2bb3ad", "0.07", "#ddb468", "0.26"),
+	"GIRIH_LIGHT": girih("#0e8c88", "0.075", "#2e8a5e", "0.32"),
+	"GIRIH_DARK": girih("#2bb3ad", "0.07", "#6cc79a", "0.26"),
 	"KHATAM_LIGHT": khatam("#0a6b68", "0.13"),
 	"KHATAM_DARK": khatam("#ffffff", "0.08"),
 }
@@ -86,8 +91,9 @@ DOTS = [
 ]
 
 
-# Page: gold flecks in lapis (zar), four-point stars and dots scattered over a 120px tile.
-def zar(color, star_opacity, dot_opacity):
+# Page: silver flecks on lapis paper (noghre-afshan), four-point stars and dots scattered
+# over a 120px tile.
+def afshan(color, star_opacity, dot_opacity):
 	paths = "".join(star(*p) for p in STARS)
 	circles = "".join(f"<circle cx='{x}' cy='{y}' r='{r}'/>" for x, y, r in DOTS)
 	return url(
@@ -97,27 +103,22 @@ def zar(color, star_opacity, dot_opacity):
 	)
 
 
-# Sidebar: a jadval, the ruled gold border of an illuminated page. Beside the sidebar's
-# gold edge rule runs a string of small lozenges and beads, so the panel's labels sit on
-# plain ground. The tile is symmetric, so it reads the same on either edge; it is placed
-# on the content-facing edge (--rp-edge-side) and repeated down the panel.
-def jadval(color, line_opacity, opacity):
-	return (
-		url(
-			f"<svg xmlns='http://www.w3.org/2000/svg' width='12' height='22' viewBox='0 0 12 22'>"
-			f"<path d='M6 0v22' fill='none' stroke='{color}' stroke-opacity='{line_opacity}' stroke-width='0.8'/>"
-			f"<g fill='{color}' fill-opacity='{opacity}'><path d='M6 7.4 8.4 11 6 14.6 3.6 11z'/>"
-			f"<circle cx='6' cy='0' r='1.1'/><circle cx='6' cy='22' r='1.1'/></g></svg>"
-		)
-		+ " var(--rp-edge-side) top / 12px 22px repeat-y"
+# Sidebar: the page's four-point star, small and set in a regular half-drop grid with a
+# bead between, so it reads as a fine texture under the panel's labels.
+def star_grid(color, star_opacity, dot_opacity):
+	beads = "".join(f"<circle cx='{x}' cy='{y}' r='0.9'/>" for x, y in ((0, 0), (26, 0), (0, 26), (26, 26)))
+	return url(
+		f"<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'>"
+		f"<path d='{star(13, 13, 3.4)}' fill='{color}' fill-opacity='{star_opacity}'/>"
+		f"<g fill='{color}' fill-opacity='{dot_opacity}'>{beads}</g></svg>"
 	)
 
 
 LAJEVARD = {
-	"ZAR_LIGHT": zar("#b8913a", "0.30", "0.34"),
-	"ZAR_DARK": zar("#d9b45c", "0.20", "0.24"),
-	"JADVAL": jadval("#e3c06a", "0.3", "0.5"),
-	"JADVAL_ON_LIGHT": jadval("#a07d1c", "0.35", "0.6"),
+	"AFSHAN_LIGHT": afshan("#6b7da8", "0.30", "0.36"),
+	"AFSHAN_DARK": afshan("#c3cde6", "0.16", "0.2"),
+	"STARS_DARK": star_grid("#c3cde6", "0.16", "0.22"),
+	"STARS_ON_LIGHT": star_grid("#23408e", "0.2", "0.28"),
 }
 
 
@@ -155,9 +156,77 @@ ZARRIN = {
 THEMES = {"firuzeh": FIRUZEH, "lajevard": LAJEVARD, "zarrin": ZARRIN}
 
 
-def build(theme):
+# --- Palettes ---------------------------------------------------------------------------
+
+# Each of Frappe's hue families moves to (palette hue in OKLCH degrees, chroma scale).
+# Red, orange, amber, yellow and green keep their meaning (statuses) as theme-tuned tones;
+# the others become palette colours.
+PALETTES = {
+	# Turquoise and jade, with petrol blue and sea-glass.
+	"firuzeh": {
+		"red": (25, 0.68),
+		"orange": (48, 0.74),
+		"amber": (62, 0.68),
+		"yellow": (72, 0.62),
+		"green": (158, 0.9),
+		"teal": (189, 1.0),
+		"cyan": (203, 0.85),
+		"blue": (232, 0.6),
+		"violet": (248, 0.55),
+		"purple": (215, 0.5),
+		"pink": (172, 0.55),
+	},
+	# Lapis and silver-blue, with ultramarine, indigo and azure.
+	"lajevard": {
+		"red": (22, 0.68),
+		"orange": (48, 0.72),
+		"amber": (62, 0.66),
+		"yellow": (72, 0.6),
+		"green": (165, 0.62),
+		"teal": (222, 0.65),
+		"cyan": (236, 0.7),
+		"blue": (266, 1.0),
+		"violet": (284, 0.85),
+		"purple": (298, 0.6),
+		"pink": (262, 0.35),
+	},
+	# Gold and black, with bronze, rose gold and warm graphite.
+	"zarrin": {
+		"red": (28, 0.72),
+		"orange": (55, 0.75),
+		"amber": (80, 0.95),
+		"yellow": (90, 0.9),
+		"green": (125, 0.55),
+		"teal": (95, 0.25),
+		"cyan": (90, 0.15),
+		"blue": (80, 0.1),
+		"violet": (60, 0.3),
+		"purple": (45, 0.4),
+		"pink": (35, 0.5),
+	},
+}
+# The hue families desk_themes.js asks the theme for when a chart requests a colour.
+CHART_FAMILIES = ("red", "orange", "yellow", "green", "teal", "blue", "purple", "pink")
+
+
+def palette_values(theme, ramps):
+	spec = PALETTES[theme]
+	light = ramps["light"]
+
+	def tones(step):
+		return " ".join(f"--rp-chart-{f}: {palette.tone(spec, light, f, step)};" for f in CHART_FAMILIES)
+
+	return {
+		"RAMPS_LIGHT": palette.ramp_css(spec, ramps["light"]),
+		"RAMPS_DARK": palette.ramp_css(spec, ramps["dark"]),
+		"CHART_TONES_LIGHT": tones(600),
+		"CHART_TONES_DARK": tones(400),
+	}
+
+
+def build(theme, ramps):
 	css = (HERE / f"{theme}_template.css").read_bytes().decode("utf-8")
-	for key, value in THEMES[theme].items():
+	for key, value in {**THEMES[theme], **palette_values(theme, ramps)}.items():
 		css = css.replace(f"@@{key}@@", value)
 	if "@@" in css or css.count("{") != css.count("}"):
 		raise SystemExit(f"{theme}: unfilled placeholder or unbalanced braces")
@@ -167,5 +236,6 @@ def build(theme):
 
 
 if __name__ == "__main__":
+	frappe_ramps = palette.frappe_ramps(HERE)
 	for name in sys.argv[1:] or THEMES:
-		build(name)
+		build(name, frappe_ramps)
