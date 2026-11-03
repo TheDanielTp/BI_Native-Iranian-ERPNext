@@ -11,7 +11,13 @@ const source = fs.readFileSync(
   "utf8"
 );
 const style = { textContent: "" };
-const settings = { filters: [], initial_depth: 3, formatter() {}, onload() {} };
+const settings = {
+  filters: [],
+  initial_depth: 3,
+  formatter() {},
+  onload() {},
+  get_accounting_dimension_options: () => ["", "Cost Center", "Project"],
+};
 const context = {
   $: {
     extend: (_deep, _target, original) => ({
@@ -34,6 +40,13 @@ assert.equal(context.parse_position_level("٣"), 3);
 
 const report_settings =
   context.frappe.query_reports["Iranian Statement of Financial Position"];
+// ERPNext's Balance Sheet filter, before the template choice.
+const filter_names = report_settings.filters.map((filter) => filter.fieldname);
+assert.ok(
+  filter_names.indexOf("group_by_dimension") !== -1 &&
+    filter_names.indexOf("group_by_dimension") <
+      filter_names.indexOf("report_template")
+);
 assert.ok(
   !report_settings.filters.some(
     (filter) => filter.fieldname === "presentation_mode"
