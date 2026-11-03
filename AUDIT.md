@@ -210,13 +210,22 @@ The concurrency case fails with error 1020 on the old code and passes on the new
 - **Browser:** the Voucher Register report loads, with no console errors.
 - **Another session:** "Rahparvaz app review and cleanup" works on its own branch (`claude/rahparvaz-review-cleanup-4d5b0f`). We agreed which files each of us edits, and it doesn't deploy. Its review (`docs/review/REVIEW.md` on that branch) found the same register defects independently (its R-50 to R-55). Merging its branch, and its fa.csv terminology change («لایه» → «سطح» in 68 rows), need your OK.
 
-**Not changed: needs your decision**
-- **The 277 existing memorandum-only Journal Entries** have no register number:
-  - fund: 144 in 1403-04 (Permanent) and 129 in 1404-05 (Temporary);
-  - Veresk: 4, in Permanent years;
-  - test company: 1.
+**Existing memorandum-only entries numbered (approved 2026-11-01).** The patch `v1_1.number_memorandum_only_vouchers` ran the register's backfill once, after a site backup (`20261101_184816`). It numbered 280 vouchers: the 277 live memorandum-only Journal Entries and 3 cancelled ones (Veresk), which keep their numbers marked cancelled (باطل), as every cancelled voucher does. Each took the next numbers of its fiscal year in date order, with that year's status:
 
-  The Voucher Register Check now lists them as unnumbered. Numbering them is the existing "Number existing vouchers" action, which writes register entries, so it needs your sign-off. They would be numbered after each year's last number (3838–3981 Permanent and 3252–3380 Temporary for the fund). The renumbering tool can then put the fund's Temporary year back in date order.
+| Company | Fiscal year | Status | Numbers |
+|---|---|---|---|
+| Fund | 1403-04 | Permanent | 144 entries: 3838–3981 |
+| Fund | 1404-05 | Temporary | 129 entries: 3252–3380 |
+| Veresk | 1398-99 | Permanent | 70 (cancelled), 71 |
+| Veresk | 1399-1400 | Permanent | 279 (cancelled), 280 |
+| Veresk | 1401-02 | Permanent | 85 (cancelled), 86 |
+| Test company | — | Temporary | 19 |
+
+A dry run, rolled back, gave the same result before the patch ran. Afterwards no voucher is unnumbered, and the Voucher Register Check reports nothing for any company: no gaps, no orphan numbers, no counter drift. The fund's Temporary year 1404-05 can be put back in date order with the renumbering tool, if you want that.
+
+**L-16 (new, fixed for later runs).** The backfill stamped `creation`, `modified` and `numbered_on` with the database's clock (SQL `now(6)`). The database runs on UTC, 3.5 hours behind the site, so every backfilled entry, the 280 above included, shows a time 3.5 hours early. The backfill now uses the site's time. The stamps already written are left as they are, because changing them would edit existing data.
+
+**Not changed: needs your decision**
 - **Back-dated postings into a Permanent period:** `docs/voucher_register_design.md` §4 decided they need the changer role. That rule was never built and isn't in the plan, so today any user can still post into a Permanent period, and the voucher is numbered at the end of the year.
 - **The rest of M-10** (Reverse Journal Entry for memorandum lines, layers 5–8 in the Memorandum Ledger, foreign currency, the print) has no plan step yet.
 
@@ -1244,6 +1253,7 @@ These are only the questions the code and data can't answer.
 | L-13 | Low | Identity | `ir_economic_code` duplicates `tax_id` |
 | L-14 | Low | Reports | A single-period adapted statement draws a one-point line chart; Frappe Charts logs SVG errors (step 5) |
 | L-15 | Low | Register | The print of a cancelled voucher showed an empty table (step 6, fixed) |
+| L-16 | Low | Register | The backfill stamped entries with the database's UTC clock, not the site's time (step 6, fixed for later runs) |
 
 ---
 
