@@ -268,6 +268,35 @@ def _periods(filters):
 	)
 
 
+def _statement_periods(filters):
+	"""The columns of the Balance Sheet, P&L and Cash Flow: the Jalali periods or, grouped by an accounting dimension, each
+	value of it across those periods, as ERPNext's ``get_dimension_period_list`` builds them from its own periods."""
+	periods = _periods(filters)
+	if not filters.get("group_by_dimension") or filters.get("report_template"):
+		return periods
+	fieldname, values = financial_statements.get_dimension_values(filters)
+	if not fieldname or not values:
+		return []
+	cells, used = [], set()
+	for value in values:
+		for period in periods:
+			key = f"{frappe.scrub(value)}_{period.key}"
+			# Two values can scrub to the same key ("CC-A", "CC A"); ERPNext guards the same way.
+			if key in used:
+				key = f"{key}_{len(used)}"
+			used.add(key)
+			cell = frappe._dict(period)
+			cell.update(
+				key=key,
+				label=f"{value} - {period.label}",
+				dimension_field=fieldname,
+				dimension_value=value,
+				period=period.key,
+			)
+			cells.append(cell)
+	return cells
+
+
 def execute_balance_sheet(filters=None):
 	"""Preserve ERPNext Balance Sheet calculations with Jalali period boundaries."""
 	filters = frappe._dict(filters or {})
@@ -278,7 +307,9 @@ def execute_balance_sheet(filters=None):
 	# leave out whichever kinds the user chose, in ERPNext's own account queries. A left-out
 	# closing document still counts once the next year is opened (document_kinds).
 	with excluding(excluded_kinds(filters), defer_closing=True), fast_account_queries():
-		period_list = _periods(filters)
+		period_list = _statement_periods(filters)
+		if not period_list:
+			return None
 		filters.period_start_date = period_list[0].year_start_date
 		currency = filters.get("presentation_currency") or frappe.get_cached_value(
 			"Company", filters.company, "default_currency"
@@ -368,7 +399,9 @@ def execute_profit_and_loss(filters=None):
 	if filters.get("report_template"):
 		return JalaliFinancialReportEngine().execute(filters)
 
-	period_list = _periods(filters)
+	period_list = _statement_periods(filters)
+	if not period_list:
+		return None
 	with excluding(flow_excluded_kinds(filters)), fast_account_queries():
 		income = financial_statements.get_data(
 			filters.company,
@@ -438,7 +471,9 @@ def execute_cash_flow(filters=None):
 
 
 def _execute_cash_flow(filters):
-	period_list = _periods(filters)
+	period_list = _statement_periods(filters)
+	if not period_list:
+		return None
 	sections = upstream_cash_flow.get_cash_flow_accounts()
 	income = financial_statements.get_data(
 		filters.company,
@@ -536,8 +571,17 @@ def _execute_cash_flow(filters):
 		filters,
 		add_blank_row=False,
 	)
-	if filters.show_opening_and_closing_balance:
+	if filters.show_opening_and_closing_balance and not financial_statements.is_dimension_grouped(
+		period_list
+	):
 		upstream_cash_flow.show_opening_and_closing_balance(data, period_list, currency, change, filters)
+	elif filters.show_opening_and_closing_balance:
+		filters.show_opening_and_closing_balance = False
+		frappe.msgprint(
+			indicator="orange",
+			title=_("Not Supported"),
+			msg=_("Opening and Closing balance is not supported for dimension grouped cash flow statement"),
+		)
 	columns = financial_statements.get_columns(
 		filters.periodicity, period_list, filters.accumulated_values, filters.company, True
 	)

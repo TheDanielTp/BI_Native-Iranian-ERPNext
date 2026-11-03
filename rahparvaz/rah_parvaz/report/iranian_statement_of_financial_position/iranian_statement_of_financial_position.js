@@ -39,6 +39,13 @@ erpnext.utils.add_dimensions(POSITION_REPORT, 10);
 // itself provides the rows; only its code and title are displayed separately.
 position_settings.filters.push(
 	{
+		fieldname: "group_by_dimension",
+		label: __("Group by Dimension"),
+		fieldtype: "Select",
+		options: erpnext.financial_statements.get_accounting_dimension_options(),
+		depends_on: "eval: !doc.report_template",
+	},
+	{
 		fieldname: "report_template",
 		label: __("Report Template"),
 		fieldtype: "Link",

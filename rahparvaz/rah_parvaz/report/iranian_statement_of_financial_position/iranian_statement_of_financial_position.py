@@ -20,7 +20,10 @@ def execute(filters=None):
 
 	# This is the stock Balance Sheet result, including its filters, Jalali periods,
 	# chart, report summary, growth view and period-closing logic.
-	result = list(execute_balance_sheet(filters))
+	result = list(execute_balance_sheet(filters) or ())
+	if not result:
+		# Grouped by a dimension that has no values for the company: nothing to show, as in ERPNext.
+		return [], []
 	# The stock Balance Sheet returns six items; a Financial Report Template, four.
 	if len(result) < 4:
 		frappe.throw(_("Unexpected Balance Sheet report result."))
@@ -55,10 +58,10 @@ def _empty_statement_message(excluded):
 
 
 def _chart_columns(columns):
-	"""Show real account codes and titles separately, without exposing tree IDs."""
+	"""Show real account codes and titles separately, code first, without exposing tree IDs."""
 	return [
-		{"fieldname": "account_title", "label": "عنوان حساب", "fieldtype": "Data", "width": 300},
 		{"fieldname": "account_code", "label": "کد حساب", "fieldtype": "Data", "width": 130},
+		{"fieldname": "account_title", "label": "عنوان حساب", "fieldtype": "Data", "width": 300},
 		*(
 			column
 			for column in columns
