@@ -1,11 +1,15 @@
-"""Iranian performance statements: run a company's layout and present it.
+"""Iranian statements: run a company's layout and present it.
 
 The figures come from the app's Jalali Financial Report Template engine over the company's
 layout (Financial Reporting Profile). This module turns the engine's rows into the statement
 as Iranian auditors expect it (Audit Organization model statements; Iranian Accounting
 Standard 1): current year first, the comparative year, a note column, a stated unit with
 lines that foot, and checks that make any account missing from the statement visible.
+The performance statements present a year's flows; the statement of financial position
+(``kind="balance_sheet"``) presents the balances at each year end.
 """
+
+import math
 
 import frappe
 from frappe import _
@@ -38,6 +42,7 @@ class StatementRun(frappe._dict):
 
 
 STATUTORY, INTERIM, MANAGEMENT, PERIOD = "Statutory", "Interim", "Management", "Period"
+BALANCE_SHEET = "balance_sheet"
 # What the lines are: the standard statement's lines, or the chart of accounts as in the books.
 STANDARD, BOOKS = "Standard", "Books"
 # How far an account breakdown goes: the Kol (a ledger account's parent), or down to the Moein.
@@ -64,7 +69,10 @@ def run_statement(filters, kind="profit_and_loss"):
 	# A company without a profile is reported with the defaults (the model statement).
 	profile = get_reporting_profile(company)
 
-	view = filters.get("view") or STATUTORY
+	balance = kind == BALANCE_SHEET
+	# The financial position is presented at the year ends only; its books basis is the
+	# report's own account tree.
+	view = STATUTORY if balance else filters.get("view") or STATUTORY
 	basis = BOOKS if kind == "profit_and_loss" and filters.get("basis") == BOOKS else STANDARD
 	fiscal_year = filters.get("fiscal_year")
 	if view == PERIOD:
@@ -72,7 +80,7 @@ def run_statement(filters, kind="profit_and_loss"):
 	years = statement_years(
 		company, fiscal_year, comparative=frappe.utils.cint(filters.get("comparative", 1))
 	)
-	columns = statement_columns(view, years, filters)
+	columns = balance_sheet_columns(years) if balance else statement_columns(view, years, filters)
 	template = frappe.get_doc("Financial Report Template", layouts.profile_layout(profile, kind))
 	engine_filters = frappe._dict(filters)
 	engine_filters.update(
@@ -82,11 +90,13 @@ def run_statement(filters, kind="profit_and_loss"):
 		from_fiscal_year=years[-1].name,
 		to_fiscal_year=years[0].name,
 		periodicity="Yearly",
-		accumulated_values=0,
+		# Balances accumulate from the first posting; flows are each period's own.
+		accumulated_values=1 if balance else 0,
 		include_default_book_entries=frappe.utils.cint(filters.get("include_default_book_entries", 1)),
 		report_template=template.name,
 	)
-	engine_filters[FLOW_STATEMENT] = 1
+	if not balance:
+		engine_filters[FLOW_STATEMENT] = 1
 	engine = JalaliFinancialReportEngine()
 	context = engine._initialize_context(engine_filters)
 	# The engine needs its periods in date order; each column is one engine period, read
@@ -104,7 +114,7 @@ def run_statement(filters, kind="profit_and_loss"):
 	]
 	context.raw_data["period_keys"] = [period.key for period in context.period_list]
 	engine.collect_financial_data(context)
-	restated = _apply_restatements(company, years[0], columns, context)
+	restated = {} if balance else _apply_restatements(company, years[0], columns, context)
 	engine.process_calculations(context)
 
 	unit = filters.get("unit") or profile.reporting_unit or "Million Rial"
@@ -140,6 +150,10 @@ def run_statement(filters, kind="profit_and_loss"):
 		run.issues, run.warnings = [], []
 		return _finish(run)
 	run.lines = _present(run, context)
+	if balance:
+		run.issues = balance_sheet_issues(run, context)
+		run.warnings = integrity_warnings(run, context)
+		return run
 	run.issues = integrity_issues(run, context)
 	run.warnings = integrity_warnings(run, context)
 	if profile.statement_scope == "Consolidated":
@@ -364,6 +378,15 @@ def statement_columns(view, years, filters=None):
 	frappe.throw(_("Unknown statement view {0}.").format(view))
 
 
+def balance_sheet_columns(years):
+	"""The columns of the financial position: the balances at each year end, current year
+	first, each headed by its date («۱۴۰۳/۱۲/۳۰»)."""
+	return [
+		_column(f"y{index}", _jalali(year.year_end_date), year.year_start_date, year.year_end_date, year)
+		for index, year in enumerate(years)
+	]
+
+
 def _resolve_period(company, filters):
 	"""Check the dates of a period statement; it is reported in the fiscal year of its end."""
 	from erpnext.accounts.utils import get_fiscal_year
@@ -511,7 +534,8 @@ def _present(run, context):
 	"""The visible lines, with titles, notes and amounts in the statement unit that foot."""
 	labels = layouts.line_labels(run.profile, run.template)
 	notes = {(row.fiscal_year, row.reference_code): row.note_number for row in run.profile.notes}
-	rounded = _rounded_values(run, context)
+	account_amounts = _account_amounts(run, context)
+	rounded = _rounded_values(run, context, account_amounts)
 	parents = dict(
 		frappe.get_all(
 			"Account",
@@ -547,14 +571,13 @@ def _present(run, context):
 		)
 		if processed.account_details and not heading:
 			for account, data in processed.account_details.items():
-				exact = data.get_ordered_values([column.key for column in run.columns], row.balance_type)
 				line.accounts.append(
 					frappe._dict(
 						account=account,
 						account_number=data.account_number or "",
 						account_name=data.account_name or "",
 						parent_account=parents.get(account) or "",
-						amounts=[_scale(value, run.divisor) for value in exact],
+						amounts=account_amounts[code][account],
 					)
 				)
 			line.accounts.sort(key=lambda detail: (detail.account_number, detail.account_name))
@@ -752,7 +775,8 @@ def _add_changes(run):
 
 def _has_content(lines, index):
 	"""A heading is shown when an account line (or a deeper heading that is shown) sits under
-	it, before the next heading of its level. Sub-totals alone do not keep a heading."""
+	it, before the next heading of its level or a line indented less than it. Sub-totals alone
+	do not keep a heading."""
 	heading = lines[index]
 	for position in range(index + 1, len(lines)):
 		later = lines[position]
@@ -761,6 +785,8 @@ def _has_content(lines, index):
 				return False
 			if _has_content(lines, position):
 				return True
+		elif later.indent < heading.indent:
+			return False
 		elif later.get("content") or later.get("per_share"):
 			return True
 	return False
@@ -771,7 +797,64 @@ def _scale(value, divisor):
 	return round(flt(value) / divisor)
 
 
-def _rounded_values(run, context):
+def _account_amounts(run, context):
+	"""{line: {account: amounts in the statement unit}}: each account of a line, rounded to the unit.
+
+	The statement of financial position must also balance in every unit, so there the
+	accounts of all its shown lines are rounded together, column by column (``_apportion``):
+	their rounded balances add up to the rounded ledger, as their exact balances do.
+	"""
+	keys = [column.key for column in run.columns]
+	exact, together = {}, []
+	for processed in context.processed_rows:
+		row = processed.row
+		if not row.reference_code or not processed.account_details:
+			continue
+		exact[row.reference_code] = {
+			account: data.get_ordered_values(keys, row.balance_type)
+			for account, data in processed.account_details.items()
+		}
+		if (
+			run.kind == BALANCE_SHEET
+			and not row.hidden_calculation
+			and row.reference_code not in layouts.CHECK_ROWS
+		):
+			together.append(row)
+	amounts = {
+		code: {
+			account: [_scale(value, run.divisor) for value in values] for account, values in accounts.items()
+		}
+		for code, accounts in exact.items()
+	}
+	if not together:
+		return amounts
+	# Debit balances positive, so that every account is rounded in the same direction.
+	items = [
+		(row.reference_code, account, -1 if row.reverse_sign else 1)
+		for row in together
+		for account in exact[row.reference_code]
+	]
+	for index in range(len(keys)):
+		rounded = _apportion(
+			[flt(exact[code][account][index]) * sign / run.divisor for code, account, sign in items]
+		)
+		for (code, account, sign), value in zip(items, rounded, strict=True):
+			amounts[code][account][index] = value * sign
+	return amounts
+
+
+def _apportion(values):
+	"""Whole numbers, each less than one from its value, that add up to the rounded sum of the
+	values (largest remainder): rounding each value alone could leave the sum off by several."""
+	floors = [math.floor(value) for value in values]
+	short = round(math.fsum(values)) - sum(floors)
+	by_remainder = sorted(range(len(values)), key=lambda index: (floors[index] - values[index], index))
+	for index in by_remainder[:short]:
+		floors[index] += 1
+	return floors
+
+
+def _rounded_values(run, context, account_amounts=None):
 	"""Accounts rounded to the unit; every amount above them is a sum of rounded amounts.
 
 	The printed statement must foot in every unit, including its account breakdown, so an
@@ -780,6 +863,8 @@ def _rounded_values(run, context):
 	"""
 	from erpnext.accounts.doctype.financial_report_template.financial_report_engine import DependencyResolver
 
+	if account_amounts is None:
+		account_amounts = _account_amounts(run, context)
 	by_code = {row.row.reference_code: row for row in context.processed_rows if row.row.reference_code}
 	values = {}
 	for row in DependencyResolver(run.template).get_processing_order():
@@ -793,12 +878,8 @@ def _rounded_values(run, context):
 				for index in range(len(run.periods))
 			]
 		elif by_code[code].account_details:
-			keys = [column.key for column in run.columns]
-			rounded = [
-				[_scale(value, run.divisor) for value in data.get_ordered_values(keys, row.balance_type)]
-				for data in by_code[code].account_details.values()
-			]
-			values[code] = [sum(amounts[index] for amounts in rounded) for index in range(len(keys))]
+			rounded = account_amounts[code].values()
+			values[code] = [sum(amounts[index] for amounts in rounded) for index in range(len(run.columns))]
 		else:
 			values[code] = [_scale(value, run.divisor) for value in run.exact.get(code, [])]
 	return values
@@ -822,19 +903,8 @@ def _formula_value(formula, lines):
 
 def integrity_issues(run, context):
 	"""What makes the statement wrong; shown with the statement, never ignored."""
-	issues = []
 	covered = _placed_accounts(context)
-	for account, uses in sorted(covered.items()):
-		# An account belongs to one line per operation scope; a line for all operations
-		# overlaps every scoped line.
-		scopes = [scope for scope, _code in uses]
-		if len(scopes) != len(set(scopes)) or ("" in scopes and len(scopes) > 1):
-			issues.append(
-				_("Account {0} is counted in more than one line: {1}.").format(
-					account, ", ".join(code for _scope, code in uses)
-				)
-			)
-
+	issues = _counted_twice(covered)
 	if not {"ACT_INCOME", "ACT_EXPENSE"} <= set(run.exact):
 		issues.append(
 			_(
@@ -865,6 +935,78 @@ def integrity_issues(run, context):
 					detail or "-",
 				)
 			)
+	return issues
+
+
+def _counted_twice(covered):
+	issues = []
+	for account, uses in sorted(covered.items()):
+		# An account belongs to one line per operation scope; a line for all operations
+		# overlaps every scoped line.
+		scopes = [scope for scope, _code in uses]
+		if len(scopes) != len(set(scopes)) or ("" in scopes and len(scopes) > 1):
+			issues.append(
+				_("Account {0} is counted in more than one line: {1}.").format(
+					account, ", ".join(code for _scope, code in uses)
+				)
+			)
+	return issues
+
+
+def balance_sheet_issues(run, context):
+	"""What makes a financial position wrong: an account in no line or in two, or totals that
+	do not balance. Checked on the exact balances of each column, before rounding.
+
+	The ledger's balances by root type (the layout's control rows) must equal the statement's
+	totals: all assets the total assets; all liabilities and equity, with the income and
+	expense not yet closed into equity, the total equity and liabilities.
+	"""
+	covered = _placed_accounts(context)
+	issues = _counted_twice(covered)
+	required = {*layouts.BALANCE_CHECK_ROWS, "TA", "TLE"}
+	if not required <= set(run.exact):
+		issues.append(
+			_(
+				"The layout {0} lacks the rows {1}, so the statement cannot be checked against the ledger."
+			).format(run.template.name, ", ".join(sorted(required - set(run.exact))))
+		)
+		return issues
+	placed = set(covered)
+	for index, column in enumerate(run.columns):
+		amount = {code: flt(values[index]) for code, values in run.exact.items() if index < len(values)}
+		sides = (
+			(_("Total assets"), amount["TA"], ("ACT_ASSET",)),
+			(_("Total equity and liabilities"), amount["TLE"], ("ACT_LIABILITY", "ACT_EQUITY", "ACT_RESULT")),
+		)
+		complete = True
+		for label, statement, controls in sides:
+			ledger = sum(amount[code] for code in controls)
+			if abs(statement - ledger) <= TOLERANCE:
+				continue
+			complete = False
+			missing = _unplaced_accounts(run, context, placed, index, controls)
+			issues.append(
+				_(
+					"{0}: {1} {2} differ from the ledger {3} by {4}. Accounts not placed in any line: {5}"
+				).format(
+					column.label,
+					label,
+					f"{statement:,.0f}",
+					f"{ledger:,.0f}",
+					f"{statement - ledger:,.0f}",
+					"، ".join(f"{account} ({flt(value):,.0f})" for account, value in missing[:20]) or "-",
+				)
+			)
+		difference = amount["TA"] - amount["TLE"]
+		if abs(difference) > TOLERANCE:
+			issue = _(
+				"{0}: total assets {1} do not equal total equity and liabilities {2} (difference {3})."
+			).format(column.label, f"{amount['TA']:,.0f}", f"{amount['TLE']:,.0f}", f"{difference:,.0f}")
+			if complete:
+				issue += " " + _(
+					"The ledger itself does not balance with these filters: a cost center, project or dimension filter can take only part of a document."
+				)
+			issues.append(issue)
 	return issues
 
 
@@ -925,12 +1067,12 @@ def gl_result(company, from_date, to_date, filters=None):
 	)
 
 
-def _unplaced_accounts(run, context, placed, index):
-	"""Income and expense accounts of the control rows that no line places, with their amounts."""
+def _unplaced_accounts(run, context, placed, index, controls=("ACT_INCOME", "ACT_EXPENSE")):
+	"""Accounts of the control rows that no line places, with their amounts."""
 	keys = [column.key for column in run.columns]
 	details = context.raw_data.get("account_details") or {}
 	amounts = {}
-	for code in ("ACT_INCOME", "ACT_EXPENSE"):
+	for code in controls:
 		row = next((row for row in context.template.rows if row.reference_code == code), None)
 		for account, data in (details.get(code) or {}).items():
 			if account not in placed:

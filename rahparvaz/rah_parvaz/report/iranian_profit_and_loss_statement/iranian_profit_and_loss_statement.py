@@ -11,6 +11,7 @@ from frappe.utils import escape_html, flt
 
 from rahparvaz.financial_reporting import layouts
 from rahparvaz.financial_reporting.statements import (
+	BALANCE_SHEET,
 	BOOKS,
 	FOOTER,
 	INTERIM,
@@ -148,7 +149,9 @@ def _account_title(number, name):
 def get_message(run):
 	"""The statement heading (as on the printed statement), and what needs attention."""
 	phrase = "برای " + period_heading(run.years[0])
-	if run.view == INTERIM:
+	if run.kind == BALANCE_SHEET:
+		phrase = "به تاریخ " + run.columns[0].label
+	elif run.view == INTERIM:
 		latest = next((column for column in run.columns if column.key == "ytd"), run.columns[0])
 		phrase = "صورت میان‌دوره‌ای – برای " + latest.label
 	elif run.view == MANAGEMENT:
@@ -166,10 +169,15 @@ def get_message(run):
 	if run.profile.get("is_default") and run.get("basis") != BOOKS:
 		link = f"/app/financial-reporting-profile/new?company={quote(run.company)}"
 		profile = run.profile
-		settings = _("This statement uses the default settings: {0}, expenses {1}, amounts in {2}.").format(
-			_(profile.entity_type or layouts.FOR_PROFIT).lower(),
-			_(profile.expense_analysis or "By Function").lower(),
-			UNIT_LABELS[profile.reporting_unit or "Million Rial"],
+		unit = UNIT_LABELS[profile.reporting_unit or "Million Rial"]
+		settings = (
+			_("This statement uses the default settings: amounts in {0}.").format(unit)
+			if run.kind == BALANCE_SHEET
+			else _("This statement uses the default settings: {0}, expenses {1}, amounts in {2}.").format(
+				_(profile.entity_type or layouts.FOR_PROFIT).lower(),
+				_(profile.expense_analysis or "By Function").lower(),
+				unit,
+			)
 		)
 		parts.append(
 			f'<div class="text-muted" style="text-align:center">{escape_html(settings)}'
@@ -185,7 +193,13 @@ def get_message(run):
 		parts.extend(f"<li>{escape_html(issue)}</li>" for issue in run.issues)
 		parts.append("</ul></div>")
 	if run.get("warnings"):
-		link = f"/app/query-report/Account Classification Review?company={quote(run.company)}&level={KOL}&only_issues=1"
+		# The review covers the performance statements; balance-sheet accounts are classified
+		# in the chart of accounts.
+		link = (
+			f"/app/account/view/tree?company={quote(run.company)}"
+			if run.kind == BALANCE_SHEET
+			else f"/app/query-report/Account Classification Review?company={quote(run.company)}&level={KOL}&only_issues=1"
+		)
 		parts.append('<div class="alert alert-warning" style="margin-top:8px">')
 		parts.append(f"<b>{escape_html(_('This statement needs attention'))}</b><ul>")
 		parts.extend(f"<li>{escape_html(warning)}</li>" for warning in run.warnings)
@@ -198,7 +212,7 @@ def get_message(run):
 
 def _summary_lines(run):
 	lines = {line.reference_code: line for line in run.lines if line.reference_code and not line.heading}
-	codes = BOOK_SUMMARY_LINES if run.get("basis") == BOOKS else SUMMARY_LINES
+	codes = run.get("summary_codes") or (BOOK_SUMMARY_LINES if run.get("basis") == BOOKS else SUMMARY_LINES)
 	return [lines[code] for code in codes if code in lines]
 
 

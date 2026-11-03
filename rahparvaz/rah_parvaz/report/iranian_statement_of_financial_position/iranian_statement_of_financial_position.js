@@ -35,6 +35,130 @@ function show_position_level(report, level) {
 frappe.query_reports[POSITION_REPORT] = position_settings;
 erpnext.utils.add_dimensions(POSITION_REPORT, 10);
 
+// Two bases share this page. The statutory statement (the default) is the company's layout
+// as Iranian Accounting Standard 1 presents it, with the page behaviour of the other Iranian
+// statements (public/js/performance_statements.js). The books basis («طبق دفاتر») is
+// ERPNext's Balance Sheet over the account tree, with its own filters and tree levels.
+const POSITION_STATUTORY_ONLY = "eval:doc.basis != 'Books'";
+const POSITION_BOOKS_DEPTH = position_settings.initial_depth;
+const POSITION_BOOKS_FILTERS = [
+	"filter_based_on",
+	"period_start_date",
+	"period_end_date",
+	"from_fiscal_year",
+	"to_fiscal_year",
+	"periodicity",
+	"presentation_currency",
+	"group_by_dimension",
+	"report_template",
+	"show_account_details",
+	"selected_view",
+	"accumulated_values",
+	"show_zero_values",
+	"show_parent_levels",
+	"show_lower_levels",
+];
+
+function position_statements() {
+	return typeof rahparvaz === "undefined" ? null : rahparvaz.performance_statements;
+}
+
+function is_statutory_position(report = frappe.query_report) {
+	return report?.get_filter_value?.("basis") === "Standard";
+}
+
+function books_only(filter) {
+	const condition = (expression) =>
+		expression
+			? `eval:doc.basis == 'Books' && (${expression.replace(/^eval:\s*/, "")})`
+			: "eval:doc.basis == 'Books'";
+	filter.depends_on = condition(filter.depends_on);
+	if (filter.mandatory_depends_on)
+		filter.mandatory_depends_on = condition(filter.mandatory_depends_on);
+}
+
+Object.defineProperties(position_settings, {
+	// The books are a tree of accounts; the statement is a list of lines.
+	tree: { get: () => !is_statutory_position(), configurable: true, enumerable: true },
+	initial_depth: {
+		get: () => (is_statutory_position() ? undefined : POSITION_BOOKS_DEPTH),
+		configurable: true,
+		enumerable: true,
+	},
+	// The statutory statement's chart format (performance_statements.js).
+	rahparvaz_statement: {
+		get: () => is_statutory_position(),
+		configurable: true,
+		enumerable: true,
+	},
+});
+position_settings.rahparvaz_balance_statement = true;
+// The statutory statement prints with this report's print format; the books with Frappe's grid.
+position_settings.get_pdf_format = (report, format) =>
+	is_statutory_position(report) ? format : null;
+position_statements()?.add_dimensions(POSITION_REPORT);
+
+const position_company = position_settings.filters.find(
+	(filter) => filter.fieldname === "company"
+);
+if (position_company) {
+	// The statement's year follows the company, as in the other Iranian statements.
+	position_company.on_change = (report) =>
+		position_statements() ? position_statements().set_default_year(report) : report.refresh();
+}
+position_settings.filters.splice(
+	position_settings.filters.indexOf(position_company) + 1,
+	0,
+	{
+		fieldname: "basis",
+		label: "مبنای گزارش",
+		fieldtype: "Select",
+		options: [
+			{ value: "Standard", label: "صورت استاندارد" },
+			{ value: "Books", label: "طبق دفاتر" },
+		],
+		default: "Standard",
+		reqd: 1,
+	},
+	{
+		fieldname: "fiscal_year",
+		label: __("Fiscal Year"),
+		fieldtype: "Link",
+		options: "Fiscal Year",
+		depends_on: POSITION_STATUTORY_ONLY,
+	},
+	{
+		fieldname: "comparative",
+		label: "مقایسه با سال قبل",
+		fieldtype: "Check",
+		default: 1,
+		depends_on: POSITION_STATUTORY_ONLY,
+	},
+	{
+		fieldname: "unit",
+		label: "واحد مبالغ",
+		fieldtype: "Select",
+		options: [
+			{ value: "", label: "طبق پروفایل شرکت" },
+			{ value: "Rial", label: "ریال" },
+			{ value: "Thousand Rial", label: "هزار ریال" },
+			{ value: "Million Rial", label: "میلیون ریال" },
+		],
+		depends_on: POSITION_STATUTORY_ONLY,
+	},
+	{
+		fieldname: "account_detail_level",
+		label: "ریز حساب‌ها",
+		fieldtype: "Select",
+		options: [
+			{ value: "", label: "بدون ریز حساب" },
+			{ value: "Kol", label: "حساب کل" },
+			{ value: "Moein", label: "حساب کل و معین" },
+		],
+		depends_on: POSITION_STATUTORY_ONLY,
+	}
+);
+
 // Keep the standard Balance Sheet's filters and interactions. The account tree
 // itself provides the rows; only its code and title are displayed separately.
 position_settings.filters.push(
@@ -124,10 +248,15 @@ position_settings.filters.push(
 		on_change: () => apply_position_level(frappe.query_report),
 	}
 );
+for (const filter of position_settings.filters) {
+	if (POSITION_BOOKS_FILTERS.includes(filter.fieldname)) books_only(filter);
+}
 
 position_settings.export_hidden_cols = true;
 const stock_formatter = position_settings.formatter;
 position_settings.formatter = function (value, row, column, data, default_formatter, filter) {
+	if (is_statutory_position())
+		return position_statements().formatter(value, row, column, data, default_formatter);
 	if (data?.statement_separator) {
 		column.link_onclick = null;
 		column.is_tree = false;
@@ -192,7 +321,7 @@ position_settings.onload = function (report) {
 	stock_onload.call(this, report);
 	if (report._iranian_position_wrapped) return;
 	report._iranian_position_wrapped = true;
-	report._iranian_position_level = position_settings.initial_depth + 1;
+	report._iranian_position_level = POSITION_BOOKS_DEPTH + 1;
 	const stock_get_chart_options = report.get_chart_options.bind(report);
 	report.get_chart_options = function (data) {
 		const options = stock_get_chart_options(data);
@@ -235,10 +364,16 @@ position_settings.onload = function (report) {
 		show_position_level(this, this._iranian_position_level);
 		apply_position_level(this);
 	};
+	// The statutory statement's chart format and default fiscal year.
+	position_statements()?.settings().onload(report);
 };
 
-position_settings.after_datatable_render = function () {
+position_settings.after_datatable_render = function (datatable) {
 	const report = frappe.query_report;
+	if (is_statutory_position(report)) {
+		position_statements().after_datatable_render(datatable);
+		return;
+	}
 	if (report.datatable && report._iranian_position_sort_datatable !== report.datatable) {
 		report.datatable.on("onSortColumn", () => apply_position_level(report));
 		report._iranian_position_sort_datatable = report.datatable;
@@ -266,6 +401,8 @@ function renumber_position_rows(report, datamanager) {
 
 function apply_position_level(report) {
 	if (!report?.datatable?.rowmanager?.datamanager || !report.$report) return;
+	// The statement's lines are not an account tree.
+	if (is_statutory_position(report)) return;
 	const manager = report.datatable.rowmanager;
 	const rows = manager.datamanager.getRows();
 	const serial_index = renumber_position_rows(report, manager.datamanager);

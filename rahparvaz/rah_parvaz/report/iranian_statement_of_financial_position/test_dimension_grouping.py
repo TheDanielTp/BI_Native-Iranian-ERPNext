@@ -68,6 +68,7 @@ class TestDimensionGrouping(IntegrationTestCase):
 		return execute(
 			frappe._dict(
 				company=COMPANY,
+				basis="Books",
 				filter_based_on="Fiscal Year",
 				from_fiscal_year=YEAR,
 				to_fiscal_year=YEAR,

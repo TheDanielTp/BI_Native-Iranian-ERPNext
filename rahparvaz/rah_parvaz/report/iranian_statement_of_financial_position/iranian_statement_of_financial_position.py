@@ -1,4 +1,10 @@
-"""Iranian presentation of ERPNext's Balance Sheet using the company's account tree."""
+"""صورت وضعیت مالی: the statutory statement, or ERPNext's Balance Sheet over the account tree.
+
+The statutory basis (the default) presents the company's layout as Iranian Accounting
+Standard 1 and the Audit Organization's model statement ask (``financial_reporting.statements``).
+The books basis («طبق دفاتر») is ERPNext's Balance Sheet as the chart of accounts holds it,
+with its own filters, periods and views.
+"""
 
 import frappe
 from erpnext.accounts.doctype.financial_report_template.financial_report_engine import (
@@ -7,11 +13,31 @@ from erpnext.accounts.doctype.financial_report_template.financial_report_engine 
 from frappe import _
 
 from rahparvaz.accounting.document_kinds import excluded_kinds
+from rahparvaz.financial_reporting.statements import BALANCE_SHEET, BOOKS, run_statement
 from rahparvaz.localization.standard_reports import execute_balance_sheet
+from rahparvaz.rah_parvaz.report.iranian_profit_and_loss_statement.iranian_profit_and_loss_statement import (
+	get_chart,
+	get_columns,
+	get_data,
+	get_message,
+	get_summary,
+)
+
+# Lines summarised above the statement and drawn in its chart.
+SUMMARY_LINES = ("TA", "TL", "TE")
 
 
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
+	if filters.get("basis") == BOOKS:
+		return execute_books(filters)
+	run = run_statement(filters, BALANCE_SHEET)
+	run.summary_codes = SUMMARY_LINES
+	return get_columns(run), get_data(run, filters), get_message(run), get_chart(run), get_summary(run)
+
+
+def execute_books(filters):
+	"""The balance sheet as the books hold it: ERPNext's, over the company's account tree."""
 	if not filters.get("company"):
 		frappe.throw(_("Company is required."))
 	frappe.get_doc("Company", filters.company).check_permission("read")

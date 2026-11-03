@@ -1,5 +1,6 @@
-// Shared page behaviour of the Iranian performance statements (صورت سود و زیان،
-// صورت سود و زیان جامع): filters, Iranian amount formatting and drill-down to the ledger.
+// Shared page behaviour of the Iranian statements (صورت سود و زیان، صورت سود و زیان جامع،
+// and the statutory صورت وضعیت مالی): filters, Iranian amount formatting and drill-down to
+// the ledger.
 (() => {
 	const DIGITS = "۰۱۲۳۴۵۶۷۸۹";
 
@@ -276,6 +277,11 @@
 				const row = report.data[Number(this.dataset.row)];
 				if (!row?.accounts?.length) return;
 				const value = (fieldname) => report.get_filter_value(fieldname);
+				// A flow statement includes a document kind only when asked; the financial
+				// position leaves one out only when asked.
+				const left_out = report.report_settings?.rahparvaz_balance_statement
+					? (kind) => (value(`exclude_${kind}_documents`) ? 1 : 0)
+					: (kind) => (value(`include_${kind}_documents`) ? 0 : 1);
 				frappe.route_options = {
 					company: value("company"),
 					// The ledger book that shows exactly the amount clicked: a group's subtree in the
@@ -289,11 +295,9 @@
 					from_date: this.dataset.from,
 					to_date: this.dataset.to,
 					// The ledger shows what the statement counted: the same documents and dimensions.
-					exclude_opening_documents: value("include_opening_documents") ? 0 : 1,
-					exclude_closing_documents: value("include_closing_documents") ? 0 : 1,
-					exclude_account_closing_documents: value("include_account_closing_documents")
-						? 0
-						: 1,
+					exclude_opening_documents: left_out("opening"),
+					exclude_closing_documents: left_out("closing"),
+					exclude_account_closing_documents: left_out("account_closing"),
 				};
 				for (const fieldname of [
 					"cost_center",
@@ -385,6 +389,7 @@
 		amount,
 		filters,
 		formatter,
+		after_datatable_render,
 		settings,
 		set_default_year,
 		add_dimensions,

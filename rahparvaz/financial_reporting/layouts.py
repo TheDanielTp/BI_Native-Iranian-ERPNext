@@ -1,4 +1,4 @@
-"""The shipped performance-statement layouts, their sync, and line titles.
+"""The shipped statement layouts, their sync, and line titles.
 
 The layouts are Financial Report Templates kept as JSON in
 ``rah_parvaz/financial_report_template/<folder>/<folder>.json``. They are owned by the app:
@@ -21,7 +21,8 @@ from rahparvaz.financial_reporting.classification import categories_path
 BY_FUNCTION = "iranian_profit_and_loss_by_function"
 BY_NATURE = "iranian_profit_and_loss_by_nature"
 COMPREHENSIVE = "iranian_comprehensive_income"
-FOLDERS = (BY_FUNCTION, BY_NATURE, COMPREHENSIVE)
+FINANCIAL_POSITION = "iranian_statement_of_financial_position"
+FOLDERS = (BY_FUNCTION, BY_NATURE, COMPREHENSIVE, FINANCIAL_POSITION)
 
 FOR_PROFIT = "For-profit"
 NON_PROFIT = "Non-profit"
@@ -33,6 +34,7 @@ TITLES = {
 	"comprehensive_income": {FOR_PROFIT: "صورت سود و زیان جامع", NON_PROFIT: "صورت درآمد و هزینه جامع"},
 	# The profit and loss as the chart of accounts holds it, without the standard's lines.
 	"books": {FOR_PROFIT: "سود و زیان طبق دفاتر", NON_PROFIT: "درآمد و هزینه طبق دفاتر"},
+	"balance_sheet": {FOR_PROFIT: "صورت وضعیت مالی", NON_PROFIT: "صورت وضعیت مالی"},
 }
 # Result lines that a non-profit entity names as surplus or deficit of income over expense.
 NON_PROFIT_LABELS = {
@@ -44,8 +46,11 @@ NON_PROFIT_LABELS = {
 	"NP": "مازاد (کسری) درآمد بر هزینه",
 	"CI": "مازاد (کسری) جامع دوره",
 }
+# The ledger's balances by root type, against which the financial position is checked; the
+# result is the income and expense not yet closed into equity.
+BALANCE_CHECK_ROWS = ("ACT_ASSET", "ACT_LIABILITY", "ACT_EQUITY", "ACT_RESULT")
 # Rows that only check the statement; never shown.
-CHECK_ROWS = ("ACT_INCOME", "ACT_EXPENSE", "ACT_NP", "VAL_DIFF")
+CHECK_ROWS = ("ACT_INCOME", "ACT_EXPENSE", "ACT_NP", "VAL_DIFF", *BALANCE_CHECK_ROWS)
 
 
 def layout_file(folder):
@@ -140,6 +145,8 @@ def profile_layout(profile, kind="profit_and_loss"):
 	"""The layout a company's statement uses: its profile's choice or the shipped default."""
 	if kind == "comprehensive_income":
 		return profile.oci_template or layout_name(COMPREHENSIVE)
+	if kind == "balance_sheet":
+		return profile.get("bs_template") or layout_name(FINANCIAL_POSITION)
 	if profile.pl_template:
 		return profile.pl_template
 	return layout_name(BY_NATURE if profile.expense_analysis == "By Nature" else BY_FUNCTION)

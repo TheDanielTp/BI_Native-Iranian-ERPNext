@@ -24,6 +24,7 @@ class FinancialReportingProfile(Document):
 		for fieldname, report_type in (
 			("pl_template", "Profit and Loss Statement"),
 			("oci_template", "Custom Financial Statement"),
+			("bs_template", "Balance Sheet"),
 		):
 			template = self.get(fieldname)
 			if (

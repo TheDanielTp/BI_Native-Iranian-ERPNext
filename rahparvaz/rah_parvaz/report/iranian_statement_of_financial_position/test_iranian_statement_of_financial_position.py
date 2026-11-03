@@ -37,7 +37,7 @@ def test_single_period_chart_type():
 def check_live():
 	from rahparvaz.localization.test_standard_reports import _monthly_filters, _sample_year
 
-	base = _monthly_filters(_sample_year(), accumulated_values=1)[0]
+	base = frappe._dict(_monthly_filters(_sample_year(), accumulated_values=1)[0], basis="Books")
 	company = base.company
 	stock = execute_balance_sheet(base.copy())
 	report = frappe.get_doc("Report", "Iranian Statement of Financial Position")

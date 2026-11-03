@@ -52,6 +52,16 @@ def shipped_categories():
 		return json.load(handle)
 
 
+def shipped_balance_sheet_categories():
+	"""The app's Iranian Account Categories of the statement of financial position, as shipped.
+
+	The equity accounts of other comprehensive income keep their categories in
+	``account_categories.json``; the statement of financial position places them too.
+	"""
+	with open(os.path.join(categories_path(), "balance_sheet_categories.json"), encoding="utf-8") as handle:
+		return json.load(handle)
+
+
 def shipped_category_names(root_type=None):
 	return {
 		category["account_category_name"]

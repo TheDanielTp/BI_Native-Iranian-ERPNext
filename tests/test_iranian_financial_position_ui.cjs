@@ -56,7 +56,7 @@ assert.equal(
   report_settings.filters.find(
     (filter) => filter.fieldname === "show_account_details"
   ).depends_on,
-  "eval:doc.report_template"
+  "eval:doc.basis == 'Books' && (doc.report_template)"
 );
 
 const rows = [0, 1, 2, 3, 2, 1, null, 0].map((indent, rowIndex) =>
@@ -216,3 +216,78 @@ assert.match(
   /data-indent="2"\] \.dt-cell \{ background: color-mix\(in srgb, var\(--text-color\) 12%/
 );
 console.log("Iranian financial-position UI checks passed");
+
+// The statutory basis: the shared statement page behaviour, not the account tree.
+const position_filter_names = report_settings.filters.map(
+  (filter) => filter.fieldname
+);
+assert.deepEqual(position_filter_names.slice(0, 5), [
+  "basis",
+  "fiscal_year",
+  "comparative",
+  "unit",
+  "account_detail_level",
+]);
+assert.equal(
+  report_settings.filters.find((filter) => filter.fieldname === "basis")
+    .default,
+  "Standard"
+);
+for (const fieldname of [
+  "selected_view",
+  "accumulated_values",
+  "show_parent_levels",
+]) {
+  assert.match(
+    report_settings.filters.find((filter) => filter.fieldname === fieldname)
+      .depends_on,
+    /^eval:doc\.basis == 'Books'/
+  );
+}
+// Shared by both bases: the document kinds.
+assert.equal(
+  report_settings.filters.find(
+    (filter) => filter.fieldname === "exclude_closing_documents"
+  ).depends_on,
+  undefined
+);
+assert.equal(report_settings.tree, true);
+assert.equal(report_settings.initial_depth, 3);
+assert.equal(report_settings.get_pdf_format(report, "<html>"), null);
+
+const delegated = [];
+context.rahparvaz = {
+  performance_statements: {
+    formatter: () => "statutory",
+    after_datatable_render: (datatable) => delegated.push(datatable),
+  },
+};
+const statutory_report = {
+  ...report,
+  get_filter_value: (fieldname) => (fieldname === "basis" ? "Standard" : 0),
+};
+context.frappe.query_report = statutory_report;
+assert.equal(report_settings.tree, false);
+assert.equal(report_settings.initial_depth, undefined);
+assert.equal(report_settings.rahparvaz_statement, true);
+assert.equal(report_settings.rahparvaz_balance_statement, true);
+assert.equal(
+  report_settings.get_pdf_format(statutory_report, "<html>"),
+  "<html>"
+);
+assert.equal(
+  report_settings.formatter(
+    1,
+    0,
+    { fieldname: "period_0" },
+    { label: "x" },
+    () => "",
+    null
+  ),
+  "statutory"
+);
+report_settings.after_datatable_render("table");
+assert.deepEqual(delegated, ["table"]);
+calls.length = 0;
+context.apply_position_level(statutory_report);
+assert.deepEqual(calls, []);

@@ -273,6 +273,7 @@ def _check_statement_exclusion(company):
 	report = frappe.get_doc("Report", STATEMENT)
 	base = frappe._dict(
 		company=company,
+		basis="Books",
 		filter_based_on="Date Range",
 		period_start_date=str(year_start),
 		period_end_date=str(year_end),
@@ -381,7 +382,7 @@ def check_template_statement():
 	report = frappe.get_doc("Report", STATEMENT)
 
 	def magnitude(**flags):
-		result = report.execute_script_report(frappe._dict(filters, **flags))
+		result = report.execute_script_report(frappe._dict(filters, basis="Books", **flags))
 		return sum(
 			abs(value)
 			for row in result[1]

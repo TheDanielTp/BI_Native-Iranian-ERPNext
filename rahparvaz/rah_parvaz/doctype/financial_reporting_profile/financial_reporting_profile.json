@@ -16,6 +16,7 @@
   "templates_section",
   "pl_template",
   "oci_template",
+  "bs_template",
   "labels_section",
   "labels",
   "notes_section",
@@ -111,6 +112,13 @@
    "fieldname": "oci_template",
    "fieldtype": "Link",
    "label": "Comprehensive Income Layout",
+   "options": "Financial Report Template",
+   "description": "Empty: the shipped layout."
+  },
+  {
+   "fieldname": "bs_template",
+   "fieldtype": "Link",
+   "label": "Statement of Financial Position Layout",
    "options": "Financial Report Template",
    "description": "Empty: the shipped layout."
   },

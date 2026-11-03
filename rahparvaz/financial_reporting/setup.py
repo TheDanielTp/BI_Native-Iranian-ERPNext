@@ -6,6 +6,7 @@ from rahparvaz.financial_reporting.classification import (
 	NATURE_FIELD,
 	SCOPE_FIELD,
 	categories_path,
+	shipped_balance_sheet_categories,
 )
 from rahparvaz.financial_reporting.inheritance import OWN_FIELD, mark_own_classifications
 from rahparvaz.localization.standard_reports import REMAINING_FIELD
@@ -102,9 +103,14 @@ def create_reporting_custom_fields():
 def sync_account_categories():
 	"""Create the app's Iranian Account Categories that do not exist yet.
 
-	ERPNext only imports an app's categories when a company is created; existing sites
-	need them on migrate too. Existing categories are never changed.
+	ERPNext only imports an app's categories (``account_categories.json``) when a company is
+	created; existing sites need them on migrate too, and those of the statement of financial
+	position always come from here. Existing categories are never changed.
 	"""
-	from erpnext.accounts.doctype.account_category.account_category import import_account_categories
+	from erpnext.accounts.doctype.account_category.account_category import (
+		create_account_categories,
+		import_account_categories,
+	)
 
 	import_account_categories(categories_path())
+	create_account_categories([frappe._dict(category) for category in shipped_balance_sheet_categories()])

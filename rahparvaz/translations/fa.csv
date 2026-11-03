@@ -995,3 +995,10 @@ Only users with the role {0} can change Tafsili accounts in bulk.,فقط کار�
 "{0} is in {1}: enter the opening balance of a foreign-currency account by hand, with its exchange rate.",{0} به ارز {1} است: ماندهٔ افتتاحیهٔ حساب ارزی را دستی و با نرخ تبدیل آن وارد کنید.
 "{0} {1} of {2} now carries {3}, not {4}; the correction cannot be reversed without undoing a later change first.",{0} {1} از {2} اکنون {3} دارد، نه {4}؛ برگرداندن اصلاحیه بدون لغو تغییر بعدی ممکن نیست.
 "Row {0}: no live ledger row of {1} {2} carries {3} any more (changed again, or the voucher was cancelled); the correction cannot be reversed without undoing that first.",ردیف {0}: هیچ ردیف زندهٔ دفتر {1} {2} دیگر {3} را ندارد (دوباره تغییر کرده یا سند باطل شده است)؛ برگرداندن اصلاحیه بدون لغو آن ممکن نیست.
+Statement of Financial Position Layout,قالب صورت وضعیت مالی
+This statement uses the default settings: amounts in {0}.,این صورت با تنظیمات پیش‌فرض تهیه شده است: مبالغ به {0}.
+"The layout {0} lacks the rows {1}, so the statement cannot be checked against the ledger.",قالب {0} سطرهای {1} را ندارد و تطبیق صورت با دفاتر ممکن نیست.
+{0}: {1} {2} differ from the ledger {3} by {4}. Accounts not placed in any line: {5},{0}: {1} ({2}) با دفاتر ({3}) به مبلغ {4} اختلاف دارد. حساب‌هایی که در هیچ سطری منظور نشده‌اند: {5}
+Total equity and liabilities,مجموع حقوق مالکانه و بدهی‌ها
+{0}: total assets {1} do not equal total equity and liabilities {2} (difference {3}).,{0}: مجموع دارایی‌ها ({1}) با مجموع حقوق مالکانه و بدهی‌ها ({2}) برابر نیست (اختلاف {3}).
+"The ledger itself does not balance with these filters: a cost center, project or dimension filter can take only part of a document.",دفاتر با این فیلترها تراز نیست: فیلتر مرکز هزینه، پروژه یا بُعد حسابداری ممکن است فقط بخشی از یک سند را در بر بگیرد.

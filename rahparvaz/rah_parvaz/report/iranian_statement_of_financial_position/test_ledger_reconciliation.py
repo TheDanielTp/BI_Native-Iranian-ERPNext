@@ -99,7 +99,9 @@ def _assert_same(label, actual, expected):
 
 
 def _check_report(company, filters, expected_ends, entries, accounts):
-	result = frappe.get_doc("Report", REPORT).execute_script_report(frappe._dict(filters.copy()))
+	result = frappe.get_doc("Report", REPORT).execute_script_report(
+		frappe._dict(filters.copy(), basis="Books")
+	)
 	columns, rows, _, chart, summary = result[:5]
 	period_columns = [
 		column
