@@ -62,6 +62,7 @@ def resolve_leaf(text, filters):
 def get_editor_groups(company):
 	"""The company's enabled Tafsili groups, with their leaf counts, for the layer editor."""
 	frappe.get_doc("Company", company).check_permission("read")
+	frappe.has_permission("Tafsili Group", "read", throw=True)
 	groups = frappe.db.sql(
 		"""select grp.name, grp.group_code, grp.group_title, grp.tafsili_type, count(leaf.name) as leaf_count
 		from `tabTafsili Group` grp
@@ -89,6 +90,7 @@ def get_editor_groups(company):
 def search_group_leaves(company, group, txt="", start=0, page_len=50, selected=None):
 	"""Leaves of a group for the editor's checklist, with the total number that match."""
 	frappe.get_doc("Company", company).check_permission("read")
+	frappe.has_permission("Tafsili Leaf", "read", throw=True)
 	conditions, values = (
 		["leaf.company = %(company)s", "leaf.tafsili_group = %(group)s", "leaf.disabled = 0"],
 		{
@@ -115,6 +117,7 @@ def search_group_leaves(company, group, txt="", start=0, page_len=50, selected=N
 def match_group_leaves(company, group, txt=""):
 	"""Every leaf name of the group that matches the text: the editor's "select all matching"."""
 	frappe.get_doc("Company", company).check_permission("read")
+	frappe.has_permission("Tafsili Leaf", "read", throw=True)
 	filters = {"company": company, "tafsili_group": group, "disabled": 0}
 	or_filters = None
 	if txt:
@@ -166,6 +169,9 @@ def complete_row(company, account, values=None, context=None, auto=0, posting_da
 
 
 def _master_readable(doctype, name):
+	"""Read on the master and on the Tafsili accounts it is connected to, checked before the record is looked up."""
+	frappe.has_permission(doctype, "read", throw=True)
+	frappe.has_permission("Tafsili Leaf", "read", throw=True)
 	if not frappe.db.exists(doctype, name):
 		frappe.throw(_("{0} {1} does not exist.").format(_(doctype), name))
 	frappe.has_permission(doctype, "read", name, throw=True)
@@ -238,6 +244,7 @@ def leaf_link_master(leaf, doctype, name):
 def connection_connected_names(doctype):
 	"""Names of the masters of ``doctype`` connected to some Tafsili account (the list filter "without one")."""
 	frappe.has_permission(doctype, "read", throw=True)
+	frappe.has_permission("Tafsili Leaf", "read", throw=True)
 	return frappe.db.sql_list(
 		"select distinct reference_name from `tabTafsili Leaf Reference` where reference_doctype = %s limit 50000",
 		doctype,
@@ -364,6 +371,7 @@ def excel_import(company, file_url, dry_run=1):
 	from rahparvaz.tafsili import excel
 
 	frappe.get_doc("Company", company).check_permission("read")
+	frappe.has_permission("Tafsili Leaf", "create", throw=True)
 	rows = _read_uploaded_sheet(file_url)
 	return excel.import_leaves(company, rows, cint(dry_run))
 
@@ -388,6 +396,7 @@ def opening_import(company, file_url, posting_date, temp_account=None, dry_run=1
 	from rahparvaz.tafsili import opening
 
 	frappe.get_doc("Company", company).check_permission("read")
+	frappe.has_permission("Journal Entry", "create", throw=True)
 	rows = _read_uploaded_sheet(file_url)
 	return opening.import_opening(company, rows, posting_date, temp_account or None, cint(dry_run))
 
@@ -397,6 +406,7 @@ def opening_temporary_account(company):
 	from rahparvaz.tafsili import opening
 
 	frappe.get_doc("Company", company).check_permission("read")
+	frappe.has_permission("Journal Entry", "create", throw=True)
 	return opening.temporary_account(company)
 
 
@@ -406,6 +416,7 @@ def cheque_opening_import(company, file_url, dry_run=1):
 	from rahparvaz.cheque import opening
 
 	frappe.get_doc("Company", company).check_permission("read")
+	frappe.has_permission("Cheque", "create", throw=True)
 	rows = _read_uploaded_sheet(file_url)
 	return opening.import_open_cheques(company, rows, cint(dry_run))
 
@@ -425,6 +436,7 @@ def cheque_opening_reconcile(company, as_on=None):
 	from rahparvaz.cheque import opening
 
 	frappe.get_doc("Company", company).check_permission("read")
+	frappe.has_permission("Cheque", "read", throw=True)
 	return opening.reconcile(company, as_on)
 
 

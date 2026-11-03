@@ -292,6 +292,7 @@ def validate_gl_entry(doc, method=None):
 @frappe.whitelist()
 def cancel_with_reason(voucher_type, voucher_no, reason):
 	"""The changer's way to cancel a permanent voucher: the reason goes to the register's trail."""
+	frappe.has_permission(voucher_type, "cancel", throw=True)
 	if not (reason or "").strip():
 		frappe.throw(_("Give the reason."))
 	frappe.flags.register_reason = reason

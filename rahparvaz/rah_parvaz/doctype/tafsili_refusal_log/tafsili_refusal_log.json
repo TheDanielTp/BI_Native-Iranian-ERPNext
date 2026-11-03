@@ -97,6 +97,12 @@
    "read": 1,
    "report": 1,
    "role": "System Manager"
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Auditor"
   }
  ],
  "sort_field": "creation",

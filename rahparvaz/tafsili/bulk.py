@@ -9,7 +9,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, now_datetime
 
-from rahparvaz.tafsili import connection, registry, safety
+from rahparvaz.tafsili import connection, correction, registry, safety
 from rahparvaz.tafsili.text import normalize_text
 
 BATCH = 200
@@ -73,7 +73,7 @@ def unconnected(company, doctype, group, limit=BATCH, after=None, names=None, co
 
 def preview_connect(company, doctype, group):
 	"""What "connect many" would do: how many masters have no account in the group, and the first few."""
-	_check(company, doctype, group)
+	_check(company, doctype, group, write=False)
 	return {
 		"count": unconnected(company, doctype, group, count=True),
 		"sample": [
@@ -82,10 +82,28 @@ def preview_connect(company, doctype, group):
 	}
 
 
-def _check(company, doctype, group):
+def _check(company, doctype, group, write=True):
+	"""Who may look at, or make, a mass change in a company's group.
+
+	Looking needs read on the company, the masters and the Tafsili accounts. A run (or confirmed links) writes up to
+	thousands of rows under the run's own rights, so it also needs to create Tafsili accounts and the correction role
+	(Accounts Manager unless the settings name another; a System Manager always).
+	"""
+	frappe.get_doc("Company", company).check_permission("read")
 	connection._check_group(group, company, doctype)
-	frappe.has_permission("Tafsili Leaf", "create", throw=True)
 	frappe.has_permission(doctype, "read", throw=True)
+	frappe.has_permission("Tafsili Leaf", "read", throw=True)
+	if not write:
+		return
+	frappe.has_permission("Tafsili Leaf", "create", throw=True)
+	roles = set(frappe.get_roles())
+	if correction.correction_role() not in roles and "System Manager" not in roles:
+		frappe.throw(
+			_("Only users with the role {0} can change Tafsili accounts in bulk.").format(
+				correction.correction_role()
+			),
+			frappe.PermissionError,
+		)
 
 
 # --- Runs -------------------------------------------------------------------------------------------------------------
@@ -125,7 +143,7 @@ def start_disconnect(company, doctype, group, names):
 
 def start_create_masters(company, doctype, group):
 	"""Queue "create masters from accounts": a master of ``doctype`` for each account of the group that has none."""
-	connection._check_group(group, company, doctype)
+	_check(company, doctype, group)
 	frappe.has_permission("Tafsili Leaf", "write", throw=True)
 	frappe.has_permission(doctype, "create", throw=True)
 	run = _make_run(CREATE, company, doctype, group)
@@ -147,6 +165,7 @@ def _enqueue(run_name):
 
 
 def cancel(run_name):
+	frappe.has_permission("Tafsili Bulk Run", "read", throw=True)
 	run = frappe.get_doc("Tafsili Bulk Run", run_name)
 	run.check_permission("read")
 	# Stopping a run takes the same rights as starting one.
@@ -157,6 +176,7 @@ def cancel(run_name):
 
 def retry(run_name):
 	"""A new run over the masters that failed in ``run_name``."""
+	frappe.has_permission("Tafsili Bulk Run", "read", throw=True)
 	run = frappe.get_doc("Tafsili Bulk Run", run_name)
 	run.check_permission("read")
 	names = [row.master_name for row in run.failures]
@@ -306,7 +326,7 @@ def _run_create(doc, options):
 def propose_pairs(company, doctype, group, limit=500):
 	"""[{leaf, master, leaf_title, master_title}] pairs of an unconnected master and an unconnected account of the group
 	whose titles are the same after normalisation. Nothing is linked: the person confirms each pair."""
-	_check(company, doctype, group)
+	_check(company, doctype, group, write=False)
 	unmatched = {}
 	for leaf, title in frappe.db.sql(
 		"""select leaf.name, leaf.title_key from `tabTafsili Leaf` leaf

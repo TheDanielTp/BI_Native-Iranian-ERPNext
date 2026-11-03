@@ -538,6 +538,8 @@ CHECKS = {
 
 def run(company, filters=None, only=None):
 	"""Every check (or the named one) for a company: rows with the check's name, capped per check."""
+	frappe.get_doc("Company", company).check_permission("read")
+	frappe.has_permission("Tafsili Leaf", "read", throw=True)
 	filters = frappe._dict(filters or {})
 	rows = []
 	for name, check in CHECKS.items():

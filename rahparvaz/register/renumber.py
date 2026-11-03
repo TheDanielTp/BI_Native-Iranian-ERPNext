@@ -43,6 +43,7 @@ def plan(company, fiscal_year):
 
 @frappe.whitelist()
 def preview(company, fiscal_year):
+	frappe.has_permission("Voucher Register Entry", "read", throw=True)
 	changes = plan(company, fiscal_year)
 	return {"changed": len(changes), "first": changes[:PREVIEW_ROWS]}
 

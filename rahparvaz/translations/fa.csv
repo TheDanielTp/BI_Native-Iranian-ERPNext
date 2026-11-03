@@ -992,3 +992,4 @@ ledger repost,ثبت مجدد دفاتر
 Fiscal year {0} of {1} is closed (Final) in the voucher register: a System Manager must reopen it before anything is posted into it.,سال مالی {0} شرکت {1} در دفتر ثبت اسناد بسته (قطعی) است؛ پیش از هر ثبتی در آن، مدیر سیستم باید آن را بازگشایی کند.
 Fiscal Year Closed,سال مالی بسته
 The Tafsili columns for {0} layers are being created in the background.,ستون‌های تفصیلی برای {0} سطح در پس‌زمینه ساخته می‌شوند.
+Only users with the role {0} can change Tafsili accounts in bulk.,فقط کاربرانی با نقش {0} می‌توانند حساب‌های تفصیلی را به‌صورت گروهی تغییر دهند.
