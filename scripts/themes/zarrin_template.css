@@ -15,51 +15,52 @@
 /* --- Zarrin Light: white and gold ------------------------------------------------ */
 
 [data-rp-theme="zarrin"][data-theme="light"] {
-	/* Warm-white ramp: whites keep a trace of gold, darks are warm black. */
-	--gray-50: #fbfaf6;
-	--gray-100: #f5f2ea;
-	--gray-200: #ece7da;
-	--gray-300: #ddd6c4;
-	--gray-400: #bfb6a0;
-	--gray-500: #918a78;
-	--gray-600: #6e685a;
-	--gray-700: #4b463b;
-	--gray-800: #302c24;
-	--gray-900: #1d1a14;
-	--gray-450: #a8a08c;
-	--gray-950: #13110d;
+	/* Neutral white ramp: whites carry only a breath of gold, darks are warm black. */
+	--gray-50: #fbfaf7;
+	--gray-100: #f3f2f0;
+	--gray-200: #e8e7e5;
+	--gray-300: #d7d6d3;
+	--gray-400: #b7b7b3;
+	--gray-500: #8b8a87;
+	--gray-600: #696865;
+	--gray-700: #474643;
+	--gray-800: #2d2c29;
+	--gray-900: #1b1a17;
+	--gray-450: #a1a09d;
+	--gray-950: #12110e;
 
 	--rp-accent: #c9a227;
 	--rp-accent-soft: rgba(201, 162, 39, 0.24);
-	--rp-ink: #3a2c08;
+	--rp-ink: #2f2e2b;
 	/* Gold hairline grid with diamonds at the crossings. */
 	--rp-canvas-pattern: @@GRID_LIGHT@@;
-	/* Page header: a champagne wash. */
-	--rp-head-from: #f3e9cf;
-	--rp-head-to: #fbf8f0;
-	--rp-head-border: #e8dab4;
-	--rp-head-btn-bg: #efe2bf;
-	--rp-head-btn-hover: #e6d5a8;
+	/* Page header: white with a faint gold wash and a gold rule. */
+	--rp-head-from: #f5f2ea;
+	--rp-head-to: #fdfcfa;
+	--rp-head-border: #e3d6b0;
+	--rp-head-btn-bg: #efeadd;
+	--rp-head-btn-hover: #e7dec6;
 	--rp-head-btn-text: #5e4810;
-	--rp-canvas-glow: radial-gradient(1100px 520px at 100% -8%, rgba(212, 175, 55, 0.10), transparent 62%),
-		radial-gradient(900px 480px at 0% 108%, rgba(212, 175, 55, 0.07), transparent 60%);
+	--rp-canvas-glow: radial-gradient(1100px 520px at 100% -8%, rgba(212, 175, 55, 0.06), transparent 62%),
+		radial-gradient(900px 480px at 0% 108%, rgba(212, 175, 55, 0.04), transparent 60%);
 
-	/* Sidebar: champagne gold with dark text and a gold edge. */
-	--rp-sidebar-bg: linear-gradient(180deg, #f6edd3 0%, #efe1b8 55%, #e7d49e 100%);
+	/* Sidebar: white under the gold lattice, with dark text and a gold rule on the edge;
+	 * hover and the active item are gold washes, since white on white would vanish. */
+	--rp-sidebar-bg: linear-gradient(180deg, #ffffff 0%, #fdfcf9 60%, #f8f5ec 100%);
 	--rp-sidebar-tile: @@LATTICE_LIGHT@@;
-	--rp-sidebar-toggle: #efe1b8;
-	--rp-sidebar-edge: rgba(138, 106, 18, 0.32);
-	--rp-sidebar-strong: #1d1a14;
-	--rp-sidebar-text: #2e2410;
+	--rp-sidebar-toggle: #fdfcf9;
+	--rp-sidebar-edge: rgba(168, 132, 31, 0.5);
+	--rp-sidebar-strong: #1b1a17;
+	--rp-sidebar-text: #262622;
 	--rp-sidebar-muted: #5e4d22;
 	--rp-sidebar-light: #6f5d2e;
 	--rp-sidebar-faint: #8a7642;
-	--rp-sidebar-soft: #4a3b16;
-	--rp-sidebar-softer: #3a2e10;
+	--rp-sidebar-soft: #3e3d3a;
+	--rp-sidebar-softer: #30302c;
 	--rp-sidebar-icon: #5e4810;
-	--rp-sidebar-hover: rgba(138, 106, 18, 0.10);
-	--rp-sidebar-active: rgba(255, 255, 255, 0.72);
-	--rp-sidebar-line: rgba(138, 106, 18, 0.20);
+	--rp-sidebar-hover: rgba(201, 162, 39, 0.12);
+	--rp-sidebar-active: rgba(212, 175, 55, 0.2);
+	--rp-sidebar-line: rgba(138, 106, 18, 0.18);
 
 	/* Brand: antique gold #8a6a12 carries white text at 5.1:1. */
 	--rp-btn-from: #8a6a12;
@@ -84,63 +85,64 @@
 	--highlight-shadow: 1px 1px 10px var(--rp-gold-100), 0 0 4px var(--rp-gold-500);
 	--icon-stroke: var(--gray-800);
 
-	/* Surfaces: warm white page, white cards, gold-washed hover. */
-	--bg-color: #faf8f2;
+	/* Surfaces: a soft white page (a shade below the cards), white cards, gold-washed
+	 * hover. */
+	--bg-color: #f3f3f0;
 	--fg-color: #ffffff;
 	--card-bg: #ffffff;
 	--modal-bg: #ffffff;
 	--popover-bg: #ffffff;
-	--subtle-accent: #f5f1e6;
+	--subtle-accent: #f2f1ef;
 	--subtle-fg: var(--gray-100);
-	--fg-hover-color: #f6f2e8;
-	--control-bg: #f6f3ea;
+	--fg-hover-color: #f3f2f0;
+	--control-bg: #f4f3f0;
 	--control-bg-on-gray: var(--gray-200);
-	--highlight-color: #fcf6e4;
+	--highlight-color: #f7f6f3;
 	--yellow-highlight-color: #fbf2d6;
-	--btn-default-bg: #f2ecdd;
-	--btn-default-hover-bg: #e9e1cc;
-	--btn-ghost-hover-bg: #f0eadb;
+	--btn-default-bg: #edecea;
+	--btn-default-hover-bg: #e2e1df;
+	--btn-ghost-hover-bg: #ebeae8;
 
-	--text-color: #1f1b12;
-	--heading-color: #16130c;
-	--text-neutral: #16130c;
-	--text-muted: #5a5345;
-	--text-light: #746c5c;
+	--text-color: #1c1b18;
+	--heading-color: #141310;
+	--text-neutral: #141310;
+	--text-muted: #555450;
+	--text-light: #6e6d69;
 
-	--border-color: #ece5d3;
-	--dark-border-color: #dcd2b9;
-	--table-border-color: #eee8d8;
-	--btn-group-border-color: #ddd6c4;
+	--border-color: #e6e5e3;
+	--dark-border-color: #d3d3d0;
+	--table-border-color: #e9e8e6;
+	--btn-group-border-color: #d7d6d3;
 
 	/* Espresso tokens (Frappe 16.53+). The legacy names above are now aliases of
 	 * these and new components read them directly; surface-gray-5..10 and
 	 * outline-gray-5..9 follow the gray ramp. */
 	--surface-base: #ffffff;
-	--surface-sidebar: #f5f1e6;
+	--surface-sidebar: #f2f1ef;
 	--surface-elevation-1: #ffffff;
 	--surface-elevation-2: #ffffff;
 	--surface-elevation-3: #ffffff;
 	--ink-base: #ffffff;
 	--outline-base: #ffffff;
-	--outline-elevation-1: #ece7da;
-	--outline-elevation-2: #ece7da;
-	--surface-gray-1: #faf8f2;
-	--surface-gray-2: #f5f2ea;
-	--surface-gray-3: #ece7da;
-	--surface-gray-4: #ddd6c4;
-	--ink-gray-1: #ece7da;
-	--ink-gray-2: #ddd6c4;
-	--ink-gray-3: #bfb6a0;
-	--ink-gray-4: #918a78;
-	--ink-gray-5: #746c5c;
-	--ink-gray-6: #5a5345;
-	--ink-gray-7: #4b463b;
-	--ink-gray-8: #1f1b12;
-	--ink-gray-9: #16130c;
-	--outline-gray-1: #ece7da;
-	--outline-gray-2: #ddd6c4;
-	--outline-gray-3: #bfb6a0;
-	--outline-gray-4: #918a78;
+	--outline-elevation-1: #e8e7e5;
+	--outline-elevation-2: #e8e7e5;
+	--surface-gray-1: #f9f8f5;
+	--surface-gray-2: #f3f2f0;
+	--surface-gray-3: #e8e7e5;
+	--surface-gray-4: #d7d6d3;
+	--ink-gray-1: #e8e7e5;
+	--ink-gray-2: #d7d6d3;
+	--ink-gray-3: #b7b7b3;
+	--ink-gray-4: #8b8a87;
+	--ink-gray-5: #6e6d69;
+	--ink-gray-6: #555450;
+	--ink-gray-7: #474643;
+	--ink-gray-8: #1c1b18;
+	--ink-gray-9: #141310;
+	--outline-gray-1: #e8e7e5;
+	--outline-gray-2: #d7d6d3;
+	--outline-gray-3: #b7b7b3;
+	--outline-gray-4: #8b8a87;
 
 	/* White on white needs crisp edges: hairline first, soft gold-tinted lift. */
 	--shadow-xs: 0 0 0 1px rgba(94, 72, 16, 0.08), 0 1px 2px rgba(94, 72, 16, 0.05);
@@ -155,12 +157,12 @@
 	--rp-card-shadow: 0 0 0 1px rgba(94, 72, 16, 0.08), 0 1px 2px rgba(94, 72, 16, 0.05),
 		0 8px 20px -10px rgba(94, 72, 16, 0.16);
 
-	--rp-table-head-bg: #f6eed8;
+	--rp-table-head-bg: #efeeec;
 	--rp-table-head-text: #5e4810;
 	--rp-row-tint: var(--rp-gold-500);
 	/* Ledger rows: white stripes; totals step into gold. */
-	--rp-row-alt: #fbf9f4;
-	--rp-row-total: #f7edd2;
+	--rp-row-alt: #faf9f7;
+	--rp-row-total: #eeedeb;
 	--rp-row-grand: #efdfae;
 
 	/* Report summaries cycle gold, black, bronze, steel. */
@@ -185,12 +187,12 @@
 
 	/* Charts (desk_themes.js): categorical palette, the theme's tone of each hue
 	 * family (requested colours keep their meaning), and the heatmap ramp. */
-	--rp-chart-1: #8a6a12; --rp-chart-2: #1d1a14; --rp-chart-3: #c9a227; --rp-chart-4: #8c5a2b; --rp-chart-5: #4d6380; --rp-chart-6: #7a7262;
+	--rp-chart-1: #8a6a12; --rp-chart-2: #1b1a17; --rp-chart-3: #c9a227; --rp-chart-4: #8c5a2b; --rp-chart-5: #4d6380; --rp-chart-6: #74736f;
 	--rp-chart-red: #a5432f; --rp-chart-orange: #b8742a; --rp-chart-yellow: #c9a227; --rp-chart-green: #4f7f4e; --rp-chart-teal: #3f7f78;
-	--rp-chart-blue: #4d6380; --rp-chart-purple: #6b557f; --rp-chart-pink: #9c5a72; --rp-chart-grey: #918a78;
-	--rp-chart-heat-0: #ece7da; --rp-chart-heat-1: #efe0b0; --rp-chart-heat-2: #dcc06a; --rp-chart-heat-3: #b8932a; --rp-chart-heat-4: #7a5d0f;
+	--rp-chart-blue: #4d6380; --rp-chart-purple: #6b557f; --rp-chart-pink: #9c5a72; --rp-chart-grey: #8b8a87;
+	--rp-chart-heat-0: #e8e7e5; --rp-chart-heat-1: #efe0b0; --rp-chart-heat-2: #dcc06a; --rp-chart-heat-3: #b8932a; --rp-chart-heat-4: #7a5d0f;
 
-	--scrollbar-thumb-color: #d8cdb0;
+	--scrollbar-thumb-color: #cececb;
 	--scrollbar-track-color: transparent;
 }
 

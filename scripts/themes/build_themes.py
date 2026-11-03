@@ -97,22 +97,27 @@ def zar(color, star_opacity, dot_opacity):
 	)
 
 
-# Sidebar: a shamseh (sunburst medallion), a ring inside a dotted ring.
-def shamseh(color, opacity="0.16"):
-	return url(
-		f"<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'>"
-		f"<g fill='none' stroke='{color}' stroke-opacity='{opacity}'><circle cx='32' cy='32' r='7'/>"
-		f"<circle cx='32' cy='32' r='13' stroke-dasharray='1.6 4.2' stroke-linecap='round'/></g>"
-		f"<g fill='{color}' fill-opacity='{opacity}'><circle cx='0' cy='0' r='1.6'/><circle cx='64' cy='0' r='1.6'/>"
-		f"<circle cx='0' cy='64' r='1.6'/><circle cx='64' cy='64' r='1.6'/></g></svg>"
+# Sidebar: a jadval, the ruled gold border of an illuminated page. Beside the sidebar's
+# gold edge rule runs a string of small lozenges and beads, so the panel's labels sit on
+# plain ground. The tile is symmetric, so it reads the same on either edge; it is placed
+# on the content-facing edge (--rp-edge-side) and repeated down the panel.
+def jadval(color, line_opacity, opacity):
+	return (
+		url(
+			f"<svg xmlns='http://www.w3.org/2000/svg' width='12' height='22' viewBox='0 0 12 22'>"
+			f"<path d='M6 0v22' fill='none' stroke='{color}' stroke-opacity='{line_opacity}' stroke-width='0.8'/>"
+			f"<g fill='{color}' fill-opacity='{opacity}'><path d='M6 7.4 8.4 11 6 14.6 3.6 11z'/>"
+			f"<circle cx='6' cy='0' r='1.1'/><circle cx='6' cy='22' r='1.1'/></g></svg>"
+		)
+		+ " var(--rp-edge-side) top / 12px 22px repeat-y"
 	)
 
 
 LAJEVARD = {
 	"ZAR_LIGHT": zar("#b8913a", "0.30", "0.34"),
 	"ZAR_DARK": zar("#d9b45c", "0.20", "0.24"),
-	"SHAMSEH": shamseh("#e3c06a"),
-	"SHAMSEH_ON_LIGHT": shamseh("#a07d1c", "0.24"),
+	"JADVAL": jadval("#e3c06a", "0.3", "0.5"),
+	"JADVAL_ON_LIGHT": jadval("#a07d1c", "0.35", "0.6"),
 }
 
 

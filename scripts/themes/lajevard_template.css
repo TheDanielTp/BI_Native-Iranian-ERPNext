@@ -1,6 +1,6 @@
-/* Lajevard desk theme: the lapis and gold of Persian illuminated manuscripts, on ivory
- * paper flecked with gold (zar-afshan), with a deep lapis sidebar under a faint sun
- * medallion (shamseh). Only colours and ornaments live here; desk_themes.css applies
+/* Lajevard desk theme: the lapis and gold of Persian illuminated manuscripts, on pale
+ * lapis paper flecked with gold (zar-afshan), with a lapis sidebar edged by a gold
+ * border band (jadval). Only colours and ornaments live here; desk_themes.css applies
  * them to the desk for every Rahparvaz theme.
  */
 
@@ -20,7 +20,7 @@
 	--rp-tile-3: #2f7f86;
 	--rp-tile-4: #7a4a7e;
 
-	/* Sidebar (night): deep lapis under a faint gold sun medallion (shamseh). The light
+	/* Sidebar (night): deep lapis with a gold border band (jadval) on its edge. The light
 	 * mode overrides these below. */
 	--rp-sidebar-text: #e9edf9;
 	--rp-sidebar-muted: #b3bde0;
@@ -30,7 +30,7 @@
 	--rp-sidebar-softer: #dbe1f4;
 	--rp-sidebar-icon: #c9d2f0;
 	--rp-sidebar-toggle: #1a2b66;
-	--rp-sidebar-tile: @@SHAMSEH@@;
+	--rp-sidebar-tile: @@JADVAL@@;
 
 	/* App icons: shift Frappe's blue to lapis. */
 	--rp-icon-filter: hue-rotate(18deg) saturate(0.8) brightness(0.66);
@@ -41,18 +41,18 @@
 /* --- Lajevard Light -------------------------------------------------------------- */
 
 [data-rp-theme="lajevard"][data-theme="light"] {
-	/* Ivory lights, lapis-ink darks. */
-	--gray-50: #faf8f3;
-	--gray-100: #f2efe8;
-	--gray-200: #e8e4da;
-	--gray-300: #dbd6ca;
-	--gray-400: #bdb8ad;
-	--gray-500: #918d86;
+	/* Lapis-grey lights, lapis-ink darks. */
+	--gray-50: #f5f8ff;
+	--gray-100: #eceff6;
+	--gray-200: #e1e4eb;
+	--gray-300: #d3d6de;
+	--gray-400: #b4b9c1;
+	--gray-500: #898e98;
 	--gray-600: #6f6e72;
 	--gray-700: #4a4d5c;
 	--gray-800: #30344a;
 	--gray-900: #1b2033;
-	--gray-450: #a7a29a;
+	--gray-450: #9ea3ac;
 	--gray-950: #121521;
 
 	--rp-accent: #b8913a;
@@ -67,25 +67,25 @@
 	--rp-head-btn-bg: #d3dbf1;
 	--rp-head-btn-hover: #c2cdeb;
 	--rp-head-btn-text: #1d2f6f;
-	/* Sidebar (light): pale lapis with lapis-ink text, a gold shamseh and a gold rule on
-	 * the content edge, like the ruled border of an illuminated page. */
-	--rp-sidebar-bg: linear-gradient(180deg, #eaeef9 0%, #dfe5f5 50%, #d5ddf2 100%);
-	--rp-sidebar-tile: @@SHAMSEH_ON_LIGHT@@;
-	--rp-sidebar-toggle: #dfe5f5;
+	/* Sidebar (light): lapis wash, a step deeper than the paper, with lapis-ink text and
+	 * a gold rule and border band on the content edge, like an illuminated page. */
+	--rp-sidebar-bg: linear-gradient(180deg, #dfe6f7 0%, #d0d9f2 50%, #c4cfee 100%);
+	--rp-sidebar-tile: @@JADVAL_ON_LIGHT@@;
+	--rp-sidebar-toggle: #d0d9f2;
 	--rp-sidebar-edge: rgba(184, 145, 58, 0.5);
 	--rp-sidebar-strong: #0f1a45;
 	--rp-sidebar-text: #16255a;
 	--rp-sidebar-muted: #3d4c80;
 	--rp-sidebar-light: #4b5a8c;
-	--rp-sidebar-faint: #6875a1;
+	--rp-sidebar-faint: #57648f;
 	--rp-sidebar-soft: #26356c;
 	--rp-sidebar-softer: #1c2b62;
 	--rp-sidebar-icon: #23408e;
-	--rp-sidebar-hover: rgba(35, 64, 142, 0.08);
+	--rp-sidebar-hover: rgba(35, 64, 142, 0.1);
 	--rp-sidebar-active: rgba(255, 255, 255, 0.75);
 	--rp-sidebar-line: rgba(35, 64, 142, 0.16);
 	--rp-canvas-glow: radial-gradient(1100px 520px at 100% -8%, rgba(35, 64, 142, 0.09), transparent 62%),
-		radial-gradient(900px 480px at 0% 108%, rgba(184, 145, 58, 0.11), transparent 60%);
+		radial-gradient(900px 480px at 0% 108%, rgba(184, 145, 58, 0.07), transparent 60%);
 
 	/* Brand: lapis #23408e carries white text at 9.6:1. */
 	--rp-btn-from: #2a4ba3;
@@ -110,22 +110,22 @@
 	--highlight-shadow: 1px 1px 10px var(--rp-lajevard-50), 0 0 4px var(--rp-lajevard-500);
 	--icon-stroke: var(--gray-800);
 
-	/* Surfaces: ivory paper, white cards, lapis-tinted hover. */
-	--bg-color: #f7f3ea;
+	/* Surfaces: pale lapis paper, white cards, lapis-tinted hover. */
+	--bg-color: #f0f3fa;
 	--fg-color: #ffffff;
 	--card-bg: #ffffff;
 	--modal-bg: #ffffff;
 	--popover-bg: #ffffff;
-	--subtle-accent: #efece4;
+	--subtle-accent: #e9ecf3;
 	--subtle-fg: var(--gray-100);
-	--fg-hover-color: #f1eee7;
-	--control-bg: #f2f0ea;
+	--fg-hover-color: #ebeef5;
+	--control-bg: #edf0f6;
 	--control-bg-on-gray: var(--gray-200);
 	--highlight-color: #eef1fa;
 	--yellow-highlight-color: #faf1da;
-	--btn-default-bg: #eeebe3;
-	--btn-default-hover-bg: #e4e0d5;
-	--btn-ghost-hover-bg: #ebe8e0;
+	--btn-default-bg: #e8ebf2;
+	--btn-default-hover-bg: #dde0e7;
+	--btn-ghost-hover-bg: #e5e8ef;
 
 	--text-color: #252a3d;
 	--heading-color: #1b2033;
@@ -133,40 +133,40 @@
 	--text-muted: #585c6c;
 	--text-light: #65697a;
 
-	--border-color: #e6e1d6;
-	--dark-border-color: #d7d1c4;
-	--table-border-color: #eae6dd;
-	--btn-group-border-color: #dbd6ca;
+	--border-color: #dee2e8;
+	--dark-border-color: #ced2d9;
+	--table-border-color: #e3e6ed;
+	--btn-group-border-color: #d3d6de;
 
 	/* Espresso tokens (Frappe 16.53+). The legacy names above are now aliases of
 	 * these and new components read them directly; surface-gray-5..10 and
 	 * outline-gray-5..9 follow the gray ramp. */
 	--surface-base: #ffffff;
-	--surface-sidebar: #efece4;
+	--surface-sidebar: #e9ecf3;
 	--surface-elevation-1: #ffffff;
 	--surface-elevation-2: #ffffff;
 	--surface-elevation-3: #ffffff;
 	--ink-base: #ffffff;
 	--outline-base: #ffffff;
-	--outline-elevation-1: #e8e4da;
-	--outline-elevation-2: #e8e4da;
-	--surface-gray-1: #f8f6f1;
-	--surface-gray-2: #f2efe8;
-	--surface-gray-3: #e8e4da;
-	--surface-gray-4: #dbd6ca;
-	--ink-gray-1: #e8e4da;
-	--ink-gray-2: #dbd6ca;
-	--ink-gray-3: #bdb8ad;
-	--ink-gray-4: #918d86;
+	--outline-elevation-1: #e1e4eb;
+	--outline-elevation-2: #e1e4eb;
+	--surface-gray-1: #f3f6fd;
+	--surface-gray-2: #eceff6;
+	--surface-gray-3: #e1e4eb;
+	--surface-gray-4: #d3d6de;
+	--ink-gray-1: #e1e4eb;
+	--ink-gray-2: #d3d6de;
+	--ink-gray-3: #b4b9c1;
+	--ink-gray-4: #898e98;
 	--ink-gray-5: #65697a;
 	--ink-gray-6: #585c6c;
 	--ink-gray-7: #4a4d5c;
 	--ink-gray-8: #252a3d;
 	--ink-gray-9: #1b2033;
-	--outline-gray-1: #e8e4da;
-	--outline-gray-2: #dbd6ca;
-	--outline-gray-3: #bdb8ad;
-	--outline-gray-4: #918d86;
+	--outline-gray-1: #e1e4eb;
+	--outline-gray-2: #d3d6de;
+	--outline-gray-3: #b4b9c1;
+	--outline-gray-4: #898e98;
 
 	/* Ink-tinted shadows. */
 	--shadow-xs: 0 0.5px 0 rgba(27, 32, 51, 0.04), 0 0 0 1px rgba(27, 32, 51, 0.07),
@@ -188,9 +188,8 @@
 	--rp-table-head-bg: #e8ecf7;
 	--rp-table-head-text: #1d2f6f;
 	--rp-row-tint: var(--rp-lajevard-600);
-	/* Ledger rows: stripes stay ivory; totals step into lapis.
-	 * (An ivory/lapis mix greys out, so these are chosen, not blended.) */
-	--rp-row-alt: #f8f6f0;
+	/* Ledger rows: stripes stay in the paper's lapis-grey; totals step into lapis. */
+	--rp-row-alt: #f3f6fc;
 	--rp-row-total: #e7ecf7;
 	--rp-row-grand: #d5ddf1;
 
@@ -208,10 +207,10 @@
 	 * family (requested colours keep their meaning), and the heatmap ramp. */
 	--rp-chart-1: #23408e; --rp-chart-2: #b8913a; --rp-chart-3: #2f7f86; --rp-chart-4: #7a4a7e; --rp-chart-5: #b5523b; --rp-chart-6: #5f7f3e;
 	--rp-chart-red: #b5523b; --rp-chart-orange: #c7773a; --rp-chart-yellow: #b8913a; --rp-chart-green: #4f8a5a; --rp-chart-teal: #2f7f86;
-	--rp-chart-blue: #23408e; --rp-chart-purple: #6a4c9c; --rp-chart-pink: #a8527e; --rp-chart-grey: #918d86;
-	--rp-chart-heat-0: #e8e4da; --rp-chart-heat-1: #c9d3ee; --rp-chart-heat-2: #8fa3d8; --rp-chart-heat-3: #4a68b5; --rp-chart-heat-4: #1d3678;
+	--rp-chart-blue: #23408e; --rp-chart-purple: #6a4c9c; --rp-chart-pink: #a8527e; --rp-chart-grey: #898e98;
+	--rp-chart-heat-0: #e1e4eb; --rp-chart-heat-1: #c9d3ee; --rp-chart-heat-2: #8fa3d8; --rp-chart-heat-3: #4a68b5; --rp-chart-heat-4: #1d3678;
 
-	--scrollbar-thumb-color: #ccc6b8;
+	--scrollbar-thumb-color: #c3c7ce;
 	--scrollbar-track-color: transparent;
 }
 
