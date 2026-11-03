@@ -14,7 +14,6 @@ from frappe.utils import cint
 from rahparvaz.tafsili import completion, refusals, settings
 from rahparvaz.tafsili import layers as rules
 
-REPOST_FLAGS = ("through_repost_accounting_ledger", "through_repost_item_valuation")
 # What a layer is derived from at the GL: the account and the row's party, cost center and project.
 GL_KEY_FIELDS = ("account", "party_type", "party", "cost_center", "project")
 # What a change of cost center or project on a submitted voucher can break: the row no longer agrees with its Tafsili.
@@ -35,10 +34,31 @@ def gl_keys(entry):
 
 
 def is_repost(entry):
-	"""ERPNext rebuilds ledgers without the user's input: a repost fills what it can and never refuses."""
+	"""ERPNext rebuilds ledgers without the user's input: a repost fills what it can and never refuses.
+
+	Repost Item Valuation marks the GL rows it makes ``from_repost``. A Repost Accounting Ledger only sets a
+	request-wide flag that it never clears, so after one repost in a job every later row would pass as a repost and
+	never be refused; that flag counts only for a voucher a repost is working on.
+	"""
+	if (entry.flags.get("from_repost") if hasattr(entry, "flags") else False) or frappe.flags.get(
+		"through_repost_item_valuation"
+	):
+		return True
 	return bool(
-		any(frappe.flags.get(flag) for flag in REPOST_FLAGS)
-		or (entry.flags.get("from_repost") if hasattr(entry, "flags") else False)
+		frappe.flags.get("through_repost_accounting_ledger")
+		and _being_reposted(entry.get("voucher_type"), entry.get("voucher_no"))
+	)
+
+
+def _being_reposted(voucher_type, voucher_no):
+	return bool(
+		frappe.db.sql(
+			"""select 1 from `tabRepost Accounting Ledger Items` item
+			inner join `tabRepost Accounting Ledger` repost on repost.name = item.parent
+			where repost.docstatus = 1 and repost.status = 'In Progress' and item.voucher_type = %s and item.voucher_no = %s
+			limit 1""",
+			(voucher_type, voucher_no),
+		)
 	)
 
 

@@ -402,9 +402,13 @@ def run_posting_check():
 	_expect_error(lambda: gl_entry().insert(ignore_permissions=True), "mandatory")
 	# ... a reversal and a repost are not re-checked (tightening a rule never invalidates history) ...
 	gl_entry(is_cancelled=1).insert(ignore_permissions=True)
+	reposted = gl_entry()
+	reposted.flags.from_repost = True
+	reposted.insert(ignore_permissions=True)
+	# ... but ERPNext's request-wide repost flag, which it never clears, does not silence a voucher no repost is on.
 	frappe.flags.through_repost_accounting_ledger = True
 	try:
-		gl_entry().insert(ignore_permissions=True)
+		_expect_error(lambda: gl_entry().insert(ignore_permissions=True), "mandatory")
 	finally:
 		frappe.flags.through_repost_accounting_ledger = False
 	# ... and a valid one goes in.
