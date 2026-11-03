@@ -994,3 +994,5 @@ Fiscal Year Closed,سال مالی بسته
 The Tafsili columns for {0} layers are being created in the background.,ستون‌های تفصیلی برای {0} سطح در پس‌زمینه ساخته می‌شوند.
 Only users with the role {0} can change Tafsili accounts in bulk.,فقط کاربرانی با نقش {0} می‌توانند حساب‌های تفصیلی را به‌صورت گروهی تغییر دهند.
 "{0} is in {1}: enter the opening balance of a foreign-currency account by hand, with its exchange rate.",{0} به ارز {1} است: ماندهٔ افتتاحیهٔ حساب ارزی را دستی و با نرخ تبدیل آن وارد کنید.
+"{0} {1} of {2} now carries {3}, not {4}; the correction cannot be reversed without undoing a later change first.",{0} {1} از {2} اکنون {3} دارد، نه {4}؛ برگرداندن اصلاحیه بدون لغو تغییر بعدی ممکن نیست.
+"Row {0}: no live ledger row of {1} {2} carries {3} any more (changed again, or the voucher was cancelled); the correction cannot be reversed without undoing that first.",ردیف {0}: هیچ ردیف زندهٔ دفتر {1} {2} دیگر {3} را ندارد (دوباره تغییر کرده یا سند باطل شده است)؛ برگرداندن اصلاحیه بدون لغو آن ممکن نیست.
