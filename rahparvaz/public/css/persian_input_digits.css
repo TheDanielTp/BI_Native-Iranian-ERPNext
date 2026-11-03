@@ -1,5 +1,7 @@
 /* Display ASCII digits with Persian numeral glyphs in editable text.
  * The field value remains ASCII for Frappe, calculations, APIs and exports.
+ * A theme with its own text font sets --rp-input-digits to digits drawn from that font
+ * (see desk_themes.css), so typed numbers look like the numbers around them.
  */
 @font-face {
 	font-family: "Rahparvaz Input Digits";
@@ -14,5 +16,5 @@ input:not([type="password"]):not([data-fieldtype="Password"]):not([autocomplete=
 textarea,
 [contenteditable="true"],
 [contenteditable=""] {
-	font-family: "Rahparvaz Input Digits", var(--font-stack, sans-serif) !important;
+	font-family: var(--rp-input-digits, "Rahparvaz Input Digits"), var(--font-stack, sans-serif) !important;
 }

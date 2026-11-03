@@ -29,8 +29,8 @@ app_include_css = [
 	"/assets/rahparvaz/css/jalali.css",
 	"/assets/rahparvaz/css/report_tables.css?v=20261018-1",
 	"/assets/rahparvaz/css/ledger_columns.css?v=20261011-1",
-	"/assets/rahparvaz/css/persian_input_digits.css?v=20261006-2",
-	"/assets/rahparvaz/css/desk_themes.css?v=20261019-1",
+	"/assets/rahparvaz/css/persian_input_digits.css?v=20261103-1",
+	"/assets/rahparvaz/css/desk_themes.css?v=20261103-1",
 	"/assets/rahparvaz/css/firuzeh_theme.css?v=20261020-3",
 	"/assets/rahparvaz/css/lajevard_theme.css?v=20261020-3",
 	"/assets/rahparvaz/css/zarrin_theme.css?v=20261020-1",
@@ -62,7 +62,7 @@ extend_doctype_class = {
 }
 
 # include js, css files in header of web template
-web_include_css = "/assets/rahparvaz/css/persian_input_digits.css?v=20261006-2"
+web_include_css = "/assets/rahparvaz/css/persian_input_digits.css?v=20261103-1"
 web_include_js = "/assets/rahparvaz/js/persian_digits.js?v=20261027-1"
 
 # include custom scss in every website theme (without file extension ".scss")

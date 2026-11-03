@@ -32,9 +32,21 @@
 	font-display: swap;
 }
 
+/* Vazirmatn's Persian numerals at the ASCII digit code points, for typing in editable
+ * controls (persian_input_digits.css; built by scripts/build_persian_input_digits.py). */
+@font-face {
+	font-family: "Rahparvaz Input Digits Vazirmatn";
+	src: url("/assets/rahparvaz/fonts/persian_input_digits_vazirmatn.woff2") format("woff2");
+	font-style: normal;
+	font-weight: 100 900;
+	font-display: swap;
+	unicode-range: U+0030-0039;
+}
+
 [data-rp-theme] {
 	--font-stack: "Vazirmatn", "InterVariable", "Inter", "-apple-system", "BlinkMacSystemFont",
 		"Segoe UI", "Roboto", "Helvetica Neue", sans-serif;
+	--rp-input-digits: "Rahparvaz Input Digits Vazirmatn";
 
 	/* Slightly rounder than Frappe's scale. Frappe 16.53 renamed --border-radius-* to
 	 * --radius-*, but some of its own rules still read the old names, so both are set. */
