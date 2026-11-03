@@ -86,7 +86,15 @@ def resolve_account(company, text):
 		found = frappe.get_all(
 			"Account",
 			filters={"company": company, **filters},
-			fields=["name", "is_group", "is_memorandum", "report_type", "account_type", "disabled"],
+			fields=[
+				"name",
+				"is_group",
+				"is_memorandum",
+				"report_type",
+				"account_type",
+				"disabled",
+				"account_currency",
+			],
 			limit_page_length=2,
 		)
 		if len(found) == 1:
@@ -101,6 +109,15 @@ def resolve_account(company, text):
 				)
 			if account.disabled:
 				frappe.throw(_("{0} is disabled.").format(text))
+			# The sheet's amounts are in the company's currency; an account in another currency needs its own amount and
+			# rate, which the sheet does not have.
+			company_currency = frappe.get_cached_value("Company", company, "default_currency")
+			if account.account_currency and account.account_currency != company_currency:
+				frappe.throw(
+					_(
+						"{0} is in {1}: enter the opening balance of a foreign-currency account by hand, with its exchange rate."
+					).format(text, account.account_currency)
+				)
 			if account.report_type != "Balance Sheet":
 				frappe.throw(
 					_(

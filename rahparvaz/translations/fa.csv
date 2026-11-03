@@ -993,3 +993,4 @@ Fiscal year {0} of {1} is closed (Final) in the voucher register: a System Manag
 Fiscal Year Closed,سال مالی بسته
 The Tafsili columns for {0} layers are being created in the background.,ستون‌های تفصیلی برای {0} سطح در پس‌زمینه ساخته می‌شوند.
 Only users with the role {0} can change Tafsili accounts in bulk.,فقط کاربرانی با نقش {0} می‌توانند حساب‌های تفصیلی را به‌صورت گروهی تغییر دهند.
+"{0} is in {1}: enter the opening balance of a foreign-currency account by hand, with its exchange rate.",{0} به ارز {1} است: ماندهٔ افتتاحیهٔ حساب ارزی را دستی و با نرخ تبدیل آن وارد کنید.
