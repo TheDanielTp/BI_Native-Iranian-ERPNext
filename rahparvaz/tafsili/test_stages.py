@@ -5,6 +5,8 @@ Run with ``bench --site <site> execute rahparvaz.tafsili.test_stages.run_all``. 
 savepoint that is rolled back, in the test company.
 """
 
+import time
+
 import frappe
 from frappe.utils import nowdate
 
@@ -681,12 +683,17 @@ def run_refusal_log_check():
 		_set_layers(plain, {1: (1, [(group.name, rules.ALL, [])])})
 		entry = _gl(plain, voucher_no="ZZ-LOG")
 		_expect_error(lambda: entry.insert(ignore_permissions=True), "nothing can fill")
-		frappe.db.rollback()  # what Frappe does when the job fails: the callback then writes and commits the log
-		rows = frappe.get_all(
-			"Tafsili Refusal Log",
-			filters={"voucher_no": "ZZ-LOG"},
-			fields=["company", "voucher_type", "account", "layer", "code", "message", "user"],
-		)
+		frappe.db.rollback()  # what Frappe does when the job fails: the callback then queues the log row
+		for _attempt in range(60):  # a background worker writes it
+			rows = frappe.get_all(
+				"Tafsili Refusal Log",
+				filters={"voucher_no": "ZZ-LOG"},
+				fields=["company", "voucher_type", "account", "layer", "code", "message", "user"],
+			)
+			if rows:
+				break
+			frappe.db.rollback()  # a fresh read sees the worker's commit
+			time.sleep(0.5)
 		assert len(rows) == 1, rows
 		row = rows[0]
 		assert row.company == COMPANY and row.layer == 1 and row.code == "mandatory_no_source"
