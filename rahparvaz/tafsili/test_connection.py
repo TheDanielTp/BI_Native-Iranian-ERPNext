@@ -359,12 +359,18 @@ def run_merge_and_delete_check():
 	assert not frappe.db.exists(
 		"Tafsili Leaf Reference", {"reference_doctype": "Customer", "reference_name": e.name}
 	)
-	# Every master of the registry has the lifecycle hooks.
-	hooks = frappe.get_hooks("doc_events")
+	# Every doctype has the lifecycle hooks, and they act for every master of the registry.
+	hooks = frappe.get_hooks("doc_events").get("*", {})
+	for event, handler in (
+		("on_update", "on_any_update"),
+		("before_rename", "on_any_before_rename"),
+		("after_rename", "on_any_after_rename"),
+		("on_trash", "on_any_trash"),
+	):
+		assert f"rahparvaz.tafsili.connection.{handler}" in str(hooks.get(event)), event
 	from rahparvaz.tafsili.registry import MASTERS
 
-	for doctype in MASTERS:
-		assert "rahparvaz.tafsili.connection.master_on_update" in str(hooks.get(doctype)), doctype
+	assert set(MASTERS) <= set(connection.master_doctypes())
 	return "ok"
 
 

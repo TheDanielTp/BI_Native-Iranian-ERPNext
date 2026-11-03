@@ -390,6 +390,56 @@ def link_master(leaf, doctype, name):
 
 # --- Lifecycle: hooks on the masters ------------------------------------------------------------------------------
 
+# The doctypes whose records leaves follow: the registry's, every doctype a group connects, every doctype a leaf still
+# references. The lifecycle hooks are registered for every doctype ("*") and act only for these, so a master a company
+# connects that the registry does not list (a Branch, say) keeps its leaves in step too.
+MASTER_DOCTYPES_KEY = "rahparvaz_tafsili_master_doctypes"
+
+
+def master_doctypes():
+	return frappe.cache.get_value(MASTER_DOCTYPES_KEY, generator=_master_doctypes)
+
+
+def _master_doctypes():
+	masters = set(registry.known_masters())
+	for doctype, field in (
+		("Tafsili Group Master", "master_doctype"),
+		("Tafsili Leaf Reference", "reference_doctype"),
+	):
+		if frappe.db.table_exists(doctype):  # not yet while the app is being installed
+			masters.update(frappe.get_all(doctype, pluck=field, distinct=True))
+	return sorted(masters)
+
+
+def clear_master_doctypes(doc=None, method=None):
+	"""Tafsili Group and Tafsili Leaf ``on_update`` / ``on_trash``: the connected doctypes may have changed."""
+	frappe.cache.delete_value(MASTER_DOCTYPES_KEY)
+
+
+def boot_session(bootinfo):
+	"""The desk's list of masters (the connect dialog, the "Tafsili account" button, the list filter)."""
+	bootinfo.rahparvaz_tafsili_masters = master_doctypes()
+
+
+def on_any_update(doc, method=None):
+	if doc.doctype in master_doctypes():
+		master_on_update(doc, method)
+
+
+def on_any_before_rename(doc, method=None, old=None, new=None, merge=False):
+	if doc.doctype in master_doctypes():
+		master_before_rename(doc, method, old, new, merge)
+
+
+def on_any_after_rename(doc, method=None, old=None, new=None, merge=False):
+	if doc.doctype in master_doctypes():
+		master_after_rename(doc, method, old, new, merge)
+
+
+def on_any_trash(doc, method=None):
+	if doc.doctype in master_doctypes():
+		master_on_trash(doc, method)
+
 
 def master_on_update(doc, method=None):
 	"""A master's title changed: the leaves that follow it change too (only a leaf with exactly one master)."""

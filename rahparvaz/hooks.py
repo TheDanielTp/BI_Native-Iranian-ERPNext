@@ -37,7 +37,7 @@ app_include_css = [
 ]
 app_include_js = [
 	"/assets/rahparvaz/js/tafsili_entry.js?v=20261020-4",
-	"/assets/rahparvaz/js/tafsili_masters.js?v=20261020-3",
+	"/assets/rahparvaz/js/tafsili_masters.js?v=20261103-1",
 	"/assets/rahparvaz/js/ledger_navigation.js",
 	"/assets/rahparvaz/js/voucher_register.js?v=20261020-1",
 	"/assets/rahparvaz/js/persian_digits.js?v=20261027-1",
@@ -237,37 +237,29 @@ doc_events = {
 	"Repost Accounting Ledger": {
 		"before_validate": "rahparvaz.register.status.before_repost",
 	},
+	"Tafsili Group": {
+		"on_update": "rahparvaz.tafsili.connection.clear_master_doctypes",
+		"on_trash": "rahparvaz.tafsili.connection.clear_master_doctypes",
+	},
+	"Tafsili Leaf": {
+		"on_update": "rahparvaz.tafsili.connection.clear_master_doctypes",
+		"on_trash": "rahparvaz.tafsili.connection.clear_master_doctypes",
+	},
+	# The masters a Tafsili account can be connected to keep their connections consistent: the title follows, a merge
+	# is checked, a deleted master drops its connections. Every connected doctype, not only the registry's
+	# (rahparvaz.tafsili.connection.master_doctypes).
 	"*": {
 		"before_cancel": "rahparvaz.register.status.before_cancel",
 		"before_update_after_submit": "rahparvaz.register.status.before_update_after_submit",
 		"on_cancel": "rahparvaz.register.core.on_cancel",
+		"on_update": "rahparvaz.tafsili.connection.on_any_update",
+		"before_rename": "rahparvaz.tafsili.connection.on_any_before_rename",
+		"after_rename": "rahparvaz.tafsili.connection.on_any_after_rename",
+		"on_trash": "rahparvaz.tafsili.connection.on_any_trash",
 	},
 }
 
-# The masters a Tafsili account can be connected to keep their connections consistent: the title follows, a merge is
-# checked, a deleted master drops its connections (the registry of masters is rahparvaz.tafsili.registry).
-for _master in (
-	"Customer",
-	"Supplier",
-	"Shareholder",
-	"Employee",
-	"Cost Center",
-	"Project",
-	"Bank Account",
-	"Item",
-	"Warehouse",
-	"Asset",
-	"Department",
-	"Cheque",
-):
-	doc_events.setdefault(_master, {}).update(
-		{
-			"on_update": "rahparvaz.tafsili.connection.master_on_update",
-			"before_rename": "rahparvaz.tafsili.connection.master_before_rename",
-			"after_rename": "rahparvaz.tafsili.connection.master_after_rename",
-			"on_trash": "rahparvaz.tafsili.connection.master_on_trash",
-		}
-	)
+boot_session = "rahparvaz.tafsili.connection.boot_session"
 
 # The identity numbers of the parties are validated on save (national code, legal id, economic, registration and postal code).
 for _party in ("Customer", "Supplier", "Employee", "Shareholder"):

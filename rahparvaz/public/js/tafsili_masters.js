@@ -10,20 +10,8 @@ frappe.provide("rahparvaz.tafsili");
 
 (() => {
 	const T = rahparvaz.tafsili;
-	const MASTERS = [
-		"Customer",
-		"Supplier",
-		"Shareholder",
-		"Employee",
-		"Cost Center",
-		"Project",
-		"Bank Account",
-		"Item",
-		"Warehouse",
-		"Asset",
-		"Department",
-		"Cheque",
-	];
+	// The registry's masters and every doctype a company connects, from the server (connection.boot_session).
+	const MASTERS = frappe.boot.rahparvaz_tafsili_masters || [];
 	const esc = (text) => frappe.utils.escape_html(text == null ? "" : String(text));
 	const remembered = (key, value) => {
 		try {
