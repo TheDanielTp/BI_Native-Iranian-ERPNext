@@ -16,4 +16,20 @@ class TafsiliSettings(Document):
 			frappe.throw(_("An account already uses layer {0}; the maximum cannot be lower.").format(used))
 
 	def on_update(self):
-		settings.ensure_layer_columns()
+		# The columns are DDL on the GL Entry and the voucher tables (an index build on the ledger): a background job adds
+		# them, so a timeout can no longer leave the settings saved with only some tables changed. Idempotent: saving again
+		# retries.
+		frappe.enqueue(
+			"rahparvaz.tafsili.settings.ensure_layer_columns",
+			queue="long",
+			job_id="rahparvaz_tafsili_layer_columns",
+			deduplicate=True,
+			enqueue_after_commit=True,
+			now=frappe.in_test,
+		)
+		frappe.msgprint(
+			_("The Tafsili columns for {0} layers are being created in the background.").format(
+				self.max_layers
+			),
+			alert=True,
+		)
