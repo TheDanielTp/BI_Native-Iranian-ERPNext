@@ -16,6 +16,7 @@
   "debit",
   "credit",
   "ledger_row",
+  "voucher_detail_no",
   "problem",
   "note",
   "voucher_rows_changed"
@@ -101,6 +102,12 @@
    "fieldname": "ledger_row",
    "fieldtype": "Data",
    "label": "Ledger Row",
+   "read_only": 1
+  },
+  {
+   "fieldname": "voucher_detail_no",
+   "fieldtype": "Data",
+   "label": "Voucher Detail No",
    "read_only": 1
   },
   {

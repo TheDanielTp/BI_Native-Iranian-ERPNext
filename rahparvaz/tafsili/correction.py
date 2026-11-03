@@ -100,7 +100,7 @@ def candidate_rows(doc):
 				values["accounts"] = tuple(accounts)
 			party = ", party_type, party" if ledger == GL else ", null as party_type, null as party"
 			for row in frappe.db.sql(
-				f"""select name, voucher_type, voucher_no, posting_date, account, debit, credit{party}
+				f"""select name, voucher_type, voucher_no, voucher_detail_no, posting_date, account, debit, credit{party}
 				from `tab{ledger}` where {" and ".join(conditions)} order by posting_date, voucher_no, name
 				limit {MAX_LINES + 1}""",  # nosec B608 - column names are fixed, values bound
 				values,
@@ -137,6 +137,7 @@ def build_lines(doc):
 				"debit": flt(row["debit"]),
 				"credit": flt(row["credit"]),
 				"ledger_row": row["name"],
+				"voucher_detail_no": row["voucher_detail_no"],
 			},
 		)
 		line.problem = problem_of(doc, line)
@@ -312,10 +313,15 @@ def apply(doc):
 			(line.new_leaf, line.ledger_row, line.old_leaf),
 		)  # nosec B608
 		vouchers.setdefault((line.voucher_type, line.voucher_no), []).append(line)
+	recorded = []
 	for (voucher_type, voucher_no), voucher_lines in vouchers.items():
-		changed = _change_voucher(doc, voucher_type, voucher_no, voucher_lines, forward=True)
+		changes = _change_voucher(doc, voucher_type, voucher_no, voucher_lines)
+		recorded.extend(changes)
 		for line in voucher_lines:
-			line.db_set("voucher_rows_changed", changed, update_modified=False)
+			line.db_set("voucher_rows_changed", len(changes), update_modified=False)
+		frappe.clear_document_cache(voucher_type, voucher_no)
+	# Exactly which voucher rows changed, so the reversal puts back those rows and no others.
+	doc.db_set("voucher_state", json.dumps(recorded), update_modified=False)
 	state = {}
 	if doc.correction_type == "Merge":
 		state = merge_leaves(doc)
@@ -351,27 +357,40 @@ def apply(doc):
 
 
 def reverse(doc):
-	"""Cancelling a correction puts every line back (refused if a ledger row has been changed again meanwhile)."""
+	"""Cancelling a correction puts back exactly what it changed.
+
+	Each ledger row is the one the correction changed or, after ERPNext reposted the voucher (which rebuilds its rows
+	under new names), the live row it became: same voucher, account, voucher row and amount, still carrying the new
+	account. The voucher rows are the ones the correction recorded. The reversal is refused when a row has been changed
+	again since, or when the voucher was cancelled (its rows, and their mirror, would keep the new account).
+	"""
 	lines = included(doc)
-	for line in lines:
-		column = f"tafsili_{cint(line.layer)}"
-		current = frappe.db.get_value(line.ledger, line.ledger_row, column)
-		if current != line.new_leaf:
+	targets = _live_rows(lines)
+	recorded = json.loads(doc.get("voucher_state") or "[]")
+	for change in recorded:
+		current = frappe.db.get_value(change["doctype"], change["name"], change["column"])
+		if current != change["new"]:
 			frappe.throw(
 				_(
-					"Row {0}: the ledger row {1} now carries {2}, not {3}; the correction cannot be reversed without undoing a later change first."
-				).format(line.idx, line.ledger_row, current, line.new_leaf)
+					"{0} {1} of {2} now carries {3}, not {4}; the correction cannot be reversed without undoing a later change first."
+				).format(_(change["doctype"]), change["name"], change["parent"], current, change["new"])
 			)
 	vouchers = {}
 	for line in lines:
 		column = f"tafsili_{cint(line.layer)}"
 		frappe.db.sql(
 			f"update `tab{line.ledger}` set `{column}` = %s where name = %s and `{column}` = %s",
-			(line.old_leaf, line.ledger_row, line.new_leaf),
+			(line.old_leaf, targets[line.name], line.new_leaf),
 		)  # nosec B608
 		vouchers.setdefault((line.voucher_type, line.voucher_no), []).append(line)
-	for (voucher_type, voucher_no), voucher_lines in vouchers.items():
-		_change_voucher(doc, voucher_type, voucher_no, voucher_lines, forward=False)
+	for change in recorded:
+		marker = f", `{change['marker']}` = %(marker_old)s" if change.get("marker") else ""
+		frappe.db.sql(
+			f"update `tab{change['doctype']}` set `{change['column']}` = %(old)s{marker} where name = %(name)s",  # nosec B608
+			change,
+		)
+	for voucher_type, voucher_no in vouchers:
+		frappe.clear_document_cache(voucher_type, voucher_no)
 		_comment(
 			doc,
 			voucher_type,
@@ -381,6 +400,50 @@ def reverse(doc):
 	if doc.correction_type == "Merge" and doc.merge_state:
 		unmerge_leaves(doc, json.loads(doc.merge_state))
 	rules.clear_cache()
+
+
+def _live_rows(lines):
+	"""{line name: the live ledger row the line's change is on now}, or a refusal naming the line."""
+	claimed, targets = set(), {}
+	for line in lines:
+		column = f"tafsili_{cint(line.layer)}"
+		row = frappe.db.get_value(line.ledger, line.ledger_row, [column, "is_cancelled"], as_dict=True)
+		if row and not row.is_cancelled and row.get(column) == line.new_leaf:
+			name = line.ledger_row
+		else:
+			# Reposted: the same voucher row, account and amount, live, still carrying the new account.
+			candidates = frappe.db.sql(
+				f"""select name, debit, credit from `tab{line.ledger}`
+				where voucher_type = %s and voucher_no = %s and account = %s and ifnull(voucher_detail_no, '') = %s
+				and `{column}` = %s and is_cancelled = 0 order by creation, name""",  # nosec B608
+				(
+					line.voucher_type,
+					line.voucher_no,
+					line.account,
+					line.get("voucher_detail_no") or "",
+					line.new_leaf,
+				),
+				as_dict=True,
+			)
+			name = next(
+				(
+					candidate.name
+					for candidate in candidates
+					if candidate.name not in claimed
+					and abs(flt(candidate.debit) - flt(line.debit)) < 0.005
+					and abs(flt(candidate.credit) - flt(line.credit)) < 0.005
+				),
+				None,
+			)
+		if not name:
+			frappe.throw(
+				_(
+					"Row {0}: no live ledger row of {1} {2} carries {3} any more (changed again, or the voucher was cancelled); the correction cannot be reversed without undoing that first."
+				).format(line.idx, _(line.voucher_type), line.voucher_no, line.new_leaf)
+			)
+		claimed.add(name)
+		targets[line.name] = name
+	return targets
 
 
 def _comment(doc, voucher_type, voucher_no, text):
@@ -396,19 +459,19 @@ def _comment(doc, voucher_type, voucher_no, text):
 		).insert(ignore_permissions=True)
 
 
-def _change_voucher(doc, voucher_type, voucher_no, lines, forward):
+def _change_voucher(doc, voucher_type, voucher_no, lines):
 	"""Bring the voucher's own rows in line with the ledger rows just changed (so a repost reproduces the correction).
 
 	Only done when no ledger row of that account in the voucher keeps the old account, so the voucher rows and the ledger
-	cannot disagree; otherwise the ledger rows are corrected alone and the voucher keeps what was typed. Returns the
-	number of voucher rows changed.
+	cannot disagree; otherwise the ledger rows are corrected alone and the voucher keeps what was typed. Returns the voucher
+	rows changed, each with what it held before, for the reversal.
 	"""
-	old, new = (doc.from_leaf, doc.to_leaf) if forward else (doc.to_leaf, doc.from_leaf)
-	changed = 0
+	old, new = doc.from_leaf, doc.to_leaf
+	changed = []
 	for account, layer in {(line.account, cint(line.layer)) for line in lines}:
 		column = f"tafsili_{layer}"
 		bit = 1 << (layer - 1)
-		if forward and any(
+		if any(
 			frappe.db.exists(
 				ledger,
 				{
@@ -422,8 +485,6 @@ def _change_voucher(doc, voucher_type, voucher_no, lines, forward):
 			for ledger in (GL, MEMORANDUM)
 		):
 			continue  # a ledger row of this account in this voucher keeps the old account: the voucher rows stay as typed
-		if not forward and not any(cint(line.voucher_rows_changed) for line in lines):
-			continue
 		if voucher_type == JOURNAL:
 			changed += _update_rows(
 				"Journal Entry Account", voucher_no, "account", account, column, old, new, bit
@@ -475,29 +536,52 @@ def _change_voucher(doc, voucher_type, voucher_no, lines, forward):
 
 
 def _update_rows(table, parent, account_field, account, column, old, new, bit):
-	"""Returns the number of rows changed."""
+	"""Change the voucher's child rows of the account that carry ``old``; returns them, with what they held before."""
 	if not frappe.db.has_column(table, column) or not frappe.db.has_column(table, account_field):
-		return 0
+		return []
 	marker = "tafsili_auto" if frappe.db.has_column(table, "tafsili_auto") else None
-	extra = f", `tafsili_auto` = ifnull(`tafsili_auto`, 0) & ~{int(bit)}" if marker else ""
-	frappe.db.sql(
-		f"update `tab{table}` set `{column}` = %s{extra} where parent = %s and `{account_field}` = %s and `{column}` = %s",  # nosec B608
-		(new, parent, account, old),
+	rows = frappe.db.sql(
+		f"select name, {_marker_sql(marker)} from `tab{table}` where parent = %s and `{account_field}` = %s and `{column}` = %s",  # nosec B608
+		(parent, account, old),
 	)
-	return frappe.db.sql("select row_count()")[0][0]
+	return _set(table, parent, rows, column, marker, old, new, bit)
 
 
 def _update_header(doctype, name, column, marker, old, new, bit):
+	"""Change a header-level cell (an invoice's receivable, a payment's side); returns it, with what it held before."""
 	if not frappe.db.has_column(doctype, column):
-		return 0
-	extra = (
-		f", `{marker}` = ifnull(`{marker}`, 0) & ~{int(bit)}" if frappe.db.has_column(doctype, marker) else ""
+		return []
+	marker = marker if frappe.db.has_column(doctype, marker) else None
+	rows = frappe.db.sql(
+		f"select name, {_marker_sql(marker)} from `tab{doctype}` where name = %s and `{column}` = %s",  # nosec B608
+		(name, old),
 	)
-	frappe.db.sql(
-		f"update `tab{doctype}` set `{column}` = %s{extra} where name = %s and `{column}` = %s",
-		(new, name, old),
-	)  # nosec B608
-	return frappe.db.sql("select row_count()")[0][0]
+	return _set(doctype, name, rows, column, marker, old, new, bit)
+
+
+def _marker_sql(marker):
+	return f"ifnull(`{marker}`, 0)" if marker else "0"
+
+
+def _set(doctype, parent, rows, column, marker, old, new, bit):
+	"""The cells become ``new`` and are no longer automatic (a correction is a decision)."""
+	changes = []
+	for name, marker_old in rows:
+		extra = f", `{marker}` = ifnull(`{marker}`, 0) & ~{int(bit)}" if marker else ""
+		frappe.db.sql(f"update `tab{doctype}` set `{column}` = %s{extra} where name = %s", (new, name))  # nosec B608
+		changes.append(
+			{
+				"doctype": doctype,
+				"name": name,
+				"parent": parent,
+				"column": column,
+				"old": old,
+				"new": new,
+				"marker": marker,
+				"marker_old": cint(marker_old),
+			}
+		)
+	return changes
 
 
 # --- Merge: the rest of what joining two accounts means --------------------------------------------------------------------------

@@ -25,6 +25,7 @@
   "section_tie_out",
   "tie_out",
   "merge_state",
+  "voucher_state",
   "amended_from"
  ],
  "fields": [
@@ -155,6 +156,14 @@
    "fieldtype": "Long Text",
    "hidden": 1,
    "label": "Merge State",
+   "read_only": 1
+  },
+  {
+   "fieldname": "voucher_state",
+   "fieldtype": "Long Text",
+   "hidden": 1,
+   "label": "Voucher State",
+   "no_copy": 1,
    "read_only": 1
   },
   {
