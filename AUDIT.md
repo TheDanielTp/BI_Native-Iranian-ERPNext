@@ -229,6 +229,49 @@ A dry run, rolled back, gave the same result before the patch ran. Afterwards no
 - **Back-dated postings into a Permanent period:** `docs/voucher_register_design.md` §4 decided they need the changer role. That rule was never built and isn't in the plan, so today any user can still post into a Permanent period, and the voucher is numbered at the end of the year.
 - **The rest of M-10** (Reverse Journal Entry for memorandum lines, layers 5–8 in the Memorandum Ledger, foreign currency, the print) has no plan step yet.
 
+**Step 7 — Tafsili fixes: done (H-8, H-9, M-11, M-12, M-13, M-16 in part), with the review's and the verification session's findings in the same code.**
+
+| Finding | Fix |
+|---|---|
+| **H-8** (review R-30, R-31) | Sales and Purchase Invoices and Payment Entries had no after-submit hook. When a row moved to another cost center (or an invoice item to another account), ERPNext's repost kept the old leaf or left a mandatory layer empty, with no error; this site allows reposts of all four types. One `stages.complete_after_submit` now serves the four doctypes. It recomputes only rows whose account or context changed, so a save that moves nothing (payment reconciliation, a title) never fails on history. |
+| **H-9** (review R-32) | <ul><li>**What it changed:** a correction now records each voucher row it changed (`voucher_state`), and its reversal restores exactly those rows, auto bits included. It used to reset every row of the account that carried the new account, including rows that carried it before a merge.</li><li>**After a repost:** each line keeps the ledger row's `voucher_detail_no`, so the reversal finds the live row a repost made. It is refused when no live row carries the new account any more (changed again, or the voucher was cancelled).</li><li>**Cache:** the touched vouchers' document cache is cleared.</li><li>**Schema:** two new fields (Tafsili Correction, Tafsili Correction Line). No correction existed on the site.</li></ul> |
+| **M-11** (R-34) | The refusal log is written by a background job, not committed inside Frappe's rollback callback, which cut its other callbacks short. |
+| **M-12** (R-35) | Saving Tafsili Settings enqueues the layer-column DDL on the long queue, deduplicated, and tells the user. |
+| **M-13** (R-36) | The master lifecycle hooks run for every doctype a group connects or a leaf references (`connection.master_doctypes`, cached), not only the registry's twelve. The desk gets the same list at boot instead of its own copy. |
+| **M-16 (a)** | The opening-balance import refuses a foreign-currency account when the sheet is checked, instead of crashing a 300-row voucher afterwards. |
+| **R-39** | ERPNext never clears its repost flag, so after one repost every later GL row in the job counted as a repost and was never refused. A row now counts as reposted only when it is marked `from_repost`, during a Repost Item Valuation, or for a voucher a Repost Accounting Ledger in progress lists. |
+| **Access** (verification T-1 to T-7, review R-40) | <ul><li>**Leaf and group endpoints:** they need read on Tafsili Leaf or Group; a Sales User got leaf codes and titles.</li><li>**Bulk runs:** they need read on the company, Tafsili Leaf create and the correction role; previews need read only.</li><li>**Imports and reconciliation:** imports check the right to create what they make before reading the sheet, and the opening cheques' reconciliation needs read on Cheque.</li><li>**Other endpoints:** the health check needs read on Tafsili Leaf, the renumbering preview needs read on the register, and the reasoned cancel checks cancel permission first.</li><li>**Auditor:** it now reads the six Tafsili doctypes, as the Tafsili design intends.</li></ul> |
+| **Dead code** (review D-2, D-4 to D-9) | Removed as listed in the review's STRUCTURE.md 4.2; the owner approved the list. The executed patch `migrate_tafsili_to_layers` became a documented no-op. |
+| **test_stages** | A local variable named `_group` shadowed the helper of the same name; that check had failed since before the audit. |
+
+**Not changed (needs a decision)**
+- **M-16 (b) / R-37(b): cancelling an allocated voucher.** Reproduced here. On cancel, ERPNext builds a Journal or Payment Entry's reversal from the document's own rows, before the Cost Center Allocation splits them. So one reversal row (−100, on the pool cost center) cancels two original rows (+60 and +40, on the two parts). The parts' Tafsili accounts keep 60 and 40, and the reversal row carries none. ERPNext's own cost-center balances are wrong in the same way. The fix is to reverse such vouchers from their stored GL rows, which changes ERPNext's cancel path for Journal Entries and Payment Entries, so it needs your decision.
+- **R-38 (refuse an ambiguous reversal)** would block every such cancellation until M-16(b) is fixed, so it waits with it.
+- **R-33 (the year-end mirror flag)** moves to step 8 (year end).
+- **L-17 (new), an earlier open year:** moves to step 8. The year-end closing's first step closes only this year's income and expense, while the second reverses every balance-sheet balance. If an earlier year was never closed, its profit stays behind, and the closing stops at the second step with a message that only names the closing account. The preview doesn't warn. No figures go wrong, because the failed step is rolled back, but the preview should say which year to close first. The test company showed this once its 1403 test year was left open.
+- **M-16 (c), Period Closing Voucher:** reasoned only; on the roadmap.
+- **T-8, ~35 strings without a Persian row:** step 15 (i18n).
+
+**Tests:** 8 new tests in 3 modules.
+- `rahparvaz.tafsili.test_after_submit` (3)
+- `rahparvaz.tafsili.test_correction_reverse` (3)
+- `rahparvaz.tafsili.test_master_lifecycle` (2)
+
+Existing checks updated for the new rules:
+- `test_stages`: the typed-cell refusal now comes from Frappe, the refusal log waits for the worker, and its repost rows are marked `from_repost`;
+- `test_layers`: a reposted row is marked `from_repost`, and the sticky flag alone no longer silences a refusal;
+- `test_connection`: the hooks are registered under `"*"`.
+
+**Deployed and verified (2026-11-06)**
+- **Migrate and build:** migrate succeeded on the second run; the first hit a lock timeout from another session's test run. The two new correction fields and the Auditor's read rights are in place, and the built `tafsili_masters.js` carries the boot list.
+- **Tests on the deployed code:** the integration test modules this step touches pass, including the 8 new tests, and so do the 5 JavaScript tests. All 28 bench-execute checks pass.
+- **Five checks failed at first, none from a product defect:**
+  - `test_stages` still set the old repost flag, which R-39 stopped honouring, so its rows were correctly refused.
+  - The other four assumed a nearly empty site. The company they use now holds the statement test books, and other companies hold cheques and customer groups. Each now looks for its own rows, and the year-end world starts from an empty ledger, rolled back.
+- **The fund's template statement looked wrong but isn't:** with closing documents excluded, its last column still shows no profit. The fund closes income and expense with Account Closing Entry documents, which that option correctly leaves in. Its year also crosses Nowruz, so a date-range report has a column before the closing.
+- **Error Log:** no entries since the final deploy, through all the checks and the browser pass. The 23 entries since 2026-11-03 are validation messages from reports opened with empty filters, and four «صفحه … یافت نشد» page errors (`accounts`, `rah-parvaz`), all from before the final deploy. The last seven carry the time the bench restarted on 2026-11-06.
+- **Browser:** the Tafsili Leaf list, a Customer form, a new Tafsili Correction and Tafsili Settings load with no console errors. `frappe.boot.rahparvaz_tafsili_masters` lists the 12 registry doctypes.
+
 **Owner requests handled during Phase 4 (2026-11-03)**
 - **Statement of Financial Position:** the account code now comes before the title, and the report offers ERPNext's "Group by Dimension" filter. Requested through the fund data session.
   - The filter needed the adapters too. ERPNext 16.52's Balance Sheet, Profit and Loss and Cash Flow group their columns by a dimension (`build_period_list`), but our Jalali adapters built only the periods, so ERPNext's own filter on those three reports was silently ignored.
@@ -1262,6 +1305,7 @@ These are only the questions the code and data can't answer.
 | L-14 | Low | Reports | A single-period adapted statement draws a one-point line chart; Frappe Charts logs SVG errors (step 5) |
 | L-15 | Low | Register | The print of a cancelled voucher showed an empty table (step 6, fixed) |
 | L-16 | Low | Register | The backfill stamped entries with the database's UTC clock, not the site's time (step 6, fixed for later runs) |
+| L-17 | Low | Year end | An earlier open year stops the closing at its second step with an unclear message; the preview doesn't warn (step 7, for step 8) |
 
 ---
 
