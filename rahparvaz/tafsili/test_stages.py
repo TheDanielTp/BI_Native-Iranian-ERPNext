@@ -143,18 +143,16 @@ def run_gl_entry_check():
 	assert "nothing can fill" in _expect_error(lambda: _gl(plain).insert(ignore_permissions=True))
 
 	# A repost fills but never refuses; a cancellation mirror row is left exactly as it is.
-	frappe.flags.through_repost_accounting_ledger = True
-	try:
-		reposted = _gl(receivable, tafsili_1=leaves["supplier"], **party).insert(ignore_permissions=True)
-		assert reposted.tafsili_1 == leaves["supplier"], "a repost keeps what the row holds"
-		assert _gl(receivable, **party).insert(ignore_permissions=True).tafsili_1 == leaves["customer"], (
-			"and still fills"
-		)
-		assert not _gl(plain).insert(ignore_permissions=True).tafsili_1, (
-			"nothing to fill from: stays empty, no refusal"
-		)
-	finally:
-		frappe.flags.through_repost_accounting_ledger = False
+	def reposted(account, **extra):
+		entry = _gl(account, **extra)
+		entry.flags.from_repost = True
+		return entry.insert(ignore_permissions=True)
+
+	assert reposted(receivable, tafsili_1=leaves["supplier"], **party).tafsili_1 == leaves["supplier"], (
+		"a repost keeps what the row holds"
+	)
+	assert reposted(receivable, **party).tafsili_1 == leaves["customer"], "and still fills"
+	assert not reposted(plain).tafsili_1, "nothing to fill from: stays empty, no refusal"
 	mirror = _gl(receivable, tafsili_1=leaves["supplier"], is_cancelled=1, **party).insert(
 		ignore_permissions=True
 	)
