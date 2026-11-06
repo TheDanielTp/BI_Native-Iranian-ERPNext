@@ -130,7 +130,8 @@ def run_calendar_check():
 	_w, made = _world()
 	start, end = add_days(nowdate(), -10), add_days(nowdate(), 50)
 	events = reports.calendar_events(start, end)
-	assert {event["name"] for event in events} == {cheque.name for cheque in made.values()}
+	# The calendar spans every company; the site may hold other companies' cheques in these dates.
+	assert {cheque.name for cheque in made.values()} <= {event["name"] for event in events}
 	by_name = {event["name"]: event for event in events}
 	assert by_name[made["A"].name]["start"] == getdate(add_days(nowdate(), 10))
 	assert by_name[made["F"].name]["color"] != by_name[made["A"].name]["color"], "the colour is the status"

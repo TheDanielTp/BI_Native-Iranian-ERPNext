@@ -61,6 +61,11 @@ def _persons(
 	return group
 
 
+def _block(doctype, name):
+	"""The dialog's block for the test company; a customer is global, so other companies have theirs."""
+	return next(block for block in connection.targets(doctype, name) if block["company"] == COMPANY)
+
+
 @_isolated
 def run_targets_check():
 	_clear_defaults()
@@ -74,7 +79,7 @@ def run_targets_check():
 	ali = _customer("Zz Conn Ali")
 
 	blocks = {block["company"]: block for block in connection.targets("Customer", ali.name)}
-	assert set(blocks) == {COMPANY, OTHER}, (
+	assert {COMPANY, OTHER} <= set(blocks), (
 		"a customer is global: one block per company that has a group for it"
 	)
 	mine = blocks[COMPANY]
@@ -105,7 +110,7 @@ def run_apply_check():
 	# None: nothing created, the choice is recorded (so the master is not offered again).
 	result = connection.apply_connection("Customer", ali.name, [{"company": COMPANY, "action": "none"}])
 	assert result[COMPANY]["status"] == "none" and not connection.connections("Customer", ali.name)
-	assert connection.targets("Customer", ali.name)[0]["skipped"]
+	assert _block("Customer", ali.name)["skipped"]
 	# New in the default group: the title comes from the master, the code from the group's numbering.
 	made = connection.apply_connection(
 		"Customer", sara.name, [{"company": COMPANY, "action": "new", "group": persons.name}]
@@ -115,7 +120,7 @@ def run_apply_check():
 	assert [(row.reference_doctype, row.reference_name) for row in leaf.references] == [
 		("Customer", sara.name)
 	]
-	assert connection.targets("Customer", sara.name)[0]["connected"][0]["leaf"] == leaf.name
+	assert _block("Customer", sara.name)["connected"][0]["leaf"] == leaf.name
 	# The same master twice in one group is refused; in another group it is allowed (individuals and legal entities).
 	_expect_error(
 		lambda: connection.apply_connection(

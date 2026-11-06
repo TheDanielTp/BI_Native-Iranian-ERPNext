@@ -29,6 +29,9 @@ class YearEndWorld(World):
 
 	def __init__(self):
 		super().__init__()
+		# The company also holds the statement test books, whose last year is open: an earlier year's profit cannot close
+		# here, so the closing would not tie out. The check starts from an empty ledger and is rolled back.
+		frappe.db.sql("update `tabGL Entry` set is_cancelled = 1 where company = %s", COMPANY)
 		parent = frappe.db.get_value("Account", _account_by_number("210101"), "parent_account")
 		self.summary = self._account("Zz YE Summary", parent, {})
 		self.retained = self._account("Zz YE Retained", parent, {})
@@ -238,7 +241,8 @@ def run_refusal_check():
 	empty = w.closing()
 	_expect_error(lambda: empty.run_step("permanent"), "Close the temporary accounts first")
 	# A fiscal year that is not the company's is refused.
-	other_year = frappe.db.get_value("Fiscal Year", {"name": ["like", "1403-1404 %"]}, "name")
+	own_years = frappe.get_all("Fiscal Year Company", filters={"company": COMPANY}, pluck="parent")
+	other_year = frappe.db.get_value("Fiscal Year Company", {"parent": ["not in", own_years]}, "parent")
 	if other_year:
 		_expect_error(lambda: w.closing(fiscal_year=other_year), "is not a fiscal year of")
 	return "ok"
