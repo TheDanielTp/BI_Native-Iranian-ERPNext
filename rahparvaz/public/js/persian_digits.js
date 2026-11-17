@@ -37,9 +37,14 @@
 	const displayAttributes = ["title", "aria-label", "placeholder"];
 	function localizeSummary(element) {
 		if (!element?.matches?.(".summary-value") || element.children.length) return;
-		const match = /^\s*ریال\s+([-−]?[0-9۰-۹٠-٩,٬.٫]+)\s*$/.exec(element.textContent);
+		// The Rial comes after the amount (Currency IRR has symbol_on_right); a site that
+		// still writes it first is matched too, and either way it is shown after.
+		const match =
+			/^\s*(?:ریال\s+([-−]?[0-9۰-۹٠-٩,٬.٫]+)|([-−]?[0-9۰-۹٠-٩,٬.٫]+)\s+ریال)\s*$/.exec(
+				element.textContent
+			);
 		if (!match) return;
-		const amount = toPersian(match[1]);
+		const amount = toPersian(match[1] ?? match[2]);
 		const number = document.createElement("bdi");
 		number.dir = "ltr";
 		number.className = "rahparvaz-summary-number";

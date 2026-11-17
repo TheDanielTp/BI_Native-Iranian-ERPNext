@@ -40,7 +40,7 @@ app_include_js = [
 	"/assets/rahparvaz/js/tafsili_masters.js?v=20261103-1",
 	"/assets/rahparvaz/js/ledger_navigation.js",
 	"/assets/rahparvaz/js/voucher_register.js?v=20261020-1",
-	"/assets/rahparvaz/js/persian_digits.js?v=20261027-1",
+	"/assets/rahparvaz/js/persian_digits.js?v=20261117-1",
 	"/assets/rahparvaz/js/report_tables.js?v=20261008-2",
 	"/assets/rahparvaz/js/ledger_columns.js?v=20261011-1",
 	"/assets/rahparvaz/js/performance_statements.js?v=20261020-7",
@@ -63,7 +63,7 @@ extend_doctype_class = {
 
 # include js, css files in header of web template
 web_include_css = "/assets/rahparvaz/css/persian_input_digits.css?v=20261103-1"
-web_include_js = "/assets/rahparvaz/js/persian_digits.js?v=20261027-1"
+web_include_js = "/assets/rahparvaz/js/persian_digits.js?v=20261117-1"
 
 # include custom scss in every website theme (without file extension ".scss")
 # website_theme_scss = "rahparvaz/public/scss/website"
