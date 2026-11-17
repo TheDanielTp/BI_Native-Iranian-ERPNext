@@ -397,13 +397,18 @@
 	box-shadow: var(--rp-card-shadow);
 }
 
-/* Frappe turns on tabular figures ("tnum") in report cells and summaries. Vazirmatn's
- * tabular Persian digits are all as wide as its widest digit (۱ grows from 5.8px to
- * 13.2px at 20px), which leaves visible gaps inside amounts. Keep proportional digits;
- * these values are right-aligned, so columns still line up on the last digit. */
-[data-rp-theme] .summary-value,
-[data-rp-theme] .dt-cell__content,
-[data-rp-theme] .progress-message {
+/* Frappe and ERPNext turn on tabular figures in many places (report and datatable
+ * cells, summaries, number fields, list counts, kanban, the tree's balances, print
+ * preview), some with font-feature-settings: "tnum" and some with font-variant-numeric:
+ * tabular-nums. Vazirmatn's tabular Persian digits are all as wide as its widest digit
+ * (۱ grows from 5.8px to 13.2px at 20px), which leaves visible gaps inside numbers. So
+ * every element keeps proportional digits, whichever property asks otherwise and
+ * wherever it is added later; numbers are right-aligned, so columns still line up on
+ * the last digit. */
+[data-rp-theme] *,
+[data-rp-theme] *::before,
+[data-rp-theme] *::after {
+	font-variant-numeric: normal !important;
 	font-feature-settings: normal !important;
 }
 
