@@ -10,6 +10,8 @@ def configure():
 	currency.number_format = "#,###"
 	currency.fraction = "ریال"
 	currency.fraction_units = 1
+	# Persian writes the unit after the amount: «۱۲۰,۰۰۰ ریال».
+	currency.symbol_on_right = 1
 	currency.save(ignore_permissions=True)
 
 	settings = frappe.get_single("System Settings")
@@ -25,6 +27,7 @@ def configure():
 def verify():
 	return {
 		"currency_number_format": frappe.db.get_value("Currency", "IRR", "number_format"),
+		"symbol_on_right": frappe.db.get_value("Currency", "IRR", "symbol_on_right"),
 		"system_number_format": frappe.db.get_single_value("System Settings", "number_format"),
 		"currency_precision": get_precision_from_currency_format("IRR"),
 		"example": fmt_money(10400000, currency="IRR"),
