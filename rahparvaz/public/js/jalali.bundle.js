@@ -330,5 +330,9 @@ function install() {
 	}
 	installFormatters();
 	installControls();
+	// A control created before this bundle loaded still opens Frappe's own picker, which
+	// has no Persian locale and falls back to English for its buttons.
+	const fallback = $.fn.datepicker?.language?.en;
+	if (fallback) Object.assign(fallback, { today: __("Today"), clear: __("Clear") });
 }
 install();
