@@ -482,18 +482,19 @@ def check_fiscal_half_year_reports():
 
 
 def check_financial_statements_live():
-	"""ERPNext's adapted statements run live: no background job, the result comes back at once."""
+	"""ERPNext's adapted statements run live: no background job, the result comes back at once, and a slow run cannot
+	turn one into a background report."""
 	import json
 	import time
+	from unittest import mock
 
 	from frappe.desk.query_report import run as run_report
 
-	from rahparvaz.utils.reports import ADAPTED_FINANCIAL_STATEMENTS
+	from rahparvaz.localization.report_extension import LIVE_STATEMENTS
 
 	timings = {}
-	for name in ADAPTED_FINANCIAL_STATEMENTS:
-		flags = frappe.db.get_value("Report", name, ["prepared_report", "disable_prepared_report_automation"])
-		assert tuple(flags) == (0, 1), (name, flags)
+	for name in LIVE_STATEMENTS:
+		assert not frappe.db.get_value("Report", name, "prepared_report"), name
 	year = max(_company_years(), key=lambda year: frappe.db.count("GL Entry", {"company": year.company}))
 	filters = {
 		"company": year.company,
@@ -512,4 +513,10 @@ def check_financial_statements_live():
 		timings[name] = round(time.time() - started, 1)
 		assert not result.get("prepared_report") and not result.get("doc"), (name, result.keys())
 		assert result.get("result"), name
+	# Whatever the stored flag says, Frappe's watcher that switches a report over after 15 seconds is never started.
+	report = frappe.get_doc("Report", "Gross and Net Profit Report")
+	report.disable_prepared_report_automation = 0
+	with mock.patch("frappe.core.doctype.report.report.threading.Timer") as watcher:
+		report.execute_script_report(frappe._dict(filters))
+	assert not watcher.called, "the automation watcher started"
 	return {"company": year.company, "fiscal_year": year.name, "seconds": timings}

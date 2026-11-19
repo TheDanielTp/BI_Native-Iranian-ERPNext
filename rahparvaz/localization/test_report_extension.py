@@ -1,4 +1,7 @@
-"""H-3: a report loads only its own Jalali adapter, and a broken adapter never breaks a report."""
+"""H-3: a report loads only its own Jalali adapter, and a broken adapter never breaks a report.
+
+L-5: the ERPNext statements it adapts never switch themselves to background reports.
+"""
 
 from unittest.mock import patch
 
@@ -6,7 +9,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from rahparvaz.localization import report_extension, standard_reports
-from rahparvaz.localization.report_extension import ADAPTERS
+from rahparvaz.localization.report_extension import ADAPTERS, LIVE_STATEMENTS
 
 
 def execute_of(report):
@@ -39,3 +42,23 @@ class TestReportAdapters(IntegrationTestCase):
 			self.assertEqual(execute_of("General Ledger").__name__, "execute")
 		log_error.assert_called_once()
 		self.assertIn("ModuleNotFoundError", log_error.call_args.kwargs["message"])
+
+
+class TestLiveStatements(IntegrationTestCase):
+	def _watched(self, name):
+		report = frappe.get_doc("Report", name)
+		report.prepared_report = 0
+		report.disable_prepared_report_automation = 0
+		with (
+			patch.object(type(report), "execute_module", return_value=([], [])),
+			patch("frappe.core.doctype.report.report.threading.Timer") as watcher,
+		):
+			report.execute_script_report({})
+		return watcher.called
+
+	def test_an_adapted_statement_never_switches_itself_to_a_background_report(self):
+		for name in LIVE_STATEMENTS:
+			self.assertFalse(self._watched(name), name)
+
+	def test_other_reports_keep_frappes_automation(self):
+		self.assertTrue(self._watched("General Ledger"))

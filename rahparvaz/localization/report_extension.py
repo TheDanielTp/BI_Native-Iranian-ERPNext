@@ -26,7 +26,26 @@ ADAPTERS = {
 }
 
 
+# ERPNext's financial statements that the app adapts run live, like the app's own reports (whose JSON switches the
+# automation off): Frappe would otherwise turn one into a background report for good after a single run over 15 seconds.
+# Only that automatic switch is prevented, while the report runs; an administrator can still make one a prepared report.
+LIVE_STATEMENTS = frozenset(
+	(
+		"Profit and Loss Statement",
+		"Balance Sheet",
+		"Cash Flow",
+		"Gross and Net Profit Report",
+		"Financial Ratios",
+	)
+)
+
+
 class JalaliReportExtension:
+	def execute_script_report(self, filters):
+		if self.name in LIVE_STATEMENTS:
+			self.disable_prepared_report_automation = 1
+		return super().execute_script_report(filters)
+
 	def get_module_method(self, method):
 		if method == "execute" and (path := ADAPTERS.get(self.name)):
 			if adapter := load_adapter(self.name, path):
