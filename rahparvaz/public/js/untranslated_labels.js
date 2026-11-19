@@ -36,18 +36,38 @@
 			.join(`: ${frappe.utils.escape_html(__(String(raw)))}"`);
 	});
 
-	// Filter button tooltip: built as "1 Filter Applied" without translation.
+	// Filter button tooltip: built as "N Filter(s) Applied" without translation.
 	wrap(frappe.ui.FilterGroup?.prototype, "update_filter_button", function (result) {
-		if (this.filters?.length)
-			this.filter_button?.attr("title", __("Filters {0}", [this.filters.length]));
+		const count = this.filters?.length || 0;
+		this.filter_button?.attr("title", count ? __("Filters {0}", [count]) : __("Filter"));
 		return result;
 	});
 
 	// Single doctypes (Accounts Settings, System Settings) are named after the doctype, so
-	// their name is a label: the page title translates it, the form sidebar did not.
+	// their name is a label: the page title translates it, the form sidebar did not. The
+	// sidebar then shows the name again on its own line, because it differs from the title
+	// now; for a single doctype that line is only the English label, so it goes.
 	wrap(frappe.ui.form.Form?.prototype, "get_title", function (title) {
 		return this.meta?.issingle && typeof title === "string" ? __(title) : title;
 	});
+	wrap(frappe.ui.form.Sidebar?.prototype, "make", function (result) {
+		if (this.frm?.meta?.issingle) $(this.sidebar).find(".form-name-container").remove();
+		return result;
+	});
+
+	// Dashboard widgets translate their title but put the raw title in its tooltip.
+	const widget = frappe.widget?.widget_factory?.chart;
+	wrap(widget && Object.getPrototypeOf(widget.prototype), "set_title", function (result) {
+		const title = this.title || this.label;
+		if (title) this.title_field?.find?.("[title]").addBack("[title]").attr("title", __(title));
+		return result;
+	});
+
+	// The desktop page's search button has a hardcoded English tooltip.
+	const translate_search = () =>
+		$("#search-widget-button[title='Search']").attr("title", __("Search"));
+	frappe.router?.on?.("change", () => setTimeout(translate_search, 300));
+	setTimeout(translate_search, 1000);
 
 	// Report tables: frappe-datatable writes its filter-row tooltips in English.
 	wrap(frappe.views.QueryReport?.prototype, "render_datatable", function (result) {

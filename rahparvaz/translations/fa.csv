@@ -4120,7 +4120,7 @@ PDF generation may not work as expected.,تولید PDF ممکن است آن‌�
 Packages,بسته‌ها
 Parameters,پارامترها
 Permanently Submit {0}?,{0} به‌طور قطعی ثبت شود؟
-"Permissions are set on Roles and Document Types (called DocTypes) by setting rights like Read, Write, Create, Delete, Submit, Cancel, Amend, Report, Import, Export, Print, Email and Set User Permissions.",دسترسی‌ها برای نقش‌ها و انواع سند (DocType) با تعیین حقوقی مانند خواندن، نوشتن، ایجاد، حذف، ثبت، لغو، اصلاح، گزارش، درون‌ریزی، برون‌بری، چاپ، ایمیل و تنظیم دسترسی‌های کاربر تنظیم می‌شوند.
+"Permissions are set on Roles and Document Types (called DocTypes) by setting rights like Read, Write, Create, Delete, Submit, Cancel, Amend, Report, Import, Export, Print, Email and Set User Permissions.",دسترسی‌ها برای نقش‌ها و انواع سند (نوع سند) با تعیین حقوقی مانند خواندن، نوشتن، ایجاد، حذف، ثبت، لغو، اصلاح، گزارش، درون‌ریزی، برون‌بری، چاپ، ایمیل و تنظیم دسترسی‌های کاربر تنظیم می‌شوند.
 Please click on the following link and follow the instructions on the page. {0},لطفاً روی پیوند زیر کلیک کنید و دستورالعمل‌های صفحه را دنبال کنید. {0}
 Please enable pop-ups,لطفاً پنجره‌های بازشو را فعال کنید
 Please enable pop-ups in your browser,لطفاً پنجره‌های بازشو را در مرورگر خود فعال کنید
@@ -6675,7 +6675,7 @@ Sending some of the work to a supplier? See [Subcontracting](https://docs.frappe
 
 بخشی از کار را به تأمین‌کننده می‌سپارید؟ ببینید [پیمانکاری فرعی](https://docs.frappe.io/erpnext/user/manual/en/subcontracting)."
 Cannot enable {0} for a non-submittable doctype,نمی‌توان {0} را برای یک نوع سند غیرقابل ثبت فعال کرد
-DocType must be Submittable for the selected Doc Event,DocType باید برای رویداد Doc انتخابی قابل ثبت باشد
+DocType must be Submittable for the selected Doc Event,نوع سند باید برای رویداد Doc انتخابی قابل ثبت باشد
 Document Type is not submittable,نوع سند قابل ثبت نیست
 Is Submittable,قابل ثبت است
 The <strong>Doc Status</strong> for all states has been reset to <strong>0</strong> because <strong>{0}</strong> is not submittable,<strong>وضعیت سند</strong> برای همه وضعیت‌ها به <strong>0</strong> بازنشانی شد زیرا <strong>{0}</strong> قابل ثبت نیست
@@ -6699,3 +6699,304 @@ The income and expense accounts hold a balance from before {0} that is not close
 Revalue the foreign-currency accounts first (ERPNext's Exchange Rate Revaluation): {0} holds {1} {2} against {3} {4}.,ابتدا حساب‌های ارزی را تسعیر کنید (تسعیر نرخ ارز ERPNext): {0} مقدار {1} {2} در برابر {3} {4} دارد.
 Journal Entry {0} is a step of the year-end closing {1}: reverse the closing there instead.,سند حسابداری {0} مرحله‌ای از بستن سال {1} است: به‌جای لغو، بستن سال را در همان‌جا برگردانید.
 {0} is not a Tafsili account of {1}.,{0} حساب تفصیلی {1} نیست.
+Accepted Job Applicants,متقاضیان شغل پذیرفته‌شده
+Accounts Payable Ageing,سنی حساب‌های پرداختنی
+Accounts Receivable Ageing,سنی حساب‌های دریافتنی
+Active Employees,کارکنان فعال
+Active RQ Worker,پردازشگرهای فعال صف
+Active Subcontracted Items,کالاهای فعال پیمانکاری فرعی
+Applicant-to-Hire Percentage,درصد متقاضی به استخدام
+Appraisals (This Year),ارزیابی‌ها (امسال)
+Approved Claims (This Month),ادعاهای تأییدشده (این ماه)
+Average Order Values,میانگین ارزش سفارش‌ها
+Average Sales Order Value,میانگین ارزش سفارش فروش
+Benefit Claims,ادعاهای مزایا
+Benefit Claims (This Month),ادعاهای مزایا (این ماه)
+Category-wise Asset Value,ارزش دارایی به تفکیک دسته
+Claims by Type,ادعاها به تفکیک نوع
+Completed Projects,پروژه‌های تکمیل‌شده
+Delivery Trends,روند تحویل
+Department Wise Employee Count,تعداد کارکنان به تفکیک واحد سازمانی
+Department Wise Salary(Last Month),حقوق به تفکیک واحد سازمانی (ماه گذشته)
+Department wise Expense Claims,مطالبات هزینه به تفکیک واحد سازمانی
+Department wise Timesheet Hours,ساعات برگه زمان‌کرد به تفکیک واحد سازمانی
+Designation Wise Employee Count,تعداد کارکنان به تفکیک سمت
+Designation Wise Openings,موقعیت‌های شغلی باز به تفکیک سمت
+Designation Wise Salary(Last Month),حقوق به تفکیک سمت (ماه گذشته)
+Early Exit (This Month),خروج زودهنگام (این ماه)
+Email Activity,فعالیت ایمیل
+Employee Advance Status,وضعیت پیش‌پرداخت کارکنان
+Employee Exits (This Year),ترک خدمت کارکنان (امسال)
+Employees Joining (This Quarter),کارکنان جدید (این فصل)
+Employees Relieving (This Quarter),کارکنان در حال ترک خدمت (این فصل)
+Employees by Age,کارکنان به تفکیک سن
+Employees by Branch,کارکنان به تفکیک شعبه
+Employees by Grade,کارکنان به تفکیک رتبه
+Employees by Type,کارکنان به تفکیک نوع
+Expense Claims (This Month),مطالبات هزینه (این ماه)
+Gender Diversity Ratio,نسبت تنوع جنسیتی
+Goals In Progress,اهداف در جریان
+Hiring vs Attrition Count,تعداد استخدام در برابر ریزش
+Holidays in this month,تعطیلات این ماه
+Incoming Bills (Purchase Invoice),صورتحساب‌های دریافتی (صورتحساب خرید)
+Item Shortage Summary,خلاصه کسری کالا
+Item-wise Annual Sales,فروش سالانه به تفکیک کالا
+Job Applicant Pipeline,روند متقاضیان شغل
+Job Applicants by Country,متقاضیان شغل به تفکیک کشور
+Job Application Frequency,تعداد درخواست‌های شغلی
+Job Application Status,وضعیت درخواست‌های شغلی
+Job Offer Acceptance Rate,نرخ پذیرش پیشنهاد شغلی
+Job Offer Status,وضعیت پیشنهادهای شغلی
+Job Offers (This Month),پیشنهادهای شغلی (این ماه)
+Late Entry (This Month),ورود دیرهنگام (این ماه)
+Leave Applications by Type,درخواست‌های مرخصی به تفکیک نوع
+Location-wise Asset Value,ارزش دارایی به تفکیک مکان
+Manufactured Items Value,ارزش کالاهای تولیدشده
+Material Request Analysis,تحلیل درخواست کالا
+Monthly Quality Inspection,بازرسی کیفیت ماهانه
+Monthly Total Work Order,جمع ماهانه دستورهای کار
+New Hires (This Year),استخدام‌های جدید (امسال)
+New Opportunity (Last 1 Month),فرصت‌های جدید (یک ماه گذشته)
+Number of Employees on Leave (This Month),تعداد کارکنان در مرخصی (این ماه)
+Number of Employees on Leave (Today),تعداد کارکنان در مرخصی (امروز)
+Oldest Items,قدیمی‌ترین کالاها
+Onboardings (This Month),راه‌اندازی‌های اولیه کارکنان (این ماه)
+Ongoing Appraisal Cycles,دوره‌های ارزیابی در جریان
+Ongoing Job Card,کارت‌های کار در جریان
+Opportunities via Campaigns,فرصت‌ها از طریق کمپین‌ها
+Opportunity Trends,روند فرصت‌ها
+Promotions (This Month),ارتقاها (این ماه)
+Purchase Orders Count,تعداد سفارش‌های خرید
+Rejected Claims (This Month),ادعاهای ردشده (این ماه)
+Rejected Job Applicants,متقاضیان شغل ردشده
+Sales Orders Count,تعداد سفارش‌های فروش
+Separations (This Month),ترک خدمت‌ها (این ماه)
+Shift Assignment Breakup,تفکیک تخصیص شیفت
+Subcontracting Inward Order Count,تعداد سفارش‌های پیمانکاری فرعی ورودی
+Subcontracting Outward Order Count,تعداد سفارش‌های پیمانکاری فرعی خروجی
+Tax Exemption Proofs (This Year),مدارک معافیت مالیاتی (امسال)
+Territory Wise Opportunity Count,تعداد فرصت‌ها به تفکیک قلمرو
+Territory Wise Sales,فروش به تفکیک قلمرو
+Timesheet Activity Breakup,تفکیک فعالیت‌های برگه زمان‌کرد
+Top Suppliers,تأمین‌کنندگان برتر
+Total Absent (This Month),جمع غایبان (این ماه)
+Total Applicants (This Month),جمع متقاضیان (این ماه)
+Total Applicants (This month),جمع متقاضیان (این ماه)
+Total Declaration Submitted,جمع اظهارنامه‌های ثبت‌شده
+Total Employees,جمع کارکنان
+Total Incentive Given(Last month),جمع پاداش پرداخت‌شده (ماه گذشته)
+Total Outgoing Salary(Last month),جمع حقوق پرداختی (ماه گذشته)
+Total Present (This Month),جمع حاضران (این ماه)
+Total Salary Structure,جمع ساختارهای حقوق
+Total System Users,جمع کاربران سیستم
+Total Website Users,جمع کاربران وب‌سایت
+Training Type,نوع آموزش
+Trainings (This Month),آموزش‌ها (این ماه)
+Transfers (This Month),انتقال‌ها (این ماه)
+Warehouse wise Stock Value,ارزش موجودی به تفکیک انبار
+Webpage Views,بازدیدهای صفحه وب
+Won Opportunities,فرصت‌های موفق
+Y-O-Y Promotions,ارتقاها سال به سال
+Y-O-Y Transfers,انتقال‌ها سال به سال
+How far along your open projects are.,پروژه‌های باز شما تا چه حد پیش رفته‌اند.
+How long your customers' unpaid invoices have been due.,صورتحساب‌های پرداخت‌نشده مشتریان شما چه مدت از سررسیدشان گذشته است.
+How long your open work orders have been waiting.,دستورهای کار باز شما چه مدت در انتظار مانده‌اند.
+How long your unpaid supplier bills have been due.,صورتحساب‌های پرداخت‌نشده تأمین‌کنندگان شما چه مدت از سررسیدشان گذشته است.
+How long your workstations were down last month.,ایستگاه‌های کاری شما ماه گذشته چه مدت از کار افتاده بودند.
+How many inspections you run each month.,هر ماه چند بازرسی انجام می‌دهید.
+How many of your inspections pass or fail.,چند بازرسی شما قبول یا رد می‌شوند.
+How many opportunities each territory brings in.,هر قلمرو چند فرصت به همراه دارد.
+"How much money sits in your bank accounts, month by month.",موجودی حساب‌های بانکی شما، ماه به ماه.
+How much you order from suppliers each month.,هر ماه چه مقدار از تأمین‌کنندگان سفارش می‌دهید.
+How much you produce each month.,هر ماه چه مقدار تولید می‌کنید.
+How much your customers order each month.,مشتریان شما هر ماه چه مقدار سفارش می‌دهند.
+Items you're about to run short of.,کالاهایی که به‌زودی کسری خواهید داشت.
+New leads coming in each week.,سرنخ‌های جدید هر هفته.
+New opportunities coming in each week.,فرصت‌های جدید هر هفته.
+Operations completed on your work orders each quarter.,عملیات تکمیل‌شده روی دستورهای کار شما در هر فصل.
+Sales orders still waiting to be delivered or billed.,سفارش‌های فروشی که هنوز در انتظار تحویل یا صدور صورتحساب‌اند.
+Support issues opened each month.,درخواست‌های پشتیبانی بازشده در هر ماه.
+The opportunities you win each month.,فرصت‌هایی که هر ماه موفق می‌شوید.
+The projects you finish each month.,پروژه‌هایی که هر ماه به پایان می‌رسانید.
+The stock that has sat longest in your warehouses.,موجودی‌ای که بیشترین مدت در انبارهای شما مانده است.
+The value of opportunities you win in each territory.,ارزش فرصت‌های موفق شما در هر قلمرو.
+What you bill your customers each month.,آنچه هر ماه برای مشتریان صورتحساب صادر می‌کنید.
+What you deliver to your customers each month.,آنچه هر ماه به مشتریان تحویل می‌دهید.
+What you receive from suppliers each month.,آنچه هر ماه از تأمین‌کنندگان دریافت می‌کنید.
+What you send out for subcontracting each month.,آنچه هر ماه برای پیمانکاری فرعی ارسال می‌کنید.
+"What your assets are worth, by category.",ارزش دارایی‌های شما، به تفکیک دسته.
+"What your assets are worth, by location.",ارزش دارایی‌های شما، به تفکیک مکان.
+"What your assets are worth, year by year.",ارزش دارایی‌های شما، سال به سال.
+What your stock is worth in each warehouse.,ارزش موجودی شما در هر انبار.
+"What your stock is worth, by item group.",ارزش موجودی شما، به تفکیک گروه کالا.
+What your suppliers bill you each month.,آنچه تأمین‌کنندگان هر ماه برای شما صورتحساب صادر می‌کنند.
+What your work orders planned against what they produced.,برنامه دستورهای کار شما در برابر تولید واقعی آن‌ها.
+Where your leads come from.,سرنخ‌های شما از کجا می‌آیند.
+"Where your purchase orders stand: to receive, to bill, or done.",وضعیت سفارش‌های خرید شما: در انتظار دریافت، در انتظار صورتحساب یا تکمیل‌شده.
+Which campaigns bring in your opportunities.,کدام کمپین‌ها برای شما فرصت ایجاد می‌کنند.
+Your best-selling items over the year.,پرفروش‌ترین کالاهای شما در طول سال.
+Your budgets against what you actually spent.,بودجه‌های شما در برابر هزینه واقعی.
+"Your customers, ranked by what you deliver to them.",مشتریان شما، به ترتیب آنچه به آن‌ها تحویل می‌دهید.
+"Your income and expenses over the year, and what's left as profit.",درآمد و هزینه‌های شما در طول سال و آنچه به‌عنوان سود باقی می‌ماند.
+"Your job cards each month, by status.",کارت‌های کار شما در هر ماه، به تفکیک وضعیت.
+"Your material requests by status, from pending to ordered.",درخواست‌های کالای شما به تفکیک وضعیت، از در انتظار تا سفارش‌داده‌شده.
+"Your suppliers, ranked by what they deliver to you.",تأمین‌کنندگان شما، به ترتیب آنچه به شما تحویل می‌دهند.
+"Your work orders by status, from planned to completed.",دستورهای کار شما به تفکیک وضعیت، از برنامه‌ریزی‌شده تا تکمیل‌شده.
+"A DocType's name should start with a letter and can only consist of letters, numbers, spaces, underscores and hyphens",نام نوع سند باید با یک حرف شروع شود و فقط شامل حروف، اعداد، فاصله، زیرخط و خط فاصله باشد.
+Adds a custom client script to a DocType,یک اسکریپت کلاینت سفارشی را به نوع سند اضافه می‌کند
+Adds a custom field to a DocType,یک فیلد سفارشی به نوع سند اضافه می‌کند
+"Allowing DocType, DocType. Be careful!",اجازه دادن به نوع سند، نوع سند. مراقب باش!
+Allows users to enable the mask property for any field of the respective doctype.,به کاربران اجازه می‌دهد ویژگی ماسک را برای هر فیلد از نوع سند مربوطه فعال کنند.
+"Append as communication against this DocType (must have fields: ""Sender"" and ""Subject""). These fields can be defined in the email settings section of the appended doctype.","به عنوان ارتباط به این نوع سند الحاق کنید (باید دارای فیلدهای ""فرستنده"" و ""موضوع"" باشد). این فیلدها را می‌توان در بخش تنظیمات ایمیل نوع سند الحاق شده تعریف کرد."
+Applies To (DocType),اعمال می‌شود به (نوع سند)
+Attached To DocType,پیوست به نوع سند
+Can not rename as column {0} is already present on DocType.,نمی‌توان نام آن را تغییر داد زیرا ستون {0} از قبل در نوع سند وجود دارد.
+Child DocTypes are not allowed,Child نوع سند مجاز نیست
+Child Doctype,نوع سند فرزند
+Create New DocType,ایجاد نوع سند جدید
+Custom Fields can only be added to a standard DocType.,فیلدهای سفارشی را فقط می‌توان به نوع سند استاندارد اضافه کرد.
+Custom Fields cannot be added to core DocTypes.,فیلدهای سفارشی را نمی‌توان به نوع سند های اصلی اضافه کرد.
+Data Import is not allowed for {0}. Enable 'Allow Import' in DocType settings.,درون‌بُرد داده‌ها برای {0} مجاز نیست. «اجازه درون‌بُرد» را در تنظیمات نوع سند فعال کنید.
+Deleted DocType,نوع سند حذف شده
+DocType <b>{0}</b> provided for the field <b>{1}</b> must have atleast one Link field,نوع سند <b>{0}</b> ارائه شده برای فیلد <b>{1}</b> باید حداقل یک فیلد پیوند داشته باشد
+DocType Action,نوع سند Action
+DocType Event,رویداد نوع سند
+DocType Layout,چیدمان نوع سند
+DocType Layout Field,فیلد چیدمان نوع سند
+DocType Link,پیوند نوع سند
+DocType Missing,نوع سند موجود نیست
+DocType State,حالت نوع سند
+DocType View,نمای نوع سند
+DocType can not be merged,نوع سند را نمی‌توان ادغام کرد
+DocType can only be renamed by Administrator,نوع سند فقط توسط ادمین قابل تغییر نام است
+DocType is a Table / Form in the application.,نوع سند یک جدول / فرم در برنامه است.
+DocType must have atleast one field,نوع سند باید حداقل یک فیلد داشته باشد
+DocType not supported by Log Settings.,نوع سند توسط تنظیمات ورود پشتیبانی نمی‌شود.
+DocType on which this Workflow is applicable.,نوع سند که این گردش کار بر روی آن اعمال می‌شود.
+DocType required,نوع سند مورد نیاز است
+DocType {0} does not exist.,نوع سند {0} وجود ندارد.
+DocType {} not found,نوع سند {} یافت نشد
+DocType's name should not start or end with whitespace,نام نوع سند نباید با فضای خالی شروع یا ختم شود
+Document Links Row #{0}: Could not find field {1} in {2} DocType,پیوندهای سند ردیف #{0}: فیلد {1} در {2} نوع سند یافت نشد
+Edit DocType,ویرایش نوع سند
+Edit DocType,ویرایش نوع سند,Button in list view menu
+Fieldname which will be the DocType for this link field.,نام فیلد که نوع سند برای این فیلد پیوند خواهد بود.
+For DocType,برای نوع سند
+For DocType Link / DocType Action,برای پیوند نوع سند / نوع سند Action
+Global Search DocType,جستجوی سراسری نوع سند
+"If Apply Strict User Permission is checked and User Permission is defined for a DocType for a User, then all the documents where value of the link is blank, will not be shown to that User",اگر گزینه‌ی «اعمال مجوز سختگیرانه‌ی کاربر» تیک خورده باشد و مجوز کاربر برای یک نوع سند برای یک کاربر تعریف شده باشد، تمام اسنادی که مقدار لینک در آن‌ها خالی است، به آن کاربر نشان داده نمی‌شوند
+Invalid DocType,نوع سند نامعتبر است
+Invalid DocType: {0},نوع سند نامعتبر: {0}
+Link DocType,پیوند نوع سند
+Missing DocType,نوع سند وجود ندارد
+Name of the Document Type (DocType) you want this field to be linked to. e.g. Customer,نام نوع سند (نوع سند) که می‌خواهید این فیلد به آن پیوند داده شود. به عنوان مثال مشتری
+Not allowed to create custom Virtual DocType.,مجاز به ایجاد Virtual نوع سند سفارشی نیست.
+Not in Developer Mode! Set in site_config.json or make 'Custom' DocType.,در حالت توسعه دهنده نیست! در site_config.json تنظیم کنید یا نوع سند را «Custom» بسازید.
+Only standard DocTypes are allowed to be customized from Customize Form.,فقط نوع سند های استاندارد مجاز به سفارشی‌سازی از سفارشی‌سازی فرم هستند.
+Only the Administrator can delete a standard DocType.,فقط مدیر سیستم می‌تواند یک نوع سند استاندارد را حذف کند.
+Options 'Dynamic Link' type of field must point to another Link Field with options as 'DocType',نوع فیلد «پیوند پویا» گزینه‌ها باید به فیلد پیوند دیگری با گزینه‌های «نوع سند» اشاره کند.
+Please select DocType first,لطفا ابتدا نوع سند را انتخاب کنید
+Please specify a valid parent DocType for {0},لطفاً یک نوع سند والد معتبر برای {0} مشخص کنید
+Property Setter overrides a standard DocType or Field property,Property Setter یک ویژگی نوع سند یا Field استاندارد را لغو می‌کند
+Ref DocType,نوع سند مرجع
+Reference DocType and Reference Name are required,Reference نوع سند و Reference Name الزامی است
+Report Ref DocType,نوع سند مرجع گزارش
+Select DocType,انتخاب نوع سند
+Select Doctype,انتخاب نوع سند
+Single DocTypes cannot be customized.,Single نوع سند ها را نمی‌توان سفارشی کرد.
+Standard DocType can not be deleted.,نوع سند استاندارد را نمی‌توان حذف کرد.
+"Standard DocType cannot have default print format, use Customize Form",نوع سند استاندارد نمی‌تواند قالب چاپ پیش‌فرض داشته باشد، از سفارشی‌سازی فرم استفاده کنید
+Timeline DocType,نوع سند خط زمانی
+Unable to find DocType {0},نمی‌توان نوع سند {0} را پیدا کرد
+Virtual DocType {} requires a static method called {} found {},Virtual نوع سند {} به یک روش ثابت به نام {} found {} نیاز دارد
+Virtual DocType {} requires overriding an instance method called {} found {},Virtual نوع سند {} به بازنویسی یک روش نمونه به نام {} found {} نیاز دارد
+Which view of the associated DocType should this shortcut take you to?,این میانبر باید شما را به کدام نمای نوع سند مرتبط کند؟
+You cannot create a dashboard chart from single DocTypes,شما نمی‌توانید یک نمودار داشبورد از تک نوع سند ایجاد کنید
+You don't have permission to access the {0} DocType.,شما اجازه دسترسی به {0} نوع سند را ندارید.
+{0} is not a valid DocType for Dynamic Link,{0} یک نوع سند معتبر برای پیوند پویا نیست
+{0} is not a valid parent DocType for {1},{0} یک نوع سند والد معتبر برای {1} نیست
+{0}: Options must be a valid DocType for field {1} in row {2},{0}: گزینه‌ها باید یک نوع سند معتبر برای فیلد {1} در ردیف {2} باشند.
+{0}: fieldname cannot be set to reserved field {1} in DocType,{0}: نام فیلد را نمی‌توان در نوع سند روی فیلد رزرو شده {1} تنظیم کرد
+ALL records will be deleted (entire DocType cleared),تمام رکوردها حذف خواهند شد (کل نوع سند پاک می‌شود)
+Cannot add child table {0} to deletion list. Child tables are automatically deleted with their parent DocTypes.,نمی‌توان جدول فرزند {0} را به فهرست حذف اضافه کرد. جدول‌های فرزند به‌طور خودکار همراه با نوع سند والد خود حذف می‌شوند.
+Cannot delete protected core DocType: {0},نمی‌توان نوع سند هسته محافظت‌شده: {0} را حذف کرد
+Cannot delete virtual DocType: {0}. Virtual DocTypes do not have database tables.,نمی‌توان نوع سند مجازی: {0} را حذف کرد. DocTypeهای مجازی جداول پایگاه داده ندارند.
+"Changing the account in any transaction of the DocTypes listed below will trigger a repost. To prevent reposting, remove the relevant DocType from the list.",تغییر حساب در هر تراکنش DocTypeهای فهرست‌شده در زیر، باعث ثبت مجدد می‌شود. برای جلوگیری از ثبت مجدد، نوع سند مربوطه را از فهرست حذف کنید.
+DocType can be one of them {0},نوع سند می‌تواند یکی از موارد زیر باشد: {0}
+DocType {0} does not exist,نوع سند {0} وجود ندارد
+DocType {0} with company field '{1}' is already in the list,نوع سند {0} با فیلد شرکت '{1}' از قبل در فهرست است
+DocTypes To Delete,نوع سند‌های برای حذف
+DocTypes with a company field:,نوع سند‌هایی با فیلد شرکت:
+DocTypes without a company field:,نوع سند‌هایی بدون فیلد شرکت:
+Duplicate DocType,نوع سند تکراری
+Excluded DocTypes,نوع سند های حذف شده
+Field '{0}' is not a valid Company link field for DocType {1},فیلد '{0}' یک فیلد پیوند شرکت معتبر برای نوع سند {1} نیست
+Fieldname {0} already exists in the following doctypes: {1}. A separate dimension field will not be added to these doctypes. GL Entries will use the value of the existing field as the dimension value.,نام فیلد {0} از قبل در نوع سند های زیر وجود دارد: {1}. یک فیلد بُعد جداگانه به این نوع سند ها اضافه نخواهد شد. ثبت‌های دفتر کل از مقدار فیلد موجود به عنوان مقدار بُعد استفاده خواهند کرد.
+Imported {0} DocTypes,{0} نوع سند وارد شد
+Invalid doctype,نوع سند نامعتبر
+Invalid doctype {0},نوع سند نامعتبر {0}
+Invalid tax master doctype,نوع سند داده‌های اصلی مالیات نامعتبر است
+Naming series '{0}' for DocType '{1}' does not contain standard '.' or '{{' separator. Using fallback extraction.,سری نام‌گذاری '{0}' برای نوع سند '{1}' شامل جداکننده استاندارد '.' یا '{{' نیست. از استخراج جایگزین استفاده می‌شود.
+Prevdoc DocType,نوع سند سند قبلی
+Protected DocType,نوع سند محافظت‌شده
+Rename jobs for doctype {0} have been enqueued.,کارهای تغییر نام برای نوع سند {0} در صف قرار گرفتند.
+Rename jobs for doctype {0} have not been enqueued.,کارهای تغییر نام برای نوع سند {0} در صف قرار نگرفتند.
+Skipped {0} DocType(s):<br>{1},{0} نوع سند رد شد:<br>{1}
+Source DocType,منبع نوع سند
+To Delete list generated with {0} DocTypes,فهرست «برای حذف» با {0} نوع سند ایجاد شد
+Unable to fetch DocType details. Please contact system administrator.,امکان واکشی جزئیات نوع سند وجود ندارد. لطفاً با مدیر سیستم تماس بگیرید.
+Virtual DocType,نوع سند مجازی
+{0}: Protected DocType,{0}: نوع سند محافظت‌شده
+{0}: Virtual DocType (no database table),{0}: نوع سند مجازی (بدون جدول پایگاه داده)
+"<br>
+<h4>Note</h4>
+<ul>
+<li>
+You can use <a href=""https://jinja.palletsprojects.com/en/2.11.x/"" target=""_blank"">Jinja tags</a> in <b>Subject</b> and <b>Body</b> fields for dynamic values.
+</li><li>
+    All fields in this doctype are available under the <b>doc</b> object and all fields for the customer to whom the mail will go to is available under the  <b>customer</b> object.
+</li></ul>
+<h4> Examples</h4>
+<!-- {% raw %} -->
+<ul>
+    <li><b>Subject</b>:<br><br><pre><code>Statement Of Accounts for {{ customer.customer_name }}</code></pre><br></li>
+    <li><b>Body</b>: <br><br>
+<pre><code>Hello {{ customer.customer_name }},<br>PFA your Statement Of Accounts from {{ doc.from_date }} to {{ doc.to_date }}.</code> </pre></li>
+</ul>
+<!-- {% endraw %} -->","<br>
+<h4>یادداشت</h4>
+<ul>
+<li>
+می‌توانید از <a href=""https://jinja.palletsprojects.com/en/2.11.x/"" target=""_blank"">برچسب‌های Jinja</a> در فیلدهای <b>موضوع</b> و <b>متن</b> برای مقادیر پویا استفاده کنید.
+</li><li>
+    همه فیلدهای این نوع سند زیر شیء <b>doc</b> در دسترس هستند و همه فیلدهای مشتری که ایمیل برای او ارسال می‌شود، زیر شیء <b>customer</b> در دسترس هستند.
+</li></ul>
+<h4> نمونه‌ها</h4>
+<!-- {% raw %} -->
+<ul>
+    <li><b>موضوع</b>:<br><br><pre><code>صورت‌حساب‌ها برای {{ customer.customer_name }}</code></pre><br></li>
+    <li><b>متن</b>: <br><br>
+<pre><code>سلام {{ customer.customer_name }}،<br>صورت‌حساب‌های شما از {{ doc.from_date }} تا {{ doc.to_date }} پیوست است.</code> </pre></li>
+</ul>
+<!-- {% endraw %} -->"
+"<h3>Currency Exchange Settings Help</h3>
+<p>There are 3 variables that could be used within the endpoint, result key and in values of the parameter.</p>
+<p>Exchange rate between {from_currency} and {to_currency} on {transaction_date} is fetched by the API.</p>
+<p>Example: If your endpoint is exchange.com/2021-08-01, then, you will have to input exchange.com/{transaction_date}</p>","<h3>راهنمای تنظیمات تبدیل ارز</h3>
+<p>سه متغیر وجود دارد که می‌توان از آن‌ها در نقطه پایانی، کلید نتیجه و در مقادیر پارامتر استفاده کرد.</p>
+<p>نرخ ارز بین {from_currency} و {to_currency} در تاریخ {transaction_date} توسط API دریافت می‌شود.</p>
+<p>مثال: اگر نقطه پایانی شما exchange.com/2021-08-01 است، باید exchange.com/{transaction_date} را وارد کنید.</p>"
+"Leave blank for home.
+This is relative to site URL, for example ""about"" will redirect to ""https://yoursitename.com/about""","برای صفحه اصلی خالی بگذارید.
+این نسبت به URL سایت است؛ برای مثال، ""about"" به ""https://yoursitename.com/about"" تغییر مسیر می‌دهد"
+"Simple Python formula applied on Reading fields.<br> Numeric eg. 1: <b>reading_1 &gt; 0.2 and reading_1 &lt; 0.5</b><br>
+Numeric eg. 2: <b>mean &gt; 3.5</b> (mean of populated fields)<br>
+Value based eg.:  <b>reading_value in (""A"", ""B"", ""C"")</b>","فرمول ساده پایتون که روی فیلدهای خوانش اعمال می‌شود.<br> مثال عددی ۱: <b>reading_1 &gt; 0.2 and reading_1 &lt; 0.5</b><br>
+مثال عددی ۲: <b>mean &gt; 3.5</b> (میانگین فیلدهای پرشده)<br>
+مثال مبتنی بر مقدار:  <b>reading_value in (""A"", ""B"", ""C"")</b>"
+"System will do an implicit conversion using the pegged currency. <br>
+Ex: Instead of AED -&gt; INR, system will do AED -&gt; USD -&gt; INR using the pegged exchange rate of AED against USD.","سیستم با استفاده از ارز وابسته، تبدیل ضمنی انجام می‌دهد. <br>
+مثال: به‌جای AED -&gt; INR، سیستم تبدیل AED -&gt; USD -&gt; INR را با استفاده از نرخ ارز وابسته AED در برابر USD انجام می‌دهد."
+"System will use the latest saved Currency Exchange rate on or before the transaction date, however old it is. <br>
+Uncheck to ignore rates older than Stale Days and fetch a fresh rate from the exchange rate provider instead.","سیستم از آخرین نرخ ارز ذخیره‌شده در تاریخ تراکنش یا قبل از آن استفاده می‌کند، هر قدر هم که قدیمی باشد. <br>
+علامت را بردارید تا نرخ‌های قدیمی‌تر از «روزهای منسوخ» نادیده گرفته شوند و به جای آن نرخ تازه از ارائه‌دهنده نرخ ارز واکشی شود."

@@ -46,7 +46,7 @@ app_include_js = [
 	"/assets/rahparvaz/js/performance_statements.js?v=20261020-7",
 	"jalali.bundle.js",
 	"/assets/rahparvaz/js/desk_themes.js?v=20261020-3",
-	"/assets/rahparvaz/js/untranslated_labels.js?v=20261117-1",
+	"/assets/rahparvaz/js/untranslated_labels.js?v=20261119-1",
 	"/assets/rahparvaz/js/report_fiscal_year.js?v=20261117-1",
 ]
 
