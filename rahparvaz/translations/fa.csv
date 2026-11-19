@@ -6690,3 +6690,4 @@ Cheque {0} is {1} now: someone moved it meanwhile. Reload it and try again.,چک
 {0} {1} is a step of cheque {2}: undo the step on the cheque instead.,{0} {1} مرحله‌ای از چک {2} است: به‌جای لغو، مرحله را در خود چک برگردانید.
 Bank Account Before the Step,حساب بانکی پیش از این مرحله
 Set when the step moved the cheque to another bank account; undoing the step puts it back.,وقتی پر می‌شود که این مرحله چک را به حساب بانکی دیگری برده باشد؛ برگرداندن مرحله آن را به حساب قبلی بازمی‌گرداند.
+{0} is not a Tafsili account of {1}.,{0} حساب تفصیلی {1} نیست.

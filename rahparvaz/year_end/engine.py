@@ -187,15 +187,11 @@ def post(company, rows, posting_date, voucher_type, balancing_account, remark, o
 			doc.multi_currency = 1
 		for line in lines:
 			doc.append("accounts", {key: value for key, value in line.items() if not key.startswith("_")})
-		doc.flags.tafsili_mirror = True
-		frappe.flags.tafsili_mirror = (
-			True  # the ledger rows repeat the tuples they close, whatever today's rules say
-		)
-		try:
-			doc.insert()
-			doc.submit()
-		finally:
-			frappe.flags.tafsili_mirror = False
+		# The rows repeat the ledger's tuples exactly, whatever today's rules say: the Tafsili stages leave them as they
+		# are and complete only the balancing row. CHUNK keeps the entry under ERPNext's background-submit threshold.
+		doc.flags.tafsili_mirror_rows = {row.idx for row in doc.accounts[: len(chunk)]}
+		doc.insert()
+		doc.submit()
 		made.append(
 			(doc.name, len(lines), round(sum(line["_base"] for line in lines if line["_base"] > 0), 6))
 		)

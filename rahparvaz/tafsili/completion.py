@@ -459,6 +459,15 @@ def carry(directory, company, layers, stored):
 	return out
 
 
+def verbatim(directory, company, stored):
+	"""A year-end row keeps every stored value, whatever the account's layers allow today; only the company is checked."""
+	for leaf in stored.values():
+		info = directory.leaf(leaf)
+		if not info or info.company != company:
+			frappe.throw(_("{0} is not a Tafsili account of {1}.").format(leaf, company))
+	return dict(stored)
+
+
 # --- The automatic marker ---------------------------------------------------------------------------
 
 

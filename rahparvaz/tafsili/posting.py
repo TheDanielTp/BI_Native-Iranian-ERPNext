@@ -47,18 +47,24 @@ class TafsiliPostingExtension:
 			value = args.get(column) or (source.get(column) if source is not None else None) or None
 			if value:
 				stored[number] = value
-		# Stage B: a stored value goes to the GL row only where that row's account has the layer and accepts it
-		# (an invoice item also posts inventory, cost-of-sales and discount rows).
-		carried = (
-			completion.carry(
-				completion.DbDirectory(),
-				entry.get("company") or self.get("company"),
-				rules.get_layers(entry.get("account")),
-				stored,
+		company = entry.get("company") or self.get("company")
+		# A year-end row repeats the tuple of the ledger rows it closes or reopens, whatever the account's rules say today
+		# (a rule tightened since must not leave a leaf unclosed); the GL stages leave the row alone.
+		mirror = source is not None and source.get("idx") in (self.flags.get("tafsili_mirror_rows") or ())
+		if mirror:
+			carried = completion.verbatim(completion.DbDirectory(), company, stored)
+			entry["_tafsili_mirror"] = 1
+			entry["_skip_merge"] = 1
+		else:
+			# Stage B: a stored value goes to the GL row only where that row's account has the layer and accepts it
+			# (an invoice item also posts inventory, cost-of-sales and discount rows).
+			carried = (
+				completion.carry(
+					completion.DbDirectory(), company, rules.get_layers(entry.get("account")), stored
+				)
+				if stored
+				else {}
 			)
-			if stored
-			else {}
-		)
 		for number, column in enumerate(settings.layer_fieldnames(), start=1):
 			entry[column] = carried.get(number)
 		if carried:
