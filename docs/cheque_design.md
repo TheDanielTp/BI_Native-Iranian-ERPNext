@@ -42,7 +42,13 @@ validated (16 digits), nothing is fetched.
   (receive/issue) is a **Payment Entry** (so invoices are settled by ERPNext's own allocation); every later step is a **Journal
   Entry**. "Undo last step" cancels that voucher and steps the status back; a cheque is cancelled only from its first status.
 * No cheque is paid twice, collected before it is in collection, or endorsed twice: the allowed transitions are a table in code and
-  in the tests.
+  in the tests. A step locks the cheque and is refused when another request moved it meanwhile; its voucher is undone through the
+  cheque, never on its own form; undoing a step that moved the cheque to another bank account puts the account back.
+* Cheques are kept in the company's currency: a step refuses an account in another currency.
+* Returned to the drawer, or an issued cheque that comes back: the party's rows reference the invoices the cheque settled, so
+  those invoices are outstanding again; the rest of the amount is on account. An invoice is never allocated more than it owes.
+* Overdue: a received cheque in hand or returned by the bank, or an issued cheque not yet cleared, past its due date. A cheque in
+  collection is with the bank; an issued cheque that came back is closed.
 
 ## 3. Tafsili
 

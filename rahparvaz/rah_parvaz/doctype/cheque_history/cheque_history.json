@@ -8,6 +8,7 @@
   "to_status",
   "voucher_type",
   "voucher_no",
+  "previous_bank_account",
   "note",
   "moved_by",
   "undone"
@@ -48,6 +49,14 @@
    "options": "voucher_type",
    "in_list_view": 1,
    "read_only": 1
+  },
+  {
+   "fieldname": "previous_bank_account",
+   "fieldtype": "Link",
+   "label": "Bank Account Before the Step",
+   "options": "Bank Account",
+   "read_only": 1,
+   "description": "Set when the step moved the cheque to another bank account; undoing the step puts it back."
   },
   {
    "fieldname": "note",

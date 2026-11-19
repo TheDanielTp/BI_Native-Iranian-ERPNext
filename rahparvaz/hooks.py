@@ -209,6 +209,8 @@ doc_events = {
 		],
 		"before_update_after_submit": "rahparvaz.tafsili.stages.complete_after_submit",
 		"on_submit": "rahparvaz.memorandum.journal_entry.on_submit",
+		# A cheque's voucher is undone through the cheque, not on its own form.
+		"before_cancel": "rahparvaz.cheque.document.refuse_linked_cancel",
 		"on_cancel": "rahparvaz.memorandum.journal_entry.on_cancel",
 		"on_trash": "rahparvaz.memorandum.journal_entry.on_trash",
 	},
@@ -223,6 +225,7 @@ doc_events = {
 	"Payment Entry": {
 		"validate": "rahparvaz.tafsili.stages.complete_voucher",
 		"before_update_after_submit": "rahparvaz.tafsili.stages.complete_after_submit",
+		"before_cancel": "rahparvaz.cheque.document.refuse_linked_cancel",
 	},
 	"GL Entry": {
 		"before_validate": "rahparvaz.tafsili.stages.complete_gl_entry",

@@ -12,7 +12,10 @@ frappe.listview_settings["Cheque"] = {
 			Cleared: "green",
 			Cancelled: "red",
 		};
-		const open = ["In Hand", "Issued", "Returned"].includes(doc.status);
+		// The statuses in which a cheque past its due date is overdue (cheque.OVERDUE_STATUSES): a received one still to be
+		// cashed, an issued one not yet cleared.
+		const overdue = { Received: ["In Hand", "Returned"], Issued: ["Issued"] };
+		const open = (overdue[doc.cheque_type] || []).includes(doc.status);
 		if (
 			doc.docstatus === 1 &&
 			open &&

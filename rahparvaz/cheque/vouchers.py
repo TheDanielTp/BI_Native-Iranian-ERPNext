@@ -64,6 +64,70 @@ def bank_ledger_account(cheque):
 	return account
 
 
+def require_company_currency(company, accounts):
+	"""Cheques are posted at a rate of 1: every account must be kept in the company's currency."""
+	currency = frappe.get_cached_value("Company", company, "default_currency")
+	for account in accounts:
+		account_currency = frappe.get_cached_value("Account", account, "account_currency")
+		if account_currency and account_currency != currency:
+			frappe.throw(
+				_("Cheques are kept in {0} only: account {1} is in {2}.").format(
+					currency, account, account_currency
+				)
+			)
+
+
+def settled_invoices(cheque):
+	"""[(doctype, name, amount)] the cheque's Payment Entry still allocates to submitted invoices."""
+	if cheque.opening_voucher_type != "Payment Entry" or not cheque.opening_voucher:
+		return []
+	rows = frappe.get_all(
+		"Payment Entry Reference",
+		filters={"parent": cheque.opening_voucher, "parenttype": "Payment Entry"},
+		fields=["reference_doctype", "reference_name", "allocated_amount"],
+		order_by="idx",
+	)
+	return [
+		(row.reference_doctype, row.reference_name, flt(row.allocated_amount))
+		for row in rows
+		if row.reference_doctype in ("Sales Invoice", "Purchase Invoice")
+		and flt(row.allocated_amount) > 0
+		and frappe.db.get_value(row.reference_doctype, row.reference_name, "docstatus") == 1
+	]
+
+
+def party_rows(cheque, debit):
+	"""The party's rows when the cheque goes back to the drawer or comes back from the supplier.
+
+	The part the cheque settled reopens those invoices (the rows reference them); the rest is on account. Each row is
+	(account, debit, credit, party_type, party, bank_account, reference_type, reference_name).
+	"""
+	account = party_account(cheque.party_type, cheque.party, cheque.company)
+	left = flt(cheque.amount)
+	parts = []
+	for doctype, name, allocated in settled_invoices(cheque):
+		amount = min(allocated, left)
+		if amount <= 0:
+			break
+		parts.append((amount, doctype, name))
+		left = round(left - amount, 6)
+	if left > 0:
+		parts.append((left, None, None))
+	return [
+		(
+			account,
+			amount if debit else 0,
+			0 if debit else amount,
+			cheque.party_type,
+			cheque.party,
+			None,
+			doctype,
+			name,
+		)
+		for amount, doctype, name in parts
+	]
+
+
 # --- The first step: a Payment Entry ---------------------------------------------------------------------------------
 
 
@@ -72,6 +136,7 @@ def open_voucher(cheque):
 	received = cheque.cheque_type == RECEIVED
 	notes = role_account(cheque.company, NOTES_RECEIVABLE if received else NOTES_PAYABLE)
 	account = party_account(cheque.party_type, cheque.party, cheque.company)
+	require_company_currency(cheque.company, (notes, account))
 	payment = frappe.new_doc("Payment Entry")
 	payment.update(
 		{
@@ -110,7 +175,7 @@ def open_voucher(cheque):
 
 
 def step_rows(cheque, step, party=None):
-	"""[(account, debit, credit, party_type, party, bank_account)] of a step."""
+	"""[(account, debit, credit, party_type, party, bank_account[, reference_type, reference_name])] of a step."""
 	amount = flt(cheque.amount)
 	held = (
 		holding_account(cheque)
@@ -169,38 +234,20 @@ def step_rows(cheque, step, party=None):
 			(held, 0, amount, None, None, None),
 		]
 	if step == "give_back":
-		return [
-			(
-				party_account(cheque.party_type, cheque.party, cheque.company),
-				amount,
-				0,
-				cheque.party_type,
-				cheque.party,
-				None,
-			),
-			(held, 0, amount, None, None, None),
-		]
+		return [*party_rows(cheque, debit=True), (held, 0, amount, None, None, None)]
 	if step == "clear":
 		return [
 			(held, amount, 0, None, None, None),
 			(bank_ledger_account(cheque), 0, amount, None, None, cheque.own_bank_account),
 		]
 	if step == "return_issued":
-		return [
-			(held, amount, 0, None, None, None),
-			(
-				party_account(cheque.party_type, cheque.party, cheque.company),
-				0,
-				amount,
-				cheque.party_type,
-				cheque.party,
-				None,
-			),
-		]
+		return [(held, amount, 0, None, None, None), *party_rows(cheque, debit=False)]
 	frappe.throw(_("Unknown step {0}.").format(step))
 
 
 def step_voucher(cheque, step, posting_date=None, party=None, note=None):
+	rows = step_rows(cheque, step, party)
+	require_company_currency(cheque.company, {row[0] for row in rows})
 	journal = frappe.new_doc("Journal Entry")
 	journal.update(
 		{
@@ -213,7 +260,7 @@ def step_voucher(cheque, step, posting_date=None, party=None, note=None):
 			or _("Cheque {0}: {1}").format(cheque.cheque_number, _(step.replace("_", " ").title())),
 		}
 	)
-	for account, debit, credit, party_type, row_party, bank_account in step_rows(cheque, step, party):
+	for account, debit, credit, party_type, row_party, bank_account, *reference in rows:
 		journal.append(
 			"accounts",
 			{
@@ -224,6 +271,8 @@ def step_voucher(cheque, step, posting_date=None, party=None, note=None):
 				"party": row_party,
 				"bank_account": bank_account,
 				"cheque": cheque.name,
+				"reference_type": reference[0] if reference else None,
+				"reference_name": reference[1] if reference else None,
 			},
 		)
 	journal.insert()

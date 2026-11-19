@@ -36,5 +36,8 @@ STEPS = {
 	"return_issued": (ISSUED, (ISSUED_STATUS,), RETURNED),
 }
 FIRST_STATUS = {RECEIVED: IN_HAND, ISSUED: ISSUED_STATUS}
+# The statuses in which a cheque past its due date is overdue: a received one still to be cashed (in hand, or returned by
+# the bank), an issued one not yet cleared. A cheque in collection is with the bank; an issued one that came back is closed.
+OVERDUE_STATUSES = {RECEIVED: (IN_HAND, RETURNED), ISSUED: (ISSUED_STATUS,)}
 # The statuses a cheque can already be in when the books open.
 OPENING_STATUSES = {RECEIVED: (IN_HAND, IN_COLLECTION, RETURNED), ISSUED: (ISSUED_STATUS,)}

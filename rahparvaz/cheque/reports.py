@@ -8,12 +8,19 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, flt, getdate, nowdate
 
-from rahparvaz.cheque import COLLECTED, ENDORSED, GIVEN_BACK, IN_COLLECTION, IN_HAND, ISSUED_STATUS, RECEIVED
+from rahparvaz.cheque import (
+	COLLECTED,
+	ENDORSED,
+	GIVEN_BACK,
+	IN_COLLECTION,
+	IN_HAND,
+	ISSUED_STATUS,
+	OVERDUE_STATUSES,
+	RECEIVED,
+)
 from rahparvaz.utils.permissions import and_match_condition
 
 EXPECTED_IN = (IN_HAND, IN_COLLECTION)
-OPEN_STATUSES = (IN_HAND, IN_COLLECTION, "Returned", ISSUED_STATUS)
-CLOSED_STATUSES = (COLLECTED, ENDORSED, GIVEN_BACK, "Cleared", "Cancelled")
 
 
 def _company(filters):
@@ -56,7 +63,7 @@ def statement(filters):
 	rows = cheques(filters, [filters.status] if filters.get("status") else None)
 	for row in rows:
 		row["days_to_due"] = (getdate(row.due_date) - as_on).days
-		row["overdue"] = int(row.status in (IN_HAND, ISSUED_STATUS, "Returned") and row["days_to_due"] < 0)
+		row["overdue"] = int(row.status in OVERDUE_STATUSES[row.cheque_type] and row["days_to_due"] < 0)
 	return statement_columns(), rows
 
 

@@ -99,6 +99,16 @@ class Cheque(Document):
 						row.idx, row.reference_name, self.party, self.company
 					)
 				)
+			if self.docstatus == 0:
+				outstanding = flt(
+					frappe.db.get_value(row.reference_doctype, row.reference_name, "outstanding_amount")
+				)
+				if flt(row.allocated_amount) - outstanding > 0.005:
+					frappe.throw(
+						_("Row {0}: {1} has {2} outstanding, less than the {3} allocated.").format(
+							row.idx, row.reference_name, outstanding, flt(row.allocated_amount)
+						)
+					)
 			total += flt(row.allocated_amount)
 		if total - flt(self.amount) > 0.005:
 			frappe.throw(_("The invoices take {0}, more than the cheque's {1}.").format(total, self.amount))
@@ -136,7 +146,15 @@ class Cheque(Document):
 					)
 				)
 
-	def log(self, from_status, to_status, voucher_type=None, voucher_no=None, note=None):
+	def log(
+		self,
+		from_status,
+		to_status,
+		voucher_type=None,
+		voucher_no=None,
+		note=None,
+		previous_bank_account=None,
+	):
 		"""One history row, written at once: the table is edited on a submitted cheque."""
 		frappe.get_doc(
 			{
@@ -152,8 +170,22 @@ class Cheque(Document):
 				"voucher_no": voucher_no,
 				"note": note,
 				"moved_by": frappe.session.user,
+				"previous_bank_account": previous_bank_account,
 			}
 		).insert(ignore_permissions=True)
+
+	def lock(self):
+		"""Hold the cheque's row until the request ends; refuse when another request moved it since this copy was read."""
+		from rahparvaz.register.core import latest_committed
+
+		with latest_committed():
+			status = frappe.db.get_value("Cheque", self.name, "status", for_update=True)
+		if status != self.status:
+			frappe.throw(
+				_("Cheque {0} is {1} now: someone moved it meanwhile. Reload it and try again.").format(
+					self.name, _(status)
+				)
+			)
 
 	# --- Life ---------------------------------------------------------------------------------------------------
 
@@ -182,7 +214,9 @@ class Cheque(Document):
 			self.opening_voucher
 			and frappe.db.get_value(self.opening_voucher_type, self.opening_voucher, "docstatus") == 1
 		):
-			frappe.get_doc(self.opening_voucher_type, self.opening_voucher).cancel()
+			voucher = frappe.get_doc(self.opening_voucher_type, self.opening_voucher)
+			voucher.flags.from_cheque = True
+			voucher.cancel()
 		self.db_set("status", CANCELLED, update_modified=False)
 		if self.opening_balance:
 			frappe.msgprint(
@@ -196,7 +230,15 @@ class Cheque(Document):
 		rows = frappe.get_all(
 			"Cheque History",
 			filters={"parent": self.name, "parenttype": "Cheque"},
-			fields=["name", "from_status", "to_status", "voucher_type", "voucher_no", "undone"],
+			fields=[
+				"name",
+				"from_status",
+				"to_status",
+				"voucher_type",
+				"voucher_no",
+				"undone",
+				"previous_bank_account",
+			],
 			order_by="idx",
 		)
 		return [
@@ -218,31 +260,57 @@ class Cheque(Document):
 		kind, starts, goes_to = STEPS[step]
 		if kind != self.cheque_type:
 			frappe.throw(_("A {0} cheque cannot be given that step.").format(_(self.cheque_type)))
+		self.lock()
 		if self.status not in starts:
 			frappe.throw(_("A cheque that is {0} cannot be given this step.").format(_(self.status)))
+		previous_bank = None
 		if bank_account and bank_account != self.own_bank_account:
+			previous_bank = self.own_bank_account
 			self.own_bank_account = bank_account
 			self.validate_bank_account()
 			self.db_set("own_bank_account", bank_account, update_modified=False)
 		journal = vouchers.step_voucher(self, step, posting_date, party, note)
 		before = self.status
 		self.db_set("status", goes_to, update_modified=True)
-		self.log(before, goes_to, "Journal Entry", journal.name, note)
+		self.log(before, goes_to, "Journal Entry", journal.name, note, previous_bank)
 		return {"status": goes_to, "voucher": journal.name}
 
 	@frappe.whitelist()
 	def undo_last_step(self):
-		"""Cancel the voucher of the latest step and put the cheque back where it was."""
+		"""Cancel the voucher of the latest step and put the cheque back where it was, with the bank it had."""
 		self.check_permission("write")
+		self.lock()
 		steps = self.live_steps()
 		if not steps:
 			frappe.throw(_("There is no later step to undo; cancel the cheque instead."))
 		last = steps[-1]
 		voucher = frappe.get_doc(last.voucher_type, last.voucher_no)
 		if voucher.docstatus == 1:
+			voucher.flags.from_cheque = True
 			voucher.cancel()
 		frappe.db.set_value("Cheque History", last.name, "undone", 1)
 		self.db_set("status", last.from_status, update_modified=True)
+		if last.previous_bank_account:
+			self.db_set("own_bank_account", last.previous_bank_account, update_modified=False)
 		self.reload()
 		self.log(last.to_status, last.from_status, None, None, _("Undone: {0}").format(last.voucher_no))
 		return {"status": self.status}
+
+
+def refuse_linked_cancel(doc, method=None):
+	"""Journal and Payment Entry ``before_cancel``: a voucher of a cheque's life is undone on the cheque.
+
+	Cancelling it on its own form would leave the cheque in the later status, pointing at a cancelled voucher.
+	"""
+	if doc.flags.get("from_cheque"):
+		return
+	names = {doc.get("cheque")} | {row.get("cheque") for row in doc.get("accounts") or []}
+	for name in sorted(filter(None, names)):
+		if frappe.db.get_value("Cheque", name, "docstatus") == 1 and frappe.db.exists(
+			"Cheque History", {"parent": name, "parenttype": "Cheque", "voucher_no": doc.name, "undone": 0}
+		):
+			frappe.throw(
+				_("{0} {1} is a step of cheque {2}: undo the step on the cheque instead.").format(
+					_(doc.doctype), doc.name, name
+				)
+			)
