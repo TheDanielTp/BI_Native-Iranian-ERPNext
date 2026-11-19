@@ -82,7 +82,9 @@ def run_ledger_pipeline_contract():
 		"merge_similar_entries"
 	)
 	distribute = _source(general_ledger.distribute_gl_based_on_cost_center_allocation)
-	assert "copy.deepcopy" in distribute and "round_off_account" in distribute
+	# ERPNext 16.55 moved the split into its own function (with cumulative rounding).
+	split = _source(general_ledger.split_gl_entry_by_cost_center_allocation)
+	assert "round_off_account" in distribute and "copy.deepcopy" in split
 	# An accounting-dimension offsetting row is a copy of the original with the account swapped.
 	assert ".copy()" in _source(general_ledger.make_acc_dimensions_offsetting_entry)
 	# Cancellation: the mirror rows, the exact remark the immutable-ledger mode relies on, and where they come from.
