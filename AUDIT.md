@@ -318,6 +318,12 @@ The year-end check world also deletes the drafts other checks left in the test c
 - add `127.0.0.1 rahparvaz.localhost` to the container's `/etc/hosts`, through the devcontainer configuration so a rebuilt container keeps it;
 - or set `webserver_host` in `common_site_config.json`.
 
+**Fixed 2026-11-19 with the hosts entry (owner's choice).** Nothing in the app or the bench changed.
+- `frappe_docker/.devcontainer/docker-compose.yml` (local, git-ignored) gives the `frappe` service `extra_hosts` entries for both sites, `rahparvaz.localhost` and `sandogh.localhost`, pointing to 127.0.0.1. `docker compose config` accepts it. A rebuilt container gets the entries.
+- The running container was created before that change, so the same two lines were added to its `/etc/hosts` by hand. Docker writes `/etc/hosts` afresh each time a container starts. Until the container is rebuilt, add the lines again after a restart, together with starting the bench and cron.
+- **Verified:** Node in the container resolves both names. The desk's realtime socket connects over websocket with no console errors, and a test event published from the server (`frappe.publish_realtime` to Administrator) reached the open page.
+- A rebuild recreates the container's own files: the frappe user's crontab (the six-hourly `bench backup` line) is lost then and has to be added again.
+
 **Owner requests handled during Phase 4 (2026-11-03)**
 - **Statement of Financial Position:** the account code now comes before the title, and the report offers ERPNext's "Group by Dimension" filter. Requested through the fund data session.
   - The filter needed the adapters too. ERPNext 16.52's Balance Sheet, Profit and Loss and Cash Flow group their columns by a dimension (`build_period_list`), but our Jalali adapters built only the periods, so ERPNext's own filter on those three reports was silently ignored.
