@@ -2,7 +2,7 @@
 
 Frappe puts a currency's symbol before the amount unless the Currency has symbol_on_right; in right-to-left text that
 showed «ریال» on the right of the number. Both of Frappe's formatters (fmt_money and format_currency) read the flag, so
-forms, lists, reports, the account tree and prints all follow it. accounting_import.rial_precision.configure sets it for
+forms, lists, reports, the account tree and prints all follow it. setup.rial_display.configure sets it for
 a new setup; this patch sets it once on an existing site. Only the IRR Currency record changes.
 """
 

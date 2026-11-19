@@ -1,4 +1,8 @@
-"""Configure whole-Rial display without changing stored amount units."""
+"""Whole-Rial display for a new setup, without changing stored amount units.
+
+Run once by hand (``bench --site <site> execute rahparvaz.setup.rial_display.configure``): it changes the IRR currency and the
+system number format, which are the site's own settings, so no hook runs it.
+"""
 
 import frappe
 from frappe.model.meta import get_precision_from_currency_format
