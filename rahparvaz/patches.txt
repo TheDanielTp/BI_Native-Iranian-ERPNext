@@ -17,3 +17,4 @@ rahparvaz.patches.v1_0.backfill_voucher_register
 rahparvaz.patches.v1_1.add_voucher_register_status_index
 rahparvaz.patches.v1_1.number_memorandum_only_vouchers
 rahparvaz.patches.v1_1.show_rial_symbol_after_amount
+rahparvaz.patches.v1_1.own_custom_fields_and_property_setters

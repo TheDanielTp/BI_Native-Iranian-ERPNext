@@ -8,9 +8,10 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, flt
 
-from rahparvaz.accounting.document_kinds import CLOSING_ENTRY, ensure_voucher_types
+from rahparvaz.accounting.document_kinds import CLOSING_ENTRY
 from rahparvaz.localization.calendar import from_jalali
 from rahparvaz.rah_parvaz.report.iranian_trial_balance.iranian_trial_balance import execute
+from rahparvaz.setup.property_setters import ensure_voucher_types
 from rahparvaz.tafsili.convert import set_account_layers
 from rahparvaz.tests.fixtures import ledger_account, make_company, make_jalali_year, make_journal
 

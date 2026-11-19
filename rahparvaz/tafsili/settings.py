@@ -5,7 +5,6 @@ every voucher posting row. ``N`` is ``Tafsili Settings.max_layers``; raising it 
 """
 
 import frappe
-from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.utils import cint
 
 DEFAULT_MAX_LAYERS = 4
@@ -60,78 +59,7 @@ def used_layers():
 
 
 def ensure_layer_columns():
-	"""Create every missing ``tafsili_<n>`` column up to the configured limit. Idempotent."""
-	count = max_layers()
-	fields = {}
-	for doctype in CUSTOM_COLUMN_DOCTYPES:
-		fields[doctype] = [_column(doctype, layer) for layer in range(1, count + 1)]
-	if count > DEFAULT_MAX_LAYERS:
-		for doctype in OWN_COLUMN_DOCTYPES:
-			fields[doctype] = [_column(doctype, layer) for layer in range(DEFAULT_MAX_LAYERS + 1, count + 1)]
-	for doctype, headers in HEADER_COLUMN_DOCTYPES.items():
-		fields[doctype] = []
-		for prefix, after, caption in headers:
-			fields[doctype] += [
-				{
-					"fieldname": f"{prefix}tafsili_{layer}",
-					"label": f"{caption} Tafsili {layer}",
-					"fieldtype": "Link",
-					"options": "Tafsili Leaf",
-					"insert_after": after if layer == 1 else f"{prefix}tafsili_{layer - 1}",
-					"no_copy": 1,
-				}
-				for layer in range(1, count + 1)
-			]
-	# The automatic marker: bit n is set when completion filled layer n (copies recompute those cells).
-	for doctype in ROW_DOCTYPES:
-		fields[doctype].append(_marker(doctype, "tafsili_auto", f"tafsili_{count}", copy=True))
-	for doctype, headers in HEADER_COLUMN_DOCTYPES.items():
-		for prefix, _after, _caption in headers:
-			fields[doctype].append(
-				_marker(doctype, f"{prefix}tafsili_auto", f"{prefix}tafsili_{count}", copy=False)
-			)
-	create_custom_fields(fields, update=True)
-	for doctype in fields:
-		frappe.clear_cache(doctype=doctype)
+	"""Create every missing ``tafsili_<n>`` column up to the configured limit (the job Tafsili Settings starts). Idempotent."""
+	from rahparvaz.setup import custom_fields
 
-
-def _column(doctype, layer):
-	field = {
-		"fieldname": f"tafsili_{layer}",
-		"label": f"Tafsili {layer}",
-		"fieldtype": "Link",
-		"options": "Tafsili Leaf",
-		"search_index": 1,
-	}
-	if layer == 1:
-		field["insert_after"] = {
-			"Journal Entry Account": "account",
-			"Sales Invoice Item": "income_account",
-			"Sales Taxes and Charges": "account_head",
-			"Payment Entry Deduction": "account",
-			"Advance Taxes and Charges": "account_head",
-			"Purchase Invoice Item": "expense_account",
-			"Purchase Taxes and Charges": "account_head",
-		}.get(doctype)
-	else:
-		field["insert_after"] = f"tafsili_{layer - 1}"
-	if doctype == "GL Entry":
-		field.update(read_only=1, no_copy=1, in_standard_filter=1)
-		field["insert_after"] = field["insert_after"] or "project"
-	elif doctype in ROW_DOCTYPES:
-		field["in_list_view"] = 1
-		field["columns"] = 2
-	field = {key: value for key, value in field.items() if value is not None}
-	return field
-
-
-def _marker(doctype, fieldname, after, *, copy):
-	return {
-		"fieldname": fieldname,
-		"label": "Tafsili Filled Automatically",
-		"fieldtype": "Int",
-		"hidden": 1,
-		"read_only": 1,
-		"no_copy": 0 if copy else 1,
-		"insert_after": after,
-	}
+	custom_fields.create(custom_fields.tafsili_columns())

@@ -7,9 +7,9 @@ import frappe
 from frappe import _
 from frappe.utils import now_datetime
 
-from rahparvaz.accounting.document_kinds import ensure_voucher_types
-from rahparvaz.accounting_import.setup import create_import_custom_fields
 from rahparvaz.accounting_import.source_kinds import VERESK_SOURCE_KINDS, voucher_type_for
+from rahparvaz.setup import custom_fields
+from rahparvaz.setup.property_setters import ensure_voucher_types
 from rahparvaz.tafsili.settings import layer_fieldnames
 
 
@@ -28,7 +28,7 @@ def import_vouchers(batch_name):
 	if batch.error_count:
 		frappe.throw(_("A batch with validation errors cannot import vouchers."))
 
-	create_import_custom_fields()
+	custom_fields.create(custom_fields.accounting_import())
 	ensure_voucher_types()
 	context = _load_context(batch)
 	_preflight(batch, context)
@@ -94,7 +94,7 @@ def import_vouchers(batch_name):
 def validate_sample(batch_name, voucher_source_keys=None):
 	"""Submit representative vouchers and roll them back, leaving no accounting data."""
 	batch = frappe.get_doc("Accounting Import Batch", batch_name)
-	create_import_custom_fields()
+	custom_fields.create(custom_fields.accounting_import())
 	context = _load_context(batch)
 	_preflight(batch, context)
 	keys = voucher_source_keys or _representative_voucher_keys(context["vouchers"])

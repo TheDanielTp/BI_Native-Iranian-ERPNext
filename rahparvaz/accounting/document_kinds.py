@@ -20,7 +20,6 @@ every GL row, so no GL schema change is needed.
 """
 
 import bisect
-import json
 from contextlib import contextmanager
 
 import frappe
@@ -291,42 +290,6 @@ def validate_closing_type(doc, method=None):
 		).format(_(doc.voucher_type)),
 		frappe.PermissionError,
 	)
-
-
-# --- The Journal Entry types ----------------------------------------------------------------
-
-
-def ensure_voucher_types():
-	"""Offer the two closing types on Journal Entry, keeping ERPNext's own list intact.
-
-	The list is rebuilt from ERPNext's definition plus what the site already has, so a
-	type that a later ERPNext version adds is not lost. Safe to run on every migrate.
-	"""
-	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
-
-	path = frappe.get_app_path("erpnext", "accounts", "doctype", "journal_entry", "journal_entry.json")
-	with open(path, encoding="utf-8") as handle:
-		field = next(f for f in json.load(handle)["fields"] if f["fieldname"] == "voucher_type")
-	base = field["options"].split("\n")
-	current = (frappe.get_meta("Journal Entry").get_field("voucher_type").options or "").split("\n")
-	options = [*base, *(o for o in current if o and o not in base)]
-	options += [t for t in (CLOSING_ENTRY, ACCOUNT_CLOSING_ENTRY) if t not in options]
-	if options == current:
-		return False
-	make_property_setter(
-		"Journal Entry",
-		"voucher_type",
-		"options",
-		"\n".join(options),
-		"Text",
-		validate_fields_for_doctype=False,
-	)
-	frappe.clear_cache(doctype="Journal Entry")
-	return True
-
-
-def after_migrate():
-	ensure_voucher_types()
 
 
 # --- Changing the kind of an existing document -------------------------------------------------

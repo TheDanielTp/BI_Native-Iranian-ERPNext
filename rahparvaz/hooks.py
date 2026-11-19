@@ -132,7 +132,7 @@ doctype_js = {
 # ------------
 
 # before_install = "rahparvaz.install.before_install"
-# after_install = "rahparvaz.install.after_install"
+after_install = "rahparvaz.setup.install.after_install"
 
 # Uninstallation
 # ------------
@@ -276,16 +276,8 @@ for _party in ("Customer", "Supplier", "Employee", "Shareholder"):
 # A connection must not stop its master from being deleted: the connection is removed with it.
 ignore_links_on_delete = ["Tafsili Leaf Reference"]
 
-after_migrate = [
-	"rahparvaz.accounting.document_kinds.after_migrate",
-	"rahparvaz.tafsili.schema.after_migrate",
-	"rahparvaz.party_identity.setup.ensure_identity_fields",
-	"rahparvaz.memorandum.setup.after_migrate",
-	"rahparvaz.financial_reporting.setup.after_migrate",
-	"rahparvaz.accounting_import.rial_capacity.ensure_accounting_capacity",
-	"rahparvaz.localization.desk_theme.after_migrate",
-	"rahparvaz.utils.reports.keep_reports_interactive",
-]
+# Custom fields, property setters, money column widths and shipped records: the same steps on install and migrate.
+after_migrate = ["rahparvaz.setup.install.after_migrate"]
 
 # Scheduled Tasks
 # ---------------

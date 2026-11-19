@@ -3,8 +3,7 @@
 import frappe
 from frappe import _
 
-from rahparvaz.party_identity import checks
-from rahparvaz.party_identity.setup import PARTIES
+from rahparvaz.party_identity import PARTIES, checks
 
 INDIVIDUAL, LEGAL, FOREIGN = "Iranian Individual", "Legal Entity", "Foreign National"
 RULES = (

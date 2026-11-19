@@ -101,6 +101,7 @@
    "fieldname": "amount",
    "fieldtype": "Currency",
    "label": "Amount",
+   "length": 30,
    "reqd": 1,
    "in_list_view": 1
   },

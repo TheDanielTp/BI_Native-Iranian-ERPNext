@@ -1,0 +1,430 @@
+"""Every custom field the app adds to other apps' doctypes.
+
+Each part below is a plain definition (doctype -> fields). ``ensure`` creates or updates all of them as the app's; ``create``
+does it for one part (the Tafsili layer columns follow Tafsili Settings, the importers make sure of their own fields).
+"""
+
+import frappe
+from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+
+from rahparvaz.setup import MODULE
+
+
+def definitions():
+	"""Every part, merged per doctype."""
+	merged = {}
+	for part in (
+		memorandum(),
+		reporting(),
+		identity(),
+		tafsili_account_tables(),
+		tafsili_columns(),
+		cheque(),
+		accounting_import(),
+	):
+		for doctype, fields in part.items():
+			merged.setdefault(doctype, []).extend(fields)
+	return merged
+
+
+def ensure():
+	create(definitions())
+
+
+def create(fields):
+	"""Create the missing fields of ``fields`` (doctype -> definitions) and bring the others up to date, as the app's."""
+	create_custom_fields(
+		{doctype: [{**field, "module": MODULE} for field in rows] for doctype, rows in fields.items()},
+		update=True,
+	)
+	for doctype in fields:
+		frappe.clear_cache(doctype=doctype)
+
+
+# --- Memorandum (انتظامی) -----------------------------------------------------------------------------------------
+
+
+def memorandum():
+	"""The flag on Account and the memorandum section of the Journal Entry."""
+	return {
+		"Account": [
+			{
+				"fieldname": "is_memorandum",
+				"label": "Is Memorandum Account",
+				"fieldtype": "Check",
+				"default": "0",
+				"insert_after": "is_group",
+				"in_standard_filter": 1,
+				"description": (
+					"Memorandum (انتظامی) accounts hold guarantees and contingent items. "
+					"They are never posted to the General Ledger and appear in no financial report."
+				),
+			},
+		],
+		"Journal Entry": [
+			{
+				"fieldname": "memorandum_section",
+				"label": "Memorandum Accounts",
+				"fieldtype": "Section Break",
+				"insert_after": "accounts",
+				"collapsible": 1,
+				"collapsible_depends_on": "eval:doc.memorandum_accounts && doc.memorandum_accounts.length",
+			},
+			{
+				"fieldname": "memorandum_accounts",
+				"label": "Memorandum Accounts",
+				"fieldtype": "Table",
+				"options": "Journal Entry Memorandum Account",
+				"insert_after": "memorandum_section",
+			},
+		],
+	}
+
+
+# --- Financial reporting ------------------------------------------------------------------------------------------
+
+
+def reporting():
+	"""Expense nature and inherited classification on Account, discontinued operations, statement row options."""
+	from rahparvaz.financial_reporting.classification import EXPENSE_NATURES, NATURE_FIELD, SCOPE_FIELD
+	from rahparvaz.financial_reporting.inheritance import OWN_FIELD
+	from rahparvaz.localization.standard_reports import REMAINING_FIELD
+
+	return {
+		"Account": [
+			{
+				"fieldname": NATURE_FIELD,
+				"label": "Expense Nature",
+				"fieldtype": "Select",
+				"options": "\n" + "\n".join(EXPENSE_NATURES),
+				"insert_after": "account_category",
+				"depends_on": "eval:doc.root_type == 'Expense'",
+				"description": (
+					"The nature of the expense, for the statement by nature and the disclosures "
+					"of the statement by function (Iranian Accounting Standard 1, paras 96-98). "
+					"Set it on a Kol account; its Moein accounts take it."
+				),
+			},
+			{
+				"fieldname": OWN_FIELD,
+				"label": "Own Classification",
+				"fieldtype": "Check",
+				"insert_after": NATURE_FIELD,
+				"depends_on": "eval:['Income', 'Expense', 'Equity'].includes(doc.root_type) && doc.parent_account",
+				"description": (
+					"Unticked: the account category and expense nature come from the parent account (the Kol) "
+					"and follow it when it changes. Ticked: they were set on this account and stay. "
+					"Untick to take the parent's again."
+				),
+			},
+		],
+		"Cost Center": [
+			{
+				"fieldname": "rahparvaz_discontinued_from",
+				"label": "Discontinued Operation From",
+				"fieldtype": "Date",
+				"insert_after": "is_group",
+				"description": (
+					"Set when the operations of this cost center (and those under it) are classified as "
+					"discontinued. Statements ending on or after this date present their results as "
+					"discontinued operations, for every period shown (Iranian Accounting Standard 31)."
+				),
+			},
+		],
+		"Financial Report Row": [
+			{
+				"fieldname": SCOPE_FIELD,
+				"label": "Operation Scope",
+				"fieldtype": "Select",
+				"options": "\nContinuing\nDiscontinued",
+				"insert_after": "balance_type",
+				"depends_on": "eval:doc.data_source == 'Account Data'",
+				"description": (
+					"Empty: all operations. Continuing or Discontinued restricts the row to the "
+					"operations of that kind (Iranian Accounting Standard 31)."
+				),
+			},
+			{
+				"fieldname": REMAINING_FIELD,
+				"label": "Remaining Accounts",
+				"fieldtype": "Check",
+				"insert_after": SCOPE_FIELD,
+				"depends_on": "eval:doc.data_source == 'Account Data'",
+				"description": (
+					"The row takes only the accounts of its filter that no other shown row of the same "
+					"operations takes, such as accounts not classified yet, so the statement always "
+					"adds up to the ledger."
+				),
+			},
+		],
+	}
+
+
+# --- Party identity -----------------------------------------------------------------------------------------------
+
+
+def identity():
+	"""The Iranian identity section on the parties (an employee is an individual: no legal id or economic code)."""
+	from rahparvaz.party_identity import FIELDS, INDEXED, LEGAL_ENTITY_ONLY, PARTIES
+
+	fields = {}
+	for doctype, (anchor, _title) in PARTIES.items():
+		rows = [
+			{
+				"fieldname": "ir_identity_section",
+				"label": "Iranian Identity",
+				"fieldtype": "Section Break",
+				"insert_after": anchor,
+				"collapsible": 1,
+			}
+		]
+		previous = "ir_identity_section"
+		for fieldname, fieldtype, label, options in FIELDS:
+			if doctype == "Employee" and fieldname in LEGAL_ENTITY_ONLY:
+				continue
+			row = {
+				"fieldname": fieldname,
+				"label": label,
+				"fieldtype": fieldtype,
+				"insert_after": previous,
+				"no_copy": 1,
+			}
+			if options:
+				row["options"] = options
+			if fieldname in INDEXED:
+				row["search_index"] = 1
+			rows.append(row)
+			previous = fieldname
+		fields[doctype] = rows
+	return fields
+
+
+# --- Tafsili ------------------------------------------------------------------------------------------------------
+
+
+def tafsili_account_tables():
+	"""The layer setup of an account: three flat tables, edited together by one dialog."""
+	tables = [
+		("tafsili_layers", "Tafsili Layers", "Account Tafsili Layer"),
+		("tafsili_targets", "Tafsili Layer Targets", "Account Tafsili Target"),
+		("tafsili_leaves", "Tafsili Layer Leaves", "Account Tafsili Leaf"),
+	]
+	fields = []
+	previous = "tafsili_rules_section"
+	for fieldname, label, options in tables:
+		fields.append(
+			{
+				"fieldname": fieldname,
+				"label": label,
+				"fieldtype": "Table",
+				"options": options,
+				"insert_after": previous,
+				"hidden": 1,
+				"no_copy": 0,
+			}
+		)
+		previous = fieldname
+	return {"Account": fields}
+
+
+def tafsili_columns(count=None):
+	"""The ``tafsili_<n>`` columns up to the configured number of layers, and the automatic markers.
+
+	GL Entry and the posting rows get the columns as custom fields; the memorandum tables define the first
+	``DEFAULT_MAX_LAYERS`` in their own JSON, so only a higher limit adds custom fields to them. Header-level postings
+	(an invoice's receivable, a payment's two sides) take their layers from fields of the header.
+	"""
+	from rahparvaz.tafsili import settings
+
+	count = count or settings.max_layers()
+	fields = {}
+	for doctype in settings.CUSTOM_COLUMN_DOCTYPES:
+		fields[doctype] = [_tafsili_column(doctype, layer) for layer in range(1, count + 1)]
+	if count > settings.DEFAULT_MAX_LAYERS:
+		for doctype in settings.OWN_COLUMN_DOCTYPES:
+			fields[doctype] = [
+				_tafsili_column(doctype, layer) for layer in range(settings.DEFAULT_MAX_LAYERS + 1, count + 1)
+			]
+	for doctype, headers in settings.HEADER_COLUMN_DOCTYPES.items():
+		fields[doctype] = []
+		for prefix, after, caption in headers:
+			fields[doctype] += [
+				{
+					"fieldname": f"{prefix}tafsili_{layer}",
+					"label": f"{caption} Tafsili {layer}",
+					"fieldtype": "Link",
+					"options": "Tafsili Leaf",
+					"insert_after": after if layer == 1 else f"{prefix}tafsili_{layer - 1}",
+					"no_copy": 1,
+				}
+				for layer in range(1, count + 1)
+			]
+	# The automatic marker: bit n is set when completion filled layer n (copies recompute those cells).
+	for doctype in settings.ROW_DOCTYPES:
+		fields[doctype].append(_tafsili_marker("tafsili_auto", f"tafsili_{count}", copy=True))
+	for doctype, headers in settings.HEADER_COLUMN_DOCTYPES.items():
+		for prefix, _after, _caption in headers:
+			fields[doctype].append(
+				_tafsili_marker(f"{prefix}tafsili_auto", f"{prefix}tafsili_{count}", copy=False)
+			)
+	return fields
+
+
+def _tafsili_column(doctype, layer):
+	from rahparvaz.tafsili import settings
+
+	field = {
+		"fieldname": f"tafsili_{layer}",
+		"label": f"Tafsili {layer}",
+		"fieldtype": "Link",
+		"options": "Tafsili Leaf",
+		"search_index": 1,
+	}
+	if layer == 1:
+		field["insert_after"] = {
+			"Journal Entry Account": "account",
+			"Sales Invoice Item": "income_account",
+			"Sales Taxes and Charges": "account_head",
+			"Payment Entry Deduction": "account",
+			"Advance Taxes and Charges": "account_head",
+			"Purchase Invoice Item": "expense_account",
+			"Purchase Taxes and Charges": "account_head",
+		}.get(doctype)
+	else:
+		field["insert_after"] = f"tafsili_{layer - 1}"
+	if doctype == "GL Entry":
+		field.update(read_only=1, no_copy=1, in_standard_filter=1)
+		field["insert_after"] = field["insert_after"] or "project"
+	elif doctype in settings.ROW_DOCTYPES:
+		field["in_list_view"] = 1
+		field["columns"] = 2
+	return {key: value for key, value in field.items() if value is not None}
+
+
+def _tafsili_marker(fieldname, after, *, copy):
+	return {
+		"fieldname": fieldname,
+		"label": "Tafsili Filled Automatically",
+		"fieldtype": "Int",
+		"hidden": 1,
+		"read_only": 1,
+		"no_copy": 0 if copy else 1,
+		"insert_after": after,
+	}
+
+
+# --- Cheques ------------------------------------------------------------------------------------------------------
+
+
+def cheque():
+	"""The cheque a Journal Entry row or a Payment Entry names: the ledger stage derives its Tafsili account from it."""
+	return {
+		"Journal Entry Account": [
+			{
+				"fieldname": "cheque",
+				"label": "Cheque",
+				"fieldtype": "Link",
+				"options": "Cheque",
+				"insert_after": "bank_account",
+				"no_copy": 1,
+				"read_only": 1,
+				"search_index": 1,
+			}
+		],
+		"Payment Entry": [
+			{
+				"fieldname": "cheque",
+				"label": "Cheque",
+				"fieldtype": "Link",
+				"options": "Cheque",
+				"insert_after": "reference_date",
+				"no_copy": 1,
+				"read_only": 1,
+			}
+		],
+	}
+
+
+# --- Accounting import --------------------------------------------------------------------------------------------
+
+
+def accounting_import():
+	"""Where an imported voucher came from: its batch, the source keys and numbers (the importers look vouchers up by them)."""
+	return {
+		"Accounting Import Batch": [
+			{
+				"fieldname": "source_amount_scale",
+				"label": "Source Amount to Rial Multiplier",
+				"fieldtype": "Int",
+				"default": "1",
+				"insert_after": "target_currency",
+				"read_only": 1,
+			},
+		],
+		"Journal Entry": [
+			{
+				"fieldname": "accounting_import_section",
+				"label": "Accounting Import Source",
+				"fieldtype": "Section Break",
+				"insert_after": "user_remark",
+				"collapsible": 1,
+			},
+			{
+				"fieldname": "accounting_import_batch",
+				"label": "Accounting Import Batch",
+				"fieldtype": "Link",
+				"options": "Accounting Import Batch",
+				"insert_after": "accounting_import_section",
+				"read_only": 1,
+				"in_standard_filter": 1,
+			},
+			{
+				"fieldname": "accounting_import_source_key",
+				"label": "Source Voucher Key",
+				"fieldtype": "Data",
+				"insert_after": "accounting_import_batch",
+				"read_only": 1,
+			},
+			{
+				"fieldname": "accounting_import_fingerprint",
+				"label": "Import Fingerprint",
+				"fieldtype": "Data",
+				"insert_after": "accounting_import_source_key",
+				"read_only": 1,
+				"hidden": 1,
+				"unique": 1,
+			},
+			{
+				"fieldname": "accounting_import_voucher_number",
+				"label": "Source Voucher Number",
+				"fieldtype": "Data",
+				"insert_after": "accounting_import_fingerprint",
+				"read_only": 1,
+				"in_standard_filter": 1,
+			},
+			{
+				"fieldname": "accounting_import_fiscal_year",
+				"label": "Source Fiscal Year",
+				"fieldtype": "Data",
+				"insert_after": "accounting_import_voucher_number",
+				"read_only": 1,
+				"in_standard_filter": 1,
+			},
+			{
+				"fieldname": "accounting_import_source_kind",
+				"label": "Source Voucher Kind",
+				"fieldtype": "Data",
+				"insert_after": "accounting_import_fiscal_year",
+				"read_only": 1,
+			},
+		],
+		"Journal Entry Account": [
+			{
+				"fieldname": "accounting_import_source_line_key",
+				"label": "Source Voucher Line Key",
+				"fieldtype": "Data",
+				"insert_after": "user_remark",
+				"read_only": 1,
+			},
+		],
+	}

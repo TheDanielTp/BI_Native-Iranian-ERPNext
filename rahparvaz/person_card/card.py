@@ -9,7 +9,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, getdate, nowdate
 
-from rahparvaz.party_identity.setup import PARTIES
+from rahparvaz.party_identity import PARTIES
 from rahparvaz.tafsili import settings
 from rahparvaz.tafsili.leaves import leaf_labels
 from rahparvaz.utils.permissions import and_match_condition

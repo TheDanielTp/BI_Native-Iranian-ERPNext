@@ -4,7 +4,7 @@ shareholders (advisory; the rules are in checks.py)."""
 import frappe
 from frappe import _
 
-from rahparvaz.party_identity.setup import PARTIES
+from rahparvaz.party_identity import PARTIES
 from rahparvaz.party_identity.validation import RULES
 
 ERROR, WARNING, INFO = "Error", "Warning", "Info"

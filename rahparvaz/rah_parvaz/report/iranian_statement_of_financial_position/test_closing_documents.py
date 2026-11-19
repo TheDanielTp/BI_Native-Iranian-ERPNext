@@ -13,13 +13,14 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, flt
 
-from rahparvaz.accounting.document_kinds import CLOSING_ENTRY, OPENING_ENTRY, ensure_voucher_types
+from rahparvaz.accounting.document_kinds import CLOSING_ENTRY, OPENING_ENTRY
 from rahparvaz.localization.calendar import from_jalali
 from rahparvaz.localization.standard_reports import (
 	JalaliFinancialQueryBuilder,
 	_periods,
 	execute_balance_sheet,
 )
+from rahparvaz.setup.property_setters import ensure_voucher_types
 from rahparvaz.tests.fixtures import ledger_account, make_company, make_jalali_year, make_journal
 
 COMPANY = "_Test Rahparvaz Closing Documents"

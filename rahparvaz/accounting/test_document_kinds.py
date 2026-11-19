@@ -16,6 +16,7 @@ from rahparvaz.accounting import statement_hooks
 from rahparvaz.rah_parvaz.report.iranian_accounting_ledger.iranian_accounting_ledger import (
 	execute as accounting_ledger,
 )
+from rahparvaz.setup.property_setters import ensure_voucher_types
 
 STATEMENT = "Iranian Statement of Financial Position"
 
@@ -44,7 +45,7 @@ def _company_with(kinds):
 
 
 def check_voucher_types():
-	assert dk.ensure_voucher_types() is False  # already in place, and stays so
+	assert ensure_voucher_types() is False  # already in place, and stays so
 	options = (frappe.get_meta("Journal Entry").get_field("voucher_type").options or "").split("\n")
 	assert {dk.OPENING_ENTRY, dk.CLOSING_ENTRY, dk.ACCOUNT_CLOSING_ENTRY} <= set(options)
 	with open(

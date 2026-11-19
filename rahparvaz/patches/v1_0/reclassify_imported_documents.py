@@ -2,8 +2,9 @@
 
 import frappe
 
-from rahparvaz.accounting.document_kinds import ensure_voucher_types, reclassify_journal_entry
+from rahparvaz.accounting.document_kinds import reclassify_journal_entry
 from rahparvaz.accounting_import.source_kinds import FUND_SQL_SOURCE_KINDS, VERESK_SOURCE_KINDS
+from rahparvaz.setup.property_setters import ensure_voucher_types
 
 
 def execute():

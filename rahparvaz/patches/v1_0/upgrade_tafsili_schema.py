@@ -5,12 +5,12 @@ Idempotent. Runs after the doctypes are synced, so the new columns and the uniqu
 
 import frappe
 
-from rahparvaz.tafsili.schema import after_migrate as ensure_schema
+from rahparvaz.setup import custom_fields
 from rahparvaz.tafsili.type_templates import ensure_shipped_types, general_type
 
 
 def execute():
-	ensure_schema()  # custom fields: the automatic markers
+	custom_fields.ensure()  # custom fields: the automatic markers
 	ensure_shipped_types()
 	convert_group_master_types()
 	frappe.db.sql(
