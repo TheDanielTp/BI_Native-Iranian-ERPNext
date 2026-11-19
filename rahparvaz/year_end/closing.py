@@ -2,11 +2,22 @@
 
 import frappe
 from frappe import _
-from frappe.utils import flt, getdate
+from frappe.utils import add_days, flt, getdate
 
 from rahparvaz.year_end import STEP_OPENING, STEP_PERMANENT, STEP_SUMMARY, STEP_TEMPORARY, engine
 
 ACCOUNT_CLOSING, CLOSING, OPENING_ENTRY = "Account Closing Entry", "Closing Entry", "Opening Entry"
+# The vouchers that must not wait as drafts in a year being closed (those that exist on the site and have a posting date).
+DRAFT_DOCTYPES = (
+	"Journal Entry",
+	"Payment Entry",
+	"Sales Invoice",
+	"Purchase Invoice",
+	"Expense Claim",
+	"Stock Entry",
+	"Delivery Note",
+	"Purchase Receipt",
+)
 DRAFT, TEMPORARY_CLOSED, PERMANENT_CLOSED, OPENED, REVERSED = (
 	"Draft",
 	"Temporary Accounts Closed",
@@ -42,11 +53,21 @@ def year_dates(doc):
 
 
 def before_problems(doc):
-	"""Problems that stop any step: accounts, fiscal years, drafts, and whether the books balance."""
+	"""Problems that stop any step: accounts, fiscal years, drafts, whether the books balance, an earlier open year, and
+	what ERPNext's own ledgers would refuse or misreport (stock, registered assets, a Period Closing Voucher, foreign-currency
+	residues)."""
 	problems = engine.check_accounts(doc.company, accounts(doc))
 	_start, end, opening = year_dates(doc)
 	if opening <= end:
 		problems.append(_("The next fiscal year must start after {0}.").format(end))
+	drafts = draft_vouchers(doc)
+	if drafts:
+		problems.append(
+			_("Submit or delete the draft vouchers of {0} first: {1}.").format(
+				doc.fiscal_year, ", ".join(f"{_(doctype)} ({count})" for doctype, count in drafts)
+			)
+		)
+	problems += earlier_year_problems(doc) + erpnext_ledger_problems(doc) + currency_problems(doc)
 	debit, credit = frappe.db.sql(
 		"select ifnull(sum(debit), 0), ifnull(sum(credit), 0) from `tabGL Entry` where company = %s and is_cancelled = 0 and posting_date <= %s",
 		(doc.company, end),
@@ -60,12 +81,148 @@ def before_problems(doc):
 	return problems
 
 
-def draft_count(doc):
+def draft_vouchers(doc):
+	"""[(doctype, count)] of the draft vouchers dated in the year: submitted after the close, they would land in a closed year."""
 	start, end, _opening = year_dates(doc)
-	return frappe.db.sql(
-		"select count(*) from `tabJournal Entry` where company = %s and docstatus = 0 and posting_date between %s and %s",
-		(doc.company, start, end),
-	)[0][0]
+	out = []
+	for doctype in DRAFT_DOCTYPES:
+		if not frappe.db.exists("DocType", doctype):
+			continue
+		meta = frappe.get_meta(doctype)
+		if not (meta.has_field("posting_date") and meta.has_field("company")):
+			continue
+		count = frappe.db.count(
+			doctype, {"company": doc.company, "docstatus": 0, "posting_date": ["between", [start, end]]}
+		)
+		if count:
+			out.append((doctype, count))
+	return out
+
+
+def draft_count(doc):
+	return sum(count for _doctype, count in draft_vouchers(doc))
+
+
+def earlier_year_problems(doc):
+	"""An earlier year whose income and expense were never closed: its profit would stay behind and the closing of the
+	permanent accounts could not tie out."""
+	start, _end, _opening = year_dates(doc)
+	if not _open_profit_and_loss(doc.company, None, add_days(start, -1)):
+		return []
+	year = next(
+		(
+			year
+			for year in _earlier_years(doc.company, start)
+			if _open_profit_and_loss(doc.company, year.year_start_date, year.year_end_date)
+		),
+		None,
+	)
+	if year:
+		return [_("The income and expense of {0} are not closed: close that year first.").format(year.name)]
+	return [
+		_(
+			"The income and expense accounts hold a balance from before {0} that is not closed: close the earlier years first."
+		).format(start)
+	]
+
+
+def _open_profit_and_loss(company, from_date, to_date):
+	conditions = ["gl.company = %(company)s", "gl.is_cancelled = 0", "gl.posting_date <= %(to_date)s"]
+	if from_date:
+		conditions.append("gl.posting_date >= %(from_date)s")
+	return bool(
+		frappe.db.sql(
+			f"""select 1 from `tabGL Entry` gl inner join `tabAccount` acc on acc.name = gl.account
+			where {" and ".join(conditions)} and acc.report_type = 'Profit and Loss'
+			group by gl.account having round(sum(gl.debit) - sum(gl.credit), 6) != 0 limit 1""",  # nosec B608 - fixed text
+			{"company": company, "from_date": from_date, "to_date": to_date},
+		)
+	)
+
+
+def _earlier_years(company, before):
+	"""The company's fiscal years that end before ``before``, oldest first. A year of the company wins over a year for every
+	company that overlaps it, as in ERPNext's own lookup."""
+	years = frappe.db.sql(
+		"""select year.name, year.year_start_date, year.year_end_date,
+			exists(select 1 from `tabFiscal Year Company` link where link.parent = year.name) as restricted
+		from `tabFiscal Year` year
+		where year.disabled = 0 and year.year_end_date < %(before)s
+			and (not exists(select 1 from `tabFiscal Year Company` link where link.parent = year.name)
+				or exists(select 1 from `tabFiscal Year Company` link where link.parent = year.name and link.company = %(company)s))
+		order by year.year_start_date""",
+		{"company": company, "before": before},
+		as_dict=True,
+	)
+	own = [year for year in years if year.restricted]
+	return [
+		year
+		for year in years
+		if year.restricted
+		or not any(
+			other.year_start_date <= year.year_end_date and year.year_start_date <= other.year_end_date
+			for other in own
+		)
+	]
+
+
+def erpnext_ledger_problems(doc):
+	"""What ERPNext keeps in ledgers of its own, which a closing by Journal Entry cannot follow (audit H-7, Q4)."""
+	import erpnext
+
+	_start, end, _opening = year_dates(doc)
+	problems = []
+	if frappe.db.exists("Period Closing Voucher", {"company": doc.company, "docstatus": 1}):
+		problems.append(
+			_(
+				"{0} has a Period Closing Voucher: ERPNext refuses opening entries after one, so this closing cannot open the next year."
+			).format(doc.company)
+		)
+	if erpnext.is_perpetual_inventory_enabled(doc.company):
+		stock = frappe.db.sql(
+			"""select gl.account from `tabGL Entry` gl inner join `tabAccount` acc on acc.name = gl.account
+			where gl.company = %(company)s and gl.is_cancelled = 0 and gl.posting_date <= %(end)s
+				and (acc.account_type = 'Stock'
+					or gl.account in (select account from `tabWarehouse` where company = %(company)s and ifnull(account, '') != ''))
+			group by gl.account having round(sum(gl.debit) - sum(gl.credit), 6) != 0 limit 5""",
+			{"company": doc.company, "end": end},
+		)
+		if stock:
+			problems.append(
+				_(
+					"The stock accounts hold a balance ({0}): ERPNext lets only stock transactions post to them, so a company with stock cannot be closed by journal entries yet."
+				).format(", ".join(row[0] for row in stock))
+			)
+	if frappe.db.exists(
+		"Asset", {"company": doc.company, "docstatus": 1, "status": ["not in", ("Sold", "Scrapped")]}
+	):
+		problems.append(
+			_(
+				"{0} has assets registered as ERPNext Asset documents, whose values and depreciation ERPNext keeps itself: the closing refuses them for now."
+			).format(doc.company)
+		)
+	return problems
+
+
+def currency_problems(doc):
+	"""Foreign-currency balances that are zero in one currency and not in the other: they are revalued first."""
+	_start, end, _opening = year_dates(doc)
+	rows = engine.ledger_balances(doc.company, end, "Balance Sheet", foreign_residues=True)
+	if not rows:
+		return []
+	currency = frappe.get_cached_value("Company", doc.company, "default_currency")
+	return [
+		_(
+			"Revalue the foreign-currency accounts first (ERPNext's Exchange Rate Revaluation): {0} holds {1} {2} against {3} {4}."
+		).format(
+			row["account"],
+			flt(row["debit"]) - flt(row["credit"]),
+			currency,
+			flt(row["balance_in_account_currency"]),
+			row["account_currency"],
+		)
+		for row in rows[:5]
+	]
 
 
 def preview(doc):
@@ -171,6 +328,9 @@ def close_permanent(doc):
 	"""Step 2 (اختتامیه): every balance-sheet balance reversed against the closing/opening account."""
 	if doc.status != TEMPORARY_CLOSED:
 		frappe.throw(_("Close the temporary accounts first."))
+	problems = before_problems(doc)
+	if problems:
+		frappe.throw("<br>".join(problems))
 	_start, end, _opening = year_dates(doc)
 	balances = engine.ledger_balances(
 		doc.company, end, "Balance Sheet", exclude_accounts=[doc.closing_opening_account]
@@ -196,6 +356,9 @@ def open_next_year(doc):
 	"""Step 3 (افتتاحیه): the closing reversed on the first day of the next year, without the layers that are not carried."""
 	if doc.status != PERMANENT_CLOSED:
 		frappe.throw(_("Close the permanent accounts first."))
+	problems = before_problems(doc)
+	if problems:
+		frappe.throw("<br>".join(problems))
 	_start, end, opening = year_dates(doc)
 	closed = engine.ledger_balances(
 		doc.company,
@@ -227,8 +390,29 @@ def reverse(doc):
 		frappe.throw(_("Nothing was posted."))
 	for row in reversed(list(doc.steps)):
 		if row.voucher_no and frappe.db.get_value("Journal Entry", row.voucher_no, "docstatus") == 1:
-			frappe.get_doc("Journal Entry", row.voucher_no).cancel()
+			voucher = frappe.get_doc("Journal Entry", row.voucher_no)
+			voucher.flags.from_year_end = True
+			voucher.cancel()
+			engine.hide_from_party_ledger(voucher.name)
 	doc.status = REVERSED
+
+
+def refuse_linked_cancel(doc, method=None):
+	"""Journal Entry ``before_cancel``: a voucher of a year-end closing is cancelled by reversing the closing.
+
+	Cancelling it on its own form would leave the closing's status and steps pointing at a cancelled voucher.
+	"""
+	if doc.flags.get("from_year_end"):
+		return
+	closing = frappe.db.get_value(
+		"Year End Step", {"voucher_no": doc.name, "parenttype": "Year End Closing"}, "parent"
+	)
+	if closing and frappe.db.get_value("Year End Closing", closing, "status") != REVERSED:
+		frappe.throw(
+			_(
+				"Journal Entry {0} is a step of the year-end closing {1}: reverse the closing there instead."
+			).format(doc.name, closing)
+		)
 
 
 # --- Tie-outs ------------------------------------------------------------------------------------------------------------------
@@ -268,9 +452,8 @@ def tie_out_opening(doc, closed):
 	_start, _end, opening = year_dates(doc)
 	expected = {}
 	for row in engine.merge_rows(engine.reversal_rows(closed, drop_layers=dropped_layers(doc))):
-		expected[_key(row)] = row["_base"]
+		expected[engine.balance_key(row)] = row["_base"]
 	actual = {}
-	columns = engine.tuple_columns()
 	for row in engine.ledger_balances(
 		doc.company,
 		opening,
@@ -278,22 +461,9 @@ def tie_out_opening(doc, closed):
 		exclude_accounts=[doc.closing_opening_account],
 		only_vouchers=vouchers_of(doc, STEP_OPENING),
 	):
-		actual[
-			tuple(
-				row.get(field) or None
-				for field in ("account", "party_type", "party", "cost_center", "project", *columns)
-			)
-		] = row["balance"]
+		actual[engine.balance_key(row)] = row["balance"]
 	return [
 		(key[0], expected.get(key, 0), actual.get(key, 0))
 		for key in set(expected) | set(actual)
 		if abs(expected.get(key, 0) - actual.get(key, 0)) > 0.005
 	]
-
-
-def _key(row):
-	columns = engine.tuple_columns()
-	return tuple(
-		row.get(field) or None
-		for field in ("account", "party_type", "party", "cost_center", "project", *columns)
-	)

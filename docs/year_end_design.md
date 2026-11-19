@@ -43,7 +43,19 @@ memorandum ledger (a later slice reuses the same preview).
 
 * Before: the books balance as of the last day; no draft or pending vouchers of the year; the fiscal year and the next one exist;
   the three accounts are ledger accounts of the right kind and, if they have Tafsili layers, nothing mandatory (the tool posts
-  without a tuple on them).
+  without a tuple on them). Every step checks these again.
+* Before, what ERPNext keeps in ledgers of its own (audit H-7, decided by the owner on 2026-11-17 as Q4: real vouchers, made
+  safe): the close is refused while the company has a Period Closing Voucher (ERPNext refuses opening entries after one), a
+  balance on a stock account (only stock transactions may post there), or assets registered as ERPNext Asset documents. Fixed
+  assets kept by plain journal entries close like any other account. An earlier year whose income and expense were never closed
+  is named, and a foreign-currency balance that is zero in one currency and not in the other is revalued first.
+* The closing and the opening reverse each other per party, so they are kept out of ERPNext's receivable and payable ledger
+  (their Payment Ledger Entries are delinked): the receivable and payable reports, aging and payment reconciliation keep showing
+  the invoices themselves. The general ledger keeps every row.
+* A closing or opening row repeats the ledger's Tafsili tuple exactly, also a value the account's rules no longer accept (a rule
+  tightened since); only the balancing row is completed and checked like any other. Custom accounting dimensions are kept apart
+  like cost center and project, and each finance book is closed and opened in entries of its own.
+* A closing's voucher is cancelled by reversing the closing, never on its own form.
 * After: every income/expense account nets to zero at the last day (per account and tuple); every balance-sheet account nets to
   zero after the closing; the opening reproduces each closing balance per account, party and carried tuple; the closing/opening
   account nets to zero across both. A failed tie-out rolls everything back.

@@ -29,9 +29,12 @@ class YearEndWorld(World):
 
 	def __init__(self):
 		super().__init__()
-		# The company also holds the statement test books, whose last year is open: an earlier year's profit cannot close
-		# here, so the closing would not tie out. The check starts from an empty ledger and is rolled back.
+		# The company also holds the statement test books, whose last year is open, and drafts other checks left behind:
+		# the closing refuses both. The check starts from an empty ledger with no drafts, and is rolled back.
 		frappe.db.sql("update `tabGL Entry` set is_cancelled = 1 where company = %s", COMPANY)
+		for doctype in closing.DRAFT_DOCTYPES:
+			if frappe.db.exists("DocType", doctype):
+				frappe.db.delete(doctype, {"company": COMPANY, "docstatus": 0})
 		parent = frappe.db.get_value("Account", _account_by_number("210101"), "parent_account")
 		self.summary = self._account("Zz YE Summary", parent, {})
 		self.retained = self._account("Zz YE Retained", parent, {})
@@ -66,7 +69,7 @@ class YearEndWorld(World):
 		receipt.submit()
 		return invoice, purchase, receipt
 
-	def closing(self, **extra):  # noqa: F811 - a method; function bodies still see the closing module
+	def closing(self, **extra):
 		return frappe.get_doc(
 			{
 				"doctype": "Year End Closing",

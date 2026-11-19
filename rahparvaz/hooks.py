@@ -209,8 +209,11 @@ doc_events = {
 		],
 		"before_update_after_submit": "rahparvaz.tafsili.stages.complete_after_submit",
 		"on_submit": "rahparvaz.memorandum.journal_entry.on_submit",
-		# A cheque's voucher is undone through the cheque, not on its own form.
-		"before_cancel": "rahparvaz.cheque.document.refuse_linked_cancel",
+		# A cheque's or a year-end closing's voucher is undone through its owner, not on its own form.
+		"before_cancel": [
+			"rahparvaz.cheque.document.refuse_linked_cancel",
+			"rahparvaz.year_end.closing.refuse_linked_cancel",
+		],
 		"on_cancel": "rahparvaz.memorandum.journal_entry.on_cancel",
 		"on_trash": "rahparvaz.memorandum.journal_entry.on_trash",
 	},

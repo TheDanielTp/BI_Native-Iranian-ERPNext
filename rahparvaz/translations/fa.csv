@@ -6690,4 +6690,12 @@ Cheque {0} is {1} now: someone moved it meanwhile. Reload it and try again.,چک
 {0} {1} is a step of cheque {2}: undo the step on the cheque instead.,{0} {1} مرحله‌ای از چک {2} است: به‌جای لغو، مرحله را در خود چک برگردانید.
 Bank Account Before the Step,حساب بانکی پیش از این مرحله
 Set when the step moved the cheque to another bank account; undoing the step puts it back.,وقتی پر می‌شود که این مرحله چک را به حساب بانکی دیگری برده باشد؛ برگرداندن مرحله آن را به حساب قبلی بازمی‌گرداند.
+Submit or delete the draft vouchers of {0} first: {1}.,ابتدا اسناد پیش‌نویس {0} را ثبت یا حذف کنید: {1}.
+The income and expense of {0} are not closed: close that year first.,حساب‌های درآمد و هزینهٔ {0} بسته نشده‌اند: ابتدا آن سال را ببندید.
+The income and expense accounts hold a balance from before {0} that is not closed: close the earlier years first.,حساب‌های درآمد و هزینه ماندهٔ بسته‌نشده‌ای از پیش از {0} دارند: ابتدا سال‌های قبل را ببندید.
+"{0} has a Period Closing Voucher: ERPNext refuses opening entries after one, so this closing cannot open the next year.",{0} سند اختتامیه دوره دارد: ERPNext پس از آن سند افتتاحیه نمی‌پذیرد، پس این بستن سال نمی‌تواند سال بعد را افتتاح کند.
+"The stock accounts hold a balance ({0}): ERPNext lets only stock transactions post to them, so a company with stock cannot be closed by journal entries yet.",حساب‌های موجودی کالا مانده دارند ({0}): ERPNext فقط به تراکنش‌های انبار اجازهٔ ثبت در آن‌ها را می‌دهد، پس شرکتی که موجودی کالا دارد هنوز با سند حسابداری بسته نمی‌شود.
+"{0} has assets registered as ERPNext Asset documents, whose values and depreciation ERPNext keeps itself: the closing refuses them for now.",{0} دارایی‌هایی دارد که به‌صورت سند دارایی ERPNext ثبت شده‌اند و ارزش و استهلاک آن‌ها را خود ERPNext نگه می‌دارد: بستن سال فعلاً آن‌ها را نمی‌پذیرد.
+Revalue the foreign-currency accounts first (ERPNext's Exchange Rate Revaluation): {0} holds {1} {2} against {3} {4}.,ابتدا حساب‌های ارزی را تسعیر کنید (تسعیر نرخ ارز ERPNext): {0} مقدار {1} {2} در برابر {3} {4} دارد.
+Journal Entry {0} is a step of the year-end closing {1}: reverse the closing there instead.,سند حسابداری {0} مرحله‌ای از بستن سال {1} است: به‌جای لغو، بستن سال را در همان‌جا برگردانید.
 {0} is not a Tafsili account of {1}.,{0} حساب تفصیلی {1} نیست.
