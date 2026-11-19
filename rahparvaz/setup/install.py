@@ -9,6 +9,9 @@ import frappe
 
 def after_install():
 	run()
+	# A new site numbers its vouchers from the first one. (A site that already had vouchers numbered them first, in the
+	# backfill patch, which then switched the register on.)
+	frappe.db.set_single_value("Voucher Register Settings", "enabled", 1)
 
 
 def after_migrate():

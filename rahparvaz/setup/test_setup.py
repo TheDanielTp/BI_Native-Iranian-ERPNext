@@ -151,3 +151,11 @@ class TestInstallParity(IntegrationTestCase):
 			install.after_install()
 			install.after_migrate()
 		self.assertEqual(run.call_count, 2)
+
+	def test_a_new_site_has_the_voucher_register_on(self):
+		from rahparvaz.setup import install
+
+		frappe.db.set_single_value("Voucher Register Settings", "enabled", 0)
+		with mock.patch.object(install, "run"):
+			install.after_install()
+		self.assertEqual(frappe.db.get_single_value("Voucher Register Settings", "enabled"), 1)
