@@ -247,8 +247,8 @@ A dry run, rolled back, gave the same result before the patch ran. Afterwards no
 **Not changed (needs a decision)**
 - **M-16 (b) / R-37(b): cancelling an allocated voucher.** Reproduced here. On cancel, ERPNext builds a Journal or Payment Entry's reversal from the document's own rows, before the Cost Center Allocation splits them. So one reversal row (−100, on the pool cost center) cancels two original rows (+60 and +40, on the two parts). The parts' Tafsili accounts keep 60 and 40, and the reversal row carries none. ERPNext's own cost-center balances are wrong in the same way. The fix is to reverse such vouchers from their stored GL rows, which changes ERPNext's cancel path for Journal Entries and Payment Entries, so it needs your decision.
 - **R-38 (refuse an ambiguous reversal)** would block every such cancellation until M-16(b) is fixed, so it waits with it.
-- **R-33 (the year-end mirror flag)** moves to step 8 (year end).
-- **L-17 (new), an earlier open year:** moves to step 8. The year-end closing's first step closes only this year's income and expense, while the second reverses every balance-sheet balance. If an earlier year was never closed, its profit stays behind, and the closing stops at the second step with a message that only names the closing account. The preview doesn't warn. No figures go wrong, because the failed step is rolled back, but the preview should say which year to close first. The test company showed this once its 1403 test year was left open.
+- **R-33 (the year-end mirror flag)** moves to step 8 (year end); fixed there.
+- **L-17 (new), an earlier open year:** moves to step 8; fixed there. The year-end closing's first step closes only this year's income and expense, while the second reverses every balance-sheet balance. If an earlier year was never closed, its profit stays behind, and the closing stops at the second step with a message that only names the closing account. The preview doesn't warn. No figures go wrong, because the failed step is rolled back, but the preview should say which year to close first. The test company showed this once its 1403 test year was left open.
 - **M-16 (c), Period Closing Voucher:** reasoned only; on the roadmap.
 - **T-8, ~35 strings without a Persian row:** step 15 (i18n).
 
@@ -271,6 +271,52 @@ Existing checks updated for the new rules:
 - **The fund's template statement looked wrong but isn't:** with closing documents excluded, its last column still shows no profit. The fund closes income and expense with Account Closing Entry documents, which that option correctly leaves in. Its year also crosses Nowruz, so a date-range report has a column before the closing.
 - **Error Log:** no entries since the final deploy, through all the checks and the browser pass. The 23 entries since 2026-11-03 are validation messages from reports opened with empty filters, and four «صفحه … یافت نشد» page errors (`accounts`, `rah-parvaz`), all from before the final deploy. The last seven carry the time the bench restarted on 2026-11-06.
 - **Browser:** the Tafsili Leaf list, a Customer form, a new Tafsili Correction and Tafsili Settings load with no console errors. `frappe.boot.rahparvaz_tafsili_masters` lists the 12 registry doctypes.
+
+**Step 8 — Cheques and year-end: done (M-15, H-7 per Q4, R-33, R-58 to R-60, R-64, L-17).**
+
+**Q4 answered (2026-11-17): "Real vouchers, made safe".** The closing (اختتامیه) and opening (افتتاحیه) stay real posted vouchers, as your books have always had them. None of your companies has stock, registered assets or a Period Closing Voucher today.
+
+| Finding | Fix |
+|---|---|
+| **H-7** (review R-21, R-64) | <ul><li>**Receivable and payable ledger:** the closing and the opening reverse each other per party, so their Payment Ledger Entries are delinked, also after a reversal. Accounts Receivable/Payable, aging and payment reconciliation keep showing the invoices themselves, instead of two unallocated entries per party and year. The general ledger keeps every row.</li><li>**Refused up front, with the reason, before every step:** a Period Closing Voucher (ERPNext refuses opening entries after one), a balance on a stock account (only stock transactions may post there), or assets registered as ERPNext Asset documents. Fixed assets kept by plain journal entries, as in your books, close like any other account.</li><li>**Drafts:** draft vouchers dated in the year stop the close (design §3). Only the preview used to count them, and only Journal Entries.</li></ul> |
+| **L-17** | An earlier year whose income and expense were never closed is named before any step. The close used to fail at the second step with only the closing account in the message. |
+| **R-64 / R-20** (foreign currency) | <ul><li>The exchange rate is always passed and kept. ERPNext replaced a rate of exactly 1 with the market's.</li><li>The balancing row uses the base amounts ERPNext will post.</li><li>A foreign-currency balance that is zero in one currency and not in the other is sent to ERPNext's Exchange Rate Revaluation first, as the year-end design's H3 step intends.</li></ul> |
+| **R-64** (dimensions) | Custom accounting dimensions are kept apart like cost center and project. Each finance book is closed and opened in entries of its own. Both used to be merged into one balance. |
+| **R-33** | The year-end engine set a request-wide flag, so every GL row in the request skipped the Tafsili stages, the balancing row included. Stage B also dropped a leaf the account no longer accepts, which then stayed unclosed. The entry now marks the rows that repeat a ledger tuple by idx: they keep their values verbatim (checking only the company), and the balancing row is completed and checked like any other. |
+| **M-15** | <ul><li>**Lock:** a cheque step re-reads the status under a lock and is refused when another request moved the cheque meanwhile. Two clicks used to post two vouchers.</li><li>**Currency:** cheques post at a rate of 1, so a step refuses an account in another currency.</li><li>**Linked vouchers:** a cheque's Payment Entry or step Journal Entry, and a year-end closing's Journal Entry, can no longer be cancelled on their own forms, which left the owner's status stale. Undoing the step, cancelling the cheque or reversing the closing still cancel them.</li></ul> |
+| **R-58** | Giving a cheque back to the drawer, or an issued cheque coming back, now reopens the invoices the cheque settled: the party's rows reference them. It used to put the amount on account while the invoices stayed paid. |
+| **R-60** | <ul><li>Undoing a step that moved the cheque to another bank account puts the account back (new Cheque History field `previous_bank_account`).</li><li>An invoice can't be allocated more than it owes.</li><li>One overdue rule serves the statement and the list. An issued cheque that came back was reported overdue, and the list and the statement disagreed.</li></ul> |
+
+**L-18 (new, fixed in this step).** A ledger row without a cost center could not be closed. ERPNext gives every Journal Entry row the company's default cost center, so the closing landed in another group and the tie-out failed. The engine now groups such a row with the default cost center, and groups an empty value stored as NULL and as '' as one balance. Imports and direct writes can leave such rows.
+
+**Not changed**
+- **Bounced cheques (R-58):** a bounce moves the cheque to the returned-cheques account and doesn't touch the customer, as the cheque design's entry table says, so the invoice stays settled until the cheque is given back.
+- **Postings into a closed year:** drafts are now refused at the close. A voucher dated in the old year and posted after the close still lands there, with the same open decision as back-dated postings into a Permanent register period (step 6).
+- **Bank account on the deposit row (R-60):** left as it is. It names the collecting bank, which the cheque's Tafsili uses.
+
+**Tests:** 14 new tests in 2 modules.
+- `rahparvaz.cheque.test_cheque_safety` (8)
+- `rahparvaz.year_end.test_year_end_safety` (6)
+
+The year-end check world also deletes the drafts other checks left in the test company, inside its rollback.
+
+**Owner requests handled with step 8 (2026-11-17)**
+- **Theme session fixes, merged as they were:** proportional digits under the desk themes (`ea09547`); the Rial after the amount, with a patch that sets IRR's `symbol_on_right` (`75480ad`, run with `bench run-patch`); report summaries with the Rial after the amount (`78323ef`); the Persian translation of the desk against your glossary (`f3f0e19`); and reports that follow the company's fiscal year, plus labels Frappe left untranslated (`63c0edd`). My 15 new messages use the glossary's terms.
+- **Frappe, ERPNext and HRMS were updated to 16.56.0, 16.55.0 and 16.53.2 on 2026-11-17 and migrated, but `bench start` wasn't restarted.** The worker kept the old Frappe and failed every background job from 06:01 UTC. I restarted the bench with your OK at 11:28 UTC.
+
+**Deploying on this bench.** The dev server's reloader doesn't see file changes made from Windows, and in developer mode Frappe keeps the hooks in the web process's memory. So a Python or hooks change goes live only after a bench restart, and the web server then takes about 15–20 minutes to answer while its reloader walks every file under `apps/`.
+
+**Deployed and verified (2026-11-19)**
+- **Deploy:** the running checkout is at `b59d9d5`. `bench build --app rahparvaz` and migrate succeeded (migrate took about 27 minutes), the cache was cleared, and the bench was restarted at 14:46 UTC. The new Cheque History field is in place. The deploy waited for the fund data session's Falagh voucher run (656 vouchers), which had the DB to itself.
+- **Tests on the deployed code:** all 17 integration test modules pass (93 tests, the 14 new ones included), and so do the 5 JavaScript tests. 27 of the 28 bench-execute checks passed on the first run.
+- **The one failure was the ERPNext upgrade, not step 8.** `tafsili.test_contract` watches the ERPNext code that Tafsili relies on. ERPNext 16.55 moved the cost-center allocation split into a new function, `split_gl_entry_by_cost_center_allocation`, which now also rounds cumulatively. The behaviour Tafsili relies on still holds: the parts are deep copies made before the merge, and the round-off row takes the first part. The allocation checks pass, and the contract now reads the new function (`b59d9d5`).
+- **Existing closings:** no company had Payment Ledger Entries on a closing or opening entry before this step, so no data needed correcting.
+- **Error Log:** one entry since the deploy: the bank-balance chart asking for a bank account for the fund, a validation message raised while someone browsed the desk. Nothing from this step.
+- **Browser:** the Cheque list, a Cheque form and the year-end closing YEC-00001 load. Every new asset key is served.
+
+**Found during the browser check (environment, not this step): realtime updates don't connect.** The browser console shows "Error connecting to socket.io: Unauthorized: TypeError: fetch failed". The realtime server authenticates each browser by calling the site's own address, `http://rahparvaz.localhost:8000`. Node inside the container can't resolve `*.localhost`, although curl can, so live list refreshes, progress bars and notifications don't arrive. Two ways to fix it, both a configuration change for you to approve:
+- add `127.0.0.1 rahparvaz.localhost` to the container's `/etc/hosts`, through the devcontainer configuration so a rebuilt container keeps it;
+- or set `webserver_host` in `common_site_config.json`.
 
 **Owner requests handled during Phase 4 (2026-11-03)**
 - **Statement of Financial Position:** the account code now comes before the title, and the report offers ERPNext's "Group by Dimension" filter. Requested through the fund data session.
@@ -1305,7 +1351,8 @@ These are only the questions the code and data can't answer.
 | L-14 | Low | Reports | A single-period adapted statement draws a one-point line chart; Frappe Charts logs SVG errors (step 5) |
 | L-15 | Low | Register | The print of a cancelled voucher showed an empty table (step 6, fixed) |
 | L-16 | Low | Register | The backfill stamped entries with the database's UTC clock, not the site's time (step 6, fixed for later runs) |
-| L-17 | Low | Year end | An earlier open year stops the closing at its second step with an unclear message; the preview doesn't warn (step 7, for step 8) |
+| L-17 | Low | Year end | An earlier open year stops the closing at its second step with an unclear message; the preview doesn't warn (fixed in step 8) |
+| L-18 | Low | Year end | A ledger row without a cost center could not be closed: ERPNext gives the closing row the default (fixed in step 8) |
 
 ---
 
