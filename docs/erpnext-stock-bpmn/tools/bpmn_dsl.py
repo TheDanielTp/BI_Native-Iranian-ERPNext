@@ -391,6 +391,8 @@ class Diagram:
 			return [(a.cx, a.y), (a.cx, yy), (b.cx, yy), (b.cx, b.y)]
 		if same_row:
 			return [(a.r, a.cy), (b.x, b.cy)]
+		if abs(a.cx - b.cx) < 1:  # vertically aligned: straight line
+			return [(a.cx, a.b), (b.cx, b.y)] if b.cy > a.cy else [(a.cx, a.y), (b.cx, b.b)]
 		if route == "hfirst":
 			# horizontal along the source row, then vertical into the target top/bottom
 			return [(a.r, a.cy), (b.cx, a.cy), (b.cx, b.y if b.cy > a.cy else b.b)]

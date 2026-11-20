@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" id="Definitions_S04" targetNamespace="https://rahparvaz.local/bpmn/erpnext-stock" exporter="rahparvaz bpmn_dsl" exporterVersion="1.0">
+  <bpmn:dataStore id="DataStore_GL_Entry__General_Ledger" name="GL Entry (General Ledger)" />
+  <bpmn:collaboration id="Collaboration_S04">
+    <bpmn:documentation>S04 Sales Return and Credit Note: Handle goods coming back from a customer or a price / quality adjustment: bring returned stock back, issue a Credit Note, and either offset it against open invoices or refund the customer.</bpmn:documentation>
+    <bpmn:participant id="Participant_cust" name="Customer" />
+    <bpmn:participant id="Participant_co" name="Company (ERPNext)" processRef="Process_S04_co" />
+    <bpmn:messageFlow id="Msg_cust_S0" name="Return / complaint" sourceRef="Participant_cust" targetRef="S0" />
+    <bpmn:messageFlow id="Msg_T_CN_cust" name="Credit Note" sourceRef="T_CN" targetRef="Participant_cust" />
+    <bpmn:messageFlow id="Msg_T_REF_cust" name="Refund" sourceRef="T_REF" targetRef="Participant_cust" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_S04_co" name="Company (ERPNext)" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_co">
+      <bpmn:lane id="Lane_co_sal" name="Sales (Sales User)">
+        <bpmn:flowNodeRef>S0</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_AUTH</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_GOODS</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_co_wh" name="Warehouse (Stock User)">
+        <bpmn:flowNodeRef>G_US</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_DNR</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_co_ar" name="Accounts Receivable (Accounts User)">
+        <bpmn:flowNodeRef>T_CN</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_CNUS</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_CNP</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_CNM</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_SELF</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_SETTLE</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_REF</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_REC</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_J</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_DONE</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_co_sys" name="ERPNext (automatic system actions)">
+        <bpmn:flowNodeRef>S_GL</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_RED</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="S0" name="Customer returns goods or disputes invoice">
+      <bpmn:outgoing>Flow_S0_T_AUTH</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageDef_S0" />
+    </bpmn:startEvent>
+    <bpmn:manualTask id="T_AUTH" name="Agree return or price adjustment">
+      <bpmn:documentation>Description: No standard RMA document.</bpmn:documentation>
+      <bpmn:incoming>Flow_S0_T_AUTH</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_AUTH_G_GOODS</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:exclusiveGateway id="G_GOODS" name="Goods physically returned?" default="Flow_G_GOODS_G_US">
+      <bpmn:incoming>Flow_T_AUTH_G_GOODS</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_GOODS_G_US</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_GOODS_T_CNP</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="G_US" name="Did the original invoice update stock?" default="Flow_G_US_T_DNR">
+      <bpmn:incoming>Flow_G_GOODS_G_US</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_US_T_DNR</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_US_T_CNUS</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T_DNR" name="Receive goods; submit Sales Return (Delivery Note)">
+      <bpmn:documentation>ERPNext DocType: Delivery Note (Is Return)
+Action: Delivery Note &gt; Create &gt; Sales Return, Submit
+Status transition: -&gt; Return; original Delivery Note -&gt; Return Issued at 100%
+Stock Ledger / Bin: Inward SLE at the original outgoing rate
+General Ledger: Dr Stock In Hand, Cr Cost of Goods Sold
+Module dependency: Stock
+Configuration: Stock GL only with Company &gt; Enable Perpetual Inventory</bpmn:documentation>
+      <bpmn:incoming>Flow_G_US_T_DNR</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_DNR_T_CN</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="T_CN" name="Create Credit Note from the Sales Invoice">
+      <bpmn:documentation>ERPNext DocType: Sales Invoice (Is Return)
+Action: Sales Invoice &gt; Create &gt; Return / Credit Note, Submit
+Description: Can be created automatically by ticking 'Issue Credit Note' on the return Delivery Note.</bpmn:documentation>
+      <bpmn:incoming>Flow_T_DNR_T_CN</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_CN_G_CNM</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="T_CNUS" name="Receive goods; submit Credit Note with Update Stock">
+      <bpmn:documentation>ERPNext DocType: Sales Invoice (Is Return, Update Stock)
+Action: Sales Invoice &gt; Create &gt; Return / Credit Note, keep Update Stock, Submit
+Stock Ledger / Bin: Inward SLE at the original outgoing rate
+General Ledger: Dr Stock, Cr COGS (stock leg) in addition to the credit entries
+Description: Update Stock on a return is allowed only if the original invoice had Update Stock.</bpmn:documentation>
+      <bpmn:incoming>Flow_G_US_T_CNUS</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_CNUS_G_CNM</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="T_CNP" name="Submit Credit Note without stock (price / quality adjustment)">
+      <bpmn:documentation>ERPNext DocType: Sales Invoice (Is Return)
+Action: Return / Credit Note with adjusted qty or rate, Submit
+Stock Ledger / Bin: None</bpmn:documentation>
+      <bpmn:incoming>Flow_G_GOODS_T_CNP</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_CNP_G_CNM</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="G_CNM" name="">
+      <bpmn:incoming>Flow_T_CN_G_CNM</bpmn:incoming>
+      <bpmn:incoming>Flow_T_CNUS_G_CNM</bpmn:incoming>
+      <bpmn:incoming>Flow_T_CNP_G_CNM</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_CNM_S_GL</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="S_GL" name="Post GL: Dr Income and Taxes, Cr Debtors">
+      <bpmn:documentation>ERPNext DocType: GL Entry, Payment Ledger Entry
+Status transition: Credit Note -&gt; Return; original -&gt; Credit Note Issued only when its outstanding reaches zero
+General Ledger: Dr Income / Taxes, Cr Debtors</bpmn:documentation>
+      <bpmn:incoming>Flow_G_CNM_S_GL</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_GL_G_SELF</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_S_GL_DS_GL">
+        <bpmn:targetRef>DS_GL</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="G_SELF" name="Update Outstanding for Self?" default="Flow_G_SELF_G_SETTLE">
+      <bpmn:incoming>Flow_S_GL_G_SELF</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_SELF_G_SETTLE</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_SELF_S_RED</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="S_RED" name="Credit applied to original invoice; outstanding reduced">
+      <bpmn:documentation>ERPNext DocType: Sales Invoice
+General Ledger: Credit posted against the original invoice (against_voucher)
+Description: Forced back to 'self' if the credit exceeds the original's outstanding.</bpmn:documentation>
+      <bpmn:incoming>Flow_G_SELF_S_RED</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_RED_G_J</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="G_SETTLE" name="Refund or offset?" default="Flow_G_SETTLE_T_REC">
+      <bpmn:incoming>Flow_G_SELF_G_SETTLE</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_SETTLE_T_REF</bpmn:outgoing>
+      <bpmn:outgoing>Flow_G_SETTLE_T_REC</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T_REF" name="Refund customer: Payment Entry (Pay) from the Credit Note">
+      <bpmn:documentation>ERPNext DocType: Payment Entry
+Action: Credit Note &gt; Create &gt; Payment (payment type Pay), Submit
+General Ledger: Dr Debtors, Cr Bank / Cash
+Module dependency: Accounts</bpmn:documentation>
+      <bpmn:incoming>Flow_G_SETTLE_T_REF</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_REF_G_J</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="T_REC" name="Offset against open invoices with Payment Reconciliation">
+      <bpmn:documentation>ERPNext DocType: Payment Reconciliation
+Action: Get unreconciled entries, allocate credit note to invoices, Reconcile
+Module dependency: Accounts</bpmn:documentation>
+      <bpmn:incoming>Flow_G_SETTLE_T_REC</bpmn:incoming>
+      <bpmn:outgoing>Flow_T_REC_G_J</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="G_J" name="">
+      <bpmn:incoming>Flow_S_RED_G_J</bpmn:incoming>
+      <bpmn:incoming>Flow_T_REF_G_J</bpmn:incoming>
+      <bpmn:incoming>Flow_T_REC_G_J</bpmn:incoming>
+      <bpmn:outgoing>Flow_G_J_E_DONE</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="E_DONE" name="Customer balance corrected">
+      <bpmn:incoming>Flow_G_J_E_DONE</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataStoreReference id="DS_GL" name="GL Entry (General Ledger)" dataStoreRef="DataStore_GL_Entry__General_Ledger" />
+    <bpmn:sequenceFlow id="Flow_S0_T_AUTH" sourceRef="S0" targetRef="T_AUTH" />
+    <bpmn:sequenceFlow id="Flow_T_AUTH_G_GOODS" sourceRef="T_AUTH" targetRef="G_GOODS" />
+    <bpmn:sequenceFlow id="Flow_G_GOODS_G_US" name="Yes" sourceRef="G_GOODS" targetRef="G_US" />
+    <bpmn:sequenceFlow id="Flow_G_GOODS_T_CNP" name="No" sourceRef="G_GOODS" targetRef="T_CNP">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">No</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_G_US_T_DNR" name="No (delivered by Delivery Note)" sourceRef="G_US" targetRef="T_DNR" />
+    <bpmn:sequenceFlow id="Flow_G_US_T_CNUS" name="Yes" sourceRef="G_US" targetRef="T_CNUS">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Yes</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_T_DNR_T_CN" sourceRef="T_DNR" targetRef="T_CN" />
+    <bpmn:sequenceFlow id="Flow_T_CN_G_CNM" sourceRef="T_CN" targetRef="G_CNM" />
+    <bpmn:sequenceFlow id="Flow_T_CNUS_G_CNM" sourceRef="T_CNUS" targetRef="G_CNM" />
+    <bpmn:sequenceFlow id="Flow_T_CNP_G_CNM" sourceRef="T_CNP" targetRef="G_CNM" />
+    <bpmn:sequenceFlow id="Flow_G_CNM_S_GL" sourceRef="G_CNM" targetRef="S_GL" />
+    <bpmn:sequenceFlow id="Flow_S_GL_G_SELF" sourceRef="S_GL" targetRef="G_SELF" />
+    <bpmn:sequenceFlow id="Flow_G_SELF_G_SETTLE" name="Yes (default)" sourceRef="G_SELF" targetRef="G_SETTLE" />
+    <bpmn:sequenceFlow id="Flow_G_SELF_S_RED" name="No" sourceRef="G_SELF" targetRef="S_RED">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">No</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_S_RED_G_J" sourceRef="S_RED" targetRef="G_J" />
+    <bpmn:sequenceFlow id="Flow_G_SETTLE_T_REF" name="Refund" sourceRef="G_SETTLE" targetRef="T_REF">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Refund</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_G_SETTLE_T_REC" name="Offset" sourceRef="G_SETTLE" targetRef="T_REC" />
+    <bpmn:sequenceFlow id="Flow_T_REF_G_J" sourceRef="T_REF" targetRef="G_J" />
+    <bpmn:sequenceFlow id="Flow_T_REC_G_J" sourceRef="T_REC" targetRef="G_J" />
+    <bpmn:sequenceFlow id="Flow_G_J_E_DONE" sourceRef="G_J" targetRef="E_DONE" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_S04" name="S04 Sales Return and Credit Note">
+    <bpmndi:BPMNPlane id="BPMNPlane_S04" bpmnElement="Collaboration_S04">
+      <bpmndi:BPMNShape id="Participant_cust_di" bpmnElement="Participant_cust" isHorizontal="true"><dc:Bounds x="150" y="60" width="2255" height="70" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_co_di" bpmnElement="Participant_co" isHorizontal="true"><dc:Bounds x="150" y="175" width="2255" height="844" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_sal_di" bpmnElement="Lane_co_sal" isHorizontal="true"><dc:Bounds x="180" y="175" width="2225" height="116" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_wh_di" bpmnElement="Lane_co_wh" isHorizontal="true"><dc:Bounds x="180" y="291" width="2225" height="116" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_ar_di" bpmnElement="Lane_co_ar" isHorizontal="true"><dc:Bounds x="180" y="407" width="2225" height="346" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_co_sys_di" bpmnElement="Lane_co_sys" isHorizontal="true"><dc:Bounds x="180" y="753" width="2225" height="266" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S0_di" bpmnElement="S0">
+        <dc:Bounds x="300" y="215" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="262" y="255" width="110" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_AUTH_di" bpmnElement="T_AUTH" bioc:fill="#fef3c7" bioc:stroke="#92400e" color:background-color="#fef3c7" color:border-color="#92400e">
+        <dc:Bounds x="418" y="190" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_GOODS_di" bpmnElement="G_GOODS" isMarkerVisible="true">
+        <dc:Bounds x="622" y="208" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="532" y="176" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_US_di" bpmnElement="G_US" isMarkerVisible="true">
+        <dc:Bounds x="788" y="324" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="698" y="278" width="110" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_DNR_di" bpmnElement="T_DNR">
+        <dc:Bounds x="912" y="306" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_CN_di" bpmnElement="T_CN">
+        <dc:Bounds x="1078" y="422" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_CNUS_di" bpmnElement="T_CNUS">
+        <dc:Bounds x="912" y="537" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_CNP_di" bpmnElement="T_CNP">
+        <dc:Bounds x="912" y="652" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_CNM_di" bpmnElement="G_CNM" isMarkerVisible="true">
+        <dc:Bounds x="1282" y="440" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GL_di" bpmnElement="S_GL" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="1408" y="768" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_SELF_di" bpmnElement="G_SELF" isMarkerVisible="true">
+        <dc:Bounds x="1612" y="440" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1522" y="394" width="110" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_RED_di" bpmnElement="S_RED" bioc:fill="#dbeafe" bioc:stroke="#1e40af" color:background-color="#dbeafe" color:border-color="#1e40af">
+        <dc:Bounds x="1738" y="883" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_SETTLE_di" bpmnElement="G_SETTLE" isMarkerVisible="true">
+        <dc:Bounds x="1778" y="440" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1688" y="422" width="110" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_REF_di" bpmnElement="T_REF">
+        <dc:Bounds x="1902" y="422" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_REC_di" bpmnElement="T_REC">
+        <dc:Bounds x="1902" y="537" width="130" height="86" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_J_di" bpmnElement="G_J" isMarkerVisible="true">
+        <dc:Bounds x="2108" y="440" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_DONE_di" bpmnElement="E_DONE">
+        <dc:Bounds x="2280" y="447" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2242" y="487" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_GL_di" bpmnElement="DS_GL" bioc:fill="#dcfce7" bioc:stroke="#166534" color:background-color="#dcfce7" color:border-color="#166534">
+        <dc:Bounds x="1448" y="936" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1418" y="990" width="110" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_S0_T_AUTH_di" bpmnElement="Flow_S0_T_AUTH">
+        <di:waypoint x="336" y="233" />
+        <di:waypoint x="418" y="233" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_AUTH_G_GOODS_di" bpmnElement="Flow_T_AUTH_G_GOODS">
+        <di:waypoint x="548" y="233" />
+        <di:waypoint x="622" y="233" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_GOODS_G_US_di" bpmnElement="Flow_G_GOODS_G_US">
+        <di:waypoint x="648" y="258" />
+        <di:waypoint x="648" y="349" />
+        <di:waypoint x="788" y="349" />
+        <bpmndi:BPMNLabel><dc:Bounds x="654" y="333" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_GOODS_T_CNP_di" bpmnElement="Flow_G_GOODS_T_CNP">
+        <di:waypoint x="648" y="258" />
+        <di:waypoint x="648" y="695" />
+        <di:waypoint x="912" y="695" />
+        <bpmndi:BPMNLabel><dc:Bounds x="654" y="679" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_US_T_DNR_di" bpmnElement="Flow_G_US_T_DNR">
+        <di:waypoint x="838" y="349" />
+        <di:waypoint x="912" y="349" />
+        <bpmndi:BPMNLabel><dc:Bounds x="844" y="305" width="90" height="42" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_US_T_CNUS_di" bpmnElement="Flow_G_US_T_CNUS">
+        <di:waypoint x="812" y="374" />
+        <di:waypoint x="812" y="580" />
+        <di:waypoint x="912" y="580" />
+        <bpmndi:BPMNLabel><dc:Bounds x="818" y="564" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_DNR_T_CN_di" bpmnElement="Flow_T_DNR_T_CN">
+        <di:waypoint x="1042" y="349" />
+        <di:waypoint x="1056" y="349" />
+        <di:waypoint x="1056" y="465" />
+        <di:waypoint x="1078" y="465" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_CN_G_CNM_di" bpmnElement="Flow_T_CN_G_CNM">
+        <di:waypoint x="1208" y="465" />
+        <di:waypoint x="1282" y="465" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_CNUS_G_CNM_di" bpmnElement="Flow_T_CNUS_G_CNM">
+        <di:waypoint x="1042" y="580" />
+        <di:waypoint x="1308" y="580" />
+        <di:waypoint x="1308" y="490" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_CNP_G_CNM_di" bpmnElement="Flow_T_CNP_G_CNM">
+        <di:waypoint x="1042" y="695" />
+        <di:waypoint x="1308" y="695" />
+        <di:waypoint x="1308" y="490" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_CNM_S_GL_di" bpmnElement="Flow_G_CNM_S_GL">
+        <di:waypoint x="1308" y="490" />
+        <di:waypoint x="1308" y="811" />
+        <di:waypoint x="1408" y="811" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_GL_G_SELF_di" bpmnElement="Flow_S_GL_G_SELF">
+        <di:waypoint x="1538" y="811" />
+        <di:waypoint x="1638" y="811" />
+        <di:waypoint x="1638" y="490" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_SELF_G_SETTLE_di" bpmnElement="Flow_G_SELF_G_SETTLE">
+        <di:waypoint x="1662" y="465" />
+        <di:waypoint x="1778" y="465" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1668" y="449" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_SELF_S_RED_di" bpmnElement="Flow_G_SELF_S_RED">
+        <di:waypoint x="1638" y="490" />
+        <di:waypoint x="1638" y="926" />
+        <di:waypoint x="1738" y="926" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1644" y="910" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_RED_G_J_di" bpmnElement="Flow_S_RED_G_J">
+        <di:waypoint x="1868" y="926" />
+        <di:waypoint x="2132" y="926" />
+        <di:waypoint x="2132" y="490" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_SETTLE_T_REF_di" bpmnElement="Flow_G_SETTLE_T_REF">
+        <di:waypoint x="1828" y="465" />
+        <di:waypoint x="1902" y="465" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1834" y="449" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_SETTLE_T_REC_di" bpmnElement="Flow_G_SETTLE_T_REC">
+        <di:waypoint x="1802" y="490" />
+        <di:waypoint x="1802" y="580" />
+        <di:waypoint x="1902" y="580" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1808" y="564" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_REF_G_J_di" bpmnElement="Flow_T_REF_G_J">
+        <di:waypoint x="2032" y="465" />
+        <di:waypoint x="2108" y="465" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_T_REC_G_J_di" bpmnElement="Flow_T_REC_G_J">
+        <di:waypoint x="2032" y="580" />
+        <di:waypoint x="2132" y="580" />
+        <di:waypoint x="2132" y="490" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_G_J_E_DONE_di" bpmnElement="Flow_G_J_E_DONE">
+        <di:waypoint x="2158" y="465" />
+        <di:waypoint x="2280" y="465" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_S_GL_DS_GL_di" bpmnElement="DOA_S_GL_DS_GL">
+        <di:waypoint x="1472" y="854" />
+        <di:waypoint x="1472" y="936" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_cust_S0_di" bpmnElement="Msg_cust_S0">
+        <di:waypoint x="318" y="130" />
+        <di:waypoint x="318" y="215" />
+        <bpmndi:BPMNLabel><dc:Bounds x="324" y="136" width="90" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_T_CN_cust_di" bpmnElement="Msg_T_CN_cust">
+        <di:waypoint x="1142" y="422" />
+        <di:waypoint x="1142" y="130" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1148" y="136" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_T_REF_cust_di" bpmnElement="Msg_T_REF_cust">
+        <di:waypoint x="1968" y="422" />
+        <di:waypoint x="1968" y="130" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1974" y="136" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

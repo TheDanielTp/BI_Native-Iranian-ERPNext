@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERPNext Stock BPMN</title>
+<link rel="stylesheet" href="https://unpkg.com/bpmn-js@17.11.1/dist/assets/diagram-js.css">
+<link rel="stylesheet" href="https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-js.css">
+<link rel="stylesheet" href="https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-font/css/bpmn.css">
+<style>
+  :root { --bg:#fff; --fg:#111827; --muted:#6b7280; --line:#e5e7eb; --accent:#1e40af; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:14px system-ui,sans-serif; }
+  body { display:flex; flex-direction:column; }
+  header { display:flex; gap:12px; align-items:center; padding:8px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:15px; margin:0; }
+  select, button { font:inherit; padding:4px 8px; }
+  #status { color:var(--muted); font-size:12px; }
+  #status.err { color:#b91c1c; }
+  #canvas { flex:1; min-height:0; }
+  #legend { display:flex; gap:12px; font-size:12px; color:var(--muted); flex-wrap:wrap; }
+  #legend span::before { content:""; display:inline-block; width:12px; height:12px; margin-right:4px; vertical-align:-2px; border:1px solid; }
+  .l-sys::before { background:#dbeafe; border-color:#1e40af !important; }
+  .l-man::before { background:#fef3c7; border-color:#92400e !important; }
+  .l-opt::before { background:#f3f4f6; border-color:#4b5563 !important; }
+  .l-led::before { background:#dcfce7; border-color:#166534 !important; }
+  .l-exc::before { background:#fee2e2; border-color:#991b1b !important; }
+  #doc { position:absolute; right:16px; bottom:16px; max-width:420px; background:#fff; border:1px solid var(--line);
+         padding:8px 10px; white-space:pre-wrap; font-size:12px; display:none; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">ERPNext v16 BPMN models</h1>
+  <select id="pick"></select>
+  <button id="fit">Fit</button>
+  <button id="svg">Download SVG</button>
+  <button id="check">Import all</button>
+  <span id="status"></span>
+  <div id="legend"><span class="l-sys">System (ERPNext)</span><span class="l-man">Manual / physical</span>
+  <span class="l-opt">Optional / configurable</span><span class="l-led">Ledger / data store</span><span class="l-exc">Exception</span></div>
+</header>
+<div id="canvas"></div>
+<div id="doc"></div>
+<script src="models.js"></script>
+<script src="https://unpkg.com/bpmn-js@17.11.1/dist/bpmn-navigated-viewer.production.min.js"></script>
+<script>
+const viewer = new BpmnJS({ container: '#canvas' });
+if (window.BPMN_TITLE) { document.getElementById('title').textContent = 'ERPNext v16 ' + window.BPMN_TITLE + ' - BPMN models'; document.title = window.BPMN_TITLE + ' BPMN'; }
+const pick = document.getElementById('pick'), status = document.getElementById('status'), docBox = document.getElementById('doc');
+for (const m of window.BPMN_INDEX) { const o = document.createElement('option'); o.value = m.file; o.textContent = m.code + ' - ' + m.name; pick.appendChild(o); }
+window.importResults = {};
+async function show(file) {
+  try {
+    const { warnings } = await viewer.importXML(window.BPMN_MODELS[file]);
+    viewer.get('canvas').zoom('fit-viewport');
+    status.className = warnings.length ? 'err' : '';
+    status.textContent = warnings.length ? warnings.length + ' import warnings: ' + warnings.map(w => w.message).join(' | ') : 'imported without warnings';
+    window.importResults[file] = warnings.map(w => w.message);
+  } catch (e) { status.className = 'err'; status.textContent = 'import failed: ' + e.message; window.importResults[file] = ['FAILED ' + e.message]; }
+  try { location.hash = file; } catch (e) {}
+}
+pick.onchange = () => show(pick.value);
+document.getElementById('fit').onclick = () => viewer.get('canvas').zoom('fit-viewport');
+document.getElementById('svg').onclick = async () => {
+  const { svg } = await viewer.saveSVG();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  a.download = pick.value.replace('.bpmn', '.svg'); a.click();
+};
+document.getElementById('check').onclick = async () => {
+  for (const m of window.BPMN_INDEX) { await show(m.file); }
+  const bad = Object.entries(window.importResults).filter(([, w]) => w.length);
+  status.className = bad.length ? 'err' : ''; status.textContent = bad.length ? JSON.stringify(bad) : 'all ' + window.BPMN_INDEX.length + ' models imported without warnings';
+};
+viewer.on('element.click', (e) => {
+  const bo = e.element.businessObject, d = bo && bo.documentation && bo.documentation[0];
+  docBox.style.display = d ? 'block' : 'none'; docBox.textContent = d ? (bo.name || bo.id) + '\n\n' + d.text : '';
+});
+const initial = decodeURIComponent((location.hash || '').slice(1));
+pick.value = window.BPMN_MODELS[initial] ? initial : window.BPMN_INDEX[0].file;
+show(pick.value);
+</script>
+</body>
+</html>
