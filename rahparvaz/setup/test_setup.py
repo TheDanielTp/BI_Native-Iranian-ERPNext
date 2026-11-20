@@ -159,6 +159,9 @@ class TestInstallParity(IntegrationTestCase):
 			install.after_migrate()
 		self.assertEqual(run.call_count, 2)
 
+	def test_erpnext_is_installed_first(self):
+		self.assertEqual(frappe.get_hooks("required_apps", app_name="rahparvaz"), ["frappe/erpnext"])
+
 	def test_a_new_site_has_the_voucher_register_on(self):
 		from rahparvaz.setup import install
 
