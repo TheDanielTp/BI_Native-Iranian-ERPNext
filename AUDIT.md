@@ -324,6 +324,51 @@ The year-end check world also deletes the drafts other checks left in the test c
 - **Verified:** Node in the container resolves both names. The desk's realtime socket connects over websocket with no console errors, and a test event published from the server (`frappe.publish_realtime` to Administrator) reached the open page.
 - A rebuild recreates the container's own files: the frappe user's crontab (the six-hourly `bench backup` line) is lost then and has to be added again.
 
+**Step 9 — schema as code: done (M-1, H-13, L-5).** You approved the deploy, and answered the open half of Q5: a new site has the voucher register on from the start.
+
+| Finding | Fix |
+|---|---|
+| **M-1** | <ul><li>**One package:** `rahparvaz/setup/` creates every custom field (`custom_fields.py`) and every property setter (`property_setters.py`) the app adds to other apps' doctypes. Each is the app's own (`module = "Rah Parvaz"`), so it can be exported and goes away when the app is uninstalled.</li><li>**One hook:** the eight `after_migrate` creators are now one, and `after_install` runs the same steps. A fresh site gets what a migrated one has. It used to miss the Account title setters, which only a patch had made, and the voucher register stayed off.</li><li>**Independent parts:** the cheque and import fields no longer hang off the Tafsili schema step. The importers create their own fields through the same code.</li><li>**Existing rows:** the patch `v1_1.own_custom_fields_and_property_setters` marks the app's 107 custom fields and 26 property setters as the app's. Nothing else in those rows changes. ERPNext's and HRMS's 49 custom fields keep no module.</li></ul> |
+| **H-13** | <ul><li>**Every money field:** each Currency field of the ledgers and of the vouchers that post to them gets `length = 30`, through a property setter. That covers GL, Payment Ledger, Account Closing Balance, Period Closing Voucher, Journal Entry, Payment Entry, Sales and Purchase Invoice, with their rows, taxes, advances, references and payment schedule.</li><li>**Frappe widens the columns itself:** its own schema sync widens each column to `decimal(30,9)`, which holds 21 digits with the nine decimals kept. It happens once, and a later migrate finds nothing to do.</li><li>**No raw DDL in migrate:** the raw `ALTER TABLE` that ran on every migrate, read MariaDB's `information_schema` and threw on surprises is gone.</li><li>**Other cases:** a length someone set higher is kept. The app's own money fields (Cheque, Cheque Invoice, Comparative Restatement Line, Dilutive Potential Share) set the same length in their JSON.</li><li>**On this site:** 169 new setters widened 22 ERPNext tables and 4 of the app's own. GL Entry, the journals and the memorandum tables were already wide.</li></ul> |
+| **L-5** | A migrate no longer rewrites the prepared-report flags of ERPNext's five adapted statements. Instead, while one of them runs, the Report extension keeps Frappe from switching it to a background report after a run over 15 seconds. An administrator can still make it a prepared report. The app's own reports keep the automation off in their JSON. |
+| **Q5 (fresh installs)** | `after_install` switches the voucher register on, so a new site numbers its vouchers from the first one. |
+
+**Also in this step**
+- `accounting_import/rial_precision.py` moved to `setup/rial_display.py`. It is still run by hand once per new setup, because it changes the site's own currency and number-format settings.
+- `yarn.lock` is committed, so a server's build installs the same `jalaali-js` as this bench.
+
+**Learned while testing:** Frappe reads decimal columns as Python floats. Whole Rial amounts are exact up to 2^53, about 9×10^15 (9,000 trillion Rial); the database stores more digits than Frappe can read back exactly. The test stores and reads back a 15-digit amount.
+
+**Not changed**
+- **Stock, assets, orders and HR documents** keep ERPNext's default width. A Sales Order, Purchase Receipt or Asset over 10^12 Rial would still be refused. The rule in `accounting_schema.DOCTYPES` takes more doctypes when those modules come into use (Q8).
+- **Four orphan length setters** of the deleted Memorandum Voucher keep no module. Step 10 deletes them.
+- **ERPNext's five statements** keep the flags the old hook wrote (prepared report off, automation off). Nothing rewrites them now.
+
+**Tests:** `rahparvaz.setup.test_setup` (13 tests) covers:
+- every field and setter exists as defined and is the app's;
+- the parts don't collide;
+- a higher layer limit adds the memorandum columns;
+- the patch marks only the app's rows and can run twice;
+- every money column is wide, and a 15-digit amount round-trips exactly;
+- a higher length is kept and a lower one raised;
+- install and migrate run the same steps, and a new site has the register on.
+
+`localization.test_report_extension` adds 2 tests: an adapted statement never starts Frappe's switch timer, and other reports keep it. The two bench-execute report checks now test the same rule.
+
+**Deployed and verified (2026-11-19/20)**
+- **Deploy:** backup `20261119_212517`. The running checkout is at `de5e07c`. Migrate succeeded in about 30 minutes, and the patch ran. The fund data session paused its imports for the window. The container was restarted overnight and the bench started at 07:47 UTC on the deployed code.
+- **After the restart:** the hosts lines and cron were gone again, as expected. I added them back.
+- **On the site:**
+  - 107 custom fields and 195 property setters are the app's (5 properties and 190 money widths).
+  - Every money column of the listed doctypes and the app's own is `decimal(30,9)`.
+  - The register is on.
+- **Tests on the deployed code:** all 18 integration test modules pass, 93 tests in all. The first run failed one new test: it narrowed a setter on purpose, and the class-level rollback came only after the next test saw it. The test now undoes its own writes (`de5e07c`). The database was checked unchanged. All 28 bench-execute checks pass, and so do the two report checks this step changed (`test_ledgers.run_registered_smoke_test`, `test_standard_reports.check_financial_statements_live`).
+- **Error Log since the deploy:** six entries, none from this step. They come from someone opening Falagh's Statement of Financial Position for dates in 1405, where Falagh has no fiscal year, and once with the fiscal-year filter empty.
+- **Browser:**
+  - The Journal Entry form carries the memorandum table, the import fields, the closing types and the optional accounts table.
+  - The Sales Invoice form loads with its wide money fields and the receivable Tafsili columns.
+  - The realtime socket connects, and the console shows no errors.
+
 **Owner requests handled during Phase 4 (2026-11-03)**
 - **Statement of Financial Position:** the account code now comes before the title, and the report offers ERPNext's "Group by Dimension" filter. Requested through the fund data session.
   - The filter needed the adapters too. ERPNext 16.52's Balance Sheet, Profit and Loss and Cash Flow group their columns by a dimension (`build_period_list`), but our Jalali adapters built only the periods, so ERPNext's own filter on those three reports was silently ignored.
