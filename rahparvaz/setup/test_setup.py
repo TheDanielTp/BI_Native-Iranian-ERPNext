@@ -114,7 +114,13 @@ class TestMoneyColumns(IntegrationTestCase):
 					)
 					self.assertEqual(frappe.db.get_column_type(doctype, field.fieldname), "decimal(30,9)")
 
+	def _undone(self):
+		"""Undo this test's writes when it ends: the test class rolls back only after its last test."""
+		frappe.db.savepoint("test_setup")
+		self.addCleanup(frappe.db.rollback, save_point="test_setup")
+
 	def test_an_amount_past_a_trillion_rial_is_stored_and_read_exactly(self):
+		self._undone()
 		# Frappe reads a decimal column as a float: whole Rial amounts are exact up to 2^53, about 9 * 10^15.
 		amount = 987_654_321_098_765
 		frappe.db.sql(
@@ -129,6 +135,7 @@ class TestMoneyColumns(IntegrationTestCase):
 		self.assertEqual(stored[0][0], f"{amount}.000000000")
 
 	def test_a_higher_length_set_by_someone_is_kept_and_a_lower_one_raised(self):
+		self._undone()
 		setter = {"doc_type": "GL Entry", "property": "length"}
 		frappe.db.set_value("Property Setter", {**setter, "field_name": "debit"}, "value", "35")
 		frappe.db.set_value("Property Setter", {**setter, "field_name": "credit"}, "value", "20")
