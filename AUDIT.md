@@ -369,6 +369,15 @@ The year-end check world also deletes the drafts other checks left in the test c
   - The Sales Invoice form loads with its wide money fields and the receivable Tafsili columns.
   - The realtime socket connects, and the console shows no errors.
 
+**L-19 (found after step 9, reported by the fund data session; not changed).** HRMS's Company `on_update` hook (`hrms.overrides.company.set_expense_claim_type_accounts`) gives every Expense Claim Type an account for the company. When a type has none, it creates an «Expense Claims» ledger with no account number. It goes under «Indirect Expenses», or under the first expense group when the chart has no such group.
+- **Where it happened:** Falagh, the Rah Parvaz agency and Pishtaz got one each, together with 5 Expense Claim Account rows, when their companies were saved.
+- **Why it matters:** an Iranian chart built from a company's own structure then has one ledger that isn't in the source. The ledger holds no postings until someone files an expense claim.
+- **Why deleting it isn't enough:** the hook only checks for missing Expense Claim Account rows. It makes the ledger again as soon as a claim type lacks a row, including after the ledger and its rows are deleted.
+- **Options, for later:**
+  - leave it, since it has no balance;
+  - point each claim type's account row at an existing ledger of the company's own chart before the company is first saved, so HRMS creates nothing;
+  - uninstall HRMS if the HR modules won't be used (the payroll analysis is still only a design).
+
 **Owner requests handled during Phase 4 (2026-11-03)**
 - **Statement of Financial Position:** the account code now comes before the title, and the report offers ERPNext's "Group by Dimension" filter. Requested through the fund data session.
   - The filter needed the adapters too. ERPNext 16.52's Balance Sheet, Profit and Loss and Cash Flow group their columns by a dimension (`build_period_list`), but our Jalali adapters built only the periods, so ERPNext's own filter on those three reports was silently ignored.
@@ -1404,6 +1413,7 @@ These are only the questions the code and data can't answer.
 | L-16 | Low | Register | The backfill stamped entries with the database's UTC clock, not the site's time (step 6, fixed for later runs) |
 | L-17 | Low | Year end | An earlier open year stops the closing at its second step with an unclear message; the preview doesn't warn (fixed in step 8) |
 | L-18 | Low | Year end | A ledger row without a cost center could not be closed: ERPNext gives the closing row the default (fixed in step 8) |
+| L-19 | Low | Chart of accounts | HRMS adds an unnumbered «Expense Claims» ledger to every company's chart on save (found after step 9, not changed) |
 
 ---
 
