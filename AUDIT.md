@@ -369,7 +369,7 @@ The year-end check world also deletes the drafts other checks left in the test c
   - The Sales Invoice form loads with its wide money fields and the receivable Tafsili columns.
   - The realtime socket connects, and the console shows no errors.
 
-**L-19 (found after step 9, reported by the fund data session; not changed).** HRMS's Company `on_update` hook (`hrms.overrides.company.set_expense_claim_type_accounts`) gives every Expense Claim Type an account for the company. When a type has none, it creates an «Expense Claims» ledger with no account number. It goes under «Indirect Expenses», or under the first expense group when the chart has no such group.
+**L-19 (found after step 9, reported by the fund data session; fixed in the data on 2026-11-24).** HRMS's Company `on_update` hook (`hrms.overrides.company.set_expense_claim_type_accounts`) gives every Expense Claim Type an account for the company. When a type has none, it creates an «Expense Claims» ledger with no account number. It goes under «Indirect Expenses», or under the first expense group when the chart has no such group.
 - **Where it happened:** Falagh, the Rah Parvaz agency and Pishtaz got one each, together with 5 Expense Claim Account rows, when their companies were saved.
 - **Why it matters:** an Iranian chart built from a company's own structure then has one ledger that isn't in the source. The ledger holds no postings until someone files an expense claim.
 - **Why deleting it isn't enough:** the hook only checks for missing Expense Claim Account rows. It makes the ledger again as soon as a claim type lacks a row, including after the ledger and its rows are deleted.
@@ -377,6 +377,21 @@ The year-end check world also deletes the drafts other checks left in the test c
   - leave it, since it has no balance;
   - point each claim type's account row at an existing ledger of the company's own chart before the company is first saved, so HRMS creates nothing;
   - uninstall HRMS if the HR modules won't be used (the payroll analysis is still only a design).
+- **Fixed on 2026-11-24 (your approval, the second option, done by the fund data session; backup `20261124_135148`):**
+  - In four companies, the five Expense Claim Types (Calls, Food, Medical, Others, Travel) now point at an existing general-expense Moein of the company's own chart:
+
+    | Company | Moein |
+    |---|---|
+    | Falagh | 8010071 «هزینه های اداری و پشتیبانی» |
+    | Rah Parvaz agency | 83168 «هزینه های متفرقه» |
+    | Pishtaz | 7503 «هزینه های عمومی واداری» |
+    | Pars | 621319 «سایر هزینه های اداری و تشکیلاتی» |
+
+  - Their four «Expense Claims» ledgers were deleted; none had postings. HRMS's hook finds the rows on later saves and creates nothing.
+  - **Left alone:**
+    - «Expense Claims - آتک» in the test company «شرکت آزمایشی تفصیلی کامل»;
+    - the Fund and Veresk, which never had one.
+  - **For a new company:** set these five rows before its first save, or HRMS adds the ledger again.
 
 **Owner requests handled during Phase 4 (2026-11-03)**
 - **Statement of Financial Position:** the account code now comes before the title, and the report offers ERPNext's "Group by Dimension" filter. Requested through the fund data session.
@@ -1413,7 +1428,7 @@ These are only the questions the code and data can't answer.
 | L-16 | Low | Register | The backfill stamped entries with the database's UTC clock, not the site's time (step 6, fixed for later runs) |
 | L-17 | Low | Year end | An earlier open year stops the closing at its second step with an unclear message; the preview doesn't warn (fixed in step 8) |
 | L-18 | Low | Year end | A ledger row without a cost center could not be closed: ERPNext gives the closing row the default (fixed in step 8) |
-| L-19 | Low | Chart of accounts | HRMS adds an unnumbered «Expense Claims» ledger to every company's chart on save (found after step 9, not changed) |
+| L-19 | Low | Chart of accounts | HRMS adds an unnumbered «Expense Claims» ledger to every company's chart on save (found after step 9; fixed in the data of the four companies on 2026-11-24) |
 
 ---
 
