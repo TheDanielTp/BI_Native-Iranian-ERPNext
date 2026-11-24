@@ -178,25 +178,21 @@ const selection_filters = filters.filter((filter) => filter.fieldtype !== "Check
 const check_filters = filters.filter((filter) => filter.fieldtype === "Check");
 const ordered_filters = [...selection_filters, ...check_filters];
 
+// Row label markers. data-row-level is the emphasis the shared table style gives the row
+// (table_rows.js): 0 for the grand total, 1 for voucher totals and Tafsili summaries.
 const LABEL_MARKERS = {
-	tafsili_section: ["strong", "rahparvaz-tafsili-section-marker"],
-	voucher_total: ["span", "rahparvaz-voucher-total-marker"],
-	opening: ["span", "rahparvaz-tafsili-summary-marker"],
-	closing: ["span", "rahparvaz-tafsili-summary-marker"],
-	account_total: ["span", "rahparvaz-tafsili-summary-marker"],
-	grand_total: ["strong", "rahparvaz-ledger-grand-total-marker"],
+	tafsili_section: ["strong", "rahparvaz-tafsili-section-marker", 1],
+	voucher_total: ["span", "rahparvaz-voucher-total-marker", 1],
+	opening: ["span", "rahparvaz-tafsili-summary-marker", 1],
+	closing: ["span", "rahparvaz-tafsili-summary-marker", 1],
+	account_total: ["span", "rahparvaz-tafsili-summary-marker", 1],
+	grand_total: ["strong", "rahparvaz-ledger-grand-total-marker", 0],
 };
 
-function stripe_visible_rows(datatable) {
-	// DataTable virtualizes rows, so DOM nth-child changes as the viewport moves.
-	// Use the current report order, including after sorting or filtering.
-	const ranks = new Map(
-		(datatable.bodyRenderer?.visibleRowIndices || []).map((row_index, rank) => [String(row_index), rank])
-	);
+// Stripes and total rows come from the shared table style; a Tafsili section heading only
+// hides its row number. DataTable reuses row elements while scrolling, so this runs again.
+function hide_section_numbers(datatable) {
 	for (const row of datatable.bodyScrollable.querySelectorAll(".dt-row[data-row-index]")) {
-		const rank = ranks.get(row.dataset.rowIndex);
-		// The first row (rank 0) is shaded: odd rows grey, even rows white.
-		row.classList.toggle("rahparvaz-ledger-alt-row", rank !== undefined && rank % 2 === 0);
 		const row_number = row.querySelector(".dt-cell--col-0 .dt-cell__content");
 		if (row_number) {
 			row_number.style.visibility = row.querySelector(".rahparvaz-tafsili-section-marker")
@@ -246,12 +242,12 @@ frappe.query_reports["Iranian Accounting Ledger"] = {
 	after_datatable_render(datatable) {
 		frappe.query_report.$report.addClass("iranian-accounting-ledger-report");
 		window.rahparvazLedgerColumns.install_button(datatable, frappe.query_report);
-		if (!datatable.__rahparvazStripeObserver) {
-			const observer = new MutationObserver(() => stripe_visible_rows(datatable));
+		if (!datatable.__rahparvazSectionObserver) {
+			const observer = new MutationObserver(() => hide_section_numbers(datatable));
 			observer.observe(datatable.bodyScrollable, { childList: true, subtree: true });
-			datatable.__rahparvazStripeObserver = observer;
+			datatable.__rahparvazSectionObserver = observer;
 		}
-		stripe_visible_rows(datatable);
+		hide_section_numbers(datatable);
 		if (!datatable.__rahparvazFitRefresh) {
 			const originalRefresh = datatable.refresh;
 			datatable.refresh = function (data, columns) {
@@ -274,8 +270,10 @@ frappe.query_reports["Iranian Accounting Ledger"] = {
 		// Section, total, opening and closing labels sit in the description column
 		// (account title in the Journal); the style follows the row, not the column.
 		if (["remarks", "account_title"].includes(column.fieldname) && LABEL_MARKERS[row_type]) {
-			const [tag, marker] = LABEL_MARKERS[row_type];
-			return `<${tag} class="${marker}">${frappe.utils.escape_html(value || "")}</${tag}>`;
+			const [tag, marker, level] = LABEL_MARKERS[row_type];
+			return `<${tag} class="${marker}" data-row-level="${level}">${frappe.utils.escape_html(
+				value || ""
+			)}</${tag}>`;
 		}
 		if (column.fieldname === "account_title" && data?.gl_entry && data.account) {
 			const href = frappe.router.make_url(["account", data.account]);

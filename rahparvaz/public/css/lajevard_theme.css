@@ -191,7 +191,7 @@
 	--rp-table-head-text: #1d2f6f;
 	--rp-row-tint: var(--rp-lajevard-600);
 	/* Ledger rows: stripes stay in the paper's lapis-grey; totals step into lapis. */
-	--rp-row-alt: #f3f6fc;
+	--rp-row-alt: #f2f4f8;
 	--rp-row-total: #e7ecf7;
 	--rp-row-grand: #d5ddf1;
 
@@ -338,7 +338,7 @@
 	--rp-table-head-bg: #182244;
 	--rp-table-head-text: #b7c6ff;
 	--rp-row-tint: #8fa8ff;
-	--rp-row-alt: #161c2d;
+	--rp-row-alt: #1b2338;
 	--rp-row-total: #1b2645;
 	--rp-row-grand: #233157;
 

@@ -23,23 +23,43 @@
 	white-space: nowrap;
 }
 
-/* Alternate ledger rows without affecting headers, filters, or selected cells.
- * Desk themes set --rp-row-alt / --rp-row-total / --rp-row-grand; stock themes keep grey. */
-.report-wrapper.iranian-accounting-ledger-report .datatable .dt-scrollable > .dt-row.rahparvaz-ledger-alt-row:not(.dt-row--highlight) > .dt-cell:not(.dt-cell--highlight):not(.dt-cell--dragging) {
-	background-color: var(--rp-row-alt, color-mix(in srgb, var(--bg-color) 96%, var(--text-color) 4%));
+/* One row style for every table on the desk: data tables (reports, Report View), lists and
+ * the child tables of forms. Alternate rows are striped; emphasised rows (totals, headings,
+ * parent rows) take the total colours, strongest for level 0. table_rows.js marks the data
+ * table rows. A desk theme supplies the colours (--rp-row-alt, --rp-row-total,
+ * --rp-row-grand); the stock themes use greys. Hover and selection keep their own colour. */
+:root {
+	--rahparvaz-row-stripe: var(--rp-row-alt, color-mix(in srgb, var(--bg-color) 96%, var(--text-color) 4%));
+	--rahparvaz-row-strong: var(--rp-row-total, color-mix(in srgb, var(--bg-color) 88%, var(--text-color) 12%));
+	--rahparvaz-row-strongest: var(--rp-row-grand, color-mix(in srgb, var(--bg-color) 82%, var(--text-color) 18%));
+	--rahparvaz-row-soft: color-mix(in srgb, var(--rahparvaz-row-strong) 55%, var(--rahparvaz-row-stripe));
 }
 
-/* Voucher totals and Tafsili opening/closing rows stand out from striped postings. */
-.report-wrapper.iranian-accounting-ledger-report .datatable .dt-scrollable > .dt-row[data-row-index]:has(.rahparvaz-voucher-total-marker, .rahparvaz-tafsili-summary-marker):not(.dt-row--highlight) > .dt-cell:not(.dt-cell--highlight):not(.dt-cell--dragging) {
-	background-color: var(--rp-row-total, color-mix(in srgb, var(--bg-color) 88%, var(--text-color) 12%));
+.datatable .dt-scrollable > .dt-row.rahparvaz-row-alt:not(.dt-row--highlight) > .dt-cell:not(.dt-cell--highlight):not(.dt-cell--dragging) {
+	background-color: var(--rahparvaz-row-stripe);
+}
+.datatable .dt-scrollable > .dt-row.rahparvaz-row-level-2:not(.dt-row--highlight) > .dt-cell:not(.dt-cell--highlight):not(.dt-cell--dragging) {
+	background-color: var(--rahparvaz-row-soft);
+}
+.datatable .dt-scrollable > .dt-row.rahparvaz-row-level-1:not(.dt-row--highlight) > .dt-cell:not(.dt-cell--highlight):not(.dt-cell--dragging) {
+	background-color: var(--rahparvaz-row-strong);
+}
+.datatable .dt-scrollable > .dt-row.rahparvaz-row-level-0:not(.dt-row--highlight) > .dt-cell:not(.dt-cell--highlight):not(.dt-cell--dragging),
+.datatable .dt-footer .dt-row > .dt-cell {
+	background-color: var(--rahparvaz-row-strongest);
+}
+.datatable .dt-scrollable > .dt-row:hover:not(.dt-row--highlight) > .dt-cell:not(.dt-cell--highlight):not(.dt-cell--dragging) {
+	background-color: var(--highlight-color);
 }
 
-.report-wrapper.iranian-accounting-ledger-report .datatable .dt-scrollable > .dt-row[data-row-index]:has(.rahparvaz-ledger-grand-total-marker):not(.dt-row--highlight) > .dt-cell:not(.dt-cell--highlight):not(.dt-cell--dragging) {
-	background-color: var(--rp-row-grand, color-mix(in srgb, var(--bg-color) 82%, var(--text-color) 18%));
+/* Lists: the header is a row container too, so only data rows count. */
+.frappe-list .result > .list-row-container:nth-child(odd of .list-row-container:has(> .list-row)) > .list-row:not(:hover) {
+	background-color: var(--rahparvaz-row-stripe);
 }
 
-.report-wrapper.iranian-accounting-ledger-report .datatable .dt-scrollable > .dt-row[data-row-index]:has(.rahparvaz-tafsili-section-marker):not(.dt-row--highlight) > .dt-cell:not(.dt-cell--highlight):not(.dt-cell--dragging) {
-	background-color: var(--rp-row-total, color-mix(in srgb, var(--bg-color) 88%, var(--text-color) 12%));
+/* Child tables of forms. */
+.form-grid .grid-body .rows > .grid-row:nth-child(odd of .grid-row) > .data-row:not(:hover) {
+	background-color: var(--rahparvaz-row-stripe);
 }
 
 /* A Tafsili section is a heading, not an accounting entry. */

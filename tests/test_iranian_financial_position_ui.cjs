@@ -101,15 +101,16 @@ context.apply_position_level(report);
 assert.ok(calls.some(([kind, depth]) => kind === "depth" && depth === 2));
 assert.match(style.textContent, /data-indent="0"/);
 assert.match(style.textContent, /data-indent="1"/);
+// Parent levels are bold; their background comes from the shared table style.
 assert.match(
   style.textContent,
-  /data-indent="0"\] \.dt-cell \{ background: color-mix\(in srgb, var\(--text-color\) 17%/
+  /data-indent="0"\] \.dt-cell__content \{ font-weight: 600; \}/
 );
 assert.match(
   style.textContent,
-  /data-indent="1"\] \.dt-cell \{ background: color-mix\(in srgb, var\(--text-color\) 12%/
+  /data-indent="1"\] \.dt-cell__content \{ font-weight: 600; \}/
 );
-assert.match(style.textContent, /font-weight: 600/);
+assert.doesNotMatch(style.textContent, /color-mix/);
 assert.equal(rows[6][0].content, "7");
 assert.equal(rows[7][0].content, "");
 
@@ -205,14 +206,7 @@ assert.match(style.textContent, /background: var\(--dt-cell-bg\)/);
 assert.match(style.textContent, /visibility: hidden/);
 assert.match(
   style.textContent,
-  /data-indent="0"\] \.dt-cell \{ background: color-mix\(in srgb, var\(--text-color\) 22%/
+  /data-indent="2"\] \.dt-cell__content \{ font-weight: 600; \}/
 );
-assert.match(
-  style.textContent,
-  /data-indent="1"\] \.dt-cell \{ background: color-mix\(in srgb, var\(--text-color\) 17%/
-);
-assert.match(
-  style.textContent,
-  /data-indent="2"\] \.dt-cell \{ background: color-mix\(in srgb, var\(--text-color\) 12%/
-);
+assert.doesNotMatch(style.textContent, /color-mix/);
 console.log("Iranian financial-position UI checks passed");

@@ -161,7 +161,7 @@
 	--rp-table-head-text: #5e4810;
 	--rp-row-tint: var(--rp-gold-500);
 	/* Ledger rows: white stripes; totals step into gold. */
-	--rp-row-alt: #faf9f7;
+	--rp-row-alt: #f8f4e5;
 	--rp-row-total: #f4ebd0;
 	--rp-row-grand: #efdfae;
 
@@ -326,9 +326,9 @@
 	--rp-table-head-bg: #17150e;
 	--rp-table-head-text: #e6c766;
 	--rp-row-tint: #d4af37;
-	--rp-row-alt: #121211;
-	--rp-row-total: #221d0f;
-	--rp-row-grand: #31290f;
+	--rp-row-alt: #232016;
+	--rp-row-total: #2c2818;
+	--rp-row-grand: #362f19;
 
 	/* Report summaries cycle gold, champagne, bronze, rose gold. */
 	--rp-tile-2: #e8dfc4;

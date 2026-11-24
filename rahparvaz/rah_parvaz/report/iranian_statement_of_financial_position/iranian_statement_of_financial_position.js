@@ -306,13 +306,14 @@ function apply_position_level(report) {
 				.map((row) => row.meta.rowIndex)
 		);
 	}
+	// Parent rows above the shown depth are bold; their background comes from the shared
+	// table style (table_rows.js), in the theme's total colours by depth.
 	const style_depth = show_lower ? max_depth : depth;
-	const parent_styles = Array.from({ length: style_depth }, (_, index) => {
-		const selector = `.iranian-position-report .dt-row[data-indent="${index}"]`;
-		const strength = Math.min(25, 7 + (style_depth - index) * 5);
-		return `${selector} .dt-cell { background: color-mix(in srgb, var(--text-color) ${strength}%, var(--bg-color)) !important; }
-			${selector} .dt-cell__content { font-weight: 600; }`;
-	});
+	const parent_styles = Array.from(
+		{ length: style_depth },
+		(_, index) =>
+			`.iranian-position-report .dt-row[data-indent="${index}"] .dt-cell__content { font-weight: 600; }`
+	);
 	const separator_style = `.iranian-position-report .dt-row:has(.iranian-position-separator) .dt-cell {
 		background: var(--dt-cell-bg) !important;
 	}

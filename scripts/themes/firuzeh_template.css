@@ -194,7 +194,7 @@
 	--rp-table-head-text: #0a4f4c;
 	--rp-row-tint: var(--rp-firuzeh-500);
 	/* Ledger rows: stripes stay in the mist family; totals step into turquoise. */
-	--rp-row-alt: #edf6f5;
+	--rp-row-alt: #ecf6f6;
 	--rp-row-total: #e2efeb;
 	--rp-row-grand: #cde5df;
 
@@ -331,7 +331,7 @@
 	--rp-table-head-bg: #122b29;
 	--rp-table-head-text: #8fe0d8;
 	--rp-row-tint: #2bb3ad;
-	--rp-row-alt: #172120;
+	--rp-row-alt: #162826;
 	--rp-row-total: #16302e;
 	--rp-row-grand: #1a3e3b;
 
