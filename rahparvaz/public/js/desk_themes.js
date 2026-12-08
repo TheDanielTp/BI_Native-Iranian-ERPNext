@@ -234,13 +234,22 @@
 			: to_hex(tone);
 	}
 
+	// frappe.utils.make_chart fills in Frappe's own list for a chart that names no colours.
+	// That list carries no meaning, and by family its shades would turn out the same.
+	function asked_colors(colors) {
+		const filler = frappe.utils.get_chart_palette?.() || [];
+		const filled = filler.length && colors?.length === filler.length;
+		return filled && filler.every((color, i) => color === colors[i]) ? undefined : colors;
+	}
+
 	const live_charts = new Set();
 	const BaseChart = frappe.Chart;
 	frappe.Chart = class RahparvazChart extends BaseChart {
 		constructor(parent, options = {}) {
-			const colors = chart_colors(options.type, options.colors);
+			const requested = asked_colors(options.colors);
+			const colors = chart_colors(options.type, requested);
 			super(parent, colors ? { ...options, colors } : options);
-			this.rahparvaz_requested = options.colors;
+			this.rahparvaz_requested = requested;
 			this.rahparvaz_type = options.type;
 			live_charts.add(new WeakRef(this));
 		}
