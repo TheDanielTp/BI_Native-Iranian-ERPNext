@@ -14,7 +14,7 @@ Show Lower Levels,نمایش سطوح پایین‌دست
 Iranian Accounting Ledger,دفتر حسابداری ایرانی
 Tafsili {0},تفصیلی {0}
 Consolidated voucher rows cannot show individual Tafsili layers.,ردیف‌های تجمیعی سند نمی‌توانند لایه‌های تفصیلی هر ثبت را نشان دهند.
-You do not have permission to read accounting entries.,شما مجوز مشاهده ثبت‌های حسابداری را ندارید.
+You do not have permission to read accounting entries.,شما دسترسی مشاهده ثبت‌های حسابداری را ندارید.
 Trial Balance Columns,تعداد ستون‌های تراز آزمایشی
 2 Columns,۲ ستونی
 4 Columns,۴ ستونی
@@ -342,6 +342,8 @@ Zarrin Automatic,زرین خودکار
 Gold on white,طلایی روی سفید
 Gold on black,طلایی روی مشکی
 Switches between Zarrin Light and Zarrin Night with the system theme,همراه با پوستهٔ سیستم بین زرین روشن و زرین شب جابه‌جا می‌شود
+Damask rose on petal paper,صورتی گل محمدی روی زمینهٔ گلبرگی
+Rose on deep mulberry,صورتی روی زمینهٔ شاه‌توتی تیره
 A Tafsili account that postings or account setups use cannot move to another group or company.,حساب تفصیلی‌ای که ثبت‌ها یا تنظیمات حساب‌ها از آن استفاده کرده‌اند به گروه یا شرکت دیگری منتقل نمی‌شود.
 Own Classification,طبقه‌بندی اختصاصی
 Unticked: the account category and expense nature come from the parent account (the Kol) and follow it when it changes. Ticked: they were set on this account and stay. Untick to take the parent's again.,بدون تیک: طبقه حساب و ماهیت هزینه از حساب بالادست (حساب کل) گرفته می‌شود و با تغییر آن تغییر می‌کند. با تیک: روی همین حساب تعیین شده و ثابت می‌ماند. برای گرفتن دوباره طبقه‌بندی حساب کل، تیک را بردارید.
@@ -1305,14 +1307,14 @@ Could not write {0}'s dock to it. Left unchanged.,نوشتن داک {0} در آ�
 Couldn't connect. Please try again.,اتصال برقرار نشد. لطفاً دوباره تلاش کنید.
 Couldn't load options,بارگذاری گزینه‌ها ممکن نشد
 Couldn't render this letter head for the previewed document,نمایش این سربرگ برای سند پیش‌نمایش ممکن نشد
-Couldn't render this template for the previewed document,نمایش این الگو برای سند پیش‌نمایش ممکن نشد
+Couldn't render this template for the previewed document,نمایش این قالب برای سند پیش‌نمایش ممکن نشد
 Create Account,ایجاد حساب کاربری
 Create Board,ایجاد تابلو
 Create Layout,ایجاد قالب
 Create a notification to alert users about {0} events.,یک اعلان ایجاد کنید تا کاربران از رویدادهای {0} آگاه شوند.
 Create a print format to customize how {0} prints.,یک قالب چاپ ایجاد کنید تا نحوه چاپ {0} را سفارشی کنید.
 Create a record named after the file's value when the import runs.,هنگام اجرای درون‌ریزی، رکوردی به نام مقدار موجود در فایل ایجاد شود.
-Create a template to reuse when emailing {0}.,یک الگو بسازید تا هنگام ارسال ایمیل {0} از آن دوباره استفاده کنید.
+Create a template to reuse when emailing {0}.,یک قالب بسازید تا هنگام ارسال ایمیل {0} از آن دوباره استفاده کنید.
 Create a workflow to control the states {0} moves through.,یک گردش کار ایجاد کنید تا وضعیت‌هایی را که {0} از آن‌ها عبور می‌کند کنترل کنید.
 Create a {0} document first to preview this print format.,برای پیش‌نمایش این قالب چاپ، ابتدا یک سند {0} ایجاد کنید.
 Create a {0} to finish this step.,برای تکمیل این مرحله، یک {0} ایجاد کنید.
@@ -1356,7 +1358,7 @@ Decrease,کاهش
 Decrease indent,کاهش تورفتگی
 Default Layout,قالب پیش‌فرض
 Default removed,پیش‌فرض حذف شد
-Default template: {0},الگوی پیش‌فرض: {0}
+Default template: {0},قالب پیش‌فرض: {0}
 Default updated,پیش‌فرض به‌روزرسانی شد
 Delay,تأخیر
 Delete Gravatar URLs,حذف نشانی‌های Gravatar
@@ -1653,7 +1655,7 @@ Importing your data,در حال درون‌ریزی داده‌های شما
 "In {0}, {1} is required in row {2}.",در {0}، {1} در ردیف {2} الزامی است.
 "In {0}, {1} is required in rows {2}.",در {0}، {1} در ردیف‌های {2} الزامی است.
 "In {0}, {1} is required in {2} rows.",در {0}، {1} در {2} ردیف الزامی است.
-Include in Import Template,گنجاندن در الگوی درون‌ریزی
+Include in Import Template,گنجاندن در قالب درون‌ریزی
 Include {0} in global search,گنجاندن {0} در جستجوی سراسری
 Incompatible Values,مقادیر ناسازگار
 Increase,افزایش
@@ -1723,7 +1725,7 @@ Leave anyway,در هر صورت خروج
 Leave blank to inherit the app-shipped color.,برای استفاده از رنگ پیش‌فرض برنامه خالی بگذارید.
 Leave blank to inherit the app-shipped icon.,برای استفاده از نماد پیش‌فرض برنامه خالی بگذارید.
 Leave blank to make this snippet available for all document types,برای در دسترس قرار دادن این قطعه برای همه انواع سند خالی بگذارید
-Leave blank to make this template available in all print formats,برای در دسترس قرار دادن این الگو در همه قالب‌های چاپ خالی بگذارید
+Leave blank to make this template available in all print formats,برای در دسترس قرار دادن این قالب در همه قالب‌های چاپ خالی بگذارید
 Leave blank to show every row. Reference the row with,برای نمایش همه ردیف‌ها خالی بگذارید. به ردیف با این ارجاع دهید:
 Leave empty to grant {0} directly.,برای اعطای مستقیم {0} خالی بگذارید.
 Leave it empty to keep the one it inherits.,برای حفظ مقدار ارث‌بری‌شده خالی بگذارید.
@@ -1744,7 +1746,7 @@ Live (next / previous on the first stepper above),زنده (بعدی / قبلی 
 Live (updates via set_value),زنده (به‌روزرسانی با set_value)
 Live activity updates will appear here.,به‌روزرسانی‌های زنده فعالیت اینجا نمایش داده می‌شوند.
 Load a document to see live status,برای دیدن وضعیت زنده یک سند بارگذاری کنید
-Load the template from a file in a module instead of the Template field. Requires developer mode.,الگو به جای فیلد Template از یک فایل در ماژول بارگذاری شود. به حالت توسعه‌دهنده نیاز دارد.
+Load the template from a file in a module instead of the Template field. Requires developer mode.,قالب به جای فیلد Template از یک فایل در ماژول بارگذاری شود. به حالت توسعه‌دهنده نیاز دارد.
 Loading error stats...,در حال بارگذاری آمار خطا...
 Loading groups…,در حال بارگذاری گروه‌ها…
 Loading import log,در حال بارگذاری گزارش درون‌ریزی
@@ -1817,11 +1819,11 @@ Naming Series,سری نام‌گذاری
 Narrow down the list.,فهرست را محدودتر کنید.
 Need Workspace Manager role to edit public workspaces.,برای ویرایش محیط‌های کار عمومی به نقش Workspace Manager نیاز دارید.
 New Kanban,کانبان جدید
-New Template,الگوی جدید
+New Template,قالب جدید
 New login to the Administrator account,ورود جدید به حساب Administrator
 Next Run,اجرای بعدی
 Next step,گام بعدی
-No Email Templates found,هیچ الگوی ایمیلی پیدا نشد
+No Email Templates found,هیچ قالب ایمیلی پیدا نشد
 No HTML content yet.,هنوز محتوای HTML وجود ندارد.
 No Kanban Board specified.,هیچ تابلوی کانبانی مشخص نشده است.
 No New Notifications,اعلان جدیدی وجود ندارد
@@ -2716,7 +2718,7 @@ A design with the status {0} cannot be changed. Make a new revision to change it
 "A distributor, dealer or reseller who sells for you on commission.",توزیع‌کننده، نماینده یا فروشنده‌ای که با دریافت کمیسیون برای شما می‌فروشد.
 A draft {0} already exists for this Pick List: {1}. Do you still want to create a new one?,یک {0} پیش‌نویس برای این فهرست برداشت از قبل وجود دارد: {1}. آیا همچنان می‌خواهید یکی جدید ایجاد کنید؟
 "A finer grouping of bank accounts, like savings or current.",دسته‌بندی دقیق‌تر حساب‌های بانکی، مانند پس‌انداز یا جاری.
-A group of tax withholding categories that apply together.,گروهی از دسته‌های کسر مالیات تکلیفی که با هم اعمال می‌شوند.
+A group of tax withholding categories that apply together.,گروهی از دسته‌های مالیات تکلیفی تکلیفی که با هم اعمال می‌شوند.
 A group of units of an item made or received together.,گروهی از واحدهای یک کالا که با هم تولید یا دریافت شده‌اند.
 "A grouping of bank accounts, like checking or credit card.",دسته‌بندی حساب‌های بانکی، مانند جاری یا کارت اعتباری.
 "A grouping of calls, like sales or support.",دسته‌بندی تماس‌ها، مانند فروش یا پشتیبانی.
@@ -2811,7 +2813,7 @@ Additional Discount per Stock Unit,تخفیف اضافی به ازای هر وا
 Adjusted By,تعدیل‌شده توسط
 Adjustment Date,تاریخ تعدیل
 Adjustment Entry,سند تعدیل
-"Adjustment Entry can only be used by the system from the Stock Valuation Comparison report. Users can only select the purpose Opening Stock to add opening stock, or Stock Reconciliation to update stock quantity or valuation rate.",«سند تعدیل» فقط توسط سیستم و از گزارش «مقایسه ارزش‌گذاری موجودی» قابل استفاده است. کاربران فقط می‌توانند هدف «موجودی افتتاحیه» را برای افزودن موجودی ابتدای دوره، یا «تطبیق موجودی» را برای به‌روزرسانی مقدار یا نرخ ارزش‌گذاری موجودی انتخاب کنند.
+"Adjustment Entry can only be used by the system from the Stock Valuation Comparison report. Users can only select the purpose Opening Stock to add opening stock, or Stock Reconciliation to update stock quantity or valuation rate.",«سند تعدیل» فقط توسط سیستم و از گزارش «مقایسه ارزش‌گذاری موجودی» قابل استفاده است. کاربران فقط می‌توانند هدف «موجودی افتتاحیه» را برای افزودن موجودی ابتدای دوره، یا «انبارگردانی» را برای به‌روزرسانی مقدار یا نرخ ارزش‌گذاری موجودی انتخاب کنند.
 Adjustment Time,زمان تعدیل
 Adjustment during the period,تعدیل طی دوره
 "After the adjustment, Item {0} in Warehouse {1} would hold a qty of {2} worth {3}, instead of {4} worth {5}.",پس از تعدیل، کالای {0} در انبار {1} مقدار {2} به ارزش {3} خواهد داشت، به‌جای {4} به ارزش {5}.
@@ -2832,7 +2834,7 @@ An order for a subcontractor to make items from your materials.,سفارشی ب�
 An order to make a quantity of an item.,سفارشی برای ساخت مقداری از یک کالا.
 An order to make items for a customer from materials they send.,سفارشی برای ساخت کالا برای مشتری از موادی که او می‌فرستد.
 An order you place with a supplier.,سفارشی که به تأمین‌کننده می‌دهید.
-Applies a tax template automatically when its conditions match.,یک الگوی مالیاتی را وقتی شرایطش برقرار باشد به‌طور خودکار اعمال می‌کند.
+Applies a tax template automatically when its conditions match.,یک قالب مالیاتی را وقتی شرایطش برقرار باشد به‌طور خودکار اعمال می‌کند.
 Appointment Duration must be greater than 0 minutes.,مدت قرار ملاقات باید بیشتر از 0 دقیقه باشد.
 Appointment With must be a Customer or a Lead,«قرار ملاقات با» باید مشتری یا سرنخ باشد
 Appointment must start at the beginning of an available slot.,قرار ملاقات باید در ابتدای یک بازه زمانی آزاد شروع شود.
@@ -2879,7 +2881,7 @@ Blanket Order {0} is a {1} order and cannot be used on a {2},سفارش کلی {
 "Blanket Order {0} is in {1}, not {2}",سفارش کلی {0} به ارز {1} است، نه {2}
 Body,متن
 Books Closed Through,دفاتر بسته‌شده تا
-Books deferred revenue or expense for a period.,درآمد یا هزینه معوق یک دوره را ثبت می‌کند.
+Books deferred revenue or expense for a period.,درآمد یا هزینه انتقالی یک دوره را ثبت می‌کند.
 Brands,برندها
 Bring in a bank statement to match its lines against your books.,گردش حساب بانکی را درون‌ریزی کنید تا ردیف‌های آن را با دفاتر خود تطبیق دهید.
 Bring in your chart of accounts from a spreadsheet.,سرفصل حساب‌های خود را از صفحه‌گسترده درون‌ریزی کنید.
@@ -3089,7 +3091,7 @@ Invalid transaction date,تاریخ تراکنش نامعتبر
 Inventory Dimension {0} cannot be deleted as stock transactions exist against it,بعد انبار {0} را نمی‌توان حذف کرد، زیرا تراکنش‌های انبار با آن وجود دارد
 Invite your team,دعوت از اعضای تیم
 Invoiced Amount (Excl. Tax),مبلغ صورتحساب‌شده (بدون مالیات)
-Invoices {0} of this POS session are not in this POS Closing Entry. Create the POS Closing Entry again to include them.,صورتحساب‌های {0} این جلسه POS در این سند اختتامیه POS نیستند. برای درج آن‌ها، سند اختتامیه POS را دوباره ایجاد کنید.
+Invoices {0} of this POS session are not in this POS Closing Entry. Create the POS Closing Entry again to include them.,صورتحساب‌های {0} این جلسه صندوق فروش در این سند اختتامیه صندوق فروش نیستند. برای درج آن‌ها، سند اختتامیه صندوق فروش را دوباره ایجاد کنید.
 Inward Order Summary,خلاصه سفارش‌های ورودی
 Is Assembly,مونتاژی است
 Is Rate of Depreciation Entered,نرخ استهلاک وارد شده است
@@ -3162,10 +3164,10 @@ Missing Account Types,نوع حساب‌های تعیین‌نشده
 Missing Design Name,نام طرح وارد نشده است
 Missing Disassembly Item,کالای دمونتاژ وجود ندارد
 Missing Invoices,صورتحساب‌های جاافتاده
-Missing POS Fields,فیلدهای POS ناقص
+Missing POS Fields,فیلدهای صندوق فروش ناقص
 Missing Part,قطعه ناموجود
 Mode of Payment {0} is disabled.,روش پرداخت {0} غیرفعال است.
-Mode of Payment {0} is not allowed in POS Profile {1}.,روش پرداخت {0} در پروفایل POS {1} مجاز نیست.
+Mode of Payment {0} is not allowed in POS Profile {1}.,روش پرداخت {0} در پروفایل صندوق فروش {1} مجاز نیست.
 "Money you received or paid, matched against invoices.",وجهی که دریافت یا پرداخت کرده‌اید و با صورتحساب‌ها تطبیق داده می‌شود.
 Move Materials,انتقال مواد
 Move the raw materials to the Work In Progress warehouse {0} first. Click Move Materials on Job Card {1} and submit the Stock Entry it opens. Then click Start Job.,ابتدا مواد اولیه را به انبار کار در جریان {0} منتقل کنید. در کارت کار {1} روی «انتقال مواد» کلیک کنید و سند انباری را که باز می‌شود ثبت کنید. سپس روی «شروع کار» کلیک کنید.
@@ -4239,7 +4241,7 @@ Account Balance,مانده حساب
 "Account balance already in Debit, you are not allowed to set 'Balance Must Be' as 'Credit'",مانده حساب در حال حاضر بدهکار است؛ شما مجاز نیستید «مانده باید» را «بستانکار» تنظیم کنید
 Account is mandatory to get payment entries,برای دریافت اسناد دریافت و پرداخت، حساب الزامی است
 Account to record additional purchase expenses like freight or customs for this item,حساب ثبت هزینه‌های اضافی خرید مانند کرایه حمل یا گمرک برای این کالا
-"Account to track value added to stock via Stock Entry, Stock Reconciliation or Landed Cost Voucher",حساب پیگیری ارزش افزوده‌شده به موجودی از طریق سند انبار، انبارگردانی یا سند بهای تمام‌شده در مقصد
+"Account to track value added to stock via Stock Entry, Stock Reconciliation or Landed Cost Voucher",حساب پیگیری ارزش افزوده‌شده به موجودی از طریق سند انبار، انبارگردانی یا سند هزینه‌های جانبی خرید
 Account where cost of goods sold will be posted when this item is sold,حسابی که بهای تمام‌شده کالای فروش‌رفته هنگام فروش این کالا در آن ثبت می‌شود
 Account where revenue from selling this item will be credited,حسابی که درآمد حاصل از فروش این کالا به آن بستانکار می‌شود
 Account where the cost of this item will be debited on purchase,حسابی که بهای این کالا هنگام خرید به آن بدهکار می‌شود
@@ -4339,7 +4341,7 @@ An error occurred for certain Items while creating Material Requests based on Re
 "Any one of following filters required: warehouse, Item Code, Item Group",یکی از فیلترهای زیر الزامی است: انبار، کد کالا، گروه کالا
 Anything you keep on shelves and count. See [Item](https://docs.frappe.io/erpnext/user/manual/en/item).,هر چیزی که روی قفسه نگه می‌دارید و می‌شمارید. [کالا](https://docs.frappe.io/erpnext/user/manual/en/item) را ببینید.
 Applicable on Material Request,قابل اعمال در درخواست کالا
-Applicable on POS Invoice,قابل اعمال روی صورتحساب POS
+Applicable on POS Invoice,قابل اعمال روی صورتحساب صندوق فروش
 Apply Rule On Item Code,اعمال قاعده روی کد کالا
 "Applying a Discount Amount? When this Sales Order is partially fulfilled through multiple Delivery Notes and Sales Invoices, the Discount Amount is allocated on a FIFO basis. The earlier transactions receive a larger share of the discount. To spread the discount proportionally across item prices, use Additional Discount Percentage instead.",اعمال مبلغ تخفیف؟ وقتی این سفارش فروش به‌صورت جزئی از طریق چند حواله فروش و صورتحساب فروش انجام شود، مبلغ تخفیف به روش FIFO تخصیص داده می‌شود. تراکنش‌های قبلی سهم بیشتری از تخفیف را دریافت می‌کنند. برای توزیع متناسب تخفیف میان قیمت کالاها، به‌جای آن از درصد تخفیف اضافی استفاده کنید.
 Approximately match the description/party name against parties,تطبیق تقریبی توضیحات/نام طرف حساب با طرف‌های حساب
@@ -4365,7 +4367,7 @@ At Row #{0}: The picked quantity {1} for the item {2} is greater than available 
 At Row #{0}: The picked quantity {1} for the item {2} is greater than available stock {3} in the warehouse {4}.,در ردیف #{0}: مقدار برداشت‌شده {1} برای کالای {2} بیشتر از موجودی در دسترس {3} در انبار {4} است.
 At least one invoice has to be selected.,حداقل یک صورتحساب باید انتخاب شود.
 At least one item should be entered with negative quantity in return document,حداقل یک کالا باید با مقدار منفی در سند برگشت وارد شود
-At least one mode of payment is required for POS invoice.,حداقل یک روش پرداخت برای صورتحساب POS لازم است.
+At least one mode of payment is required for POS invoice.,حداقل یک روش پرداخت برای صورتحساب صندوق فروش لازم است.
 At least one raw material item must be present in the stock entry for the type {0},حداقل یک کالای ماده اولیه باید در سند انبار از نوع {0} وجود داشته باشد
 At row {0}: Batch No is mandatory for Item {1},در ردیف {0}: شماره دسته برای کالای {1} اجباری است
 At row {0}: Serial No is mandatory for Item {1},در ردیف {0}: شماره سریال برای کالای {1} اجباری است
@@ -4425,10 +4427,10 @@ Billed Items To Be Received,کالاهای صورتحساب‌شده در انت
 Billing currency must be equal to either default company's currency or party account currency,ارز صورتحساب باید با ارز پیش‌فرض شرکت یا ارز حساب طرف حساب برابر باشد
 Blanket Order Item,کالای سفارش کلی
 Block Invoice,مسدود کردن صورتحساب
-"Blocks saving or submitting Sales Orders, Delivery Notes, Sales Invoices and POS Invoices for this customer.",مانع ذخیره یا ثبت سفارش‌های فروش، حواله‌های فروش، صورتحساب‌های فروش و صورتحساب‌های POS برای این مشتری می‌شود.
+"Blocks saving or submitting Sales Orders, Delivery Notes, Sales Invoices and POS Invoices for this customer.",مانع ذخیره یا ثبت سفارش‌های فروش، حواله‌های فروش، صورتحساب‌های فروش و صورتحساب‌های صندوق فروش برای این مشتری می‌شود.
 Book Advance Payments in Separate Party Account,ثبت پیش‌پرداخت‌ها در حساب جداگانه طرف حساب
 Book deferred entries via Journal Entry,ثبت اسناد انتقالی از طریق سند حسابداری
-"Books Purchase Expense and Expenses Added To Stock account pairs against stock value. On enabling this, the accounts become mandatory in Company or Item Defaults for Purchase Receipt, Purchase Invoice, Stock Entry, Stock Reconciliation and Landed Cost Voucher",جفت حساب‌های «هزینه خرید» و «هزینه‌های افزوده‌شده به موجودی» را در برابر ارزش موجودی ثبت می‌کند. با فعال‌سازی این گزینه، این حساب‌ها در شرکت یا پیش‌فرض‌های کالا برای رسید خرید، صورتحساب خرید، سند انبار، انبارگردانی و سند بهای تمام‌شده در مقصد اجباری می‌شوند
+"Books Purchase Expense and Expenses Added To Stock account pairs against stock value. On enabling this, the accounts become mandatory in Company or Item Defaults for Purchase Receipt, Purchase Invoice, Stock Entry, Stock Reconciliation and Landed Cost Voucher",جفت حساب‌های «هزینه خرید» و «هزینه‌های افزوده‌شده به موجودی» را در برابر ارزش موجودی ثبت می‌کند. با فعال‌سازی این گزینه، این حساب‌ها در شرکت یا پیش‌فرض‌های کالا برای رسید خرید، صورتحساب خرید، سند انبار، انبارگردانی و سند هزینه‌های جانبی خرید اجباری می‌شوند
 Budgets,بودجه‌ها
 Buildings,ساختمان‌ها
 Bundle Items,کالاهای بسته
@@ -4542,7 +4544,7 @@ Create Journal Entry,ایجاد سند حسابداری
 Create Material Request,ایجاد درخواست کالا
 Create Missing Party,ایجاد طرف حساب ناموجود
 Create Payment Entry,ایجاد سند دریافت و پرداخت
-Create Payment Entry for Consolidated POS Invoices.,برای صورتحساب‌های POS تلفیقی، سند دریافت و پرداخت ایجاد کنید.
+Create Payment Entry for Consolidated POS Invoices.,برای صورتحساب‌های صندوق فروش تلفیقی، سند دریافت و پرداخت ایجاد کنید.
 Create Purchase Invoice,ایجاد صورتحساب خرید
 Create Sales Invoice,ایجاد صورتحساب فروش
 Create Sales Orders to help you plan your work and deliver on-time,برای کمک به برنامه‌ریزی کار و تحویل به‌موقع، سفارش‌های فروش ایجاد کنید
@@ -4594,7 +4596,7 @@ Default Material Request Type,نوع پیش‌فرض درخواست کالا
 Default Supplier,تأمین‌کننده پیش‌فرض
 Default Unit of Measure for Item {0} cannot be changed directly because you have already made some transaction(s) with another UOM. You need to either cancel the linked documents or create a new Item.,واحد اندازه‌گیری پیش‌فرض کالای {0} را نمی‌توان مستقیماً تغییر داد، زیرا قبلاً تراکنش(هایی) با واحد دیگری انجام داده‌اید. باید یا اسناد مرتبط را لغو کنید یا یک کالای جدید ایجاد کنید.
 Default Unit of Measure for Item {0} cannot be changed directly because you have already made some transaction(s) with another UOM. You will need to create a new Item to use a different Default UOM.,واحد اندازه‌گیری پیش‌فرض کالای {0} را نمی‌توان مستقیماً تغییر داد، زیرا قبلاً تراکنش(هایی) با واحد دیگری انجام داده‌اید. برای استفاده از واحد پیش‌فرض دیگری، باید یک کالای جدید ایجاد کنید.
-Default account will be automatically updated in POS Invoice when this mode is selected.,با انتخاب این روش، حساب پیش‌فرض به‌طور خودکار در صورتحساب POS به‌روزرسانی می‌شود.
+Default account will be automatically updated in POS Invoice when this mode is selected.,با انتخاب این روش، حساب پیش‌فرض به‌طور خودکار در صورتحساب صندوق فروش به‌روزرسانی می‌شود.
 Default price list for buying or selling this item,فهرست قیمت پیش‌فرض برای خرید یا فروش این کالا
 "Default tax templates for sales, purchase and items are created.",قالب‌های مالیاتی پیش‌فرض برای فروش، خرید و کالاها ایجاد می‌شوند.
 Default warehouse from Item Defaults.,انبار پیش‌فرض از پیش‌فرض‌های کالا.
@@ -4638,7 +4640,7 @@ Discounted Invoice,صورتحساب تنزیل‌شده
 Do you want to submit the material request,آیا می‌خواهید درخواست کالا را ثبت کنید
 Don't Enforce Free Item Qty,اجباری نکردن مقدار کالای رایگان
 Duplicate Item Group,گروه کالای تکراری
-Duplicate POS Invoices found,صورتحساب‌های POS تکراری پیدا شد
+Duplicate POS Invoices found,صورتحساب‌های صندوق فروش تکراری پیدا شد
 Duplicate Sales Invoices found,صورتحساب‌های فروش تکراری پیدا شد
 Duplicate entry against the item code {0} and manufacturer {1},ردیف تکراری برای کد کالای {0} و تولیدکننده {1}
 Duplicate item group found in the item group table,گروه کالای تکراری در جدول گروه کالا یافت شد
@@ -4651,7 +4653,7 @@ Enable Item Search Index,فعال‌سازی نمایه جستجوی کالا
 Enable Item-wise Inventory Account,فعال‌سازی حساب موجودی به تفکیک کالا
 Enable Provisional Accounting For Non Stock Items,فعال کردن حسابداری موقت برای کالاهای غیرانباری
 Enable Subscription tracking in invoice,فعال کردن ردیابی اشتراک در صورتحساب
-"Enable Urchin Tracking Module parameters in Quotation, Sales Order, Sales Invoice, POS Invoice, Lead,  and Delivery Note.",فعال‌سازی پارامترهای Urchin Tracking Module در پیش‌فاکتور، سفارش فروش، صورتحساب فروش، صورتحساب POS، سرنخ و حواله فروش.
+"Enable Urchin Tracking Module parameters in Quotation, Sales Order, Sales Invoice, POS Invoice, Lead,  and Delivery Note.",فعال‌سازی پارامترهای Urchin Tracking Module در پیش‌فاکتور، سفارش فروش، صورتحساب فروش، صورتحساب صندوق فروش، سرنخ و حواله فروش.
 Enable cut-off date on creating bulk Delivery Notes,فعال‌سازی تاریخ برش هنگام ایجاد گروهی حواله‌های فروش
 Enable if a vendor manufactures this item for you. You can choose to provide them raw materials using the default BOM.,اگر تأمین‌کننده این کالا را برای شما تولید می‌کند، فعال کنید. می‌توانید با استفاده از فهرست مواد پیش‌فرض، مواد اولیه را در اختیار آن‌ها قرار دهید.
 Enable if this item is a company asset like machinery or furniture.,اگر این کالا دارایی شرکت است، مانند ماشین‌آلات یا مبلمان، فعال کنید.
@@ -4681,7 +4683,7 @@ Error while reposting item valuation,خطا هنگام ارزش‌گذاری م�
 "Every movement of every item, in and out.",هر جابه‌جایی هر کالا، ورودی و خروجی.
 "Every posting from your invoices and payments, with its debit and credit. See [General Ledger](https://docs.frappe.io/erpnext/user/manual/en/general-ledger).",هر ثبت از صورتحساب‌ها و پرداخت‌های شما، با بدهکار و بستانکار آن. نگاه کنید به [دفتر کل](https://docs.frappe.io/erpnext/user/manual/en/general-ledger).
 "Example: ABCD.#####. If series is set and Batch No is not mentioned in transactions, then automatic batch number will be created based on this series. If you always want to explicitly mention Batch No for this item, leave this blank. Note: this setting will take priority over the Naming Series Prefix in Stock Settings.",مثال: ABCD.#####. اگر سری تنظیم شده باشد و شماره دسته در تراکنش‌ها ذکر نشده باشد، شماره دسته خودکار بر اساس این سری ایجاد می‌شود. اگر همیشه می‌خواهید شماره دسته این کالا را به‌صورت صریح ذکر کنید، این فیلد را خالی بگذارید. توجه: این تنظیم بر پیشوند سری نام‌گذاری در تنظیمات انبار اولویت دارد.
-Exchange rate {0} does not match the exchange rate of Purchase Receipt {1}. Use the same exchange rate as the Purchase Receipt or enable {2} in {3} to adjust the landed cost based on this invoice.,نرخ ارز {0} با نرخ ارز رسید خرید {1} مطابقت ندارد. از همان نرخ ارز رسید خرید استفاده کنید یا {2} را در {3} فعال کنید تا بهای تمام‌شده در مقصد بر اساس این صورتحساب تنظیم شود.
+Exchange rate {0} does not match the exchange rate of Purchase Receipt {1}. Use the same exchange rate as the Purchase Receipt or enable {2} in {3} to adjust the landed cost based on this invoice.,نرخ ارز {0} با نرخ ارز رسید خرید {1} مطابقت ندارد. از همان نرخ ارز رسید خرید استفاده کنید یا {2} را در {3} فعال کنید تا هزینه‌های جانبی خرید بر اساس این صورتحساب تنظیم شود.
 Excise Invoice,صورتحساب مالیات غیرمستقیم
 Expected Balance Qty,مقدار موجودی مورد انتظار
 Expected Closing Date,تاریخ بسته‌شدن مورد انتظار
@@ -6578,7 +6580,7 @@ Details
 
 <pre>سفارش سررسیدگذشته
 
-تراکنش {{ name }} از تاریخ سررسید گذشته است. لطفاً عملیات لازم را انجام دهید.
+تراکنش {{ name }} از تاریخ سررسیدگذشته است. لطفاً عملیات لازم را انجام دهید.
 
 جزئیات
 
@@ -6856,7 +6858,7 @@ Child Doctype,نوع سند فرزند
 Create New DocType,ایجاد نوع سند جدید
 Custom Fields can only be added to a standard DocType.,فیلدهای سفارشی را فقط می‌توان به نوع سند استاندارد اضافه کرد.
 Custom Fields cannot be added to core DocTypes.,فیلدهای سفارشی را نمی‌توان به نوع سند های اصلی اضافه کرد.
-Data Import is not allowed for {0}. Enable 'Allow Import' in DocType settings.,درون‌بُرد داده‌ها برای {0} مجاز نیست. «اجازه درون‌بُرد» را در تنظیمات نوع سند فعال کنید.
+Data Import is not allowed for {0}. Enable 'Allow Import' in DocType settings.,درون‌ریزی داده‌ها برای {0} مجاز نیست. «اجازه درون‌ریزی» را در تنظیمات نوع سند فعال کنید.
 Deleted DocType,نوع سند حذف شده
 DocType <b>{0}</b> provided for the field <b>{1}</b> must have atleast one Link field,نوع سند <b>{0}</b> ارائه شده برای فیلد <b>{1}</b> باید حداقل یک فیلد پیوند داشته باشد
 DocType Action,نوع سند Action
@@ -6884,7 +6886,7 @@ Fieldname which will be the DocType for this link field.,نام فیلد که ن
 For DocType,برای نوع سند
 For DocType Link / DocType Action,برای پیوند نوع سند / نوع سند Action
 Global Search DocType,جستجوی سراسری نوع سند
-"If Apply Strict User Permission is checked and User Permission is defined for a DocType for a User, then all the documents where value of the link is blank, will not be shown to that User",اگر گزینه‌ی «اعمال مجوز سختگیرانه‌ی کاربر» تیک خورده باشد و مجوز کاربر برای یک نوع سند برای یک کاربر تعریف شده باشد، تمام اسنادی که مقدار لینک در آن‌ها خالی است، به آن کاربر نشان داده نمی‌شوند
+"If Apply Strict User Permission is checked and User Permission is defined for a DocType for a User, then all the documents where value of the link is blank, will not be shown to that User",اگر گزینه‌ی «اعمال دسترسی سختگیرانه‌ی کاربر» تیک خورده باشد و دسترسی کاربر برای یک نوع سند برای یک کاربر تعریف شده باشد، تمام اسنادی که مقدار لینک در آن‌ها خالی است، به آن کاربر نشان داده نمی‌شوند
 Invalid DocType,نوع سند نامعتبر است
 Invalid DocType: {0},نوع سند نامعتبر: {0}
 Link DocType,پیوند نوع سند
@@ -7000,3 +7002,1181 @@ Ex: Instead of AED -&gt; INR, system will do AED -&gt; USD -&gt; INR using the p
 "System will use the latest saved Currency Exchange rate on or before the transaction date, however old it is. <br>
 Uncheck to ignore rates older than Stale Days and fetch a fresh rate from the exchange rate provider instead.","سیستم از آخرین نرخ ارز ذخیره‌شده در تاریخ تراکنش یا قبل از آن استفاده می‌کند، هر قدر هم که قدیمی باشد. <br>
 علامت را بردارید تا نرخ‌های قدیمی‌تر از «روزهای منسوخ» نادیده گرفته شوند و به جای آن نرخ تازه از ارائه‌دهنده نرخ ارز واکشی شود."
+Banking Setup,تنظیمات بانکداری
+Tools,ابزارها
+Task Type,نوع وظیفه
+Item Standard Cost,بهای استاندارد کالا
+HR Setup,تنظیمات منابع انسانی
+Settle employee expenses,تسویه هزینه‌های کارکنان
+Give an employee an advance,پرداخت پیش‌پرداخت به یک کارمند
+Create Employee Advance,ایجاد پیش‌پرداخت کارمند
+"Money paid before the expense, settled later against the claim. See [Employee Advance](https://docs.frappe.io/hr/employee-advance).",مبلغی که پیش از هزینه پرداخت و بعداً با مطالبه تسویه می‌شود. [پیش‌پرداخت کارمند](https://docs.frappe.io/hr/employee-advance) را ببینید.
+Approve an expense claim,تأیید یک مطالبه هزینه
+Create Expense Claim,ایجاد مطالبه هزینه
+An employee's claim for money they spent on work. The expense approver approves and submits it. See [Expense Claim](https://docs.frappe.io/hr/expense-claim).,درخواست کارمند برای دریافت مبلغی که برای کار هزینه کرده است. تأییدکننده هزینه آن را تأیید و ثبت می‌کند. [مطالبه هزینه](https://docs.frappe.io/hr/expense-claim) را ببینید.
+Plan a work trip,برنامه‌ریزی یک سفر کاری
+Create Travel Request,ایجاد درخواست سفر
+Approval and funding for a work trip before it happens. See [Travel Request](https://docs.frappe.io/hr/travel-request).,تأیید و تأمین هزینه سفر کاری پیش از انجام آن. [درخواست سفر](https://docs.frappe.io/hr/travel-request) را ببینید.
+Pay the employee back,بازپرداخت به کارمند
+Open Unpaid Claims,باز کردن مطالبات پرداخت‌نشده
+Pick an approved claim from the list this opens and use Create > Payment on it. The payment is then linked to the claim and marks it paid. See [Expense Claim](https://docs.frappe.io/hr/expense-claim#payment-for-expense-claim).,از فهرستی که باز می‌شود یک مطالبه تأییدشده را انتخاب کنید و برای آن «ایجاد» > «پرداخت» را بزنید. پرداخت به مطالبه پیوند می‌خورد و آن را پرداخت‌شده می‌کند. [مطالبه هزینه](https://docs.frappe.io/hr/expense-claim#payment-for-expense-claim) را ببینید.
+See what is still owed,مشاهده بدهی‌های باقی‌مانده
+Open Unpaid Expense Claim,باز کردن مطالبات هزینه پرداخت‌نشده
+Approved claims that have not been paid back yet.,مطالبات تأییدشده‌ای که هنوز بازپرداخت نشده‌اند.
+Driver,راننده
+Get to know Frappe HR,آشنایی با Frappe HR
+Open Expenses,باز کردن هزینه‌ها
+Approve an expense claim and pay the employee back.,یک مطالبه هزینه را تأیید و مبلغ آن را به کارمند پرداخت کنید.
+Manage time off,مدیریت مرخصی‌ها
+Open Leaves,باز کردن مرخصی‌ها
+"Set your holidays and leave types, give leave and approve a request.",تعطیلات و انواع مرخصی را تعیین کنید، مرخصی تخصیص دهید و یک درخواست را تأیید کنید.
+Run your first payroll,اجرای نخستین حقوق و دستمزد
+Open Payroll,باز کردن حقوق و دستمزد
+"Build a salary structure, assign it and run payroll.",یک ساختار حقوق بسازید، آن را تخصیص دهید و حقوق و دستمزد را اجرا کنید.
+Review performance,بررسی عملکرد
+Open Performance,باز کردن عملکرد
+Set up what employees are measured on and run an appraisal cycle.,معیارهای سنجش کارکنان را تعیین و یک دوره ارزیابی اجرا کنید.
+Hire your first employee,استخدام نخستین کارمند
+Open Recruitment,باز کردن جذب و استخدام
+"Open a job, add an applicant and make them an offer.",یک فرصت شغلی باز کنید، متقاضی بیفزایید و به او پیشنهاد شغلی بدهید.
+Track attendance and shifts,پیگیری حضور و غیاب و شیفت‌ها
+Open Shift & Attendance,باز کردن شیفت و حضور و غیاب
+"Define a shift, put an employee on it and mark their attendance.",یک شیفت تعریف کنید، کارمندی را در آن قرار دهید و حضور و غیاب او را ثبت کنید.
+Deduct the right tax,کسر مالیات درست
+Open Tax & Benefits,باز کردن مالیات و مزایا
+"Set the payroll period and tax slabs, and record what employees declare.",دوره حقوق و دستمزد و پلکان مالیاتی را تعیین و اظهارهای کارکنان را ثبت کنید.
+Welcome and see off employees,ورود و خروج کارکنان
+Open Tenure,باز کردن دوره خدمت
+Track the joining tasks for a new hire and the exit tasks when someone leaves.,وظایف ورود نیروی جدید و وظایف خروج کارمندی را که می‌رود پیگیری کنید.
+Add your employees,افزودن کارکنان
+Add Employee,افزودن کارمند
+"The people you manage, with their joining date, department and reporting manager. See [Employee](https://docs.frappe.io/hr/employee).",افرادی که مدیریت می‌کنید، همراه با تاریخ استخدام، واحد سازمانی و مدیر مستقیم آن‌ها. [کارمند](https://docs.frappe.io/hr/employee) را ببینید.
+Masters,اطلاعات پایه
+Set your holidays,تعیین تعطیلات
+Create Holiday List,ایجاد فهرست تعطیلات
+The weekly offs and public holidays your employees get. See [Holiday List](https://docs.frappe.io/hr/holiday-list).,تعطیلات هفتگی و رسمی کارکنان شما. [لیست تعطیلات](https://docs.frappe.io/hr/holiday-list) را ببینید.
+Give an employee leave,تخصیص مرخصی به یک کارمند
+The days an employee can take of a leave type in a period. See [Leave Allocation](https://docs.frappe.io/hr/leave-allocation).,تعداد روزهایی که کارمند می‌تواند در یک دوره از یک نوع مرخصی استفاده کند. [تخصیص مرخصی](https://docs.frappe.io/hr/leave-allocation) را ببینید.
+Approve a leave request,تأیید یک درخواست مرخصی
+Apply for Leave,درخواست مرخصی
+An employee's request for time off. Their leave approver approves and submits it. See [Leave Application](https://docs.frappe.io/hr/leave-application).,درخواست کارمند برای مرخصی. تأییدکننده مرخصی آن را تأیید و ثبت می‌کند. [درخواست مرخصی](https://docs.frappe.io/hr/leave-application) را ببینید.
+Bundle leave types into a policy,گردآوری انواع مرخصی در یک سیاست
+Create Leave Policy,ایجاد سیاست مرخصی
+How many days of each leave type an employee gets in a year. See [Leave Policy](https://docs.frappe.io/hr/leave-policy).,هر کارمند در سال چند روز از هر نوع مرخصی دارد. [سیاست مرخصی](https://docs.frappe.io/hr/leave-policy) را ببینید.
+Add a leave type,افزودن یک نوع مرخصی
+Create Leave Type,ایجاد نوع مرخصی
+"A kind of leave, such as casual or sick, and its rules. See [Leave Type](https://docs.frappe.io/hr/leave-type).",یک نوع مرخصی، مانند استحقاقی یا استعلاجی، و قواعد آن. [نوع مرخصی](https://docs.frappe.io/hr/leave-type) را ببینید.
+Check leave balances,بررسی مانده مرخصی
+Open Employee Leave Balance,باز کردن مانده مرخصی کارکنان
+How much of each leave type every employee has left.,مانده هر نوع مرخصی برای هر کارمند.
+Holiday List Assignment,تخصیص فهرست تعطیلات
+Leave Setup,تنظیمات مرخصی
+Leave Balance Summary,خلاصه مانده مرخصی
+Pay a one-off amount,پرداخت یک مبلغ موردی
+"A bonus, arrear or deduction for one payroll period. See [Additional Salary](https://docs.frappe.io/hr/additional-salary).",پاداش، معوقه یا کسری برای یک دوره حقوق و دستمزد. [حقوق اضافی](https://docs.frappe.io/hr/additional-salary) را ببینید.
+Run payroll,اجرای حقوق و دستمزد
+Create Payroll Entry,ایجاد سند حقوق و دستمزد
+Creates salary slips for everyone in a period and books the salary. See [Payroll Entry](https://docs.frappe.io/hr/payroll-entry).,فیش‌های حقوق همه را برای یک دوره می‌سازد و حقوق را در دفاتر ثبت می‌کند. [ثبت حقوق و دستمزد](https://docs.frappe.io/hr/payroll-entry) را ببینید.
+Add a salary component,افزودن یک جزء حقوق
+Create Salary Component,ایجاد جزء حقوق
+"An earning or deduction on the salary slip, such as Basic or Provident Fund. See [Salary Component](https://docs.frappe.io/hr/salary-component).",یک قلم پرداختی یا کسری در فیش حقوق، مانند حقوق پایه یا صندوق پس‌انداز. [مؤلفه حقوق و دستمزد](https://docs.frappe.io/hr/salary-component) را ببینید.
+Build a salary structure,ساخت یک ساختار حقوق
+Create Salary Structure,ایجاد ساختار حقوق
+"The earnings and deductions that make up a salary, and how each is calculated. See [Salary Structure](https://docs.frappe.io/hr/salary-structure).",پرداختی‌ها و کسوری که حقوق را می‌سازند و روش محاسبه هر یک. [ساختار حقوق و دستمزد](https://docs.frappe.io/hr/salary-structure) را ببینید.
+Assign it to an employee,تخصیص آن به یک کارمند
+Assign Salary Structure,تخصیص ساختار حقوق
+Puts an employee on a salary structure with their base pay from a date. See [Salary Structure Assignment](https://docs.frappe.io/hr/salary-structure-assignment).,کارمند را از یک تاریخ با حقوق پایه‌اش در یک ساختار حقوق قرار می‌دهد. [تخصیص ساختار حقوق و دستمزد](https://docs.frappe.io/hr/salary-structure-assignment) را ببینید.
+Review the salary register,بررسی دفتر حقوق
+Open Salary Register,باز کردن دفتر حقوق
+"Every salary slip in a period, component by component.",همه فیش‌های حقوق یک دوره، به تفکیک اجزا.
+Employee CTC Break-up,تفکیک هزینه کل کارمند (CTC)
+Appraise an employee,ارزیابی یک کارمند
+Create Appraisal,ایجاد ارزیابی
+One employee's ratings for a cycle. The cycle can create these for everyone in it. See [Appraisal](https://docs.frappe.io/hr/appraisal).,امتیازهای یک کارمند در یک دوره. دوره می‌تواند آن‌ها را برای همه اعضایش ایجاد کند. [ارزیابی](https://docs.frappe.io/hr/appraisal) را ببینید.
+Start an appraisal cycle,شروع یک دوره ارزیابی
+Create Appraisal Cycle,ایجاد دوره ارزیابی
+"The review period, and the employees and templates in it. See [Appraisal Cycle](https://docs.frappe.io/hr/appraisal-cycle).",دوره بررسی، و کارکنان و قالب‌های آن. [چرخه ارزیابی](https://docs.frappe.io/hr/appraisal-cycle) را ببینید.
+Build an appraisal template,ساخت یک قالب ارزیابی
+Create Appraisal Template,ایجاد قالب ارزیابی
+"The KRAs and rating criteria for a role, with their weightage. See [Appraisal Template](https://docs.frappe.io/hr/appraisal-template).",حوزه‌های کلیدی نتایج و معیارهای امتیازدهی یک نقش، همراه با وزن آن‌ها. [الگوی ارزیابی](https://docs.frappe.io/hr/appraisal-template) را ببینید.
+Give feedback,دادن بازخورد
+Give Feedback,دادن بازخورد
+A reviewer's ratings and comments on an employee for the cycle. See [Employee Performance Feedback](https://docs.frappe.io/hr/employee-performance-feedback).,امتیازها و نظرهای ارزیاب درباره یک کارمند در آن دوره. [بازخورد عملکرد کارکنان](https://docs.frappe.io/hr/employee-performance-feedback) را ببینید.
+Set a goal,تعیین یک هدف
+Create Goal,ایجاد هدف
+"A measurable target for an employee, tracked against a KRA. See [Goal](https://docs.frappe.io/hr/goal).",هدفی سنجش‌پذیر برای یک کارمند که با یک حوزه کلیدی نتایج پیگیری می‌شود. [هدف](https://docs.frappe.io/hr/goal) را ببینید.
+Add a key result area,افزودن یک حوزه کلیدی نتایج
+Create KRA,ایجاد حوزه کلیدی نتایج
+"An area an employee is measured on, such as quality or delivery. See [Appraisal Template](https://docs.frappe.io/hr/appraisal-template).",حوزه‌ای که کارمند در آن سنجیده می‌شود، مانند کیفیت یا تحویل. [الگوی ارزیابی](https://docs.frappe.io/hr/appraisal-template) را ببینید.
+Compare scores across a cycle,مقایسه امتیازهای یک دوره
+Open Appraisal Overview,باز کردن نمای کلی ارزیابی
+"Each employee's goal, feedback and self appraisal scores in a cycle.",امتیازهای هدف، بازخورد و خودارزیابی هر کارمند در یک دوره.
+Send an appointment letter,ارسال حکم انتصاب
+Create Appointment Letter,ایجاد حکم انتصاب
+The formal letter that confirms the role and its terms. See [Appointment Letter](https://docs.frappe.io/hr/appointment-letter).,نامه رسمی که سمت و شرایط آن را تأیید می‌کند. [حکم انتصاب](https://docs.frappe.io/hr/appointment-letter) را ببینید.
+Schedule an interview,زمان‌بندی یک مصاحبه
+Schedule Interview,زمان‌بندی مصاحبه
+An interview round with the applicant and the people interviewing them. See [Interview](https://docs.frappe.io/hr/interview).,یک مرحله مصاحبه، با متقاضی و مصاحبه‌کنندگان. [مصاحبه](https://docs.frappe.io/hr/interview) را ببینید.
+Add an applicant,افزودن یک متقاضی
+Add Job Applicant,افزودن متقاضی شغل
+Someone who applied for a job opening. Applications from the job portal arrive here. See [Job Applicant](https://docs.frappe.io/hr/job-applicant).,کسی که برای یک فرصت شغلی درخواست داده است. درخواست‌های درگاه شغلی به اینجا می‌رسند. [متقاضی کار](https://docs.frappe.io/hr/job-applicant) را ببینید.
+Make an offer,ارائه پیشنهاد
+Create Job Offer,ایجاد پیشنهاد شغلی
+The terms you offer the applicant. Submit it once they accept. See [Job Offer](https://docs.frappe.io/hr/job-offer).,شرایطی که به متقاضی پیشنهاد می‌کنید. پس از پذیرش او، آن را ثبت کنید. [پیشنهاد کار](https://docs.frappe.io/hr/job-offer) را ببینید.
+Open a job,باز کردن یک فرصت شغلی
+"A role you are hiring for, which you can publish on your job portal. See [Job Opening](https://docs.frappe.io/hr/job-opening).",سمتی که برای آن استخدام می‌کنید و می‌توانید در درگاه شغلی خود منتشر کنید. [موقعیت شغلی](https://docs.frappe.io/hr/job-opening) را ببینید.
+Track hiring against your plan,پیگیری استخدام در برابر برنامه
+Open Recruitment Analytics,باز کردن تحلیل جذب و استخدام
+"Openings, applicants and offers for each designation in a staffing plan.",فرصت‌های شغلی، متقاضیان و پیشنهادهای هر سمت در یک برنامه تأمین نیرو.
+Hiring Pipeline,روند استخدام
+Job Portal,درگاه شغلی
+Mark attendance,ثبت حضور و غیاب
+"Whether an employee was present, absent or on leave on a day. See [Attendance](https://docs.frappe.io/hr/attendance).",کارمند در یک روز حاضر، غایب یا در مرخصی بوده است. [حضور و غیاب](https://docs.frappe.io/hr/attendance) را ببینید.
+Request attendance,درخواست ثبت حضور
+Create Attendance Request,ایجاد درخواست حضور و غیاب
+An employee's request to be marked present for days on duty or working from home. See [Attendance Request](https://docs.frappe.io/hr/attendance-request).,درخواست کارمند برای ثبت حضور در روزهای مأموریت یا دورکاری. [درخواست حضور و غیاب](https://docs.frappe.io/hr/attendance-request) را ببینید.
+Record a check-in,ثبت یک ورود
+Add Checkin,افزودن ورود و خروج
+A punch from a biometric device or the mobile app. Auto attendance turns these into attendance. See [Employee Checkin](https://docs.frappe.io/hr/employee-checkin).,یک ورود یا خروج از دستگاه بیومتریک یا برنامه موبایل. حضور و غیاب خودکار آن‌ها را به حضور و غیاب تبدیل می‌کند. [ثبت ورود کارمند](https://docs.frappe.io/hr/employee-checkin) را ببینید.
+Assign a shift,تخصیص یک شیفت
+Puts an employee on a shift from a date. See [Shift Assignment](https://docs.frappe.io/hr/shift-assignment).,کارمند را از یک تاریخ در یک شیفت قرار می‌دهد. [تخصیص شیفت](https://docs.frappe.io/hr/shift-assignment) را ببینید.
+Define a shift,تعریف یک شیفت
+Create Shift Type,ایجاد نوع شیفت
+A shift's working hours and the rules for marking attendance from check-ins. See [Shift Type](https://docs.frappe.io/hr/shift-type).,ساعات کاری شیفت و قواعد ثبت حضور و غیاب از روی ورود و خروج‌ها. [نوع شیفت](https://docs.frappe.io/hr/shift-type) را ببینید.
+Check the month's attendance,بررسی حضور و غیاب ماه
+Open Monthly Attendance Sheet,باز کردن برگه ماهانه حضور و غیاب
+Each employee's attendance for every day of the month.,حضور و غیاب هر کارمند در هر روز ماه.
+Shift Assignments,تخصیص‌های شیفت
+Shift Setup,تنظیمات شیفت
+Employee Hours Utilization,بهره‌گیری از ساعات کارکنان
+Choose flexible benefits,انتخاب مزایای انعطاف‌پذیر
+Create Benefit Application,ایجاد درخواست مزایا
+How an employee splits their flexible benefit amount across components. See [Employee Benefit Application](https://docs.frappe.io/hr/employee-benefit-application).,کارمند مبلغ مزایای انعطاف‌پذیر خود را چگونه میان اجزا تقسیم می‌کند. [درخواست مزایای کارکنان](https://docs.frappe.io/hr/employee-benefit-application) را ببینید.
+Declare tax exemptions,اظهار معافیت‌های مالیاتی
+Create Declaration,ایجاد اظهارنامه
+The investments and expenses an employee plans to claim against tax. See [Employee Tax Exemption Declaration](https://docs.frappe.io/hr/employee-tax-exemption-declaration).,سرمایه‌گذاری‌ها و هزینه‌هایی که کارمند قصد دارد برای معافیت مالیاتی اظهار کند. [اعلامیه معافیت مالیاتی کارکنان](https://docs.frappe.io/hr/employee-tax-exemption-declaration) را ببینید.
+Submit proof of exemptions,ثبت مدارک معافیت‌ها
+"Proof of what was declared, so the exemption counts in the final tax. See [Employee Tax Exemption Proof Submission](https://docs.frappe.io/hr/employee-tax-exemption-proof-submission).",مدارک موارد اظهارشده، تا معافیت در مالیات نهایی منظور شود. [ارائه مدرک معافیت مالیاتی کارکنان](https://docs.frappe.io/hr/employee-tax-exemption-proof-submission) را ببینید.
+Set up a gratuity rule,تعریف قاعده پاداش پایان خدمت
+Create Gratuity Rule,ایجاد قاعده پاداش پایان خدمت
+How gratuity is calculated from years of service. See [Gratuity Rule](https://docs.frappe.io/hr/gratuity-rule).,روش محاسبه پاداش پایان خدمت از روی سال‌های خدمت. [قانون حق سنوات](https://docs.frappe.io/hr/gratuity-rule) را ببینید.
+Add income tax slabs,افزودن پلکان مالیات بر درآمد
+Create Income Tax Slab,ایجاد پلکان مالیات بر درآمد
+The tax rate for each range of income. See [Income Tax Slab](https://docs.frappe.io/hr/income-tax-slab).,نرخ مالیات هر بازه درآمد. [طبقه مالیات بر درآمد](https://docs.frappe.io/hr/income-tax-slab) را ببینید.
+Set your payroll period,تعیین دوره حقوق و دستمزد
+Create Payroll Period,ایجاد دوره حقوق و دستمزد
+The financial year that tax is calculated over. See [Payroll Period](https://docs.frappe.io/hr/payroll-period).,سال مالی‌ای که مالیات برای آن محاسبه می‌شود. [دوره حقوق و دستمزد](https://docs.frappe.io/hr/payroll-period) را ببینید.
+Check each employee's tax,بررسی مالیات هر کارمند
+Open Income Tax Computation,باز کردن محاسبه مالیات بر درآمد
+"Taxable income, exemptions and tax for each employee in a payroll period.",درآمد مشمول مالیات، معافیت‌ها و مالیات هر کارمند در یک دوره حقوق و دستمزد.
+Income Tax,مالیات بر درآمد
+Exemption Declaration,اظهارنامه معافیت
+Exemption Submission Proof,مدارک معافیت
+Benefit Claim,مطالبه مزایا
+Benefit Application,درخواست مزایا
+Benefit Ledger,دفتر مزایا
+Tax & Exemption Setup,تنظیمات مالیات و معافیت
+Excemption Submission Proof,مدارک معافیت
+Onboard a new hire,پذیرش نیروی جدید
+Start Onboarding,شروع راه‌اندازی اولیه
+Tracks the joining tasks for one new employee. Submit it once they are done. See [Employee Onboarding](https://docs.frappe.io/hr/employee-onboarding).,وظایف ورود یک کارمند جدید را پیگیری می‌کند. پس از انجام آن‌ها، ثبتش کنید. [آشناسازی کارکنان](https://docs.frappe.io/hr/employee-onboarding) را ببینید.
+Write an onboarding checklist,نوشتن فهرست کارهای راه‌اندازی اولیه
+Create Template,ایجاد قالب
+"The tasks to finish when someone joins, reused for every new hire. See [Employee Onboarding](https://docs.frappe.io/hr/employee-onboarding).",وظایفی که با ورود هر نیرو باید انجام شود و برای همه نیروهای جدید به کار می‌رود. [آشناسازی کارکنان](https://docs.frappe.io/hr/employee-onboarding) را ببینید.
+Handle an exit,مدیریت یک خروج
+Start Separation,شروع فرایند ترک خدمت
+Tracks the exit tasks when an employee leaves. Submit it once they are done. See [Employee Separation](https://docs.frappe.io/hr/employee-separation).,وظایف خروج کارمند را پیگیری می‌کند. پس از انجام آن‌ها، ثبتش کنید. [جدایی کارکنان](https://docs.frappe.io/hr/employee-separation) را ببینید.
+Schedule a training,زمان‌بندی یک آموزش
+Create Training Event,ایجاد رویداد آموزشی
+A session of a training program and the employees attending it. See [Training Event](https://docs.frappe.io/hr/training-event).,یک جلسه از برنامه آموزشی و کارکنان شرکت‌کننده در آن. [رویداد آموزشی](https://docs.frappe.io/hr/training-event) را ببینید.
+Plan a training program,برنامه‌ریزی یک برنامه آموزشی
+Create Training Program,ایجاد برنامه آموزشی
+"A course you run for employees, with its trainer and what it covers. See [Training Program](https://docs.frappe.io/hr/training-program).",دوره‌ای که برای کارکنان برگزار می‌کنید، همراه با مدرس و محتوای آن. [برنامه آموزشی](https://docs.frappe.io/hr/training-program) را ببینید.
+Look at your workforce,نگاهی به نیروی کار
+Open Employee Analytics,باز کردن تحلیل کارکنان
+"Employees by branch, department, designation or grade.",کارکنان به تفکیک شعبه، واحد سازمانی، سمت یا رتبه.
+"1 Currency = [?] Fraction
+For e.g. 1 USD = 100 Cent","1 ارز = [؟] کسر
+برای مثال 1 USD = 100 سنت"
+1 record will be exported,1 رکورد برون‌بری خواهد شد
+"<h4>Default Template</h4>
+<p>Uses <a href=""http://jinja.pocoo.org/docs/templates/"">Jinja Templating</a> and all the fields of Address (including Custom Fields if any) will be available</p>
+<pre><code>{{ address_line1 }}&lt;br&gt;
+{% if address_line2 %}{{ address_line2 }}&lt;br&gt;{% endif -%}
+{{ city }}&lt;br&gt;
+{% if state %}{{ state }}&lt;br&gt;{% endif -%}
+{% if pincode %} PIN:  {{ pincode }}&lt;br&gt;{% endif -%}
+{{ country }}&lt;br&gt;
+{% if phone %}Phone: {{ phone }}&lt;br&gt;{% endif -%}
+{% if fax %}Fax: {{ fax }}&lt;br&gt;{% endif -%}
+{% if email_id %}Email: {{ email_id }}&lt;br&gt;{% endif -%}
+</code></pre>","<h4>قالب پیش‌فرض</h4>
+<p>از <a href=""http://jinja.pocoo.org/docs/templates/"">قالب‌بندی جینجا</a> استفاده می‌کند و تمام فیلدهای نشانی (شامل فیلدهای سفارشی در صورت وجود) در دسترس خواهند بود</p>
+<pre><code>{{ address_line1 }}&lt;br&gt;
+{% if address_line2 %}{{ address_line2 }}&lt;br&gt;{% endif -%}
+{{ city }}&lt;br&gt;
+{% if state %}{{ state }}&lt;br&gt;{% endif -%}
+{% if pincode %} کد پستی:  {{ pincode }}&lt;br&gt;{% endif -%}
+{{ country }}&lt;br&gt;
+{% if phone %}تلفن: {{ phone }}&lt;br&gt;{% endif -%}
+{% if fax %}فکس: {{ fax }}&lt;br&gt;{% endif -%}
+{% if email_id %}ایمیل: {{ email_id }}&lt;br&gt;{% endif -%}
+</code></pre>"
+"<h5>Message Example</h5>
+
+<pre>&lt;h3&gt;Order Overdue&lt;/h3&gt;
+
+&lt;p&gt;Transaction {{ doc.name }} has exceeded Due Date. Please take necessary action.&lt;/p&gt;
+
+&lt;!-- show last comment --&gt;
+{% if comments %}
+Last comment: {{ comments[-1].comment }} by {{ comments[-1].by }}
+{% endif %}
+
+&lt;h4&gt;Details&lt;/h4&gt;
+
+&lt;ul&gt;
+&lt;li&gt;Customer: {{ doc.customer }}
+&lt;li&gt;Amount: {{ doc.grand_total }}
+&lt;/ul&gt;
+</pre>","<h5>مثال پیام</h5>
+
+<pre>&lt;h3&gt;سفارش سررسیدگذشته&lt;/h3&gt;
+
+&lt;p&gt;تراکنش {{ doc.name }} از تاریخ سررسیدگذشته است. لطفاً اقدام لازم را انجام دهید.&lt;/p&gt;
+
+&lt;!-- نمایش آخرین نظر --&gt;
+{% if comments %}
+آخرین نظر: {{ comments[-1].comment }} توسط {{ comments[-1].by }}
+{% endif %}
+
+&lt;h4&gt;جزئیات&lt;/h4&gt;
+
+&lt;ul&gt;
+&lt;li&gt;مشتری: {{ doc.customer }}
+&lt;li&gt;مبلغ: {{ doc.grand_total }}
+&lt;/ul&gt;
+</pre>"
+"<p>Set context before rendering a template. Example:</p><p>
+</p><div><pre><code>
+context.project = frappe.get_doc(""Project"", frappe.form_dict.name)
+</code></pre></div>","<p>زمینه را قبل از رندر کردن قالب تنظیم کنید. مثال:</p><p>
+</p><div><pre><code>
+context.project = frappe.get_doc(""Project"", frappe.form_dict.name)
+</code></pre></div>"
+A template already exists for field {0} of {1},یک قالب از قبل برای فیلد {0} از {1} وجود دارد
+Access not allowed from this IP Address,دسترسی از این نشانی IP مجاز نیست
+Add New Permission Rule,افزودن قانون دسترسی جدید
+Add User Permissions,افزودن دسترسی‌های کاربر
+Additional Permissions,دسترسی‌های اضافی
+Address Line 1,نشانی خط 1
+Address Line 2,نشانی خط 2
+Address Template,قالب نشانی
+Address Title,عنوان نشانی
+Address Title is mandatory.,عنوان نشانی الزامی است
+Address Type,نوع نشانی
+Address and other legal information you may want to put in the footer.,نشانی و سایر اطلاعات حقوقی که ممکن است بخواهید در پاورقی قرار دهید.
+Addresses added here will be used as the Reply-To header for outgoing emails sent from this account.,نشانی‌هایی که اینجا اضافه می‌شوند به عنوان سرصفحه Reply-To برای ایمیل‌های خروجی ارسال‌شده از این حساب استفاده خواهند شد.
+Allow Import (via Data Import Tool),اجازه درون‌ریزی (از طریق ابزار درون‌ریزی داده)
+Allows the user to use Data Import tool to create / update records.,به کاربر اجازه می‌دهد از ابزار درون‌ریزی داده برای ایجاد / به‌روزرسانی رکوردها استفاده کند.
+Always BCC Address,نشانی رونوشت مخفی همیشگی
+Always use this email address as sender address,همیشه از این نشانی ایمیل به عنوان نشانی فرستنده استفاده شود
+An email to verify your request has been sent to your email address. Please verify your request to complete the process.,ایمیلی برای تأیید درخواست شما به نشانی ایمیل شما ارسال شده است. لطفاً برای تکمیل فرآیند، درخواست خود را تأیید کنید.
+"Apart from System Manager, roles with Set User Permissions right can set permissions for other users for that Document Type.",به غیر از System Manager، نقش‌هایی با Set User Permissions می‌توانند دسترسی‌هایی را برای سایر کاربران برای آن نوع سند تنظیم کنند.
+Apply Strict User Permissions,اعمال دسترسی‌های سختگیرانه برای کاربران
+Apply User Permission On,اعمال دسترسی کاربر بر
+Apply document permissions,اعمال دسترسی‌های سند
+"As a best practice, do not assign the same set of permission rule to different Roles. Instead, set multiple Roles to the same User.",به عنوان بهترین روش، مجموعه ای از قوانین دسترسی مشابه را به نقش‌های مختلف اختصاص ندهید. در عوض، چندین نقش را برای یک کاربر تنظیم کنید.
+"As document sharing is disabled, please give them the required permissions before assigning.",از آنجایی که اشتراک‌گذاری سند غیرفعال است، لطفاً قبل از تخصیص، دسترسی‌های لازم را به آنها بدهید.
+Based on Permissions For User,بر اساس دسترسی‌های کاربر
+Blank Template,قالب خالی
+Bulk PDF Export,برون‌بری PDF انبوه
+Bypass Restricted IP Address Check If Two Factor Auth Enabled,عبور از بررسی نشانی IP محدود شده در صورت فعال بودن احراز هویت دو مرحله‌ای
+Bypass Two Factor Auth for users who login from restricted IP Address,عبور از احراز هویت دو مرحله‌ای برای کاربرانی که از نشانی IP محدود شده وارد می‌شوند
+Bypass restricted IP Address check If Two Factor Auth Enabled,عبور از بررسی نشانی IP محدود شده در صورت فعال بودن احراز هویت دو مرحله‌ای
+Cancel Import,لغو درون‌ریزی
+Cannot Download Report due to insufficient permissions,به دلیل دسترسی‌های ناکافی، نمی‌توان گزارش را دانلود کرد
+Cannot import table with more than 5000 rows.,نمی‌توان جدولی با بیش از ۵۰۰۰ ردیف را درون‌ریزی کرد.
+Cannot set 'Report' permission if 'Only If Creator' permission is set,اگر دسترسی «فقط در صورتی که سازنده» تنظیم شده باشد، نمی‌توان دسترسی «گزارش» را تنظیم کرد
+Clear User Permissions,دسترسی‌های کاربر را پاک کنید
+Comments,نظرها
+Comments cannot have links or email addresses,نظرها نمی‌توانند پیوند یا نشانی ایمیل داشته باشند
+Confirmation Email Template,قالب ایمیل تأیید
+Create Address,ایجاد نشانی
+Currency Name,نام ارز
+Currency Precision,دقت ارز
+"Currency list stores the currency value, its symbol and fraction unit",فهرست ارز، مقدار ارز، نماد و واحد کسری آن را ذخیره می‌کند
+Custom Document Types (Select Permission),انواع سند سفارشی (دسترسی انتخاب)
+Data Export,برون‌بری داده‌ها
+Data Import,درون‌ریزی داده
+Data Import Log,لاگ درون‌ریزی داده
+Data Import Template,قالب درون‌ریزی داده
+Default Address Template cannot be deleted,قالب نشانی پیش‌فرض را نمی‌توان حذف کرد
+Default Email Template,قالب ایمیل پیش‌فرض
+Default Template For Field,قالب پیش‌فرض برای فیلد
+Defines how long exported reports sent via email are kept in the system. Older files will be automatically deleted.,مدت زمان نگهداری گزارش‌های برون‌بری شده از طریق ایمیل در سیستم را تعیین می‌کند. فایل‌های قدیمی‌تر به طور خودکار حذف می‌شوند.
+Delete Background Exported Reports After (Hours),حذف گزارش‌های برون‌بری شده در پس‌زمینه پس از (برحسب ساعت)
+Delete this record to allow sending to this email address,این سابقه را حذف کنید تا امکان ارسال به این نشانی ایمیل فراهم شود
+Document Types (Select Permissions Only),انواع سند (فقط دسترسی‌ها را انتخاب کنید)
+Document Types and Permissions,انواع سند و دسترسی‌ها
+Don't Import,درون‌ریزی نکنید
+Download Template,دانلود قالب
+Edit Address in Form,ویرایش نشانی در فرم
+Email Address,نشانی ایمیل
+Email Address whose Google Contacts are to be synced.,نشانی ایمیلی که مخاطب‌های Google آن باید همگام‌سازی شوند.
+Email Addresses,نشانی ایمیل
+Email Footer Address,نشانی پاورقی ایمیل
+Email Template,قالب ایمیل
+Enable Address Autocompletion,فعال کردن تکمیل خودکار نشانی
+Enable developer mode to create a standard Print Template,حالت توسعه دهنده را برای ایجاد یک قالب چاپ استاندارد فعال کنید
+Enable developer mode to create a standard Web Template,حالت توسعه دهنده را برای ایجاد یک قالب وب استاندارد فعال کنید
+Enter the fieldname of the currency field or a cached value (e.g. Company:company:default_currency).,نام فیلد ارز یا یک مقدار ذخیره‌شده را وارد کنید (مثلاً Company:company:default_currency).
+"Error validating ""Ignore User Permissions""",خطا در اعتبارسنجی «نادیده گرفتن دسترسی‌های کاربر»
+Export,برون‌بری,Button in list view actions menu
+Export 1 record,برون‌بری 1 رکورد
+Export Custom Permissions,برون‌بری دسترسی‌های سفارشی
+Export Data,برون‌بری داده‌ها
+Export From,برون‌بری از
+Export Import Log,لاگ درون‌ریزی برون‌بری
+Export Report: {0},گزارش برون‌بری: {0},Export report
+Export Type,نوع برون‌بری
+Export all matching rows?,برون‌بری تمام ردیف‌های منطبق؟
+Export all {0} rows?,برون‌بری همه {0} ردیف؟
+Export as zip,برون‌بری به صورت zip
+Export in Background,برون‌بری در پس‌زمینه
+Export not allowed. You need {0} role to export.,برون‌بری مجاز نیست برای برون‌بری به نقش {0} نیاز دارید.
+Export only customizations assigned to the selected module.<br><span class='text-muted'><strong>Note:</strong> You must set the <em>Module (for export)</em> field on Custom Field and Property Setter records before applying this filter.</span><p class='alert alert-warning'> <strong>Warning:</strong> Customizations from other modules will be excluded.</p>,فقط سفارشی‌سازی‌های اختصاص داده شده به ماژول انتخاب شده را برون‌بری کنید.<br><span class='text-muted'><strong>توجه:</strong> قبل از اعمال این فیلتر، باید فیلد <em>ماژول (برای برون‌بری)</em> را در رکوردهای فیلد سفارشی و تنظیم کننده ویژگی تنظیم کنید.</span><p class='alert alert-warning'> <strong>هشدار:</strong> سفارشی‌سازی‌ها از ماژول‌های دیگر حذف خواهند شد.</p>
+Export the data without any header notes and column descriptions,برون‌بری داده‌ها بدون یادداشت‌های سربرگ و توضیحات ستون
+Export without main header,برون‌بری بدون سربرگ اصلی
+Export {0} records,برون‌بری {0} رکورد
+Exported permissions will be force-synced on every migrate overriding any other customization.,دسترسی‌های صادر شده در هر مهاجرتی که هر سفارشی‌سازی دیگری را لغو می‌کند، به اجبار همگام سازی می‌شود.
+"Failed to import virtual doctype {}, is controller file present?",درون‌ریزی doctype مجازی {} انجام نشد، آیا فایل کنترل کننده وجود دارد؟
+Failed to retrieve the list of IMAP folders from the server. Please ensure the mailbox is accessible and the account has permission to list folders.,بازیابی فهرست پوشه‌های IMAP از سرور با شکست مواجه شد. لطفاً مطمئن شوید که صندوق پستی قابل دسترسی است و حساب دسترسی فهرست کردن پوشه‌ها را دارد.
+Footer Template,قالب پاورقی
+Footer Template Values,مقادیر قالب پاورقی
+"For multiple addresses, enter the address on different line. e.g. test@test.com ⏎ test1@test.com",برای چندین نشانی، هر نشانی را در خط جداگانه وارد کنید. مثلاً test@test.com ⏎ test1@test.com
+Forward To Email Address,ارسال به نشانی ایمیل
+"Google Sheets URL must end with ""gid={number}"". Copy and paste the URL from the browser address bar and try again.","URL کاربرگ‌نگار Google باید با ""gid={number}"" ختم شود. URL را از نوار نشانی مرورگر کپی و جایگذاری کنید و دوباره امتحان کنید."
+"How should this currency be formatted? If not set, will use system defaults",این ارز چگونه باید قالب‌بندی شود؟ اگر تنظیم نشده باشد، از مقادیر پیش‌فرض سیستم استفاده خواهد شد
+IP Address,نشانی IP
+"If checked, negative numeric values of Currency, Quantity or Count would be shown as positive",در صورت علامت زدن، مقادیر عددی منفی برای ارز، مقدار یا تعداد به صورت مثبت نمایش داده می‌شوند
+"If enabled,  user can login from any IP Address using Two Factor Auth, this can also be set for all users in System Settings",در صورت فعال بودن، کاربر می‌تواند با استفاده از احراز هویت دو مرحله‌ای از هر نشانی IP وارد شود. این مورد همچنین می‌تواند برای همه کاربران در تنظیمات سیستم تنظیم شود.
+"If enabled, all users can login from any IP Address using Two Factor Auth. This can also be set only for specific user(s) in User Page",در صورت فعال بودن، همه کاربران می‌توانند با استفاده از احراز هویت دو مرحله‌ای از هر نشانی IP وارد شوند. این مورد همچنین می‌تواند فقط برای کاربر(های) خاص در صفحه کاربر تنظیم شود.
+"If enabled, users who login from Restricted IP Address, won't be prompted for Two Factor Auth",در صورت فعال بودن، کاربرانی که از نشانی IP محدود شده وارد می‌شوند، برای احراز هویت دو مرحله‌ای درخواست نخواهند شد
+"If no Print Format is selected, the default template for this report will be used.",اگر قالب چاپ انتخاب نشده باشد، قالب پیش‌فرض برای این گزارش استفاده خواهد شد.
+Ignore User Permissions,نادیده گرفتن دسترسی‌های کاربر
+Import,درون‌ریزی,Button in list view menu
+Import Email From,درون‌ریزی ایمیل از
+Import File,درون‌ریزی فایل
+Import File Errors and Warnings,خطاها و هشدارهای فایل درون‌ریزی
+Import Log,لاگ درون‌ریزی
+Import Log Preview,پیش‌نمایش لاگ درون‌ریزی
+Import Preview,پیش‌نمایش درون‌ریزی
+Import Progress,پیشرفت درون‌ریزی
+Import Subscribers,درون‌ریزی مشترکین
+Import Type,نوع درون‌ریزی
+Import Warnings,هشدارهای درون‌ریزی
+Import from Google Sheets,درون‌ریزی از Google Sheets
+"Import template should be of type .csv, .xlsx or .xls",قالب درون‌ریزی باید از نوع csv.، xlsx. یا xls. باشد
+Import template should contain a Header and atleast one row.,قالب درون‌ریزی باید حاوی سربرگ و حداقل یک ردیف باشد.
+"Import timed out, please re-try.",زمان درون‌ریزی تمام شد، لطفاً دوباره امتحان کنید.
+Importing {0} is not allowed.,درون‌ریزی {0} مجاز نیست.
+Importing {0} of {1},در حال درون‌ریزی {0} از {1}
+"Importing {0} of {1}, {2}",در حال درون‌ریزی {0} از {1}، {2}
+Insufficient Permission Level for {0},سطح دسترسی ناکافی برای {0}
+Insufficient Permission for {0},دسترسی ناکافی برای {0}
+Insufficient Permissions for deleting Report,دسترسی‌های ناکافی برای حذف گزارش
+Insufficient Permissions for editing Report,دسترسی‌های ناکافی برای ویرایش گزارش
+Invalid or corrupted content for import,محتوای نامعتبر یا خراب برای درون‌ریزی
+Invalid template file for import,فایل قالب برای درون‌ریزی نامعتبر است
+Is Primary Address,نشانی اصلی است
+Kanban Board Column,ستون تابلوی کانبان
+Kanban Board Name,نام تابلوی کانبان
+"Level 0 is for document level permissions, higher levels for field level permissions.",سطح 0 برای دسترسی‌های سطح سند، سطوح بالاتر برای دسترسی‌های سطح فیلد است.
+"List of email addresses, separated by comma or new line.",لیست نشانی‌های ایمیل، که با کاما یا خط جدید از هم جدا شده‌اند.
+Meaning of Different Permission Types,معنای انواع مختلف دسترسی
+Missing Permission,دسترسی از دست رفته
+Module (for export),ماژول (برای برون‌بری)
+Module is required for a standard Print Template,برای یک قالب چاپ استاندارد، ماژول الزامی است
+Module to Export,ماژول برای برون‌بری
+Must have report permission to access this report.,برای دسترسی به این گزارش باید دسترسی گزارش را داشته باشد.
+New Address,نشانی جدید
+New Kanban Board,تابلوی کانبان جدید
+"New lines separated list of strings representing ways to contact people responsible for this client, typically email addresses.",فهرست رشته‌هایی که با خطوط جدید جدا شده‌اند و راه‌های تماس با افراد مسئول این کلاینت را نشان می‌دهند، معمولاً نشانی‌های ایمیل.
+No Permissions Specified,هیچ دسترسی‌ای مشخص نشده است
+No Permissions set for this criteria.,هیچ دسترسی‌ای برای این معیار تنظیم نشده است.
+No data to export,داده ای برای برون‌بری نیست
+No default Address Template found. Please create a new one from Setup > Printing and Branding > Address Template.,هیچ قالب نشانی پیش‌فرضی یافت نشد. لطفاً از Setup > Printing and Branding > Address Template یک مورد جدید ایجاد کنید.
+No email addresses to invite,هیچ نشانی ایمیلی برای دعوت وجود ندارد
+No permission for {0},بدون دسترسی برای {0}
+No permission to '{0}' {1},"بدون دسترسی برای ""{0}"" {1}","{0} = verb, {1} = object"
+No permission to {0} {1} {2},بدون دسترسی برای {0} {1} {2}
+No records will be exported,هیچ رکوردی برون‌بری نخواهد شد
+No template found at path: {0},هیچ قالب در مسیر یافت نشد: {0}
+Not allowed via controller permission check,از طریق بررسی دسترسی کنترلر مجاز نیست
+OTP SMS Template,قالب پیامک OTP
+OTP SMS Template must contain <code>{0}</code> placeholder to insert the OTP.,قالب پیامک OTP باید حاوی جایگذار <code>{0}</code> برای درج رمز یکبار مصرف باشد.
+"On checking this option, URL will be treated like a jinja template string",با فعال‌سازی این گزینه، آدرس URL به‌عنوان رشته قالب جینجا در نظر گرفته می‌شود
+Onboarding Permission,دسترسی آشناسازی
+Optional: Always send to these ids. Each Email Address on a new row,اختیاری: همیشه به این شناسه‌ها ارسال شود. هر نشانی ایمیل در یک ردیف جدید
+Package Import,درون‌ریزی بسته
+"Packages are lightweight apps (collection of Module Defs) that can be created, imported, or released right from the UI",بسته‌ها برنامه‌های سبک‌وزن (مجموعه‌ای از Module Defs) هستند که می‌توانند مستقیماً از رابط کاربری ایجاد، درون‌ریزی یا منتشر شوند
+Permission Error,خطای دسترسی
+Permission Inspector,بازرس دسترسی
+Permission Level,سطح دسترسی
+Permission Levels,سطوح دسترسی
+Permission Log,لاگ دسترسی
+Permission Query,پرسمان دسترسی
+Permission Rules,قوانین دسترسی
+Permission Type,نوع دسترسی
+Permission Type '{0}' is reserved. Please choose another name.,نوع دسترسی '{0}' رزرو شده است. لطفاً نام دیگری انتخاب کنید.
+Permission added.,دسترسی اضافه شد.
+Permission removed.,دسترسی حذف شد.
+Permission updated.,دسترسی به‌روزرسانی شد.
+Permissions,دسترسی‌ها
+Permissions Error,خطای دسترسی‌ها
+Permissions are automatically applied to Standard Reports and searches.,دسترسی‌ها به طور خودکار برای گزارش‌ها و جستجوهای استاندارد اعمال می‌شوند.
+Permissions at higher levels are Field Level permissions. All Fields have a Permission Level set against them and the rules defined at that permissions apply to the field. This is useful in case you want to hide or make certain field read-only for certain Roles.,دسترسی‌ها در سطوح بالاتر، دسترسی‌های سطح فیلد هستند. همه فیلدها دارای یک سطح دسترسی هستند و قوانین تعریف شده در آن دسترسی‌ها برای فیلد اعمال می‌شود. این برای مواردی مفید است که بخواهید فیلد خاصی را برای برخی نقش‌ها مخفی کنید یا فقط خواندنی کنید.
+"Permissions at level 0 are Document Level permissions, i.e. they are primary for access to the document.",دسترسی‌های سطح 0 دسترسی‌های سطح سند هستند، یعنی برای دسترسی به سند اولیه هستند.
+Permissions get applied on Users based on what Roles they are assigned.,دسترسی‌ها بر اساس نقش‌هایی که به کاربران اختصاص داده شده است، اعمال می‌شود.
+Please check your registered email address for instructions on how to proceed. Do not close this window as you will have to return to it.,لطفا نشانی ایمیل ثبت شده خود را برای دستورالعمل نحوه ادامه بررسی کنید. این پنجره را نبندید زیرا باید به آن بازگردید.
+Please ensure that your profile has an email address,لطفا مطمئن شوید که نمایه شما دارای یک نشانی ایمیل است
+Please enter a valid email address.,لطفا یک نشانی ایمیل معتبر وارد کنید.
+Please save to edit the template.,لطفا برای ویرایش قالب ذخیره کنید.
+Please set Email Address,لطفا نشانی ایمیل را تنظیم کنید
+Preferred Billing Address,نشانی صورتحساب ترجیحی
+Preferred Shipping Address,نشانی حمل و نقل ترجیحی
+Quick Help for Setting Permissions,راهنمای سریع برای تنظیم دسترسی‌ها
+Remove Permission,حذف دسترسی
+Reply To Address,نشانی پاسخ
+Reply-To Addresses,نشانی‌های پاسخ
+Reset Password Template,قالب بازنشانی گذرواژه
+Reset Permissions for {0}?,دسترسی‌ها برای {0} بازنشانی شوند؟
+Restore Original Permissions,بازیابی دسترسی‌های اصلی
+Restrict user from this IP address only. Multiple IP addresses can be added by separating with commas. Also accepts partial IP addresses like (111.111.111),محدود کردن کاربر فقط از این نشانی IP. چندین نشانی IP را می‌توان با جدا کردن با کاما اضافه کرد. نشانی‌های IP جزئی مانند (111.111.111) نیز پذیرفته می‌شود
+Role Permission for Page and Report,دسترسی نقش برای صفحه و گزارش
+Role Permissions,دسترسی‌های نقش
+Role Permissions Manager,مدیر دسترسی‌های نقش
+Role Permissions Manager,مدیر دسترسی‌های نقش,Button in list view menu
+Roles & Permissions,نقش‌ها و دسترسی‌ها
+Select Currency,انتخاب ارز
+Select Document Types to set which User Permissions are used to limit access.,برای تعیین اینکه کدام دسترسی‌های کاربر برای محدود کردن دسترسی استفاده می‌شود، انواع سند را انتخاب کنید.
+Send an acknowledgement email to the email address entered in the contact form.,یک ایمیل تأیید به نشانی ایمیلی که در فرم تماس وارد شده ارسال کنید.
+Send enquiries to this email address,ارسال استعلام‌ها به این نشانی ایمیل
+"Send this notification's content from an Email Template instead of Subject/Message. Also used for the bell if Send System Notification is checked. The template is looked up fresh on every send, so editing it later changes what gets sent here too.",محتوای این اعلان را به جای موضوع/پیام، از یک قالب ایمیل ارسال کنید. همچنین در صورت علامت زدن گزینه ارسال اعلان سیستم، برای زنگوله نیز استفاده می‌شود. این قالب در هر ارسال به صورت جدید بررسی می‌شود، بنابراین ویرایش بعدی آن، آنچه در اینجا ارسال می‌شود را نیز تغییر می‌دهد.
+Set Permissions,تنظیم دسترسی‌ها
+Set User Permissions,تنظیم دسترسی‌های کاربر
+Set non-standard precision for a Float or Currency field,دقت غیراستاندارد را برای فیلد عدد اعشاری یا ارز تنظیم کنید
+"Set non-standard precision for a Float, Currency or Percent field",دقت غیراستاندارد را برای فیلد عدد اعشاری، ارز یا درصد تنظیم کنید
+Setting this Address Template as default as there is no other default,تنظیم این قالب نشانی به عنوان پیش‌فرض، زیرا هیچ پیش‌فرض دیگری وجود ندارد
+Setup > User Permissions,راه‌اندازی > دسترسی‌های کاربر
+Show Currency Symbol on Right Side,نمایش نماد ارز در سمت راست
+Show Permissions,نمایش دسترسی‌ها
+Standard Permissions,دسترسی‌های استاندارد
+"Sub-currency. For e.g. ""Cent""","زیرارز. به عنوان مثال ""Cent"""
+Successfully imported {0},{0} با موفقیت درون‌ریزی شد
+Successfully imported {0} out of {1} records.,{0} رکورد از {1} رکورد با موفقیت درون‌ریزی شد.
+Template Error,خطای قالب
+Template File,فایل قالب
+The field {0} in {1} does not allow ignoring user permissions,فیلد {0} در {1} اجازه نادیده گرفتن دسترسی‌های کاربر را نمی‌دهد
+The system provides many pre-defined roles. You can add new roles to set finer permissions.,این سیستم نقش‌های از پیش تعریف شده زیادی را ارائه می‌دهد. می‌توانید نقش‌های جدیدی را برای تنظیم دسترسی‌های دقیق‌تر اضافه کنید.
+The user can export report data.,کاربر می‌تواند داده‌های گزارش را برون‌بری کند.
+The user can import new records or update existing data for the document.,کاربر می‌تواند رکوردهای جدید را درون‌ریزی کند یا داده‌های موجود سند را به‌روزرسانی کند.
+There is an error in your Address Template {0},خطایی در قالب نشانی شما وجود دارد {0}
+There is no data to be exported,هیچ داده ای برای برون‌بری نیست
+There must be atleast one permission rule.,حداقل یک قانون دسترسی باید وجود داشته باشد.
+This Kanban Board will be private,این تابلوی کانبان خصوصی خواهد بود
+"To export this step as JSON, link it in a Onboarding document and save the document.",برای برون‌بری این مرحله به عنوان JSON، آن را در یک سند آشناسازی پیوند دهید و سند را ذخیره کنید.
+Type a reply / comment,پاسخ / نظر را تایپ کنید
+Use Number Format from Currency,استفاده از قالب عدد از ارز
+User Doctype Permissions,دسترسی‌های Doctype کاربر
+User Permission,دسترسی کاربر
+User Permissions,دسترسی‌های کاربر
+User Permissions,دسترسی‌های کاربر,Button in list view menu
+User Permissions are used to limit users to specific records.,دسترسی‌های کاربر برای محدود کردن کاربران به رکوردهای خاص استفاده می‌شود.
+User Permissions created successfully,دسترسی‌های کاربر با موفقیت ایجاد شد
+User permission already exists,دسترسی کاربر از قبل وجود دارد
+User {0} does not have doctype access via role permission for document {1},کاربر {0} دسترسی doctype از طریق دسترسی نقش برای سند {1} ندارد
+User {0} does not have the permission to create a Workspace.,کاربر {0} دسترسی ایجاد محیط کار را ندارد.
+Verification code has been sent to your registered email address.,کد تأیید به نشانی ایمیل ثبت شده شما ارسال شده است.
+View Doctype Permissions,مشاهده دسترسی‌های Doctype
+You are not allowed to export {} doctype,شما مجاز به برون‌بری {} doctype نیستید
+You cannot share `{0}` on {1} `{2}` as you do not have `{0}` permission on `{1}`,شما نمی‌توانید `{0}` را در {1} `{2}` به اشتراک بگذارید زیرا دسترسی `{0}` را در `{1}` ندارید
+You do not have enough permissions to access this resource. Please contact your manager to get access.,شما دسترسی کافی به این منبع را ندارید. لطفاً برای دسترسی با مدیر خود تماس بگیرید.
+You do not have enough permissions to complete the action,شما دسترسی کافی برای تکمیل عمل را ندارید
+You do not have import permission for {0},شما اجازه درون‌ریزی {0} را ندارید
+You do not have permissions to cancel all linked documents.,شما دسترسی لغو همه اسناد مرتبط را ندارید.
+You don't have permission to get a report on: {0},شما دسترسی دریافت گزارش در مورد: {0} را ندارید
+You don't have the permissions to access this document,شما دسترسی به این سند را ندارید
+You need the '{0}' permission on {1} {2} to perform this action.,"برای انجام این کار به دسترسی ""{0}"" در {1} {2} نیاز دارید."
+"You need to have ""Share"" permission","شما باید دسترسی ""اشتراک گذاری"" داشته باشید"
+You need write permissions to add attachments to this record.,برای افزودن پیوست به این رکورد، به دسترسی‌های نوشتن نیاز دارید.
+You need {0} permission to fetch values from {1} {2},برای واکشی مقادیر از {1} {2} به دسترسی {0} نیاز دارید
+You seem to have written your name instead of your email. Please enter a valid email address so that we can get back.,به نظر می‌رسد به جای ایمیل، نام خود را نوشته‌اید. لطفاً یک نشانی ایمیل معتبر وارد کنید تا بتوانیم دوباره با شما تماس بگیریم.
+Your email address,نشانی ایمیل شما
+Your organization name and address for the email footer.,نام و نشانی سازمان شما برای پاورقی ایمیل.
+import,درون‌ریزی
+via Data Import,از طریق درون‌ریزی داده
+{0} Permission for {1},دسترسی {0} برای {1}
+{0} is an invalid email address in 'Recipients',"{0} یک نشانی ایمیل نامعتبر در ""گیرندگان"" است"
+{0} is not a valid Email Address,{0} یک نشانی ایمیل معتبر نیست
+{0} records will be exported,{0} رکورد برون‌بری خواهد شد
+{0}: Cannot set import as {1} is not importable,{0}: نمی‌توان درون‌ریزی را به عنوان {1} تنظیم کرد، قابل درون‌ریزی نیست
+{0}: No basic permissions set,{0}: هیچ دسترسی اولیه تنظیم نشده است
+{0}: Other permission rules may also apply,{0}: سایر قوانین دسترسی نیز ممکن است اعمال شوند
+{0}: Permission at level 0 must be set before higher levels are set,{0}: دسترسی در سطح 0 باید قبل از تنظیم سطوح بالاتر تنظیم شود
+ Address, نشانی
+"<h4>Contract Template Example</h4>
+
+<pre>Contract for Customer {{ party_name }}
+
+-Valid From : {{ start_date }} 
+-Valid To : {{ end_date }}
+</pre>
+
+<h4>How to get fieldnames</h4>
+
+<p>The field names you can use in your Contract Template are the fields in the Contract for which you are creating the template. You can find out the fields of any documents via Setup &gt; Customize Form View and selecting the document type (e.g. Contract)</p>
+
+<h4>Templating</h4>
+
+<p>Templates are compiled using the Jinja Templating Language. To learn more about Jinja, <a class=""strong"" href=""http://jinja.pocoo.org/docs/dev/templates/"">read this documentation.</a></p>","<h4>نمونه قالب قرارداد</h4>
+
+<pre>قرارداد برای مشتری {{ party_name }}
+
+-معتبر از : {{ start_date }} 
+-معتبر تا : {{ end_date }}
+</pre>
+
+<h4>نحوه دریافت نام فیلدها</h4>
+
+<p>نام فیلدهایی که می‌توانید در قالب قرارداد خود استفاده کنید، فیلدهای قراردادی هستند که قالب را برای آن ایجاد می‌کنید. می‌توانید فیلدهای هر سندی را از طریق راه‌اندازی &gt; سفارشی‌سازی فرم، نما و انتخاب نوع سند (مثلاً قرارداد) پیدا کنید</p>
+
+<h4>قالب‌بندی</h4>
+
+<p>قالب‌ها با زبان قالب‌بندی Jinja کامپایل می‌شوند. برای آشنایی بیشتر با Jinja، <a class=""strong"" href=""http://jinja.pocoo.org/docs/dev/templates/"">این مستندات را بخوانید.</a></p>"
+"<p>Price List Rate has not been set as editable in Selling Settings. In this scenario, setting <strong>Update Price List Based On</strong> to <strong>Price List Rate</strong> will prevent auto-updation of Item Price.</p>Are you sure you want to continue?",<p>نرخ فهرست قیمت در تنظیمات فروش قابل ویرایش تنظیم نشده است. در این حالت، تنظیم <strong>به‌روزرسانی فهرست قیمت بر اساس</strong> روی <strong>نرخ فهرست قیمت</strong> از به‌روزرسانی خودکار قیمت کالا جلوگیری می‌کند.</p>آیا مطمئنید که می‌خواهید ادامه دهید؟
+A task becomes Overdue on its own once its Expected End Date passes,وظیفه پس از گذشتن از تاریخ پایان مورد انتظار، خودبه‌خود به وضعیت سررسیدگذشته تبدیل می‌شود.
+A template with tax category {0} already exists. Only one template is allowed with each tax category,قالبی با دسته مالیاتی {0} از قبل وجود دارد. فقط یک قالب با هر دسته مالیات مجاز است
+Account: {0} with currency: {1} can not be selected,حساب: {0} با ارز: {1} قابل انتخاب نیست
+Accounting Entry for Landed Cost Voucher for SCR {0},ثبت حسابداری برای سند هزینه‌های جانبی خرید برای SCR {0}
+Actual End Date (via Timesheet),تاریخ پایان واقعی (از طریق برگه زمان‌کرد)
+Actual Start Date (via Timesheet),تاریخ شروع واقعی (از طریق برگه زمان‌کرد)
+Actual Time in Hours (via Timesheet),زمان واقعی به ساعت (از طریق برگه زمان‌کرد)
+Add Template,افزودن قالب
+Add Timesheets,افزودن برگه زمان‌کرد
+Additional Costs (as per BOM),هزینه‌های اضافی (طبق فهرست مواد)
+Address & Contact,نشانی و تماس
+Address & Contacts,نشانی و مخاطبین
+Address And Contacts,نشانی و مخاطبین
+Address Desc,نشانی توصیف
+Address HTML,نشانی HTML
+Address Name,نام نشانی
+Address and Contact,نشانی و تماس
+Address and Contacts,نشانی و مخاطبین
+Address needs to be linked to a Company. Please add a row for Company in the Links table.,نشانی باید به یک شرکت مرتبط باشد. لطفاً یک ردیف برای شرکت در جدول پیوندها اضافه کنید.
+Address used to determine Tax Category in transactions,نشانی مورد استفاده برای تعیین دسته مالیات در معاملات
+Advance Voucher No,شماره سند پیش‌پرداخت
+Advance Voucher Type,نوع سند پیش‌پرداخت
+Against Voucher,در مقابل سند
+Against Voucher No,در مقابل سند شماره
+Against Voucher Type,در مقابل نوع سند
+All BOMs,همه فهرست مواد ها
+Allow Variant UOM to be different from Template UOM,اجازه دهید UOM گونه با UOM قالب متفاوت باشد
+Allow editing Price List rate in transactions,اجازه ویرایش نرخ فهرست قیمت در تراکنش‌ها
+"Alternatively, you can download the template and fill your data in.",همچنین می‌توانید قالب را دانلود کرده و داده‌های خود را پر کنید.
+Applicable To (Designation),قابل اجرا برای (سمت)
+Are you sure you want to unmatch the voucher from this transaction?,آیا مطمئن هستید که می‌خواهید تطبیق سند را از این تراکنش حذف کنید؟
+At least one row is required for a financial report template,حداقل یک ردیف برای قالب گزارش مالی لازم است
+Attribute {0} is not valid for the selected template.,ویژگی {0} برای قالب انتخاب شده معتبر نیست.
+Automatically add taxes from Taxes and Charges Template,افزودن خودکار مالیات‌ها از قالب مالیات و عوارض
+Automatically process deferred Accounting entry,پردازش خودکار ورودی حسابداری انتقالی
+Avg. Buying Price List Rate,میانگین نرخ فهرست قیمت خرید
+Avg. Selling Price List Rate,میانگین نرخ فهرست قیمت فروش
+BOM 1,فهرست مواد 1
+BOM 1 {0} and BOM 2 {1} should not be same,فهرست مواد 1 {0} و فهرست مواد 2 {1} نباید یکسان باشند
+BOM 2,فهرست مواد 2
+BOM Comparison Tool,ابزار مقایسه فهرست مواد
+BOM Component,مولفه فهرست مواد
+BOM Configuration,پیکربندی فهرست مواد
+BOM Created,فهرست مواد ایجاد شد
+BOM Creator,ایجاد کننده فهرست مواد
+BOM Detail No,شماره جزئیات فهرست مواد
+BOM Explorer,مرورگر فهرست مواد
+BOM ID,شناسه فهرست مواد
+BOM Info,اطلاعات فهرست مواد
+BOM Level,سطح فهرست مواد
+BOM No,شماره فهرست مواد
+BOM Operation,عملیات فهرست مواد
+BOM Operations Time,زمان عملیات فهرست مواد
+BOM Output,خروجی فهرست مواد
+BOM Rate,نرخ فهرست مواد
+BOM Reports,گزارش‌های فهرست مواد
+BOM Search,جستجوی فهرست مواد
+BOM Stock Analysis,تحلیل موجودی فهرست مواد
+BOM Update Batch,دسته به‌روزرسانی فهرست مواد
+BOM Update Initiated,به‌روزرسانی فهرست مواد آغاز شد
+BOM Update Log,لاگ به‌روزرسانی فهرست مواد
+BOM Update Tool,ابزار به‌روزرسانی فهرست مواد
+BOM Updation already in progress. Please wait until {0} is complete.,به‌روزرسانی فهرست مواد در حال انجام است. لطفاً صبر کنید تا {0} کامل شود.
+BOM Updation is queued and may take a few minutes. Check {0} for progress.,به‌روزرسانی فهرست مواد در صف است و ممکن است چند دقیقه طول بکشد. برای پیشرفت، {0} را بررسی کنید.
+BOM Variance Report,گزارش واریانس فهرست مواد
+BOM Website Operation,عملیات وب سایت فهرست مواد
+BOM and Finished Good Quantity is mandatory for Disassembly,فهرست مواد و مقدار کالای تمام شده برای دمونتاژ اجباری است
+BOM and Production,فهرست مواد و تولید
+BOM recursion: {0} cannot be an ancestor of itself,بازگشت فهرست مواد: {0} نمی‌تواند جد خودش باشد
+BOM recursion: {1} cannot be parent or child of {0},بازگشت فهرست مواد: {1} نمی‌تواند والد یا فرزند {0} باشد
+BOM {0} must be active,فهرست مواد {0} باید فعال باشد
+BOMs Updated,فهرست مواد ها به روز شدند
+Bank Clearance,وصول بانکی
+Bank Clearance Detail,جزئیات وصول بانکی
+Bank Clearance Summary,خلاصه وصول بانکی
+Bank Statement Import,درون‌ریزی صورتحساب بانکی
+Bank Statement Import Log,لاگ درون‌ریزی صورتحساب بانکی
+Bank Statement Import Log Column Map,نگاشت ستون لاگ درون‌ریزی صورتحساب بانکی
+Base Cost (Company Currency),بهای پایه (ارز شرکت)
+Based On Price List,بر اساس فهرست قیمت
+Billing Address,نشانی صورتحساب
+Billing Address Details,جزئیات نشانی صورتحساب
+Billing Address Name,نام نشانی صورتحساب
+Billing Address does not belong to the {0},نشانی صورتحساب به {0} تعلق ندارد
+Book Deferred entries based on,ثبت ورودی‌های انتقالی بر اساس
+Both Payable Account: {0} and Advance Account: {1} must be of same currency for company: {2},هر دو حساب پرداختنی: {0} و حساب پیش‌پرداخت: {1} باید برای شرکت: {2} دارای ارز یکسان باشند
+Both {0} Account: {1} and Advance Account: {2} must be of same currency for company: {3},هر دو حساب {0}: {1} و حساب پیش‌پرداخت: {2} باید برای شرکت: {3} دارای ارز یکسان باشند.
+Browse BOM,مرور فهرست مواد
+Buying Price List,فهرست قیمت خرید
+"Can not filter based on POS Profile, if grouped by POS Profile",اگر براساس نمایه صندوق فروش گروه بندی شود، نمی‌توان بر اساس نمایه صندوق فروش فیلتر کرد
+"Can not filter based on Voucher No, if grouped by Voucher",اگر بر اساس سند گروه بندی شود، نمی‌توان بر اساس شماره سند فیلتر کرد
+Cannot Calculate Arrival Time as Driver Address is Missing.,نمی‌توان زمان رسیدن را محاسبه کرد زیرا نشانی راننده جا افتاده است.
+Cannot Optimize Route as Driver Address is Missing.,نمی‌توان مسیر را بهینه کرد زیرا نشانی راننده وجود ندارد.
+Cannot apply taxes from this address,نمی‌توان مالیات‌ها را از این نشانی اعمال کرد
+Cannot cancel POS Closing Entry,نمی‌توان ثبت اختتامیه صندوق فروش را لغو کرد
+"Cannot change company's default currency, because there are existing transactions. Transactions must be cancelled to change the default currency.",نمی‌توان ارز پیش‌فرض شرکت را تغییر داد، زیرا تراکنش‌های موجود وجود دارد. برای تغییر ارز پیش‌فرض، تراکنش‌ها باید لغو شوند.
+Cannot deactivate or cancel BOM as it is linked with other BOMs,نمی‌توان فهرست مواد را غیرفعال یا لغو کرد زیرا با فهرست مواد های دیگر مرتبط است
+Carry Forward Communication and Comments,انتقال ارتباطات و نظرها
+Cash Flow Statement,صورت جریان وجوه نقد
+Cash Flow from Investing,جریان وجوه نقد ناشی از سرمایه گذاری
+Cash Flow from Operations,جریان وجوه نقد حاصل از عملیات
+Cashier is currently assigned to another POS.,صندوقدار در حال حاضر به صندوق فروش دیگری اختصاص یافته است.
+Categorize by Voucher,دسته‌بندی بر اساس سند
+Categorize by Voucher (Consolidated),دسته‌بندی بر اساس سند (تلفیقی)
+Chart of Cost Centers,سرفصل مراکز هزینه
+Cheque Print Template,قالب چاپ چک
+Claimed Landed Cost Amount (Company Currency),مبلغ هزینه‌های جانبی خرید مطالبه‌شده (ارز شرکت)
+Clearance Date not mentioned,تاریخ وصول ذکر نشده است
+Clearance Date updated,تاریخ وصول به روز شد
+Close the POS,صندوق فروش را ببندید
+Columns are not according to template. Please compare the uploaded file with standard template,ستون‌ها مطابق با قالب نیستند. لطفا فایل آپلود شده را با قالب استاندارد مقایسه کنید
+Comma separated email addresses,نشانی‌های ایمیل که با کاما از هم جدا شده‌اند
+Company Address,نشانی شرکت
+Company Address Display,نمایش نشانی شرکت
+Company Address Name,نام نشانی شرکت
+Company Address is missing. You don't have permission to create an Address. Please contact your System Manager.,نشانی شرکت مفقود است. شما دسترسی ایجاد نشانی را ندارید. لطفاً با مدیر سیستم خود تماس بگیرید.
+Company Address is missing. You don't have permission to update it. Please contact your System Manager.,نشانی شرکت مفقود است. شما دسترسی به‌روزرسانی آن را ندارید. لطفاً با مدیر سیستم تماس بگیرید.
+Company Billing Address,نشانی صورتحساب شرکت
+Company Shipping Address,نشانی حمل و نقل شرکت
+"Company is required to load address, taxes, and payment terms. Set Company, then select {0} again.",برای بارگذاری نشانی، مالیات‌ها و شرایط پرداخت، شرکت الزامی است. شرکت را تنظیم کنید، سپس {0} را دوباره انتخاب کنید.
+Company {} does not match with POS Profile Company {},شرکت {} با نمایه صندوق فروش شرکت {} مطابقت ندارد
+Consolidated Credit Note,اعلامیه بستانکار تلفیقی
+Contract Template,قالب قرارداد
+Contract Template Fulfilment Terms,شرایط اجرای قالب قرارداد
+Contract Template Help,راهنمای قالب قرارداد
+Controls which tax template is auto-applied when this customer is selected on a transaction.,تعیین می‌کند که هنگام انتخاب این مشتری در یک تراکنش، کدام قالب مالیاتی به‌طور خودکار اعمال شود.
+"Conversion rate is 1.00, but document currency is different from company currency",نرخ تبدیل ۱.۰۰ است، اما ارز سند با ارز شرکت متفاوت است
+Conversion rate must be 1.00 if document currency is same as company currency,اگر ارز سند با ارز شرکت یکسان باشد، نرخ تبدیل باید 1.00 باشد
+Create BOM,فهرست مواد ایجاد کنید
+Create POS Opening Entry,ایجاد ثبت افتتاحیه صندوق فروش
+Create Project Template,ایجاد قالب پروژه
+Create Quality Inspection Template,ایجاد قالب بازرسی کیفیت
+Create Stock Reconciliation,ایجاد انبارگردانی
+Create Tax Template,ایجاد قالب مالیاتی
+Create Timesheet,برگه زمان‌کرد ایجاد کنید
+Create User Permission,ایجاد دسترسی کاربر
+Create a variant with the template image.,ایجاد یک گونه با تصویر قالب.
+Credit Note Amount,مبلغ اعلامیه بستانکار
+Credit Note Issued,اعلامیه بستانکار صادر شد
+Credit Note {0} has been created automatically,اعلامیه بستانکار {0} به طور خودکار ایجاد شده است
+Currency and Price List,ارز و فهرست قیمت
+Currency filters are currently unsupported in Custom Financial Report,فیلترهای ارز در حال حاضر در گزارش مالی سفارشی پشتیبانی نمی‌شوند
+Currency for {0} must be {1},ارز برای {0} باید {1} باشد
+Currency of the Closing Account must be {0},ارز حساب بسته شده باید {0} باشد
+Currency of the price list {0} must be {1} or {2},ارز فهرست قیمت {0} باید {1} یا {2} باشد
+Currency should be same as Price List Currency: {0},ارز باید همان ارز فهرست قیمت باشد: {0}
+Current Address,نشانی فعلی
+Current Address Is,نشانی فعلی
+Current BOM,فهرست مواد فعلی
+Current BOM and New BOM can not be same,فهرست مواد فعلی و فهرست مواد جدید نمی‌توانند یکسان باشند
+Custom Remarks,شرح سفارشی
+Customer / Lead Address,نشانی مشتری / سرنخ
+Customer Address,نشانی مشتری
+Customer Addresses And Contacts,نشانی‌ها و اطلاعات تماس مشتری
+Customer Currency,ارز مشتری
+Customer POS ID,شناسه صندوق فروش مشتری
+Customer Primary Address,نشانی اصلی مشتری
+Daily Timesheet Summary,خلاصه برگه زمان‌کرد روزانه
+Data Import Configuration,پیکربندی درون‌ریزی داده
+Debit / Credit Note Posting Date,تاریخ ثبت بدهکار / اعلامیه بستانکار
+Debit Note Amount,مبلغ اعلامیه بدهکار
+Decide how many to make. The raw materials you need are worked out from the BOM. See [Work Order](https://docs.frappe.io/erpnext/user/manual/en/work-order).,تعیین کنید چه تعداد تولید شود. مواد اولیه مورد نیاز بر اساس فهرست مواد محاسبه می‌شود. به [دستور کار](https://docs.frappe.io/erpnext/user/manual/en/work-order) مراجعه کنید.
+Default BOM,فهرست مواد پیش‌فرض
+Default BOM for {0} not found,فهرست مواد پیش‌فرض برای {0} یافت نشد
+Default Buying Price List,فهرست قیمت خرید پیش‌فرض
+Default Deferred Expense Account,پیش‌فرض حساب هزینه انتقالی
+Default Deferred Revenue Account,پیش‌فرض حساب درآمد انتقالی
+Default Payment Terms Template,قالب پیش‌فرض شرایط پرداخت
+Default Price List,فهرست قیمت پیش‌فرض
+Default Unit of Measure for Variant '{0}' must be same as in Template '{1}',واحد اندازه‌گیری پیش‌فرض برای گونه «{0}» باید مانند قالب «{1}» باشد
+Deferred Accounting,حسابداری انتقالی
+Deferred Accounting Defaults,پیش‌فرض‌های حسابداری انتقالی
+Deferred Accounting Settings,تنظیمات حسابداری انتقالی
+Deferred Expense Account,حساب هزینه انتقالی
+Deferred Revenue Account,حساب درآمد انتقالی
+Deferred Revenue and Expense,درآمد و هزینه انتقالی
+Delete Accounting and Stock Ledger entries on deletion of transaction,حذف ثبت‌های حسابداری و دفتر انبار هنگام حذف تراکنش
+Dependant SLE Voucher Detail No,شماره جزئیات سند SLE وابسته
+Dependent Task {0} is not a Template Task,تسک وابسته {0} یک کار قالب نیست
+"Descriptive name for your template (e.g., 'Standard P&L', 'Detailed Balance Sheet')",نام توصیفی برای قالب شما (مثلاً «سود و زیان استاندارد»، «ترازنامه تفصیلی»)
+Determine Address Tax Category from,تعیین دسته مالیاتی نشانی از
+"Difference Account must be a Asset/Liability type account, since this Stock Reconciliation is an Opening Entry",حساب تفاوت باید یک حساب از نوع دارایی/بدهی باشد، زیرا این انبارگردانی یک ثبت افتتاحیه است
+Disable template to prevent use in reports,غیرفعال کردن قالب برای جلوگیری از استفاده در گزارش‌ها
+Disabled Price List,فهرست قیمت غیرفعال
+Disabled template must not be default template,قالب غیرفعال نباید قالب پیش‌فرض باشد
+Discount (%) on Price List Rate with Margin,تخفیف (%) بر نرخ فهرست قیمت با حاشیه
+Discount Percentage can be applied either against a Price List or for all Price List.,درصد تخفیف را می‌توان یا برای یک فهرست قیمت خاص یا برای همه فهرست‌های قیمت اعمال کرد.
+Discount on Price List Rate (%),تخفیف در نرخ فهرست قیمت (%)
+Dispatch Address,نشانی اعزام
+Dispatch Address Details,جزئیات نشانی اعزام
+Dispatch Address Name,نام نشانی اعزام
+Dispatch Address Template,قالب نشانی اعزام
+Dispatch Notification Template,قالب اعلان ارسال
+Do not import,عدم درون‌ریزی
+Documents: {0} have deferred revenue/expense enabled for them. Cannot repost.,اسناد: {0} درآمد/هزینه انتقالی را برای آنها فعال کرده است. امکان ارسال مجدد وجود ندارد.
+Driver Address,نشانی راننده
+Dunning Amount,مبلغ اخطاریه پرداخت
+Dunning Amount (Company Currency),مبلغ اخطاریه پرداخت (ارز شرکت)
+Dunning Fee,هزینه اخطاریه پرداخت
+Dunning Letter,نامه اخطاریه پرداخت
+Dunning Letter Text,متن نامه اخطاریه پرداخت
+Dunning Letter for Dunning Type {0} in language '{1}' not found.,نامه اخطاریه پرداخت برای نوع اخطاریه پرداخت {0} به زبان '{1}' یافت نشد.
+Dunning Letter for Dunning Type {0} not found.,نامه اخطاریه پرداخت برای نوع اخطاریه پرداخت {0} یافت نشد.
+Dunning Level,سطح اخطاریه پرداخت
+Dunning Type,نوع اخطاریه پرداخت
+Duplicate POS Fields,فیلدهای تکراری صندوق فروش
+Duplicate POS Search Fields,فیلدهای جستجوی صندوق فروش تکراری
+Duplicate languages found on Dunning Letter Text. Keep only one of them.,زبان‌های تکراری در متن نامه اخطاریه پرداخت یافت شد. فقط یکی از آن‌ها را نگه دارید.
+Editing {0} is not allowed as per POS Profile settings,ویرایش {0} طبق تنظیمات نمایه صندوق فروش مجاز نیست
+Email Address (required),نشانی ایمیل (الزامی)
+"Email Address must be unique, it is already used in {0}",نشانی ایمیل باید منحصر به فرد باشد، از قبل در {0} استفاده شده است
+Enable Deferred Expense,فعال کردن هزینه‌های انتقالی
+Enable Deferred Revenue,فعال کردن درآمد انتقالی
+Enable for raw material items used in BOM. Uncheck for additional services like 'washing' used in manufacturing.,برای اقلام مواد اولیه‌ای که در فهرست مواد استفاده می‌شوند فعال کنید. برای خدمات اضافی مانند «شستشو» که در تولید استفاده می‌شود، غیرفعال کنید.
+Error while processing deferred accounting for {0},خطا هنگام پردازش حسابداری انتقالی برای {0}
+Export Errored Rows,برون‌بری ردیف‌های خطا
+Fetch Overdue Payments,واکشی پرداخت‌های سررسیدگذشته
+Fetch Timesheet,واکشی برگه زمان‌کرد
+Final BOM,فهرست مواد نهایی
+Financial Report Template,قالب گزارش مالی
+Financial Report Template {0} is disabled,قالب گزارش مالی {0} غیرفعال است
+Financial Report Template {0} not found,قالب گزارش مالی {0} یافت نشد
+Financial reports will be generated using GL Entry doctypes (should be enabled if Period Closing Voucher is not posted for all years sequentially or missing) ,گزارش‌های مالی با استفاده از اسناد ثبت دفتر کل ایجاد می‌شوند (اگر سند پایان دوره برای همه سال‌ها به‌طور متوالی پست نشده باشد یا مفقود شده باشد، باید فعال شود) 
+Finished Good BOM,فهرست مواد کالای تمام شده
+Finished Good {0} does not have a default BOM.,کالای تمام شده {0} فهرست مواد پیش‌فرض ندارد.
+Following fields are mandatory to create address:,فیلدهای زیر برای ایجاد نشانی اجباری هستند:
+For Price List,برای فهرست قیمت
+For dunning fee and interest,برای هزینه اخطاریه پرداخت و بهره
+From BOM,از فهرست مواد
+From BOM No,از شماره فهرست مواد
+From Voucher Detail No,از جزئیات سند شماره
+From Voucher No,از سند شماره
+From Voucher Type,از نوع سند
+GL reposting is not allowed against the voucher type {0}.,ثبت مجدد دفتر کل برای نوع سند {0} مجاز نیست.
+General Ledger remarks length,طول شرح دفتر کل
+Group by Voucher,گروه بندی بر اساس سند
+How many units of the final product this BOM makes.,این فهرست مواد چند واحد از کالای تمام شده تولید می‌کند.
+"If ""Months"" is selected, a fixed amount will be booked as deferred revenue or expense for each month irrespective of the number of days in a month. It will be prorated if deferred revenue or expense is not booked for an entire month",اگر «ماه‌ها» انتخاب شود، صرف نظر از تعداد روزهای یک ماه، مبلغ ثابتی به‌عنوان درآمد یا هزینه انتقالی برای هر ماه ثبت می‌شود. در صورتی که درآمد یا هزینه انتقالی برای یک ماه کامل ثبت نشود، به نسبت محاسبه می‌شود
+If different than customer address,اگر با نشانی مشتری متفاوت باشد
+"If enabled, formula for <b>Qty to Order</b>: <br>
+Required Qty (BOM) - <a href=""https://docs.frappe.io/erpnext/user/manual/en/projected-quantity"">Projected Qty</a>. <br> This helps avoid over-ordering.","اگر فعال باشد، فرمول <b>مقدار برای سفارش</b>: <br>
+مقدار مورد نیاز (فهرست مواد) - <a href=""https://docs.frappe.io/erpnext/user/manual/en/projected-quantity"">مقدار پیش‌بینی شده</a>. <br> این کار از سفارش بیش از حد جلوگیری می‌کند."
+"If enabled, formula for <b>Required Qty</b>: <br>
+Required Qty (BOM) - <a href=""https://docs.frappe.io/erpnext/user/manual/en/projected-quantity"">Projected Qty</a>. <br> This helps avoid over-ordering.","اگر فعال باشد، فرمول <b>مقدار مورد نیاز</b>: <br>
+مقدار مورد نیاز (فهرست مواد) - <a href=""https://docs.frappe.io/erpnext/user/manual/en/projected-quantity"">مقدار پیش‌بینی شده</a>. <br> این کار از سفارش بیش از حد جلوگیری می‌کند."
+"If enabled, ledger entries will be posted for change amount in POS transactions",در صورت فعال بودن، ثبت‌های دفتر برای مبلغ تغییر در تراکنش‌های صندوق فروش پست می‌شوند
+"If enabled, the system will allow users to edit the raw materials and their quantities in the Work Order. The system will not reset the quantities as per the BOM, if the user has changed them.",اگر فعال شود، سیستم به کاربران اجازه می‌دهد مواد اولیه و مقادیر آن‌ها را در دستور کار ویرایش کنند. در صورتی که کاربر مقادیر را تغییر دهد، سیستم مقادیر را مطابق با فهرست مواد مجدداً تنظیم نخواهد کرد.
+"If no taxes are set, and Taxes and Charges Template is selected, the system will automatically apply the taxes from the chosen template.",اگر هیچ مالیاتی تنظیم نشده باشد و قالب مالیات و عوارض انتخاب شده باشد، سیستم به‌طور خودکار مالیات‌ها را از قالب انتخاب‌شده اعمال می‌کند.
+"If selected Pricing Rule is made for 'Rate', it will overwrite Price List. Pricing Rule rate is the final rate, so no further discount should be applied. Hence, in transactions like Sales Order, Purchase Order etc, it will be fetched in 'Rate' field, rather than 'Price List Rate' field.",اگر قانون قیمت‌گذاری انتخاب‌شده برای 'نرخ' تعریف شده باشد، فهرست قیمت را بازنویسی می‌کند. نرخ قانون قیمت‌گذاری، نرخ نهایی است، بنابراین نباید تخفیف دیگری اعمال شود. از این رو، در تراکنش‌هایی مانند سفارش فروش، سفارش خرید و غیره، این مقدار در فیلد 'نرخ' واکشی می‌شود، نه در فیلد 'نرخ فهرست قیمت'.
+"If the BOM results in Scrap material, the Scrap Warehouse needs to be selected.",اگر فهرست مواد منجر به مواد ضایعات شود، انبار ضایعات باید انتخاب شود.
+"If the selected BOM has Operations mentioned in it, the system will fetch all Operations from BOM, these values can be changed.",اگر فهرست مواد انتخاب شده دارای عملیات ذکر شده در آن باشد، سیستم تمام عملیات را از فهرست مواد واکشی می‌کند، این مقادیر را می‌توان تغییر داد.
+"If this is unchecked, direct GL entries will be created to book deferred revenue or expense",اگر این علامت را بردارید، ثبت‌های دفتر کل مستقیم برای رزرو درآمد یا هزینه انتقالی ایجاد می‌شوند
+"If ticked, the BOM cost will be automatically updated based on Valuation Rate / Price List Rate / last purchase rate of raw materials.",در صورت علامت زدن، هزینه فهرست مواد به طور خودکار بر اساس نرخ ارزش‌گذاری / نرخ فهرست قیمت / آخرین نرخ خرید مواد اولیه به روز می‌شود.
+Ignore Default Payment Terms Template,نادیده گرفتن قالب شرایط پرداخت پیش‌فرض
+Ignore Voucher Type filter and Select Vouchers Manually,فیلتر نوع سند را نادیده بگیرید و اسناد مالی را به صورت دستی انتخاب کنید
+Import 1 transaction,درون‌ریزی ۱ تراکنش
+Import Bank Statement,درون‌ریزی صورت‌حساب بانکی
+Import Genericode File,درون‌ریزی فایل Genericode
+Import MT940 Fromat,درون‌ریزی قالب MT940
+Import Successful,درون‌ریزی با موفقیت انجام شد
+Import Summary,خلاصه درون‌ریزی
+Import Using CSV file,درون‌ریزی با استفاده از فایل CSV
+Import completed. {0} common codes created.,درون‌ریزی تکمیل شد. {0} کد مشترک ایجاد شد.
+Import in Bulk,درون‌ریزی به صورت انبوه
+"Import template should be of type .csv, .xlsx, .xls or .pdf",قالب درون‌ریزی باید از نوع .csv، .xlsx، .xls یا .pdf باشد
+Import your bank statement to get started.,برای شروع، صورت‌حساب بانکی خود را درون‌ریزی کنید.
+Import {0} transactions,درون‌ریزی {0} تراکنش
+Imported On,درون‌ریزی شده در
+Importing 1 transaction,در حال درون‌ریزی ۱ تراکنش
+Importing Code Lists from remote URLs is not allowed.,درون‌ریزی لیست‌های کد از نشانی‌های URL راه‌دور مجاز نیست.
+Importing Common Codes,در حال درون‌ریزی کدهای مشترک
+Importing {0} of {1} transactions,در حال درون‌ریزی {0} از {1} تراکنش
+Importing...,در حال درون‌ریزی...
+Include POS Transactions,شامل تراکنش‌های صندوق فروش
+Include Payment (POS),شامل پرداخت (صندوق فروش)
+Include Timesheets in Draft Status,شامل برگه زمان‌کرد در وضعیت پیش‌نویس
+Individual Stock Ledger Entry cannot be cancelled.,ورود فردی به دفتر انبار را نمی‌توان لغو کرد.
+Insufficient Permissions,دسترسی‌های ناکافی
+Interest and/or dunning fee,بهره و/یا هزینه اخطاریه پرداخت
+Invalid POS Field,فیلد صندوق فروش نامعتبر
+Invalid POS Fields,فیلدهای صندوق فروش نامعتبر
+Invalid POS Search Field,فیلد جستجوی صندوق فروش نامعتبر
+Invalid Price List,فهرست قیمت نامعتبر
+Invalid address,نشانی نامعتبر
+Inventory Account Currency,ارز حساب موجودی
+Is Period Closing Voucher Entry,ثبت سند پایان دوره است
+Is Phantom BOM,فهرست مواد فانتوم است
+Is Rate Adjustment Entry (Debit Note),آیا سند تعدیل نرخ است (اعلامیه بدهکار)
+Is Return (Credit Note),بازگشتی است (اعلامیه بستانکار)
+Is Return (Debit Note),بازگشتی است (اعلامیه بدهکار)
+Is Your Company Address,نشانی شرکت شماست
+Is created using POS,با استفاده از صندوق فروش ایجاد شده است
+Issue Credit Note,صدور اعلامیه بستانکار
+Job Worker Address,نشانی پیمانکار
+Job Worker Address Details,جرئیات نشانی پیمانکار
+Job Worker Currency,ارز پیمانکار
+Landed Cost Help,راهنمای هزینه‌های جانبی خرید
+Landed Cost Id,شناسه هزینه‌های جانبی خرید
+Landed Cost Purchase Receipt,رسید خرید هزینه‌های جانبی خرید
+Landed Cost Report,گزارش هزینه‌های جانبی خرید
+Landed Cost Taxes and Charges,مالیات و عوارض هزینه‌های جانبی خرید
+Landed Cost Voucher Amount,مبلغ سند هزینه‌های جانبی خرید
+Lead Owner cannot be same as the Lead Email Address,مالک اصلی نمی‌تواند با نشانی ایمیل اصلی یکسان باشد
+Level (BOM),سطح (فهرست مواد)
+Loading import file...,در حال بارگیری فایل درون‌ریزی...
+MT940 file detected. Please enable 'Import MT940 Format' to proceed.,فایل MT940 شناسایی شد. لطفاً برای ادامه، «درون‌ریزی قالب MT940» را فعال کنید.
+Make project from a template.,پروژه را از یک قالب بسازید.
+Manual entry cannot be created! Disable automatic entry for deferred accounting in accounts settings and try again,ثبت دستی ایجاد نمی‌شود! ثبت خودکار برای حسابداری انتقالی را در تنظیمات حساب‌ها غیرفعال کنید و دوباره امتحان کنید
+Manufacturing BOM,فهرست مواد تولید
+Missing email template for dispatch. Please set one in Delivery Settings.,قالب ایمیل برای ارسال وجود ندارد. لطفاً یکی را در تنظیمات تحویل تنظیم کنید.
+Module (for Export),ماژول (برای برون‌بری)
+Multiple POS Opening Entry,چندین ثبت افتتاحیه صندوق فروش
+Must be a publicly accessible Google Sheets URL and adding Bank Account column is necessary for importing via Google Sheets,باید یک URL کاربرگ‌نگار Google برای عموم قابل دسترسی باشد و افزودن ستون حساب بانکی برای درون‌ریزی از طریق Google Sheets ضروری است.
+New BOM,فهرست مواد جدید
+New Department,واحد سازمانی جدید
+No Matching Vouchers Found,هیچ سند مطابقی یافت نشد
+No POS Profile found. Please create a New POS Profile first,هیچ نمایه صندوق فروش یافت نشد. لطفا ابتدا یک نمایه صندوق فروش جدید ایجاد کنید
+No Permission,بدون دسترسی و اجازه
+No open POS Opening Entry found for POS Profile {0}.,هیچ ثبت افتتاحیه صندوق فروش بازی برای نمایه صندوق فروش {0} یافت نشد.
+Non-phantom BOM cannot be created for non-stock item {0}.,نمی‌توان فهرست مواد غیرفانتوم برای کالای غیرانباری {0} ایجاد کرد.
+Open BOM {0},باز کردن فهرست مواد {0}
+Open Sales Taxes and Charges Template,باز کردن قالب مالیات و هزینه‌های فروش
+Open Stock Ledger,باز کردن دفتر انبار
+Opening Stock reconciliation created with zero valuation rate: {0},انبارگردانی اولیه با نرخ ارزش‌گذاری صفر ایجاد شد: {0}
+Opening Stock reconciliation created: {0},انبارگردانی اولیه ایجاد شد: {0}
+Opening and Closing balance is not supported for dimension grouped cash flow statement,موجودی افتتاحیه و اختتامیه برای صورت جریان وجوه نقد گروه‌بندی‌شده بر اساس بُعد پشتیبانی نمی‌شود
+Opening stock creation has been queued and will be created in the background. Please check the Stock Reconciliation after some time.,ایجاد موجودی اولیه در صف قرار گرفته و در پس‌زمینه ایجاد خواهد شد. لطفاً پس از مدتی انبارگردانی را بررسی کنید.
+Operating Cost Per BOM Quantity,هزینه عملیاتی به ازای هر مقدار فهرست مواد
+Operating Cost as per Work Order / BOM,هزینه عملیاتی بر اساس دستور کار / فهرست مواد
+"Optional. Sets company's default currency, if not specified.",اختیاری. اگر مشخص نشده باشد، ارز پیش‌فرض شرکت را تنظیم می‌کند.
+Optional. Used with Financial Report Template,اختیاری. با قالب گزارش مالی استفاده می‌شود
+Outdated POS Opening Entry,ثبت افتتاحیه صندوق فروش قدیمی
+Overdue Days,روزهای سررسیدگذشته
+Overdue Issues,مشکلات سررسیدگذشته
+Overdue Limit,سقف اقلام سررسیدگذشته
+Overdue Limit Crossed,سقف اقلام سررسیدگذشته عبور شد
+Overdue Limit crossed for customer {0}. Overdue amount {1} exceeds the allowed limit {2}.,سقف اقلام سررسیدگذشته برای مشتری {0} رد شده است. مبلغ سررسیدگذشته {1} از سقف مجاز {2} بیشتر است.
+Overdue Payment,پرداخت سررسیدگذشته
+Overdue Payments,پرداخت‌های سررسیدگذشته
+Overdue Tasks,تسک‌های سررسیدگذشته
+Overdue and Discounted,سررسیدگذشته و با تخفیف
+POS Additional Fields,فیلدهای اضافی صندوق فروش
+POS Closed,صندوق فروش بسته شد
+POS Closing Entry,ثبت اختتامیه صندوق فروش
+POS Closing Entry Detail,جزئیات ثبت اختتامیه صندوق فروش
+POS Closing Entry Taxes,مالیات‌های ثبت اختتامیه صندوق فروش
+POS Configurations,پیکربندی‌های صندوق فروش
+POS Customer Group,گروه مشتریان صندوق فروش
+POS Field,فیلد صندوق فروش
+POS Opening Entry,ثبت افتتاحیه صندوق فروش
+POS Opening Entry - {0} is outdated. Please close the POS and create a new POS Opening Entry.,ثبت افتتاحیه صندوق فروش - {0} منقضی شده است. لطفاً صندوق فروش را ببندید و یک ثبت افتتاحیه صندوق فروش جدید ایجاد کنید.
+POS Opening Entry Cancellation Error,خطا در لغو ثبت افتتاحیه صندوق فروش
+POS Opening Entry Cancelled,ثبت افتتاحیه صندوق فروش لغو شد
+POS Opening Entry Detail,جزئیات ثبت افتتاحیه صندوق فروش
+POS Opening Entry Exists,ثبت افتتاحیه صندوق فروش وجود دارد
+POS Opening Entry Missing,ثبت افتتاحیه صندوق فروش مفقود
+POS Opening Entry has been cancelled. Please refresh the page.,ثبت افتتاحیه صندوق فروش لغو شده است. لطفاً صفحه را تازه‌سازی کنید.
+POS Payment Method,روش پرداخت صندوق فروش
+POS Profile - {0} has multiple open POS Opening Entries. Please close or cancel the existing entries before proceeding.,نمایه صندوق فروش - {0} چندین ثبت افتتاحیه صندوق فروش باز دارد. لطفاً قبل از ادامه، ثبت‌های موجود را ببندید یا لغو کنید.
+POS Profile - {0} is currently open. Please close the POS or cancel the existing POS Opening Entry before cancelling this POS Closing Entry.,نمایه صندوق فروش - {0} در حال حاضر باز است. لطفاً صندوق فروش را ببندید یا پیش از لغو این ثبت اختتامیه صندوق فروش، ثبت افتتاحیه صندوق فروش موجود را لغو کنید.
+POS Profile User,کاربر نمایه صندوق فروش
+POS Profile doesn't match {},نمایه صندوق فروش با {} مطابقت ندارد
+POS Profile required to make POS Entry,نمایه صندوق فروش برای ثبت صندوق فروش لازم است
+POS Profile {0} cannot be disabled as there are ongoing POS sessions.,نمایه صندوق فروش {0} را نمی‌توان غیرفعال کرد، زیرا نشست‌های صندوق فروش در حال انجام وجود دارند.
+POS Profile {} does not belong to company {},نمایه صندوق فروش {} متعلق به شرکت {} نیست
+POS Profile {} does not exist.,نمایه صندوق فروش {} وجود ندارد.
+POS Profile {} is disabled.,نمایه صندوق فروش {} غیرفعال است.
+POS Register,ثبت صندوق فروش
+POS Search Fields,فیلدهای جستجوی صندوق فروش
+POS Settings,تنظیمات صندوق فروش
+POS Transactions,تراکنش‌های صندوق فروش
+POS has been closed at {0}. Please refresh the page.,صندوق فروش در ساعت {0} بسته شده است. لطفاً صفحه را رفرش کنید.
+Parent Department,واحد سازمانی والد
+Parent Task {0} is not a Template Task,تسک والد {0} یک تسک قالب نیست
+Partial Payment in POS Transactions are not allowed.,پرداخت جزئی در تراکنش‌های صندوق فروش مجاز نیست.
+Payment Terms Template,قالب شرایط پرداخت
+Payment Terms Template Detail,جزئیات قالب شرایط پرداخت
+Pegged Currency Details,جزئیات ارز وابسته
+Period Closing Voucher,سند پایان دوره
+Permanent Address,نشانی دائمی
+Permanent Address Is,نشانی دائمی
+"Please delete Product Bundle {0}, before merging {1} into {2}",لطفاً قبل از ادغام {1} در {2}، بسته کالا {0} را حذف کنید
+Please mention the Current and New BOM for replacement.,لطفاً فهرست مواد فعلی و جدید را برای جایگزینی ذکر کنید.
+Please review the details below and click the 'Import' button to proceed.,لطفاً جزئیات زیر را بررسی کنید و برای ادامه روی دکمه 'درون‌ریزی' کلیک کنید.
+Please select <b>Template Type</b> to download template,لطفاً <b>نوع قالب</b> را برای دانلود قالب انتخاب کنید
+Please select Price List,لطفا فهرست قیمت را انتخاب کنید
+Please select a BOM,لطفا یک فهرست مواد را انتخاب کنید
+Please set Customer Address to determine if the transaction is an export.,لطفاً نشانی مشتری را تنظیم کنید تا مشخص شود که تراکنش صادراتی است یا خیر.
+Please set a Temporary Opening account for company {0} to create an Opening Stock reconciliation.,لطفاً یک حساب افتتاحیه موقت برای شرکت {0} تنظیم کنید تا انبارگردانی اولیه ایجاد شود.
+Please set an Address on the Company '%s',"لطفاً یک نشانی در شرکت ""%s"" تنظیم کنید"
+Please set the Customer Address,لطفا نشانی مشتری را تنظیم کنید
+Please set {0} for address {1},لطفاً {0} را برای نشانی {1} تنظیم کنید
+Previous Imports,درون‌ریزی‌های قبلی
+Price List & Currency,فهرست قیمت و ارز
+Price List Country,فهرست قیمت کشور
+Price List Currency,فهرست قیمت ارز
+Price List Currency not selected,فهرست قیمت ارز انتخاب نشده است
+Price List Defaults,فهرست قیمت پیش‌فرض
+Price List Exchange Rate,نرخ ارز فهرست قیمت
+Price List Name,نام فهرست قیمت
+Price List Rate,نرخ فهرست قیمت
+Price List Rate (Company Currency),نرخ فهرست قیمت (ارز شرکت)
+Price List must be applicable for Buying or Selling,فهرست قیمت باید برای خرید یا فروش قابل اجرا باشد
+Price List {0} cannot be used on a buying transaction,فهرست قیمت {0} را نمی‌توان در تراکنش خرید استفاده کرد
+Price List {0} cannot be used on a selling transaction,فهرست قیمت {0} را نمی‌توان در تراکنش فروش استفاده کرد
+Price List {0} is disabled,فهرست قیمت {0} غیرفعال است
+Price List {0} is disabled or does not exist,فهرست قیمت {0} غیرفعال است یا وجود ندارد
+Price List {0} is not enabled for {1},فهرست قیمت {0} برای {1} فعال نیست
+"Pricing Rule is made to overwrite Price List / define discount percentage, based on some criteria.",قانون قیمت‌گذاری برای بازنویسی فهرست قیمت / تعریف درصد تخفیف بر اساس برخی معیارها ایجاد می‌شود.
+Primary Address,نشانی اصلی
+Primary Address Details,جزئیات نشانی اصلی
+Primary Address Preview,پیش‌نمایش نشانی اصلی
+Primary Address and Contact,نشانی و مخاطب اصلی
+Process Deferred Accounting,فرآیند حسابداری انتقالی
+Processed BOMs,فهرست مواد های پردازش شده
+Processing import...,در حال پردازش درون‌ریزی...
+Product Bundle Help,راهنمای بسته کالا
+Project Template,قالب پروژه
+Project Template Task,تسک قالب پروژه
+Provide Email Address registered in company,نشانی ایمیل ثبت شده در شرکت را ارائه دهید
+Purchase Price List,فهرست قیمت خرید
+Purchase Tax Template,قالب مالیات خرید
+Purchase Taxes and Charges Template,قالب مالیات و هزینه‌های خرید
+Purchase Voucher No,شماره سند خرید
+Purchase Voucher Type,نوع سند خرید
+Qty (As per BOM),مقدار (طبق فهرست مواد)
+Quality Feedback Template,قالب بازخورد با کیفیت
+Quality Feedback Template Parameter,پارامتر قالب بازخورد کیفیت
+Quality Inspection Template,قالب بازرسی کیفیت
+Quality Inspection Template Name,نام قالب بازرسی کیفیت
+Rate at which Price List Currency is converted to Company Currency,نرخی که ارز فهرست قیمت به ارز شرکت تبدیل می‌شود
+Rate at which Price list currency is converted to company's base currency,نرخی که ارز فهرست قیمت به ارز پایه شرکت تبدیل می‌شود
+Rate at which Price list currency is converted to customer's base currency,نرخی که ارز فهرست قیمت به ارز پایه مشتری تبدیل می‌شود
+Raw Material Voucher No,شماره سند مواد اولیه
+Raw Material Voucher Type,نوع سند مواد اولیه
+Raw materials consumed qty will be validated based on FG BOM required qty,مقدار مصرف‌شده ماده اولیه بر اساس مقدار موردنیاز فهرست مواد کالای تمام‌شده اعتبارسنجی می‌شود.
+Remark,شرح
+Remarks:,شرح:
+Replace BOM,فهرست مواد را جایگزین کنید
+Reqd Qty (BOM),مقدار مورد نیاز (فهرست مواد)
+"Reselect, if the chosen address is edited after save",اگر نشانی انتخابی پس از ذخیره ویرایش شد، دوباره انتخاب کنید
+Reserved for POS Transactions,برای تراکنش‌های صندوق فروش رزرو شده است
+Row #{0}: BOM not found for FG Item {1},ردیف #{0}: فهرست مواد برای قلم کالای تمام شده {1} یافت نشد
+Row #{0}: Service Start and End Date is required for deferred accounting,ردیف #{0}: تاریخ شروع و پایان سرویس برای حسابداری انتقالی الزامی است
+Row #{}: Currency of {} - {} doesn't matches company currency.,ردیف #{}: ارز {} - {} با ارز شرکت مطابقت ندارد.
+Row {0}: Currency of the BOM #{1} should be equal to the selected currency {2},ردیف {0}: ارز فهرست مواد #{1} باید برابر با ارز انتخابی {2} باشد.
+"Row {0}: For Supplier {1}, Email Address is Required to send an email",ردیف {0}: برای تأمین‌کننده {1}، نشانی ایمیل برای ارسال ایمیل ضروری است
+Salary Currency,ارز حقوق
+Sales Price List,فهرست قیمت فروش
+Sales Tax Template,قالب مالیات بر فروش
+Sales Taxes and Charges Template,قالب مالیات و هزینه‌های فروش
+Select BOM,فهرست مواد را انتخاب کنید
+Select BOM and Qty for Production,انتخاب فهرست مواد و مقدار برای تولید
+Select Billing Address,انتخاب نشانی صورتحساب
+Select Company Address,انتخاب نشانی شرکت
+Select Dispatch Address ,انتخاب نشانی اعزام 
+Select Job Worker Address,انتخاب نشانی پیمانکار
+Select Shipping Address,انتخاب نشانی حمل و نقل
+Select Supplier Address,انتخاب نشانی تأمین‌کننده
+Select the Default Workstation where the Operation will be performed. This will be fetched in BOMs and Work Orders.,ایستگاه کاری پیش‌فرض را که در آن عملیات انجام می‌شود، انتخاب کنید. این در فهرست مواد ها و دستور کارها واکشی می‌شود.
+Selected POS Opening Entry should be open.,ثبت افتتاحیه صندوق فروش انتخاب شده باید باز باشد.
+Selected Price List should have buying and selling fields checked.,فهرست قیمت انتخاب شده باید دارای فیلدهای خرید و فروش باشد.
+Selling Price List,فهرست قیمت فروش
+Serial No: {0} has already been transacted into another POS Invoice.,شماره سریال: {0} قبلاً در صورتحساب صندوق فروش دیگری تراکنش شده است.
+Service Address,نشانی خدمات
+Set Operating Cost Based On BOM Quantity,تنظیم هزینه عملیاتی بر اساس مقدار فهرست مواد
+Set the clearance date for this voucher without reconciling with a bank transaction.,تاریخ تسویه این سند را بدون تطبیق با تراکنش بانکی تنظیم کنید.
+Shipping Address,نشانی حمل و نقل
+Shipping Address Details,جزئیات نشانی حمل و نقل
+Shipping Address Name,نام نشانی حمل و نقل
+Shipping Address Template,قالب نشانی حمل و نقل
+Shipping Address does not belong to the {0},نشانی حمل و نقل به {0} تعلق ندارد
+"Shipping Address does not have country, which is required for this Shipping Rule",نشانی حمل و نقل کشوری ندارد که برای این قانون حمل و نقل لازم است
+Shipping rule not applicable for country {0} in Shipping Address,قانون حمل و نقل برای کشور {0} در نشانی حمل و نقل قابل اجرا نیست
+Show Credit / Debit in Company Currency,نمایش بدهکاری/بستانکاری به ارز شرکت
+Show Remarks,نمایش شرح
+Show only POS,فقط صندوق فروش نمایش داده شود
+Source Warehouse Address,نشانی انبار منبع
+Source Warehouse Address Link,پیوند نشانی انبار مبدأ
+Standard Template,قالب استاندارد
+Start Import,شروع درون‌ریزی
+Statement Import Instructions,دستورالعمل‌های درون‌ریزی صورت‌حساب
+Stock Ledger Entries and GL Entries are reposted for the selected Purchase Receipts,ثبت‌های دفتر انبار و ثبت‌های دفتر کل برای رسیدهای خرید انتخاب‌شده دوباره ثبت می‌شوند.
+Stock Ledger ID,شناسه دفتر انبار
+Stock Ledger Invariant Check,بررسی تغییرناپذیری دفتر انبار
+Stock Ledger Variance,واریانس دفتر انبار
+Sub-assembly BOM Count,تعداد فهرست مواد زیر مونتاژ
+Subcontract BOM,فهرست مواد قرارداد فرعی
+Subcontracting BOM,فهرست مواد پیمانکاری فرعی
+"Successfully imported {0} record out of {1}. Click on Export Errored Rows, fix the errors and import again.",{0} رکورد از {1} با موفقیت درون‌ریزی شد. روی Export Errored Rows کلیک کنید، خطاها را برطرف کرده و دوباره وارد کنید.
+Successfully imported {0} record.,{0} رکورد با موفقیت درون‌ریزی شد.
+"Successfully imported {0} records out of {1}. Click on Export Errored Rows, fix the errors and import again.",{0} رکورد از {1} با موفقیت درون‌ریزی شد. روی Export Errored Rows کلیک کنید، خطاها را برطرف کرده و دوباره وارد کنید.
+Successfully imported {0} records.,{0} رکورد با موفقیت درون‌ریزی شد.
+Supplier Address,نشانی تأمین‌کننده
+Supplier Address Details,جزئیات نشانی تأمین‌کننده
+Supplier Addresses And Contacts,نشانی‌ها و مخاطبین تأمین‌کننده
+Target Fieldname (Stock Ledger Entry),نام فیلد هدف (ثبت دفتر انبار)
+Target Warehouse Address,نشانی انبار هدف
+Target Warehouse Address Link,لینک نشانی انبار هدف
+Tasks Overdue,تسک‌های سررسیدگذشته
+Tax Template,قالب مالیاتی
+Tax Template is mandatory.,قالب مالیاتی اجباری است.
+Tax Withholding Category,دسته‌بندی مالیات تکلیفی
+Template Task,تسک قالب
+Terms Template,قالب شرایط
+The BOM which will be replaced,فهرست مواد که جایگزین خواهد شد
+The account type of {0} cannot be changed from {1} because stock ledger entries exist against it.,نوع حساب {0} را نمی‌توان از {1} تغییر داد، زیرا ثبت‌های دفتر انبار برای آن وجود دارد.
+The current POS opening entry is outdated. Please close it and create a new one.,ثبت افتتاحیه صندوق فروش فعلی منقضی شده است. لطفاً آن را ببندید و یک ثبت جدید ایجاد کنید.
+The new BOM after replacement,فهرست مواد جدید پس از جایگزینی
+"The parameters to inspect and what counts as a pass, reused on every inspection. See [Quality Inspection Template](https://docs.frappe.io/erpnext/user/manual/en/quality-inspection-template).",پارامترهایی که باید بررسی شوند و آنچه موفق محسوب می‌شود، در هر بازرسی دوباره استفاده می‌شوند. ببینید [قالب بازرسی کیفیت](https://docs.frappe.io/erpnext/user/manual/en/quality-inspection-template).
+"The stock has been reserved for the following Items and Warehouses, un-reserve the same to {0} the Stock Reconciliation: <br /><br /> {1}",موجودی برای اقلام و انبارهای زیر رزرو شده است، همان را در {0} انبارگردانی لغو کنید: <br /><br /> {1}
+"The task has been enqueued as a background job. In case there is any issue on processing in background, the system will add a comment about the error on this Stock Reconciliation and revert to the Draft stage",تسک به عنوان یک کار پس‌زمینه در نوبت قرار گرفته است. در صورت وجود هرگونه مشکل در پردازش در پس‌زمینه، سیستم نظری در مورد خطا در این انبارگردانی اضافه می‌کند و به مرحله پیش‌نویس باز می‌گردد.
+There is already an active Subcontracting BOM {0} for the Finished Good {1}.,در حال حاضر یک فهرست مواد پیمانکاری فرعی فعال {0} برای کالای نهایی {1} وجود دارد.
+There was an error while importing the bank statement.,هنگام درون‌ریزی صورت‌حساب بانکی خطایی رخ داد.
+This is a root department and cannot be edited.,این واحد سازمانی ریشه است و قابل ویرایش نیست.
+"This section allows the user to set the Body and Closing text of the Dunning Letter for the Dunning Type based on language, which can be used in Print.",این بخش به کاربر اجازه می‌دهد متن Body و Closing نامه اخطاریه پرداخت را برای اخطاریه پرداخت Type بر اساس زبان تنظیم کند که می‌تواند در Print استفاده شود.
+This will update the warehouse and status of Serial Nos counted in {0} to match the stock ledger. Continue?,با این کار انبار و وضعیت شماره‌های سریال شمارش‌شده در {0} با دفتر انبار هماهنگ می‌شود. ادامه می‌دهید؟
+Timesheet Detail,جزئیات برگه زمان‌کرد
+Timesheet for tasks.,برگه زمان‌کرد برای تسک‌ها
+Timesheets,برگه زمان‌کرد
+To cancel a {} you need to cancel the POS Closing Entry {}.,برای لغو یک {}، باید ثبت اختتامیه صندوق فروش {} را لغو کنید.
+Too many columns. Export the report and print it using a spreadsheet application.,تعداد ستون‌ها بسیار زیاد است. گزارش را برون‌بری کنید و آن را با استفاده از یک برنامه صفحه گسترده چاپ کنید.
+Total Billable Amount (via Timesheet),کل مبلغ قابل پرداخت (از طریق برگه زمان‌کرد)
+Total Costing Amount (via Timesheet),مبلغ کل هزینه‌یابی (از طریق برگه زمان‌کرد)
+Total Landed Cost (Company Currency),کل هزینه‌های جانبی خرید (ارز شرکت)
+Truncates 'Remarks' column to set character length,ستون «شرح» را برای تنظیم طول کاراکتر کوتاه می‌کند
+Type of financial statement this template generates,نوع صورت مالی که این قالب تولید می‌کند
+Update BOM Cost Automatically,به‌روزرسانی هزینه فهرست مواد به صورت خودکار
+"Update BOM cost automatically via scheduler, based on the latest Valuation Rate/Price List Rate/Last Purchase Rate of raw materials",به‌روزرسانی هزینه فهرست مواد به‌طور خودکار از طریق زمان‌بندی، بر اساس آخرین نرخ ارزش‌گذاری/نرخ فهرست قیمت/آخرین نرخ خرید مواد اولیه
+Update Clearance Date,به‌روزرسانی تاریخ وصول
+Update Price List based on,به‌روزرسانی فهرست قیمت بر اساس
+Update existing Price List Rate,به‌روزرسانی نرخ فهرست قیمت موجود
+"Upload your bank statement file to start the import process. We support CSV, XLSX and PDF files.",فایل صورت‌حساب بانکی خود را بارگذاری کنید تا فرآیند درون‌ریزی آغاز شود. ما از فایل‌های CSV، XLSX و PDF پشتیبانی می‌کنیم.
+Use Multi-Level BOM,استفاده از فهرست مواد چند سطحی
+Use prices from Default Price List as fallback,استفاده از قیمت‌های فهرست قیمت پیش‌فرض به‌عنوان جایگزین
+Used to pick the correct rate row inside the Tax Withholding Category for this supplier (e.g. Company vs Individual rates),برای انتخاب ردیف نرخ صحیح در دسته‌بندی مالیات تکلیفی برای این تأمین‌کننده استفاده می‌شود (مثلاً نرخ‌های شرکت در مقابل شخص حقیقی)
+Used with Financial Report Template,با قالب گزارش مالی استفاده می‌شود
+User Remark,شرح کاربر
+User don't have permissions to select/read this account.,کاربر دسترسی انتخاب/خواندن این حساب را ندارد.
+User {0} doesn't have any default POS Profile. Check Default at Row {1} for this User.,کاربر {0} هیچ نمایه صندوق فروش پیش‌فرضی ندارد. پیش‌فرض را در ردیف {1} برای این کاربر بررسی کنید.
+Validate Components and Quantities Per BOM,اعتبارسنجی مقادیر و اجزاء در هر فهرست مواد
+Validate consumed quantity (as per BOM),اعتبارسنجی مقدار مصرف (مطابق با فهرست مواد)
+Variant BOM,فهرست مواد گونه
+Via Landed Cost Voucher,از طریق سند هزینه‌های جانبی خرید
+View BOM Update Log,مشاهده لاگ به‌روزرسانی فهرست مواد
+View Stock Ledger,مشاهده دفتر انبار
+Voucher #,# سند
+Voucher Created,سند ایجاد شد
+Voucher Detail No,شماره جزئیات سند
+Voucher Detail Reference,مرجع جزئیات سند
+Voucher Details,جزئیات سند
+Voucher Name,نام سند
+Voucher No is mandatory,شماره سند الزامی است
+Voucher Qty,مقدار سند
+Voucher Subtype,زیرنوع سند
+Voucher {0} is over-allocated by {1},سند {0} توسط {1} بیش از حد تخصیص داده شده است
+We've found 1 existing transaction in the system that conflicts with the transactions in the statement file. Are you sure you want to proceed with the import?,یک تراکنش موجود در سیستم یافت شد که با تراکنش‌های موجود در فایل صورت‌حساب تعارض دارد. آیا مطمئن هستید که می‌خواهید درون‌ریزی را ادامه دهید؟
+We've found 1 transaction in the statement file that will be imported into the system. Please review the details below and click the 'Import' button to proceed.,یک تراکنش در فایل صورت‌حساب یافت شد که به سیستم وارد خواهد شد. لطفاً جزئیات زیر را بررسی کنید و برای ادامه روی دکمه «درون‌ریزی» کلیک کنید.
+We've found {0} existing transactions in the system that conflict with the transactions in the statement file. Are you sure you want to proceed with the import?,{0} تراکنش موجود در سیستم یافت شد که با تراکنش‌های موجود در فایل صورت‌حساب تعارض دارند. آیا مطمئن هستید که می‌خواهید درون‌ریزی را ادامه دهید؟
+Wrong Template,قالب اشتباه
+You cannot change the rate if BOM is mentioned against any Item.,اگر فهرست مواد در برابر هر موردی ذکر شده باشد، نمی‌توانید نرخ را تغییر دهید.
+You do not have enough permission to access {0}: {1},شما دسترسی کافی به {0} را ندارید: {1}
+You do not have permission to import bank transactions,شما دسترسی درون‌ریزی تراکنش‌های بانکی را ندارید.
+You don't have permission to create a Company Address. Please contact your System Manager.,شما دسترسی ایجاد نشانی شرکت را ندارید. لطفاً با مدیر سیستم خود تماس بگیرید.
+You don't have permission to update Company details. Please contact your System Manager.,شما دسترسی به‌روزرسانی جزئیات شرکت را ندارید. لطفاً با مدیر سیستم خود تماس بگیرید.
+You don't have permission to update this document. Please contact your System Manager.,شما دسترسی به‌روزرسانی این سند را ندارید. لطفاً با مدیر سیستم خود تماس بگیرید.
+You have enabled {0} and {1} in {2}. This can lead to prices from the default price list being inserted in the transaction price list.,شما {0} و {1} را در {2} فعال کرده‌اید. این می‌تواند منجر به درج قیمت‌های فهرست قیمت پیش‌فرض در فهرست قیمت تراکنش شود.
+You have enabled {0} and {1} in {2}. This can lead to prices from the default price list being inserted into the transaction price list.,شما {0} و {1} را در {2} فعال کرده‌اید. این می‌تواند منجر به درج قیمت‌های فهرست قیمت پیش‌فرض در فهرست قیمت تراکنش شود.
+You need to cancel POS Closing Entry {} to be able to cancel this document.,برای اینکه بتوانید این سند را لغو کنید، باید ثبت اختتامیه صندوق فروش {} را لغو کنید.
+via BOM Update Tool,از طریق ابزار به‌روزرسانی فهرست مواد
+{0} currency must be same as company's default currency. Please select another account.,ارز {0} باید با ارز پیش‌فرض شرکت یکسان باشد. لطفا حساب دیگری را انتخاب کنید.
+{0} is not a voucher this tool can clear,{0} سندی نیست که این ابزار بتواند تسویه کند
+{0} is open. Close the POS or cancel the existing POS Opening Entry to create a new POS Opening Entry.,{0} باز است. صندوق فروش را ببندید یا ثبت افتتاحیه صندوق فروش موجود را لغو کنید تا یک ثبت افتتاحیه صندوق فروش جدید ایجاد کنید.
+{0} transactions will be imported into the system. Please review the details below and click the 'Import' button to proceed.,{0} تراکنش‌ها به سیستم درون‌ریزی خواهند شد. لطفاً جزئیات زیر را بررسی کرده و برای ادامه روی دکمه «درون‌ریزی» کلیک کنید.
+Address of Organizer,نشانی سازمان دهنده
+Advance Account {} currency should be same as Salary Currency of Employee {}. Please select same currency Advance Account,ارز حساب پیش‌پرداخت {} باید با ارز حقوق کارمند {} یکسان باشد. لطفاً ارز یکسانی برای حساب پیش‌پرداخت انتخاب کنید.
+"Any other remarks, noteworthy effort that should go in the records",هر شرح دیگری، تلاش قابل توجهی است که باید در رکوردها ثبت شود
+Applicant Email Address,نشانی ایمیل متقاضی
+Appointment Letter Template,قالب حکم انتصاب
+Appraisal Template,قالب ارزیابی
+Appraisal Template Goal,هدف قالب ارزیابی
+Appraisal Template Missing,قالب ارزیابی وجود ندارد
+Appraisal Template Title,عنوان قالب ارزیابی
+Currency , ارز
+Currency of selected Income Tax Slab should be {0} instead of {1},ارز منتخب مالیات بر درآمد باید به جای {1} {0} باشد.
+Days for which Holidays are blocked for this department.,روزهایی که تعطیلی برای این واحد سازمانی مسدود شده است.
+Department Approver,تأیید کننده واحد سازمانی
+Department {0} does not belong to company: {1},واحد سازمانی {0} متعلق به شرکت: {1} نیست
+Department: {0},واحد سازمانی: {0}
+Designation Skill,مهارت سمت
+Designation: {0},سمت: {0}
+Employee Hours Utilization Based On Timesheet,استفاده از ساعات کار کارکنان بر اساس برگه زمان‌کرد
+Employee Onboarding Template,قالب آشناسازی کارکنان
+Employee Separation Template,قالب جداسازی کارکنان
+Exit Questionnaire Notification Template,قالب اعلان پرسشنامه خروج
+Exporting...,در حال برون‌بری...
+Feedback Reminder Notification Template,قالب اعلان یادآوری بازخورد
+For Designation ,برای سمت 
+Get Template,دریافت قالب
+Import Attendance,درون‌ریزی حضور و غیاب
+Interview Reminder Notification Template,قالب اعلان یادآوری مصاحبه
+Interview Round {0} is only applicable for the Designation {1},مرحله مصاحبه {0} فقط برای سمت {1} قابل اجرا است
+Invalid Payroll Payable Account. The account currency must be {0} or {1},حساب پرداختی حقوق و دستمزد نامعتبر است. ارز حساب باید {0} یا {1} باشد
+Leave Approval Notification Template,قالب اعلان تأیید مرخصی
+Leave Status Notification Template,قالب اعلان وضعیت مرخصی
+No Bank/Cash Account found for currency {0}. Please create one under company {1}.,هیچ حساب بانکی یا نقدی برای ارز {0} یافت نشد. لطفاً یکی را در شرکت {1} ایجاد کنید.
+No Staffing Plans found for this Designation,هیچ طرح کارگزینی برای این سمت یافت نشد
+No employees found for the mentioned criteria:<br>Company: {0}<br> Currency: {1}<br>Payroll Payable Account: {2},هیچ کارمندی برای معیارهای ذکر شده یافت نشد:<br>شرکت: {0}<br> ارز: {1}<br>حساب پرداختنی حقوق و دستمزد: {2}
+Notification Template,قالب اعلان
+Please enter the designation,لطفا سمت را وارد کنید
+Please select Company and Designation,لطفاً شرکت و سمت را انتخاب کنید
+Please set default template for Leave Approval Notification in HR Settings.,لطفاً قالب پیش‌فرض را برای اعلان تأیید خروج در تنظیمات منابع انسانی تنظیم کنید.
+Please set default template for Leave Status Notification in HR Settings.,لطفاً قالب پیش‌فرض را برای اعلان وضعیت مرخصی در تنظیمات HR تنظیم کنید.
+Please set the Appraisal Template for all the {0} or select the template in the Employees table below.,لطفاً قالب ارزیابی را برای همه {0} تنظیم کنید یا قالب را در جدول کارکنان زیر انتخاب کنید.
+Prevent self approval for leaves even if user has permissions,جلوگیری از خود تأییدی درخواست‌های مرخصی حتی اگر کاربر دسترسی داشته باشد
+Push Notification permission denied,دسترسی اعلان‌های پوش رد شد
+Salary Component for timesheet based payroll.,مؤلفه حقوق و دستمزد برای لیست حقوق و دستمزد بر اساس برگه زمان‌کرد.
+Salary Slip Based on Timesheet,فیش حقوق بر اساس برگه زمان‌کرد
+Salary Slip Timesheet,برگه زمان‌کرد فیش حقوق
+Staffing Plan {0} already exist for designation {1},طرح کارگزینی {0} از قبل برای سمت {1} وجود دارد
+The currency of {0} should be same as the company's default currency. Please select another account.,ارز {0} باید با ارز پیش‌فرض شرکت یکسان باشد. لطفاً حساب دیگری انتخاب کنید.
+Timesheet Details,جزئیات برگه زمان‌کرد
+You do not have permission to complete this action,شما دسترسی تکمیل این عمل را ندارید
+or for the Employee's Department: {0},یا برای واحد سازمانی کارمند: {0}
