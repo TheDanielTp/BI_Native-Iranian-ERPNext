@@ -365,7 +365,7 @@
 /* Before desk_themes.js runs, <html> still carries the stored value
  * (e.g. data-theme="zarrin dark"), so paint the splash in the right tone. */
 html[data-theme="zarrin light"] body {
-	background: #faf8f2;
+	background: #f3f3f0;
 }
 html[data-theme="zarrin dark"] body {
 	background: #0b0b0b;

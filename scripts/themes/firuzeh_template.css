@@ -350,7 +350,7 @@
 /* Before desk_themes.js runs, <html> still carries the stored value
  * (e.g. data-theme="firuzeh dark"), so paint the splash in the right tone. */
 html[data-theme="firuzeh light"] body {
-	background: #f5efe4;
+	background: #e9f2f1;
 }
 html[data-theme="firuzeh dark"] body {
 	background: #0d1514;

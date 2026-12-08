@@ -52,13 +52,27 @@
 	background-color: var(--highlight-color);
 }
 
-/* Lists: the header is a row container too, so only data rows count. */
-.frappe-list .result > .list-row-container:nth-child(odd of .list-row-container:has(> .list-row)) > .list-row:not(:hover) {
+/* Lists: the header is a row container too, so only data rows count. The cell that stays in
+ * view at the end of a row (date, comments) has a colour of its own, so it is set too. */
+.frappe-list .result > .list-row-container:nth-child(odd of .list-row-container:has(> .list-row)) > .list-row:not(:hover),
+.frappe-list .result > .list-row-container:nth-child(odd of .list-row-container:has(> .list-row)) > .list-row:not(:hover) > .level-right {
 	background-color: var(--rahparvaz-row-stripe);
 }
 
-/* Child tables of forms. */
-.form-grid .grid-body .rows > .grid-row:nth-child(odd of .grid-row) > .data-row:not(:hover) {
+/* Child tables of forms. Frappe paints every cell, so the cells take the stripe, not the row.
+ * A row being edited keeps it under the mouse, as Frappe has no hover colour for that. */
+.form-grid .grid-body .rows > .grid-row:nth-child(odd of .grid-row) > .data-row:not(.highlight):is(.editable-row, :not(:hover)) > .col:not(.error) {
+	background-color: var(--rahparvaz-row-stripe);
+}
+
+/* Pick lists in dialogs ("Get Items From"). */
+.modal .results > .list-item-container:nth-child(odd of .list-item-container) > .list-item:not(:hover) {
+	background-color: var(--rahparvaz-row-stripe);
+}
+
+/* Plain HTML tables in pages and dialogs. Text a user wrote (the editor, comments) and
+ * print previews keep their own look; a row of headings is not counted. */
+:is(.page-container, .modal) .table:not(:is(.print-format, .ql-editor, .timeline-item) *) > tbody > tr:nth-child(odd of :not(:has(> th))) {
 	background-color: var(--rahparvaz-row-stripe);
 }
 

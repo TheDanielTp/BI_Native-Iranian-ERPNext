@@ -305,6 +305,26 @@
 	font-weight: 600;
 }
 
+/* So do the headers of plain HTML tables and of pick lists in dialogs. */
+[data-rp-theme] .modal .results > .list-item--head,
+[data-rp-theme] :is(.page-container, .modal) .table:not(:is(.print-format, .ql-editor, .timeline-item) *) > thead > tr > :is(th, td) {
+	background-color: var(--rp-table-head-bg);
+	color: var(--rp-table-head-text);
+}
+
+/* --- Delete buttons ---------------------------------------------------------------- */
+
+/* Frappe gives them one fixed red; use the theme's, dark enough for their white label. */
+[data-rp-theme] {
+	--danger: var(--red-600);
+}
+[data-rp-theme][data-theme="dark"] {
+	--danger: var(--red-500);
+}
+[data-rp-theme] .btn.btn-danger {
+	border-color: var(--danger);
+}
+
 /* --- Trees (Chart of Accounts, Cost Centers, ...) -------------------------------- */
 
 /* The tree sits straight on the page background instead of a white card. */
@@ -376,6 +396,10 @@
 [data-rp-theme] .datatable {
 	--dt-header-cell-bg: var(--rp-table-head-bg);
 	--dt-selection-highlight-color: var(--highlight-color);
+}
+/* Frappe paints the header's inner cells with --subtle-fg, over the header colour. */
+[data-rp-theme] .datatable .dt-header {
+	--subtle-fg: var(--rp-table-head-bg);
 }
 [data-rp-theme] .datatable .dt-cell--header .dt-cell__content {
 	color: var(--rp-table-head-text);

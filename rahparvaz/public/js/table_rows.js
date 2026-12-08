@@ -1,13 +1,15 @@
-// One row style for every data table on the desk (query reports, Report View, dialogs):
+// One row style for every data table on the desk (query reports, Report View, dialogs, the
+// Data Import preview):
 // alternate rows are striped, and emphasised rows (totals, headings, parent rows) take the
 // theme's total colours instead, stronger for higher levels. report_tables.css holds the colours.
 //
 // A row's emphasis level, 0 (strongest) to 2:
 // - set by the report: any element in the row with data-row-level="0|1|2";
-// - otherwise a row is emphasised when the report marks it (bold, is_total_row, is_heading,
-//   statement_total ...), shows it bold, or it is a tree row whose children are shown (a
-//   collapsed parent reads as an ordinary row). In a tree the level follows the depth (top
-//   level 0, next 1, deeper 2); in a flat table it is 1.
+// - 0 for a total row of the whole table (is_total_row, statement_total);
+// - by depth for a parent row of a tree: top level 0, next 1, deeper 2. A collapsed parent
+//   reads as an ordinary row unless the report shows it bold;
+// - 1 for any other row the report marks (bold, is_heading, is_header) or shows bold, such as
+//   the subtotals of a statement.
 //
 // DataTable draws only the rows in view and reuses them while scrolling, so the stripes
 // cannot be CSS :nth-child. They follow the row's place among the visible rows, which stays
@@ -15,7 +17,8 @@
 (() => {
 	"use strict";
 	const LEVELS = ["rahparvaz-row-level-0", "rahparvaz-row-level-1", "rahparvaz-row-level-2"];
-	const FLAGS = ["is_total_row", "bold", "is_heading", "is_header", "statement_total"];
+	const TOTALS = ["is_total_row", "statement_total"];
+	const HEADINGS = ["bold", "is_heading", "is_header"];
 	const BOLD =
 		"b, strong, .bold, [style*='font-weight: bold'], [style*='font-weight:bold'], [style*='font-weight: 600'], [style*='font-weight: 700']";
 
@@ -23,15 +26,16 @@
 		const marked = element.querySelector("[data-row-level]");
 		if (marked) return Math.min(2, Number(marked.dataset.rowLevel) || 0);
 
-		const data = datatable.datamanager?.getData?.(rowIndex);
+		const row = datatable.datamanager?.getData?.(rowIndex);
+		const data = row && typeof row === "object" ? row : {};
+		if (TOTALS.some((flag) => data[flag])) return 0;
+
 		const meta = datatable.datamanager?.getRow?.(rowIndex)?.meta || {};
 		const tree = datatable.options?.treeView && Number.isFinite(meta.indent);
-		const emphasised =
-			(data && typeof data === "object" && FLAGS.some((flag) => data[flag])) ||
-			(tree && meta.isLeaf === false && !meta.isTreeNodeClose) ||
-			!!element.querySelector(BOLD);
-		if (!emphasised) return null;
-		return tree ? Math.min(2, meta.indent) : 1;
+		const parent = tree && meta.isLeaf === false;
+		const marked_bold = HEADINGS.some((flag) => data[flag]) || !!element.querySelector(BOLD);
+		if (parent && (marked_bold || !meta.isTreeNodeClose)) return Math.min(2, meta.indent);
+		return marked_bold ? 1 : null;
 	}
 
 	function style_rows(datatable) {
@@ -59,6 +63,26 @@
 		}
 	}
 
+	// Style the rows now and whenever the table draws others.
+	function watch(datatable) {
+		if (datatable.bodyScrollable && !datatable.rahparvazRowObserver) {
+			let pending = false;
+			datatable.rahparvazRowObserver = new MutationObserver(() => {
+				if (pending) return;
+				pending = true;
+				setTimeout(() => {
+					pending = false;
+					style_rows(datatable);
+				});
+			});
+			datatable.rahparvazRowObserver.observe(datatable.bodyScrollable, {
+				childList: true,
+				subtree: true,
+			});
+		}
+		style_rows(datatable);
+	}
+
 	function patch(proto) {
 		if (!proto || Object.prototype.hasOwnProperty.call(proto, "rahparvazRowStyles")) return;
 		const renderBody = proto.renderBody;
@@ -66,29 +90,14 @@
 		proto.rahparvazRowStyles = true;
 		proto.renderBody = function (...args) {
 			const result = renderBody.apply(this, args);
-			if (this.bodyScrollable && !this.rahparvazRowObserver) {
-				let pending = false;
-				this.rahparvazRowObserver = new MutationObserver(() => {
-					if (pending) return;
-					pending = true;
-					setTimeout(() => {
-						pending = false;
-						style_rows(this);
-					});
-				});
-				this.rahparvazRowObserver.observe(this.bodyScrollable, {
-					childList: true,
-					subtree: true,
-				});
-			}
-			style_rows(this);
+			watch(this);
 			return result;
 		};
 	}
 
-	// The desk carries two copies of DataTable: frappe.DataTable (forms, dialogs, Report
-	// View) and the global one query reports use, which report_tables.js wraps in a subclass.
-	// renderBody lives on the base class of each.
+	// The desk carries two copies of DataTable from the start: frappe.DataTable (forms and
+	// dialogs) and the global one of query reports and Report View, which report_tables.js
+	// wraps in a subclass. renderBody lives on the base class of each.
 	function base_of(Class) {
 		let proto = Class?.prototype;
 		while (proto && !Object.prototype.hasOwnProperty.call(proto, "renderBody")) {
@@ -98,6 +107,30 @@
 	}
 	patch(base_of(frappe.DataTable));
 	patch(base_of(window.DataTable));
+
+	// The Data Import preview loads later with a private third copy, so its tables are
+	// watched one by one as the preview builds them.
+	function with_watched_tables(Preview) {
+		const build = Preview?.prototype?._build_datatable;
+		if (typeof build !== "function" || build.rahparvazRowStyles) return Preview;
+		Preview.prototype._build_datatable = function (...args) {
+			const result = build.apply(this, args);
+			if (this.datatable) watch(this.datatable);
+			return result;
+		};
+		Preview.prototype._build_datatable.rahparvazRowStyles = true;
+		return Preview;
+	}
+	frappe.provide("frappe.data_import");
+	let preview = with_watched_tables(frappe.data_import.ImportPreview);
+	Object.defineProperty(frappe.data_import, "ImportPreview", {
+		configurable: true,
+		enumerable: true,
+		get: () => preview,
+		set(value) {
+			preview = with_watched_tables(value);
+		},
+	});
 
 	window.rahparvazTableRows = { style_rows };
 })();
