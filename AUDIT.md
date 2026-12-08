@@ -410,7 +410,7 @@ You approved both parts in the theme session ("Yes to both, put it live").
   - The job is still stopped after the migrate, and there are 16 fiscal years.
   - The theme options are in place. The theme files are served exactly as committed.
   - The 25 tests of the four affected modules pass, and so do the 5 JavaScript tests. The Error Log has no new entries since the start.
-  - **Not checked by me:** the pages in a browser. My browser pane didn't load any page that day. The theme session checks them.
+  - **In the browser:** checked by the theme session, not by me, because my browser pane didn't load any page that day. It found the release fine, and has follow-up fixes ready (`cde4db5`, not deployed).
 
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
@@ -419,11 +419,20 @@ You approved both parts in the theme session ("Yes to both, put it live").
 - 191 property setters, against 195 on the main site. The four extra ones repeat the length that the memorandum tables' JSON sets.
 - **L-20 (new, low, for step 10):** the Tafsili layer tables on Account are placed after `tafsili_rules_section`, a leftover field that only the main site has. They are hidden, so it doesn't show. Step 10 removes that field and has to give them another place anyway.
 
-**L-21 (new, medium, not fixed): there was no real backup history.**
+**L-21 (new, medium; fixed on 2026-12-08, your approval): there was no real backup history.**
 - `bench backup` first deletes the site's backups older than 23 hours, unless `keep_backups_for_hours` is set, and it isn't set here.
 - The six-hourly backup last ran on 2026-11-20. It needs cron, which stops with every container restart.
 - **What this means for this file:** the backups named in earlier entries no longer exist. Copies that do: `development/update-backup-20261027/` and `development/kept-backups/20261208-before-golab/`. The second holds the states before the fiscal-year cleanup and before this migrate.
-- **Proposed fix, for you to approve:** set `keep_backups_for_hours` to some weeks, and start cron and the bench with the container.
+- **Fix.** It is in the local bench and dev container setup, not in the app, so a server needs its own:
+  - `keep_backups_for_hours` is 720 (30 days) in `common_site_config.json`, for every site.
+  - `.devcontainer/backup-if-due.sh` runs from cron at 10 minutes past each hour. It backs up each site whose newest backup is about 6 hours old, and sets an incomplete dump aside so the next hour tries again. Bench's own line ran at four fixed times a day, which a machine that is often off misses.
+  - `.devcontainer/on-start.sh` puts back the hosts lines, the cron line and cron itself. It runs from the frappe user's `~/.profile`, so the first login shell after a container start does it; VS Code opens one when it connects. A rebuilt container also runs it as `postStartCommand`. VS Code doesn't apply a new `postStartCommand` to an existing container.
+- **Tested:**
+  - A new backup kept two from November, and a second run did nothing.
+  - With cron stopped and the hosts lines removed, a login shell brought both back. The first version of that check was fooled by dead cron processes, which this container never cleans up.
+  - Cron's own first run, at 10:10 UTC, made an intact backup.
+- **Not tested:** a real container restart, because other sessions were using the bench.
+- **Still open:** the backups are on the same drive as the database, and the bench itself still has to be started by hand.
 
 **Decisions on 2026-11-24**
 - **Q11:** the files with real company figures stay out of git: the fund and Veresk scripts in `data-migrations/`, `reports/`, `research_notes/` and the reconciliation `.docx`.
@@ -1467,7 +1476,7 @@ These are only the questions the code and data can't answer.
 | L-18 | Low | Year end | A ledger row without a cost center could not be closed: ERPNext gives the closing row the default (fixed in step 8) |
 | L-19 | Low | Chart of accounts | HRMS adds an unnumbered «Expense Claims» ledger to every company's chart on save (found after step 9; fixed in the data of the four companies on 2026-11-24) |
 | L-20 | Low | Schema | On a fresh site the Tafsili layer tables on Account are placed after a field that doesn't exist (hidden, for step 10) |
-| L-21 | Medium | Operations | Every backup deletes those older than 23 hours, and the automatic backups stop with each container restart |
+| L-21 | Medium | Operations | Every backup deleted those older than 23 hours, and the automatic backups stopped with each container restart (fixed on 2026-12-08 in the local setup) |
 
 ---
 
