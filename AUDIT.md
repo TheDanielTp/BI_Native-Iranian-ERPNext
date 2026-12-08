@@ -393,6 +393,43 @@ The year-end check world also deletes the drafts other checks left in the test c
     - the Fund and Veresk, which never had one.
   - **For a new company:** set these five rows before its first save, or HRMS adds the ledger again.
 
+**Deploy of 2026-12-08: the Golab theme, table fixes, Persian wording, and two fiscal years**
+
+You approved both parts in the theme session ("Yes to both, put it live").
+
+- **Code:** the theme session's `84a5843`, `7718e27`, `4d7bfa6` and `624730e`, plus `aa0ace8`.
+  - `aa0ace8` is mine. The patch `v1_1.restore_sidebar_labels` now returns early on a site without the Sidebar doctype, so it can't stop the migrate of a server on another Frappe version.
+  - The patch puts the app's own labels back on sidebar items that were saved with Persian text, so later wording reaches them.
+- **Fiscal years (part of Q15):**
+  - `2025-2026` is deleted with Frappe's normal delete. It had no company, and nothing linked to it.
+  - `2026-2027` is renamed «1405-1406 صندوق». Its dates and its one company, the Fund, are unchanged.
+  - ERPNext's daily job `auto_create_fiscal_year`, which made both, is stopped. Each new fiscal year now has to be created by hand, the next one before 21 March 2027.
+  - Still open in Q15: the four misaligned years (H-18).
+- **Verified on the deployed code:**
+  - Migrate took 11 minutes. The patch changed 50 labels, all in the Accounts sidebar, and nothing else about the 33 sidebars and 647 items.
+  - The job is still stopped after the migrate, and there are 16 fiscal years.
+  - The theme options are in place. The theme files are served exactly as committed.
+  - The 25 tests of the four affected modules pass, and so do the 5 JavaScript tests. The Error Log has no new entries since the start.
+  - **Not checked by me:** the pages in a browser. My browser pane didn't load any page that day. The theme session checks them.
+
+**Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
+- all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
+- every money column at `decimal(30,9)`, the closing voucher types and the Account title setting in place, and the register on;
+- 11 Tafsili Types and 50 Account Categories on both sites;
+- 191 property setters, against 195 on the main site. The four extra ones repeat the length that the memorandum tables' JSON sets.
+- **L-20 (new, low, for step 10):** the Tafsili layer tables on Account are placed after `tafsili_rules_section`, a leftover field that only the main site has. They are hidden, so it doesn't show. Step 10 removes that field and has to give them another place anyway.
+
+**L-21 (new, medium, not fixed): there was no real backup history.**
+- `bench backup` first deletes the site's backups older than 23 hours, unless `keep_backups_for_hours` is set, and it isn't set here.
+- The six-hourly backup last ran on 2026-11-20. It needs cron, which stops with every container restart.
+- **What this means for this file:** the backups named in earlier entries no longer exist. Copies that do: `development/update-backup-20261027/` and `development/kept-backups/20261208-before-golab/`. The second holds the states before the fiscal-year cleanup and before this migrate.
+- **Proposed fix, for you to approve:** set `keep_backups_for_hours` to some weeks, and start cron and the bench with the container.
+
+**Decisions on 2026-11-24**
+- **Q11:** the files with real company figures stay out of git: the fund and Veresk scripts in `data-migrations/`, `reports/`, `research_notes/` and the reconciliation `.docx`.
+- **Q14:** `core.fileMode` is false in the app's repository and in frappe, erpnext and hrms.
+- **Branches:** `main` is the one main line. 13 branches that were already part of it are deleted.
+
 **Owner requests handled during Phase 4 (2026-11-03)**
 - **Statement of Financial Position:** the account code now comes before the title, and the report offers ERPNext's "Group by Dimension" filter. Requested through the fund data session.
   - The filter needed the adapters too. ERPNext 16.52's Balance Sheet, Profit and Loss and Cash Flow group their columns by a dimension (`build_period_list`), but our Jalali adapters built only the periods, so ERPNext's own filter on those three reports was silently ignored.
@@ -1429,6 +1466,8 @@ These are only the questions the code and data can't answer.
 | L-17 | Low | Year end | An earlier open year stops the closing at its second step with an unclear message; the preview doesn't warn (fixed in step 8) |
 | L-18 | Low | Year end | A ledger row without a cost center could not be closed: ERPNext gives the closing row the default (fixed in step 8) |
 | L-19 | Low | Chart of accounts | HRMS adds an unnumbered «Expense Claims» ledger to every company's chart on save (found after step 9; fixed in the data of the four companies on 2026-11-24) |
+| L-20 | Low | Schema | On a fresh site the Tafsili layer tables on Account are placed after a field that doesn't exist (hidden, for step 10) |
+| L-21 | Medium | Operations | Every backup deletes those older than 23 hours, and the automatic backups stop with each container restart |
 
 ---
 
