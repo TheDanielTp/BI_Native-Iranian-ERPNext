@@ -1,0 +1,358 @@
+/* Golab (rosewater) desk theme: damask rose with mauve, plum and lilac, on pale petal
+ * paper scattered with small rose blossoms, with a petal-pink sidebar under a fine grid
+ * of rosewater drops; mulberry and wine by night. Only colours and ornaments live here; desk_themes.css applies
+ * them to the desk for every Rahparvaz theme.
+ */
+
+[data-rp-theme="golab"] {
+	--rp-golab-50: #fdf0f4;
+	--rp-golab-100: #fadfe8;
+	--rp-golab-200: #f4bdd0;
+	--rp-golab-300: #f596b7;
+	--rp-golab-500: #cd3f7e;
+	--rp-golab-600: #c02f72;
+	--rp-golab-700: #a3245f;
+	--rp-golab-800: #6e1f45;
+	--rp-golab-900: #4a1830;
+
+	/* Report summaries cycle rose, mauve, plum, dusty rose. */
+	--rp-tile-2: #8a5a96;
+	--rp-tile-3: #6b2f5c;
+	--rp-tile-4: #b06a86;
+
+	/* Sidebar (night): wine under a fine grid of rosewater drops. The light
+	 * mode overrides these below. */
+	--rp-sidebar-text: #fbe9ef;
+	--rp-sidebar-muted: #e2b7c6;
+	--rp-sidebar-light: #d3a0b2;
+	--rp-sidebar-faint: #c08a9e;
+	--rp-sidebar-soft: #edcad6;
+	--rp-sidebar-softer: #f5dbe4;
+	--rp-sidebar-icon: #f0cbd8;
+	--rp-sidebar-toggle: #58223c;
+	--rp-sidebar-tile: @@DROPS_DARK@@;
+
+	/* App icons: shift Frappe's blue to rose. */
+	--rp-icon-filter: hue-rotate(128deg) saturate(0.75) brightness(0.92);
+	--rp-icon-shadow: 0 6px 14px -6px rgba(110, 31, 69, 0.45);
+	--rp-letter-tile: #8a6474;
+}
+
+/* --- Golab Light -------------------------------------------------------------- */
+
+[data-rp-theme="golab"][data-theme="light"] {
+	/* Petal-grey lights, plum-ink darks. */
+	--gray-50: #fdf6f8;
+	--gray-100: #f4edef;
+	--gray-200: #e9e2e4;
+	--gray-300: #dbd4d6;
+	--gray-400: #beb6b9;
+	--gray-500: #958b8e;
+	--gray-600: #736d6f;
+	--gray-700: #574a4e;
+	--gray-800: #432f36;
+	--gray-900: #2d1b22;
+	--gray-450: #a9a0a3;
+	--gray-950: #1d1216;
+
+	/* Accent: mauve, beside the rose. */
+	--rp-accent: #915f99;
+	--rp-accent-soft: rgba(145, 95, 153, 0.2);
+	--rp-ink: #7a1f4b;
+	/* Small rose blossoms and loose petals scattered over the paper. */
+	--rp-canvas-pattern: @@BLOSSOM_LIGHT@@;
+	/* Page header: rose wash. */
+	--rp-head-from: #fadbe5;
+	--rp-head-to: #fdeff3;
+	--rp-head-border: #f3cad8;
+	--rp-head-btn-bg: #f7cedb;
+	--rp-head-btn-hover: #f1bbcd;
+	--rp-head-btn-text: #7a1f4b;
+	/* Sidebar (light): solid petal pink, a clear step deeper than the paper, with
+	 * plum-ink text over a fine grid of drops and a mauve rule on the content edge. */
+	--rp-sidebar-bg: #f7c7d6;
+	--rp-sidebar-tile: @@DROPS_LIGHT@@;
+	--rp-sidebar-toggle: #f7c7d6;
+	--rp-sidebar-edge: rgba(145, 95, 153, 0.42);
+	--rp-sidebar-strong: #350f20;
+	--rp-sidebar-text: #47172c;
+	--rp-sidebar-muted: #6e3f51;
+	--rp-sidebar-light: #7b4d5f;
+	--rp-sidebar-faint: #815968;
+	--rp-sidebar-soft: #58273c;
+	--rp-sidebar-softer: #4e1d33;
+	--rp-sidebar-icon: #962158;
+	--rp-sidebar-hover: rgba(160, 36, 95, 0.1);
+	--rp-sidebar-active: rgba(255, 255, 255, 0.75);
+	--rp-sidebar-line: rgba(160, 36, 95, 0.16);
+	--rp-canvas-glow: radial-gradient(1100px 520px at 100% -8%, rgba(205, 63, 126, 0.09), transparent 62%),
+		radial-gradient(900px 480px at 0% 108%, rgba(145, 95, 153, 0.09), transparent 60%);
+
+	/* Brand: rose #c02f72 carries white text at 5.4:1. */
+	--rp-btn-from: #c93a7a;
+	--rp-btn-to: #ad2766;
+	--rp-btn-hover-from: #b92c6e;
+	--rp-btn-hover-to: #961f57;
+	--rp-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(58, 18, 36, 0.35);
+	--primary: var(--rp-golab-600);
+	--primary-color: var(--rp-golab-600);
+	--brand-color: var(--rp-golab-600);
+	--btn-primary: var(--rp-golab-600);
+	--border-primary: var(--rp-golab-500);
+	--progress-bar-bg: var(--rp-golab-500);
+	--checkbox-color: var(--rp-golab-600);
+	--checkbox-focus-shadow: 0 0 0 2px var(--rp-golab-200);
+	--focus-default: 0 0 0 2px var(--rp-golab-200);
+	--focus-blue: 0 0 0 2px var(--rp-golab-200);
+	--switch-bg: var(--gray-400);
+	--date-active-bg: var(--rp-golab-600);
+	--date-active-text: #ffffff;
+	--date-range-bg: var(--rp-golab-50);
+	--highlight-shadow: 1px 1px 10px var(--rp-golab-50), 0 0 4px var(--rp-golab-500);
+	--icon-stroke: var(--gray-800);
+
+	/* Surfaces: pale petal paper, white cards, rose-tinted hover. */
+	--bg-color: #fbf2f5;
+	--fg-color: #ffffff;
+	--card-bg: #ffffff;
+	--modal-bg: #ffffff;
+	--popover-bg: #ffffff;
+	--subtle-accent: #f1eaec;
+	--subtle-fg: var(--gray-100);
+	--fg-hover-color: #f3ecee;
+	--control-bg: #f5eef0;
+	--control-bg-on-gray: var(--gray-200);
+	--highlight-color: #fdeaf0;
+	--yellow-highlight-color: #faf1da;
+	--btn-default-bg: #f0e9eb;
+	--btn-default-hover-bg: #e5dee0;
+	--btn-ghost-hover-bg: #ede6e8;
+
+	--text-color: #37252c;
+	--heading-color: #2d1b22;
+	--text-neutral: #2d1b22;
+	--text-muted: #67585d;
+	--text-light: #75656a;
+
+	--border-color: #e6e0e2;
+	--dark-border-color: #d7d0d2;
+	--table-border-color: #ebe4e6;
+	--btn-group-border-color: #dbd4d6;
+
+	/* Espresso tokens (Frappe 16.53+). The legacy names above are now aliases of
+	 * these and new components read them directly; surface-gray-5..10 and
+	 * outline-gray-5..9 follow the gray ramp. */
+	--surface-base: #ffffff;
+	--surface-sidebar: #f1eaec;
+	--surface-elevation-1: #ffffff;
+	--surface-elevation-2: #ffffff;
+	--surface-elevation-3: #ffffff;
+	--ink-base: #ffffff;
+	--outline-base: #ffffff;
+	--outline-elevation-1: #e9e2e4;
+	--outline-elevation-2: #e9e2e4;
+	--surface-gray-1: #fbf4f6;
+	--surface-gray-2: #f4edef;
+	--surface-gray-3: #e9e2e4;
+	--surface-gray-4: #dbd4d6;
+	--ink-gray-1: #e9e2e4;
+	--ink-gray-2: #dbd4d6;
+	--ink-gray-3: #beb6b9;
+	--ink-gray-4: #958b8e;
+	--ink-gray-5: #75656a;
+	--ink-gray-6: #67585d;
+	--ink-gray-7: #574a4e;
+	--ink-gray-8: #37252c;
+	--ink-gray-9: #2d1b22;
+	--outline-gray-1: #e9e2e4;
+	--outline-gray-2: #dbd4d6;
+	--outline-gray-3: #beb6b9;
+	--outline-gray-4: #958b8e;
+
+	/* Ink-tinted shadows. */
+	--shadow-xs: 0 0.5px 0 rgba(45, 27, 34, 0.04), 0 0 0 1px rgba(45, 27, 34, 0.07),
+		0 2px 4px rgba(45, 27, 34, 0.04);
+	--shadow-sm: 0 1px 2px rgba(45, 27, 34, 0.07), 0 1px 1px rgba(45, 27, 34, 0.04);
+	--shadow-base: 0 0 1px rgba(45, 27, 34, 0.3), 0 1px 3px rgba(45, 27, 34, 0.08);
+	--shadow-md: 0 0 1px rgba(45, 27, 34, 0.12), 0 1px 3px rgba(45, 27, 34, 0.08),
+		0 4px 10px -2px rgba(45, 27, 34, 0.08);
+	--shadow-lg: 0 0 1px rgba(45, 27, 34, 0.25), 0 8px 16px -6px rgba(45, 27, 34, 0.12);
+	--shadow-xl: 0 0 1px rgba(45, 27, 34, 0.16), 0 2px 4px rgba(45, 27, 34, 0.05),
+		0 10px 20px -6px rgba(45, 27, 34, 0.12);
+	--shadow-2xl: 0 0 1px rgba(45, 27, 34, 0.18), 0 2px 4px rgba(45, 27, 34, 0.05),
+		0 14px 28px -6px rgba(45, 27, 34, 0.14);
+	--card-shadow: var(--shadow-sm);
+	--modal-shadow: var(--shadow-xl);
+	--rp-card-shadow: 0 0 0 1px rgba(45, 27, 34, 0.06), 0 1px 2px rgba(45, 27, 34, 0.05),
+		0 6px 18px -8px rgba(45, 27, 34, 0.16);
+
+	--rp-table-head-bg: #fae3ea;
+	--rp-table-head-text: #7a1f4b;
+	--rp-row-tint: var(--rp-golab-600);
+	/* Ledger rows: a blush stripe; totals step into rose. */
+	--rp-row-alt: #fcf1f6;
+	--rp-row-total: #fbdce6;
+	--rp-row-grand: #f6c6d6;
+
+	/* Frappe's hue ramps in the theme's palette (generated by build_themes.py): badges,
+	 * avatars, alerts and pills draw from these. Statuses keep their meaning in tuned tones. */
+	@@RAMPS_LIGHT@@
+
+	/* Charts (desk_themes.js): categorical palette, the theme's tone of each hue
+	 * family (requested colours keep their meaning), and the heatmap ramp. */
+	--rp-chart-1: #c73878; --rp-chart-2: #6b2f5c; --rp-chart-3: #eda0bb; --rp-chart-4: #9a6cb0; --rp-chart-5: #a3485f; --rp-chart-6: #c3a6d2;
+	@@CHART_TONES_LIGHT@@ --rp-chart-grey: #958b8e;
+	--rp-chart-heat-0: #f3e6eb; --rp-chart-heat-1: #f7c9d8; --rp-chart-heat-2: #ec92b2; --rp-chart-heat-3: #cf4a85; --rp-chart-heat-4: #8c1f54;
+
+	--scrollbar-thumb-color: #ccc5c7;
+	--scrollbar-track-color: transparent;
+}
+
+/* --- Golab Night -------------------------------------------------------------- */
+
+[data-rp-theme="golab"][data-theme="dark"] {
+	/* Mulberry ramp; Frappe's dark theme maps text to 50-400 and surfaces to 700-900. */
+	--gray-50: #f5eef1;
+	--gray-100: #eae2e6;
+	--gray-200: #d6c9d0;
+	--gray-300: #bdacb5;
+	--gray-400: #a08e97;
+	--gray-500: #816e78;
+	--gray-600: #614d58;
+	--gray-700: #362830;
+	--gray-800: #291d24;
+	--gray-900: #1f151b;
+	--gray-450: #907e87;
+	--gray-950: #190f15;
+
+	--rp-accent: #c9a0d0;
+	--rp-accent-soft: rgba(201, 160, 208, 0.26);
+	--rp-ink: #ffb9d0;
+	--rp-canvas-pattern: @@BLOSSOM_DARK@@;
+	--rp-head-from: #42182d;
+	--rp-head-to: #28131d;
+	--rp-head-border: #54243b;
+	--rp-head-btn-bg: #51213a;
+	--rp-head-btn-hover: #632b48;
+	--rp-head-btn-text: #ffc9da;
+	/* Sidebar (night): lifted above the page so it reads as its own panel, with a pale rose rule. */
+	--rp-sidebar-bg: linear-gradient(180deg, #642745 0%, #54203a 55%, #471b31 100%);
+	--rp-sidebar-toggle: #54203a;
+	--rp-sidebar-edge: rgba(244, 189, 208, 0.28);
+	--rp-canvas-glow: radial-gradient(1100px 520px at 100% -8%, rgba(245, 150, 183, 0.09), transparent 62%),
+		radial-gradient(900px 480px at 0% 108%, rgba(201, 160, 208, 0.06), transparent 60%);
+	--rp-tile-2: #c9a0d0;
+	--rp-tile-3: #e08fb4;
+	--rp-tile-4: #e6b3c4;
+
+	/* Night buttons carry dark text (Frappe sets --neutral to black), so a light rose reads well. */
+	--rp-btn-from: #fba8c4;
+	--rp-btn-to: #f087ab;
+	--rp-btn-hover-from: #ffbdd2;
+	--rp-btn-hover-to: #f596b7;
+	--rp-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+	--primary: #f596b7;
+	--primary-color: #f596b7;
+	--brand-color: #f596b7;
+	--btn-primary: #f596b7;
+	--border-primary: #f596b7;
+	--progress-bar-bg: #f596b7;
+	--checkbox-focus-shadow: 0 0 0 2px var(--rp-golab-800);
+	--focus-default: 0 0 0 2px var(--rp-golab-800);
+	--focus-blue: 0 0 0 2px var(--rp-golab-800);
+	--date-active-bg: #f596b7;
+	--date-active-text: #190f15;
+	--highlight-shadow: 1px 1px 10px var(--rp-golab-900), 0 0 4px var(--rp-golab-300);
+	--icon-stroke: var(--gray-300);
+
+	--bg-color: #190f15;
+	--fg-color: #21161c;
+	--card-bg: #21161c;
+	--modal-bg: #261a21;
+	--popover-bg: #261a21;
+	--subtle-accent: #261a21;
+	--subtle-fg: #2e2128;
+	--fg-hover-color: #2c1e26;
+	--control-bg: #2c1e26;
+	--control-bg-on-gray: #2e2128;
+	--awesomplete-hover-bg: #2e2128;
+	--highlight-color: #3a1a29;
+	--btn-default-bg: #2e2028;
+	--btn-default-hover-bg: #3b2933;
+	--btn-ghost-hover-bg: #2e2028;
+
+	--border-color: #30242b;
+	--dark-border-color: #46363e;
+	--table-border-color: #30242b;
+	--btn-group-border-color: #362830;
+
+	/* Espresso tokens (Frappe 16.53+). The legacy names above are now aliases of
+	 * these and new components read them directly; surface-gray-5..10 and
+	 * outline-gray-5..9 follow the gray ramp. */
+	--surface-base: #21161c;
+	--surface-sidebar: #1f131a;
+	--surface-elevation-1: #261a21;
+	--surface-elevation-2: #261a21;
+	--surface-elevation-3: #422f39;
+	--ink-base: #190f15;
+	--outline-base: #21161c;
+	--outline-elevation-1: #3b2b33;
+	--outline-elevation-2: #3b2b33;
+	--surface-gray-1: #261a21;
+	--surface-gray-2: #2d1f27;
+	--surface-gray-3: #35262e;
+	--surface-gray-4: #422f39;
+	--ink-gray-1: #261a21;
+	--ink-gray-2: #422f39;
+	--ink-gray-3: #745f6b;
+	--ink-gray-4: #816e78;
+	--ink-gray-5: #98868f;
+	--ink-gray-6: #a8969f;
+	--ink-gray-7: #bcadb5;
+	--ink-gray-8: #dacfd5;
+	--ink-gray-9: #f5eef1;
+	--outline-gray-1: #2d1f27;
+	--outline-gray-2: #3b2b33;
+	--outline-gray-3: #493741;
+	--outline-gray-4: #8a7781;
+
+	--shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+	--shadow-base: 0 0 1px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.35);
+	--shadow-md: 0 0 1px rgba(0, 0, 0, 0.5), 0 4px 10px -2px rgba(0, 0, 0, 0.45);
+	--shadow-lg: 0 0 1px rgba(0, 0, 0, 0.6), 0 8px 16px -6px rgba(0, 0, 0, 0.55);
+	--shadow-xl: 0 0 1px rgba(0, 0, 0, 0.6), 0 10px 20px -6px rgba(0, 0, 0, 0.55);
+	--shadow-2xl: 0 0 1px rgba(0, 0, 0, 0.6), 0 14px 28px -6px rgba(0, 0, 0, 0.6);
+	--rp-card-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 8px 20px -10px rgba(0, 0, 0, 0.65);
+
+	--rp-table-head-bg: #3a1929;
+	--rp-table-head-text: #ffb9d0;
+	--rp-row-tint: #f596b7;
+	--rp-row-alt: #2f1f27;
+	--rp-row-total: #452231;
+	--rp-row-grand: #58293c;
+
+	/* Frappe's hue ramps in the theme's palette (generated by build_themes.py): badges,
+	 * avatars, alerts and pills draw from these. Statuses keep their meaning in tuned tones. */
+	@@RAMPS_DARK@@
+
+	--rp-chart-1: #f596b7; --rp-chart-2: #b98ac6; --rp-chart-3: #d4527f; --rp-chart-4: #f3cbd8; --rp-chart-5: #8f5aa0; --rp-chart-6: #b98494;
+	@@CHART_TONES_DARK@@ --rp-chart-grey: #816e78;
+	--rp-chart-heat-0: #2a1c23; --rp-chart-heat-1: #50233a; --rp-chart-heat-2: #863259; --rp-chart-heat-3: #c4527f; --rp-chart-heat-4: #f596b7;
+
+	--scrollbar-thumb-color: #422f39;
+	--scrollbar-track-color: transparent;
+}
+
+/* Before desk_themes.js runs, <html> still carries the stored value
+ * (e.g. data-theme="golab dark"), so paint the splash in the right tone. */
+html[data-theme="golab light"] body {
+	background: #fbf2f5;
+}
+html[data-theme="golab dark"] body {
+	background: #190f15;
+}
+@media (prefers-color-scheme: dark) {
+	html[data-theme="golab automatic"] body {
+		background: #190f15;
+	}
+}

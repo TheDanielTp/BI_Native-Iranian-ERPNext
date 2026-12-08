@@ -32,6 +32,14 @@
 				info: "Switches between Zarrin Light and Zarrin Night with the system theme",
 			},
 		},
+		golab: {
+			light: { label: "Golab Light", info: "Damask rose on petal paper" },
+			dark: { label: "Golab Night", info: "Rose on deep mulberry" },
+			automatic: {
+				label: "Golab Automatic",
+				info: "Switches between Golab Light and Golab Night with the system theme",
+			},
+		},
 	};
 	const root = document.documentElement;
 

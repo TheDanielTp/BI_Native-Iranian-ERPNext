@@ -1,6 +1,6 @@
 """Build the desk theme stylesheets from their templates.
 
-Usage: python scripts/themes/build_themes.py [firuzeh|lajevard|zarrin ...]
+Usage: python scripts/themes/build_themes.py [firuzeh|lajevard|zarrin|golab ...]
 
 Each theme's colours live in scripts/themes/<theme>_template.css. Its ornaments (the
 page pattern and the sidebar tile) are SVGs drawn here and URL-encoded into the
@@ -153,7 +153,50 @@ ZARRIN = {
 }
 
 
-THEMES = {"firuzeh": FIRUZEH, "lajevard": LAJEVARD, "zarrin": ZARRIN}
+# --- Golab -----------------------------------------------------------------------------
+
+# (x, y, scale, rotation) of the blossoms and of the loose petals on a 200px tile.
+BLOSSOMS = [(34, 40, 1.05, 10), (138, 28, 0.75, 40), (164, 124, 1.1, -15), (70, 138, 0.8, 25)]
+PETALS = [(92, 74, 0.8, 70), (22, 104, 0.6, 150), (118, 178, 0.75, 20), (182, 70, 0.6, 110)]
+PETAL = "M0 0C-3.4 -1.8 -3.6 -6.6 -.9 -7.4L0 -6.6 .9 -7.4C3.6 -6.6 3.4 -1.8 0 0z"
+
+
+# Page: small five-petal rose blossoms and loose petals scattered over the paper.
+def blossom(color, opacity, heart, heart_opacity):
+	petals = "".join(f"<path d='{PETAL}' transform='rotate({angle})'/>" for angle in range(0, 360, 72))
+	flowers = "".join(
+		f"<use href='#f' transform='translate({x} {y}) rotate({r}) scale({s})'/>" for x, y, s, r in BLOSSOMS
+	)
+	loose = "".join(
+		f"<path d='{PETAL}' transform='translate({x} {y}) rotate({r}) scale({s})'/>" for x, y, s, r in PETALS
+	)
+	hearts = "".join(f"<circle cx='{x}' cy='{y}' r='{1.5 * s:.2f}'/>" for x, y, s, _r in BLOSSOMS)
+	return url(
+		f"<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'>"
+		f"<defs><g id='f'>{petals}</g></defs><g fill='{color}' fill-opacity='{opacity}'>{flowers}{loose}</g>"
+		f"<g fill='{heart}' fill-opacity='{heart_opacity}'>{hearts}</g></svg>"
+	)
+
+
+# Sidebar: rosewater drops in a half-drop grid, small enough to sit under the labels.
+def drops(color, opacity):
+	drop = "M0 -4.2C1.5 -1.9 2.6 -.5 2.6 1.1A2.6 2.6 0 0 1 -2.6 1.1C-2.6 -.5 -1.5 -1.9 0 -4.2z"
+	return url(
+		f"<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'>"
+		f"<g fill='{color}' fill-opacity='{opacity}'><path d='{drop}' transform='translate(7 8)'/>"
+		f"<path d='{drop}' transform='translate(21 22) scale(.7)'/></g></svg>"
+	)
+
+
+GOLAB = {
+	"BLOSSOM_LIGHT": blossom("#d8477f", "0.1", "#915f99", "0.2"),
+	"BLOSSOM_DARK": blossom("#f596b7", "0.06", "#c9a0d0", "0.14"),
+	"DROPS_LIGHT": drops("#b02e69", "0.13"),
+	"DROPS_DARK": drops("#f6bfd1", "0.1"),
+}
+
+
+THEMES = {"firuzeh": FIRUZEH, "lajevard": LAJEVARD, "zarrin": ZARRIN, "golab": GOLAB}
 
 
 # --- Palettes ---------------------------------------------------------------------------
@@ -203,6 +246,21 @@ PALETTES = {
 		"violet": (60, 0.3),
 		"purple": (45, 0.4),
 		"pink": (35, 0.5),
+	},
+	# Damask rose, with mauve, plum and lilac. Red is turned to brick so that a warning
+	# never reads as the theme's own pink.
+	"golab": {
+		"red": (32, 0.85),
+		"orange": (52, 0.74),
+		"amber": (66, 0.66),
+		"yellow": (78, 0.6),
+		"green": (152, 0.5),
+		"teal": (330, 0.62),
+		"cyan": (312, 0.6),
+		"blue": (318, 0.6),
+		"violet": (302, 0.6),
+		"purple": (334, 0.62),
+		"pink": (358, 0.95),
 	},
 }
 # The hue families desk_themes.js asks the theme for when a chart requests a colour.

@@ -35,6 +35,7 @@ app_include_css = [
 	"/assets/rahparvaz/css/firuzeh_theme.css?v=20261208-1",
 	"/assets/rahparvaz/css/lajevard_theme.css?v=20261208-1",
 	"/assets/rahparvaz/css/zarrin_theme.css?v=20261208-1",
+	"/assets/rahparvaz/css/golab_theme.css?v=20261208-1",
 ]
 app_include_js = [
 	"/assets/rahparvaz/js/tafsili_entry.js?v=20261020-4",

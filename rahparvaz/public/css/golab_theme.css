@@ -1,0 +1,378 @@
+/* Golab (rosewater) desk theme: damask rose with mauve, plum and lilac, on pale petal
+ * paper scattered with small rose blossoms, with a petal-pink sidebar under a fine grid
+ * of rosewater drops; mulberry and wine by night. Only colours and ornaments live here; desk_themes.css applies
+ * them to the desk for every Rahparvaz theme.
+ */
+
+[data-rp-theme="golab"] {
+	--rp-golab-50: #fdf0f4;
+	--rp-golab-100: #fadfe8;
+	--rp-golab-200: #f4bdd0;
+	--rp-golab-300: #f596b7;
+	--rp-golab-500: #cd3f7e;
+	--rp-golab-600: #c02f72;
+	--rp-golab-700: #a3245f;
+	--rp-golab-800: #6e1f45;
+	--rp-golab-900: #4a1830;
+
+	/* Report summaries cycle rose, mauve, plum, dusty rose. */
+	--rp-tile-2: #8a5a96;
+	--rp-tile-3: #6b2f5c;
+	--rp-tile-4: #b06a86;
+
+	/* Sidebar (night): wine under a fine grid of rosewater drops. The light
+	 * mode overrides these below. */
+	--rp-sidebar-text: #fbe9ef;
+	--rp-sidebar-muted: #e2b7c6;
+	--rp-sidebar-light: #d3a0b2;
+	--rp-sidebar-faint: #c08a9e;
+	--rp-sidebar-soft: #edcad6;
+	--rp-sidebar-softer: #f5dbe4;
+	--rp-sidebar-icon: #f0cbd8;
+	--rp-sidebar-toggle: #58223c;
+	--rp-sidebar-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='%23f6bfd1' fill-opacity='0.1'%3E%3Cpath d='M0 -4.2C1.5 -1.9 2.6 -.5 2.6 1.1A2.6 2.6 0 0 1 -2.6 1.1C-2.6 -.5 -1.5 -1.9 0 -4.2z' transform='translate%287 8%29'/%3E%3Cpath d='M0 -4.2C1.5 -1.9 2.6 -.5 2.6 1.1A2.6 2.6 0 0 1 -2.6 1.1C-2.6 -.5 -1.5 -1.9 0 -4.2z' transform='translate%2821 22%29 scale%28.7%29'/%3E%3C/g%3E%3C/svg%3E");
+
+	/* App icons: shift Frappe's blue to rose. */
+	--rp-icon-filter: hue-rotate(128deg) saturate(0.75) brightness(0.92);
+	--rp-icon-shadow: 0 6px 14px -6px rgba(110, 31, 69, 0.45);
+	--rp-letter-tile: #8a6474;
+}
+
+/* --- Golab Light -------------------------------------------------------------- */
+
+[data-rp-theme="golab"][data-theme="light"] {
+	/* Petal-grey lights, plum-ink darks. */
+	--gray-50: #fdf6f8;
+	--gray-100: #f4edef;
+	--gray-200: #e9e2e4;
+	--gray-300: #dbd4d6;
+	--gray-400: #beb6b9;
+	--gray-500: #958b8e;
+	--gray-600: #736d6f;
+	--gray-700: #574a4e;
+	--gray-800: #432f36;
+	--gray-900: #2d1b22;
+	--gray-450: #a9a0a3;
+	--gray-950: #1d1216;
+
+	/* Accent: mauve, beside the rose. */
+	--rp-accent: #915f99;
+	--rp-accent-soft: rgba(145, 95, 153, 0.2);
+	--rp-ink: #7a1f4b;
+	/* Small rose blossoms and loose petals scattered over the paper. */
+	--rp-canvas-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Cdefs%3E%3Cg id='f'%3E%3Cpath d='M0 0C-3.4 -1.8 -3.6 -6.6 -.9 -7.4L0 -6.6 .9 -7.4C3.6 -6.6 3.4 -1.8 0 0z' transform='rotate%280%29'/%3E%3Cpath d='M0 0C-3.4 -1.8 -3.6 -6.6 -.9 -7.4L0 -6.6 .9 -7.4C3.6 -6.6 3.4 -1.8 0 0z' transform='rotate%2872%29'/%3E%3Cpath d='M0 0C-3.4 -1.8 -3.6 -6.6 -.9 -7.4L0 -6.6 .9 -7.4C3.6 -6.6 3.4 -1.8 0 0z' transform='rotate%28144%29'/%3E%3Cpath d='M0 0C-3.4 -1.8 -3.6 -6.6 -.9 -7.4L0 -6.6 .9 -7.4C3.6 -6.6 3.4 -1.8 0 0z' transform='rotate%28216%29'/%3E%3Cpath d='M0 0C-3.4 -1.8 -3.6 -6.6 -.9 -7.4L0 -6.6 .9 -7.4C3.6 -6.6 3.4 -1.8 0 0z' transform='rotate%28288%29'/%3E%3C/g%3E%3C/defs%3E%3Cg fill='%23d8477f' fill-opacity='0.1'%3E%3Cuse href='%23f' transform='translate%2834 40%29 rotate%2810%29 scale%281.05%29'/%3E%3Cuse href='%23f' transform='translate%28138 28%29 rotate%2840%29 scale%280.75%29'/%3E%3Cuse href='%23f' transform='translate%28164 124%29 rotate%28-15%29 scale%281.1%29'/%3E%3Cuse href='%23f' transform='translate%2870 138%29 rotate%2825%29 scale%280.8%29'/%3E%3Cpath d='M0 0C-3.4 -1.8 -3.6 -6.6 -.9 -7.4L0 -6.6 .9 -7.4C3.6 -6.6 3.4 -1.8 0 0z' transform='translate%2892 74%29 rotate%2870%29 scale%280.8%29'/%3E%3Cpath d='M0 0C-3.4 -1.8 -3.6 -6.6 -.9 -7.4L0 -6.6 .9 -7.4C3.6 -6.6 3.4 -1.8 0 0z' transform='translate%2822 104%29 rotate%28150%29 scale%280.6%29'/%3E%3Cpath d='M0 0C-3.4 -1.8 -3.6 -6.6 -.9 -7.4L0 -6.6 .9 -7.4C3.6 -6.6 3.4 -1.8 0 0z' transform='translate%28118 178%29 rotate%2820%29 scale%280.75%29'/%3E%3Cpath d='M0 0C-3.4 -1.8 -3.6 -6.6 -.9 -7.4L0 -6.6 .9 -7.4C3.6 -6.6 3.4 -1.8 0 0z' transform='translate%28182 70%29 rotate%28110%29 scale%280.6%29'/%3E%3C/g%3E%3Cg fill='%23915f99' fill-opacity='0.2'%3E%3Ccircle cx='34' cy='40' r='1.58'/%3E%3Ccircle cx='138' cy='28' r='1.12'/%3E%3Ccircle cx='164' cy='124' r='1.65'/%3E%3Ccircle cx='70' cy='138' r='1.20'/%3E%3C/g%3E%3C/svg%3E");
+	/* Page header: rose wash. */
+	--rp-head-from: #fadbe5;
+	--rp-head-to: #fdeff3;
+	--rp-head-border: #f3cad8;
+	--rp-head-btn-bg: #f7cedb;
+	--rp-head-btn-hover: #f1bbcd;
+	--rp-head-btn-text: #7a1f4b;
+	/* Sidebar (light): solid petal pink, a clear step deeper than the paper, with
+	 * plum-ink text over a fine grid of drops and a mauve rule on the content edge. */
+	--rp-sidebar-bg: #f7c7d6;
+	--rp-sidebar-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='%23b02e69' fill-opacity='0.13'%3E%3Cpath d='M0 -4.2C1.5 -1.9 2.6 -.5 2.6 1.1A2.6 2.6 0 0 1 -2.6 1.1C-2.6 -.5 -1.5 -1.9 0 -4.2z' transform='translate%287 8%29'/%3E%3Cpath d='M0 -4.2C1.5 -1.9 2.6 -.5 2.6 1.1A2.6 2.6 0 0 1 -2.6 1.1C-2.6 -.5 -1.5 -1.9 0 -4.2z' transform='translate%2821 22%29 scale%28.7%29'/%3E%3C/g%3E%3C/svg%3E");
+	--rp-sidebar-toggle: #f7c7d6;
+	--rp-sidebar-edge: rgba(145, 95, 153, 0.42);
+	--rp-sidebar-strong: #350f20;
+	--rp-sidebar-text: #47172c;
+	--rp-sidebar-muted: #6e3f51;
+	--rp-sidebar-light: #7b4d5f;
+	--rp-sidebar-faint: #815968;
+	--rp-sidebar-soft: #58273c;
+	--rp-sidebar-softer: #4e1d33;
+	--rp-sidebar-icon: #962158;
+	--rp-sidebar-hover: rgba(160, 36, 95, 0.1);
+	--rp-sidebar-active: rgba(255, 255, 255, 0.75);
+	--rp-sidebar-line: rgba(160, 36, 95, 0.16);
+	--rp-canvas-glow: radial-gradient(1100px 520px at 100% -8%, rgba(205, 63, 126, 0.09), transparent 62%),
+		radial-gradient(900px 480px at 0% 108%, rgba(145, 95, 153, 0.09), transparent 60%);
+
+	/* Brand: rose #c02f72 carries white text at 5.4:1. */
+	--rp-btn-from: #c93a7a;
+	--rp-btn-to: #ad2766;
+	--rp-btn-hover-from: #b92c6e;
+	--rp-btn-hover-to: #961f57;
+	--rp-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(58, 18, 36, 0.35);
+	--primary: var(--rp-golab-600);
+	--primary-color: var(--rp-golab-600);
+	--brand-color: var(--rp-golab-600);
+	--btn-primary: var(--rp-golab-600);
+	--border-primary: var(--rp-golab-500);
+	--progress-bar-bg: var(--rp-golab-500);
+	--checkbox-color: var(--rp-golab-600);
+	--checkbox-focus-shadow: 0 0 0 2px var(--rp-golab-200);
+	--focus-default: 0 0 0 2px var(--rp-golab-200);
+	--focus-blue: 0 0 0 2px var(--rp-golab-200);
+	--switch-bg: var(--gray-400);
+	--date-active-bg: var(--rp-golab-600);
+	--date-active-text: #ffffff;
+	--date-range-bg: var(--rp-golab-50);
+	--highlight-shadow: 1px 1px 10px var(--rp-golab-50), 0 0 4px var(--rp-golab-500);
+	--icon-stroke: var(--gray-800);
+
+	/* Surfaces: pale petal paper, white cards, rose-tinted hover. */
+	--bg-color: #fbf2f5;
+	--fg-color: #ffffff;
+	--card-bg: #ffffff;
+	--modal-bg: #ffffff;
+	--popover-bg: #ffffff;
+	--subtle-accent: #f1eaec;
+	--subtle-fg: var(--gray-100);
+	--fg-hover-color: #f3ecee;
+	--control-bg: #f5eef0;
+	--control-bg-on-gray: var(--gray-200);
+	--highlight-color: #fdeaf0;
+	--yellow-highlight-color: #faf1da;
+	--btn-default-bg: #f0e9eb;
+	--btn-default-hover-bg: #e5dee0;
+	--btn-ghost-hover-bg: #ede6e8;
+
+	--text-color: #37252c;
+	--heading-color: #2d1b22;
+	--text-neutral: #2d1b22;
+	--text-muted: #67585d;
+	--text-light: #75656a;
+
+	--border-color: #e6e0e2;
+	--dark-border-color: #d7d0d2;
+	--table-border-color: #ebe4e6;
+	--btn-group-border-color: #dbd4d6;
+
+	/* Espresso tokens (Frappe 16.53+). The legacy names above are now aliases of
+	 * these and new components read them directly; surface-gray-5..10 and
+	 * outline-gray-5..9 follow the gray ramp. */
+	--surface-base: #ffffff;
+	--surface-sidebar: #f1eaec;
+	--surface-elevation-1: #ffffff;
+	--surface-elevation-2: #ffffff;
+	--surface-elevation-3: #ffffff;
+	--ink-base: #ffffff;
+	--outline-base: #ffffff;
+	--outline-elevation-1: #e9e2e4;
+	--outline-elevation-2: #e9e2e4;
+	--surface-gray-1: #fbf4f6;
+	--surface-gray-2: #f4edef;
+	--surface-gray-3: #e9e2e4;
+	--surface-gray-4: #dbd4d6;
+	--ink-gray-1: #e9e2e4;
+	--ink-gray-2: #dbd4d6;
+	--ink-gray-3: #beb6b9;
+	--ink-gray-4: #958b8e;
+	--ink-gray-5: #75656a;
+	--ink-gray-6: #67585d;
+	--ink-gray-7: #574a4e;
+	--ink-gray-8: #37252c;
+	--ink-gray-9: #2d1b22;
+	--outline-gray-1: #e9e2e4;
+	--outline-gray-2: #dbd4d6;
+	--outline-gray-3: #beb6b9;
+	--outline-gray-4: #958b8e;
+
+	/* Ink-tinted shadows. */
+	--shadow-xs: 0 0.5px 0 rgba(45, 27, 34, 0.04), 0 0 0 1px rgba(45, 27, 34, 0.07),
+		0 2px 4px rgba(45, 27, 34, 0.04);
+	--shadow-sm: 0 1px 2px rgba(45, 27, 34, 0.07), 0 1px 1px rgba(45, 27, 34, 0.04);
+	--shadow-base: 0 0 1px rgba(45, 27, 34, 0.3), 0 1px 3px rgba(45, 27, 34, 0.08);
+	--shadow-md: 0 0 1px rgba(45, 27, 34, 0.12), 0 1px 3px rgba(45, 27, 34, 0.08),
+		0 4px 10px -2px rgba(45, 27, 34, 0.08);
+	--shadow-lg: 0 0 1px rgba(45, 27, 34, 0.25), 0 8px 16px -6px rgba(45, 27, 34, 0.12);
+	--shadow-xl: 0 0 1px rgba(45, 27, 34, 0.16), 0 2px 4px rgba(45, 27, 34, 0.05),
+		0 10px 20px -6px rgba(45, 27, 34, 0.12);
+	--shadow-2xl: 0 0 1px rgba(45, 27, 34, 0.18), 0 2px 4px rgba(45, 27, 34, 0.05),
+		0 14px 28px -6px rgba(45, 27, 34, 0.14);
+	--card-shadow: var(--shadow-sm);
+	--modal-shadow: var(--shadow-xl);
+	--rp-card-shadow: 0 0 0 1px rgba(45, 27, 34, 0.06), 0 1px 2px rgba(45, 27, 34, 0.05),
+		0 6px 18px -8px rgba(45, 27, 34, 0.16);
+
+	--rp-table-head-bg: #fae3ea;
+	--rp-table-head-text: #7a1f4b;
+	--rp-row-tint: var(--rp-golab-600);
+	/* Ledger rows: a blush stripe; totals step into rose. */
+	--rp-row-alt: #fcf1f6;
+	--rp-row-total: #fbdce6;
+	--rp-row-grand: #f6c6d6;
+
+	/* Frappe's hue ramps in the theme's palette (generated by build_themes.py): badges,
+	 * avatars, alerts and pills draw from these. Statuses keep their meaning in tuned tones. */
+	--red-50: #fef6f4; --red-100: #fce9e4; --red-200: #fbdbd4; --red-300: #f7c6bc; --red-400: #ee9d8c; --red-500: #d34a33; --red-600: #c2422c; --red-700: #a93320; --red-800: #8b2e1e; --red-900: #652014; --red-950: #47150c;
+	--orange-50: #fdf4f0; --orange-100: #fcf0e8; --orange-200: #fadfcf; --orange-300: #f7cdb4; --orange-400: #e9b494; --orange-500: #d37c42; --orange-600: #be6c34; --orange-700: #a7561a; --orange-800: #8b4918; --orange-900: #5f3315; --orange-950: #401f08;
+	--amber-50: #fdf7f1; --amber-100: #fff2e5; --amber-200: #fce6d1; --amber-300: #f8dfc7; --amber-400: #f3caa3; --amber-500: #d0995f; --amber-600: #b98651; --amber-700: #a87947; --amber-800: #7a5124; --amber-900: #644422; --amber-950: #412b13;
+	--yellow-50: #fff9f0; --yellow-100: #fff5e5; --yellow-200: #fbe5c3; --yellow-300: #fdd9a3; --yellow-400: #f4cc8e; --yellow-500: #e5ba77; --yellow-600: #9c7e4f; --yellow-700: #876c40; --yellow-800: #795f37; --yellow-900: #5f4a2a; --yellow-950: #45361e;
+	--green-50: #f4f8f5; --green-100: #ecf7ee; --green-200: #d0e8d5; --green-300: #c1ddc8; --green-400: #a7cfb0; --green-500: #79a183; --green-600: #5d8266; --green-700: #51765a; --green-800: #395741; --green-900: #2a372d; --green-950: #1f2c22;
+	--teal-50: #fbf6fa; --teal-100: #f7f0f6; --teal-200: #e9d6e7; --teal-300: #e0c4dc; --teal-400: #d3b1cf; --teal-500: #bd94b8; --teal-600: #876784; --teal-700: #755972; --teal-800: #5e485b; --teal-900: #463644; --teal-950: #382937;
+	--cyan-50: #faf8fc; --cyan-100: #f6effa; --cyan-200: #e6d8ef; --cyan-300: #e0cdec; --cyan-400: #d3bbe3; --cyan-500: #bca0cf; --cyan-600: #8c759b; --cyan-700: #7f6a8c; --cyan-800: #5c4c66; --cyan-900: #473b4f; --cyan-950: #362d3d;
+	--blue-50: #f9f6fa; --blue-100: #f5eff7; --blue-200: #ede2f1; --blue-300: #e2d0e7; --blue-400: #bb9ac6; --blue-500: #a976b8; --blue-600: #9668a4; --blue-700: #8d619b; --blue-800: #714c7d; --blue-900: #563b5e; --blue-950: #3d2544;
+	--violet-50: #f8f6fb; --violet-100: #eee9f7; --violet-200: #dfd6ef; --violet-300: #d4c8e8; --violet-400: #baa6db; --violet-500: #8764b8; --violet-600: #7c60a4; --violet-700: #5c447c; --violet-800: #443060; --violet-900: #2d1e42; --violet-950: #231039;
+	--purple-50: #f8f3f7; --purple-100: #f8eaf4; --purple-200: #f0d5ea; --purple-300: #e6bddd; --purple-400: #cc82bd; --purple-500: #ab569d; --purple-600: #9b558f; --purple-700: #79426f; --purple-800: #65365c; --purple-900: #482041; --purple-950: #35112f;
+	--pink-50: #fff7fa; --pink-100: #ffe8ef; --pink-200: #ffd7e3; --pink-300: #feb9cf; --pink-400: #fd7dad; --pink-500: #e74c8e; --pink-600: #d33c7f; --pink-700: #a0285e; --pink-800: #821749; --pink-900: #591031; --pink-950: #420722;
+
+	/* Charts (desk_themes.js): categorical palette, the theme's tone of each hue
+	 * family (requested colours keep their meaning), and the heatmap ramp. */
+	--rp-chart-1: #c73878; --rp-chart-2: #6b2f5c; --rp-chart-3: #eda0bb; --rp-chart-4: #9a6cb0; --rp-chart-5: #a3485f; --rp-chart-6: #c3a6d2;
+	--rp-chart-red: #c2422c; --rp-chart-orange: #be6c34; --rp-chart-yellow: #9c7e4f; --rp-chart-green: #5d8266; --rp-chart-teal: #876784; --rp-chart-blue: #9668a4; --rp-chart-purple: #9b558f; --rp-chart-pink: #d33c7f; --rp-chart-grey: #958b8e;
+	--rp-chart-heat-0: #f3e6eb; --rp-chart-heat-1: #f7c9d8; --rp-chart-heat-2: #ec92b2; --rp-chart-heat-3: #cf4a85; --rp-chart-heat-4: #8c1f54;
+
+	--scrollbar-thumb-color: #ccc5c7;
+	--scrollbar-track-color: transparent;
+}
+
+/* --- Golab Night -------------------------------------------------------------- */
+
+[data-rp-theme="golab"][data-theme="dark"] {
+	/* Mulberry ramp; Frappe's dark theme maps text to 50-400 and surfaces to 700-900. */
+	--gray-50: #f5eef1;
+	--gray-100: #eae2e6;
+	--gray-200: #d6c9d0;
+	--gray-300: #bdacb5;
+	--gray-400: #a08e97;
+	--gray-500: #816e78;
+	--gray-600: #614d58;
+	--gray-700: #362830;
+	--gray-800: #291d24;
+	--gray-900: #1f151b;
+	--gray-450: #907e87;
+	--gray-950: #190f15;
+
+	--rp-accent: #c9a0d0;
+	--rp-accent-soft: rgba(201, 160, 208, 0.26);
+	--rp-ink: #ffb9d0;
+	--rp-canvas-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Cdefs%3E%3Cg id='f'%3E%3Cpath d='M0 0C-3.4 -1.8 -3.6 -6.6 -.9 -7.4L0 -6.6 .9 -7.4C3.6 -6.6 3.4 -1.8 0 0z' transform='rotate%280%29'/%3E%3Cpath d='M0 0C-3.4 -1.8 -3.6 -6.6 -.9 -7.4L0 -6.6 .9 -7.4C3.6 -6.6 3.4 -1.8 0 0z' transform='rotate%2872%29'/%3E%3Cpath d='M0 0C-3.4 -1.8 -3.6 -6.6 -.9 -7.4L0 -6.6 .9 -7.4C3.6 -6.6 3.4 -1.8 0 0z' transform='rotate%28144%29'/%3E%3Cpath d='M0 0C-3.4 -1.8 -3.6 -6.6 -.9 -7.4L0 -6.6 .9 -7.4C3.6 -6.6 3.4 -1.8 0 0z' transform='rotate%28216%29'/%3E%3Cpath d='M0 0C-3.4 -1.8 -3.6 -6.6 -.9 -7.4L0 -6.6 .9 -7.4C3.6 -6.6 3.4 -1.8 0 0z' transform='rotate%28288%29'/%3E%3C/g%3E%3C/defs%3E%3Cg fill='%23f596b7' fill-opacity='0.06'%3E%3Cuse href='%23f' transform='translate%2834 40%29 rotate%2810%29 scale%281.05%29'/%3E%3Cuse href='%23f' transform='translate%28138 28%29 rotate%2840%29 scale%280.75%29'/%3E%3Cuse href='%23f' transform='translate%28164 124%29 rotate%28-15%29 scale%281.1%29'/%3E%3Cuse href='%23f' transform='translate%2870 138%29 rotate%2825%29 scale%280.8%29'/%3E%3Cpath d='M0 0C-3.4 -1.8 -3.6 -6.6 -.9 -7.4L0 -6.6 .9 -7.4C3.6 -6.6 3.4 -1.8 0 0z' transform='translate%2892 74%29 rotate%2870%29 scale%280.8%29'/%3E%3Cpath d='M0 0C-3.4 -1.8 -3.6 -6.6 -.9 -7.4L0 -6.6 .9 -7.4C3.6 -6.6 3.4 -1.8 0 0z' transform='translate%2822 104%29 rotate%28150%29 scale%280.6%29'/%3E%3Cpath d='M0 0C-3.4 -1.8 -3.6 -6.6 -.9 -7.4L0 -6.6 .9 -7.4C3.6 -6.6 3.4 -1.8 0 0z' transform='translate%28118 178%29 rotate%2820%29 scale%280.75%29'/%3E%3Cpath d='M0 0C-3.4 -1.8 -3.6 -6.6 -.9 -7.4L0 -6.6 .9 -7.4C3.6 -6.6 3.4 -1.8 0 0z' transform='translate%28182 70%29 rotate%28110%29 scale%280.6%29'/%3E%3C/g%3E%3Cg fill='%23c9a0d0' fill-opacity='0.14'%3E%3Ccircle cx='34' cy='40' r='1.58'/%3E%3Ccircle cx='138' cy='28' r='1.12'/%3E%3Ccircle cx='164' cy='124' r='1.65'/%3E%3Ccircle cx='70' cy='138' r='1.20'/%3E%3C/g%3E%3C/svg%3E");
+	--rp-head-from: #42182d;
+	--rp-head-to: #28131d;
+	--rp-head-border: #54243b;
+	--rp-head-btn-bg: #51213a;
+	--rp-head-btn-hover: #632b48;
+	--rp-head-btn-text: #ffc9da;
+	/* Sidebar (night): lifted above the page so it reads as its own panel, with a pale rose rule. */
+	--rp-sidebar-bg: linear-gradient(180deg, #642745 0%, #54203a 55%, #471b31 100%);
+	--rp-sidebar-toggle: #54203a;
+	--rp-sidebar-edge: rgba(244, 189, 208, 0.28);
+	--rp-canvas-glow: radial-gradient(1100px 520px at 100% -8%, rgba(245, 150, 183, 0.09), transparent 62%),
+		radial-gradient(900px 480px at 0% 108%, rgba(201, 160, 208, 0.06), transparent 60%);
+	--rp-tile-2: #c9a0d0;
+	--rp-tile-3: #e08fb4;
+	--rp-tile-4: #e6b3c4;
+
+	/* Night buttons carry dark text (Frappe sets --neutral to black), so a light rose reads well. */
+	--rp-btn-from: #fba8c4;
+	--rp-btn-to: #f087ab;
+	--rp-btn-hover-from: #ffbdd2;
+	--rp-btn-hover-to: #f596b7;
+	--rp-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+	--primary: #f596b7;
+	--primary-color: #f596b7;
+	--brand-color: #f596b7;
+	--btn-primary: #f596b7;
+	--border-primary: #f596b7;
+	--progress-bar-bg: #f596b7;
+	--checkbox-focus-shadow: 0 0 0 2px var(--rp-golab-800);
+	--focus-default: 0 0 0 2px var(--rp-golab-800);
+	--focus-blue: 0 0 0 2px var(--rp-golab-800);
+	--date-active-bg: #f596b7;
+	--date-active-text: #190f15;
+	--highlight-shadow: 1px 1px 10px var(--rp-golab-900), 0 0 4px var(--rp-golab-300);
+	--icon-stroke: var(--gray-300);
+
+	--bg-color: #190f15;
+	--fg-color: #21161c;
+	--card-bg: #21161c;
+	--modal-bg: #261a21;
+	--popover-bg: #261a21;
+	--subtle-accent: #261a21;
+	--subtle-fg: #2e2128;
+	--fg-hover-color: #2c1e26;
+	--control-bg: #2c1e26;
+	--control-bg-on-gray: #2e2128;
+	--awesomplete-hover-bg: #2e2128;
+	--highlight-color: #3a1a29;
+	--btn-default-bg: #2e2028;
+	--btn-default-hover-bg: #3b2933;
+	--btn-ghost-hover-bg: #2e2028;
+
+	--border-color: #30242b;
+	--dark-border-color: #46363e;
+	--table-border-color: #30242b;
+	--btn-group-border-color: #362830;
+
+	/* Espresso tokens (Frappe 16.53+). The legacy names above are now aliases of
+	 * these and new components read them directly; surface-gray-5..10 and
+	 * outline-gray-5..9 follow the gray ramp. */
+	--surface-base: #21161c;
+	--surface-sidebar: #1f131a;
+	--surface-elevation-1: #261a21;
+	--surface-elevation-2: #261a21;
+	--surface-elevation-3: #422f39;
+	--ink-base: #190f15;
+	--outline-base: #21161c;
+	--outline-elevation-1: #3b2b33;
+	--outline-elevation-2: #3b2b33;
+	--surface-gray-1: #261a21;
+	--surface-gray-2: #2d1f27;
+	--surface-gray-3: #35262e;
+	--surface-gray-4: #422f39;
+	--ink-gray-1: #261a21;
+	--ink-gray-2: #422f39;
+	--ink-gray-3: #745f6b;
+	--ink-gray-4: #816e78;
+	--ink-gray-5: #98868f;
+	--ink-gray-6: #a8969f;
+	--ink-gray-7: #bcadb5;
+	--ink-gray-8: #dacfd5;
+	--ink-gray-9: #f5eef1;
+	--outline-gray-1: #2d1f27;
+	--outline-gray-2: #3b2b33;
+	--outline-gray-3: #493741;
+	--outline-gray-4: #8a7781;
+
+	--shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+	--shadow-base: 0 0 1px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.35);
+	--shadow-md: 0 0 1px rgba(0, 0, 0, 0.5), 0 4px 10px -2px rgba(0, 0, 0, 0.45);
+	--shadow-lg: 0 0 1px rgba(0, 0, 0, 0.6), 0 8px 16px -6px rgba(0, 0, 0, 0.55);
+	--shadow-xl: 0 0 1px rgba(0, 0, 0, 0.6), 0 10px 20px -6px rgba(0, 0, 0, 0.55);
+	--shadow-2xl: 0 0 1px rgba(0, 0, 0, 0.6), 0 14px 28px -6px rgba(0, 0, 0, 0.6);
+	--rp-card-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 8px 20px -10px rgba(0, 0, 0, 0.65);
+
+	--rp-table-head-bg: #3a1929;
+	--rp-table-head-text: #ffb9d0;
+	--rp-row-tint: #f596b7;
+	--rp-row-alt: #2f1f27;
+	--rp-row-total: #452231;
+	--rp-row-grand: #58293c;
+
+	/* Frappe's hue ramps in the theme's palette (generated by build_themes.py): badges,
+	 * avatars, alerts and pills draw from these. Statuses keep their meaning in tuned tones. */
+	--red-50: #fbe0da; --red-100: #f9c5bb; --red-200: #f3816c; --red-300: #de5d47; --red-400: #b74834; --red-500: #a63f2d; --red-600: #86382a; --red-700: #7e3325; --red-800: #6e3126; --red-900: #54271f; --red-950: #361812;
+	--orange-50: #f6d0ba; --orange-100: #f0af89; --orange-200: #e79662; --orange-300: #d07d48; --orange-400: #cd7841; --orange-500: #8a4f29; --orange-600: #764221; --orange-700: #5f371d; --orange-800: #4c2c17; --orange-900: #321e12; --orange-950: #28180f;
+	--amber-50: #ffe1c4; --amber-100: #f1c08f; --amber-200: #daa773; --amber-300: #b2804c; --amber-400: #a67440; --amber-500: #996b3b; --amber-600: #855e35; --amber-700: #654522; --amber-800: #4e351a; --amber-900: #3d2a17; --amber-950: #2d1f11;
+	--yellow-50: #ffeccf; --yellow-100: #ffdfb0; --yellow-200: #f7d49e; --yellow-300: #e7be7e; --yellow-400: #b69664; --yellow-500: #997d52; --yellow-600: #94784b; --yellow-700: #6b5635; --yellow-800: #58462a; --yellow-900: #382c1a; --yellow-950: #251d10;
+	--green-50: #dbeddf; --green-100: #bedcc4; --green-200: #9fbca5; --green-300: #688d71; --green-400: #53785c; --green-500: #4b6f54; --green-600: #46694f; --green-700: #36523e; --green-800: #293d2e; --green-900: #223126; --green-950: #17241a;
+	--teal-50: #f9d8f5; --teal-100: #f6ccf1; --teal-200: #e1b3dc; --teal-300: #bf94ba; --teal-400: #a37f9f; --teal-500: #735970; --teal-600: #5d475a; --teal-700: #4a3848; --teal-800: #3b2c39; --teal-900: #2e222d; --teal-950: #241b23;
+	--cyan-50: #eee6f4; --cyan-100: #e0cced; --cyan-200: #c8afd8; --cyan-300: #b79bc8; --cyan-400: #9c82ad; --cyan-500: #7b6689; --cyan-600: #675573; --cyan-700: #4f4157; --cyan-800: #3b3041; --cyan-900: #29222d; --cyan-950: #201b23;
+	--blue-50: #e3d8e7; --blue-100: #d8c6de; --blue-200: #c9aad3; --blue-300: #ae83bb; --blue-400: #916b9d; --blue-500: #845c91; --blue-600: #6c4a77; --blue-700: #563a5f; --blue-800: #412a48; --blue-900: #3b2641; --blue-950: #291e2d;
+	--violet-50: #d2c5e9; --violet-100: #c5b4e1; --violet-200: #bdacd9; --violet-300: #9a7ec4; --violet-400: #7959a5; --violet-500: #674890; --violet-600: #513971; --violet-700: #513b6e; --violet-800: #4c336c; --violet-900: #392851; --violet-950: #251934;
+	--purple-50: #e9c9e2; --purple-100: #deb3d4; --purple-200: #d099c4; --purple-300: #bc73ae; --purple-400: #ac75a1; --purple-500: #883e7c; --purple-600: #6d3063; --purple-700: #51234a; --purple-800: #3f1b39; --purple-900: #30152c; --purple-950: #251522;
+	--pink-50: #ffbed3; --pink-100: #fb9abc; --pink-200: #f278a6; --pink-300: #e75b94; --pink-400: #cf5e8a; --pink-500: #af396b; --pink-600: #8b2853; --pink-700: #711f42; --pink-800: #5c1936; --pink-900: #431427; --pink-950: #2f0f1c;
+
+	--rp-chart-1: #f596b7; --rp-chart-2: #b98ac6; --rp-chart-3: #d4527f; --rp-chart-4: #f3cbd8; --rp-chart-5: #8f5aa0; --rp-chart-6: #b98494;
+	--rp-chart-red: #ee9d8c; --rp-chart-orange: #e9b494; --rp-chart-yellow: #f4cc8e; --rp-chart-green: #a7cfb0; --rp-chart-teal: #d3b1cf; --rp-chart-blue: #bb9ac6; --rp-chart-purple: #cc82bd; --rp-chart-pink: #fd7dad; --rp-chart-grey: #816e78;
+	--rp-chart-heat-0: #2a1c23; --rp-chart-heat-1: #50233a; --rp-chart-heat-2: #863259; --rp-chart-heat-3: #c4527f; --rp-chart-heat-4: #f596b7;
+
+	--scrollbar-thumb-color: #422f39;
+	--scrollbar-track-color: transparent;
+}
+
+/* Before desk_themes.js runs, <html> still carries the stored value
+ * (e.g. data-theme="golab dark"), so paint the splash in the right tone. */
+html[data-theme="golab light"] body {
+	background: #fbf2f5;
+}
+html[data-theme="golab dark"] body {
+	background: #190f15;
+}
+@media (prefers-color-scheme: dark) {
+	html[data-theme="golab automatic"] body {
+		background: #190f15;
+	}
+}

@@ -8,7 +8,7 @@ stores the user's choice; ``rahparvaz.setup.property_setters`` offers them on Us
 import frappe
 
 STOCK_THEMES = ("Light", "Dark", "Automatic")
-THEME_FAMILIES = ("Firuzeh", "Lajevard", "Zarrin")
+THEME_FAMILIES = ("Firuzeh", "Lajevard", "Zarrin", "Golab")
 CUSTOM_THEMES = tuple(f"{family} {mode}" for family in THEME_FAMILIES for mode in STOCK_THEMES)
 
 
