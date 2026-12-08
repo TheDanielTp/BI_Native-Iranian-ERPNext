@@ -16,6 +16,8 @@ PERSIAN = re.compile("[؀-ۿ]")
 
 
 def execute():
+	if not frappe.db.table_exists("Sidebar"):
+		return  # a Frappe version that keeps its sidebars elsewhere
 	for sidebar in frappe.get_all("Sidebar", filters={"standard": 1}, fields=["name", "module"]):
 		items = frappe.get_all(
 			"Sidebar Item",
