@@ -192,37 +192,37 @@
 /* --- Zarrin Night: black and gold ------------------------------------------------ */
 
 [data-rp-theme="zarrin"][data-theme="dark"] {
-	/* Black ramp; Frappe's dark theme maps text to 50-400 and surfaces to 700-900. */
+	/* Warm black ramp, with a hint of gold; Frappe's dark theme maps text to 50-400 and surfaces to 700-900. */
 	--gray-50: #f3efe4;
 	--gray-100: #e6e1d4;
 	--gray-200: #d0cabb;
 	--gray-300: #b3ad9e;
 	--gray-400: #938d7f;
 	--gray-500: #736e62;
-	--gray-600: #555149;
-	--gray-700: #2c2a26;
-	--gray-800: #201f1c;
-	--gray-900: #161615;
+	--gray-600: #5a5345;
+	--gray-700: #322c22;
+	--gray-800: #262119;
+	--gray-900: #1c1811;
 	--gray-450: #837e70;
-	--gray-950: #0b0b0b;
+	--gray-950: #13100a;
 
 	--rp-accent: #d4af37;
 	--rp-accent-soft: rgba(212, 175, 55, 0.26);
 	--rp-ink: #f1dfa6;
 	--rp-canvas-pattern: @@GRID_DARK@@;
-	--rp-head-from: #1c1910;
-	--rp-head-to: #111110;
-	--rp-head-border: #2d2816;
-	--rp-head-btn-bg: #262116;
-	--rp-head-btn-hover: #312a1a;
+	--rp-head-from: #261f12;
+	--rp-head-to: #181409;
+	--rp-head-border: #372e18;
+	--rp-head-btn-bg: #302817;
+	--rp-head-btn-hover: #3c321d;
 	--rp-head-btn-text: #ecd389;
 	--rp-canvas-glow: radial-gradient(1100px 520px at 100% -8%, rgba(212, 175, 55, 0.08), transparent 62%),
 		radial-gradient(900px 480px at 0% 108%, rgba(212, 175, 55, 0.05), transparent 60%);
 
 	/* Sidebar: warm black lacquer, lifted above the page, with a gold edge. */
-	--rp-sidebar-bg: linear-gradient(180deg, #2a2518 0%, #211d13 55%, #1a170f 100%);
+	--rp-sidebar-bg: linear-gradient(180deg, #40361d 0%, #352c18 55%, #2b2413 100%);
 	--rp-sidebar-tile: @@LATTICE_DARK@@;
-	--rp-sidebar-toggle: #211d13;
+	--rp-sidebar-toggle: #352c18;
 	--rp-sidebar-edge: rgba(212, 175, 55, 0.38);
 	--rp-sidebar-text: #f1e9d2;
 	--rp-sidebar-muted: #c9b98a;
@@ -248,49 +248,49 @@
 	--focus-default: 0 0 0 2px var(--rp-gold-800);
 	--focus-blue: 0 0 0 2px var(--rp-gold-800);
 	--date-active-bg: #d4af37;
-	--date-active-text: #0b0b0b;
+	--date-active-text: #13100a;
 	--highlight-shadow: 1px 1px 10px #2a2310, 0 0 4px #d4af37;
 	--icon-stroke: var(--gray-300);
 
-	--bg-color: #0b0b0b;
-	--fg-color: #141413;
-	--card-bg: #141413;
-	--modal-bg: #191918;
-	--popover-bg: #191918;
-	--subtle-accent: #181816;
-	--subtle-fg: #20201d;
-	--fg-hover-color: #1c1c1a;
-	--control-bg: #1c1c1a;
-	--control-bg-on-gray: #20201d;
-	--awesomplete-hover-bg: #20201d;
-	--highlight-color: #221d10;
-	--btn-default-bg: #1f1e1b;
-	--btn-default-hover-bg: #292824;
-	--btn-ghost-hover-bg: #1f1e1b;
+	--bg-color: #13100a;
+	--fg-color: #1b1710;
+	--card-bg: #1b1710;
+	--modal-bg: #211c14;
+	--popover-bg: #211c14;
+	--subtle-accent: #1f1b13;
+	--subtle-fg: #29231a;
+	--fg-hover-color: #241f16;
+	--control-bg: #241f16;
+	--control-bg-on-gray: #29231a;
+	--awesomplete-hover-bg: #29231a;
+	--highlight-color: #302711;
+	--btn-default-bg: #272118;
+	--btn-default-hover-bg: #322b20;
+	--btn-ghost-hover-bg: #272118;
 
-	--border-color: #24221e;
-	--dark-border-color: #36332c;
-	--table-border-color: #24221e;
-	--btn-group-border-color: #2c2a26;
+	--border-color: #2d271c;
+	--dark-border-color: #403829;
+	--table-border-color: #2d271c;
+	--btn-group-border-color: #352e22;
 
 	/* Espresso tokens (Frappe 16.53+). The legacy names above are now aliases of
 	 * these and new components read them directly; surface-gray-5..10 and
 	 * outline-gray-5..9 follow the gray ramp. */
-	--surface-base: #141413;
-	--surface-sidebar: #121211;
-	--surface-elevation-1: #191918;
-	--surface-elevation-2: #191918;
-	--surface-elevation-3: #31302b;
-	--ink-base: #0b0b0b;
-	--outline-base: #141413;
-	--outline-elevation-1: #2b2a26;
-	--outline-elevation-2: #2b2a26;
-	--surface-gray-1: #191918;
-	--surface-gray-2: #1f1f1d;
-	--surface-gray-3: #272724;
-	--surface-gray-4: #31302b;
-	--ink-gray-1: #191918;
-	--ink-gray-2: #31302b;
+	--surface-base: #1b1710;
+	--surface-sidebar: #181409;
+	--surface-elevation-1: #211c14;
+	--surface-elevation-2: #211c14;
+	--surface-elevation-3: #393227;
+	--ink-base: #13100a;
+	--outline-base: #1b1710;
+	--outline-elevation-1: #342d22;
+	--outline-elevation-2: #342d22;
+	--surface-gray-1: #211c14;
+	--surface-gray-2: #272118;
+	--surface-gray-3: #2f291f;
+	--surface-gray-4: #393227;
+	--ink-gray-1: #211c14;
+	--ink-gray-2: #393227;
 	--ink-gray-3: #66625a;
 	--ink-gray-4: #736e62;
 	--ink-gray-5: #8d8779;
@@ -298,9 +298,9 @@
 	--ink-gray-7: #b3ad9e;
 	--ink-gray-8: #d6d0c1;
 	--ink-gray-9: #f3efe4;
-	--outline-gray-1: #1f1f1d;
-	--outline-gray-2: #2b2a26;
-	--outline-gray-3: #3a3832;
+	--outline-gray-1: #272118;
+	--outline-gray-2: #342d22;
+	--outline-gray-3: #443c2e;
 	--outline-gray-4: #7d786c;
 
 	--text-color: #ece7da;
@@ -313,12 +313,12 @@
 	--shadow-2xl: 0 0 1px rgba(0, 0, 0, 0.7), 0 14px 28px -6px rgba(0, 0, 0, 0.65);
 	--rp-card-shadow: 0 0 0 1px rgba(212, 175, 55, 0.07), 0 8px 20px -10px rgba(0, 0, 0, 0.75);
 
-	--rp-table-head-bg: #17150e;
+	--rp-table-head-bg: #2c2411;
 	--rp-table-head-text: #e6c766;
 	--rp-row-tint: #d4af37;
-	--rp-row-alt: #232016;
-	--rp-row-total: #2c2818;
-	--rp-row-grand: #362f19;
+	--rp-row-alt: #262015;
+	--rp-row-total: #362c17;
+	--rp-row-grand: #46391c;
 
 	/* Report summaries cycle gold, champagne, bronze, rose gold. */
 	--rp-tile-2: #e8dfc4;
@@ -336,9 +336,9 @@
 
 	--rp-chart-1: #d4af37; --rp-chart-2: #e8dfc4; --rp-chart-3: #c58a52; --rp-chart-4: #d39a8b; --rp-chart-5: #a89f86; --rp-chart-6: #f2dc94;
 	@@CHART_TONES_DARK@@ --rp-chart-grey: #736e62;
-	--rp-chart-heat-0: #201f1c; --rp-chart-heat-1: #3a3014; --rp-chart-heat-2: #6e5716; --rp-chart-heat-3: #b08d2a; --rp-chart-heat-4: #f2dc94;
+	--rp-chart-heat-0: #262119; --rp-chart-heat-1: #3a3014; --rp-chart-heat-2: #6e5716; --rp-chart-heat-3: #b08d2a; --rp-chart-heat-4: #f2dc94;
 
-	--scrollbar-thumb-color: #36332c;
+	--scrollbar-thumb-color: #403829;
 	--scrollbar-track-color: transparent;
 }
 
@@ -348,10 +348,10 @@ html[data-theme="zarrin light"] body {
 	background: #f3f3f0;
 }
 html[data-theme="zarrin dark"] body {
-	background: #0b0b0b;
+	background: #13100a;
 }
 @media (prefers-color-scheme: dark) {
 	html[data-theme="zarrin automatic"] body {
-		background: #0b0b0b;
+		background: #13100a;
 	}
 }

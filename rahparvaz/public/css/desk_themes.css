@@ -408,6 +408,10 @@
 [data-rp-theme] .datatable .dt-scrollable .dt-row:hover > .dt-cell {
 	background-color: var(--highlight-color);
 }
+/* Frappe's dark mode leaves the values under a chart's legend dark grey. */
+[data-rp-theme] .chart-container {
+	--charts-legend-value: var(--text-color);
+}
 /* Report charts get a card so the background pattern doesn't run through the gridlines. */
 [data-rp-theme] .layout-main-section .chart-wrapper {
 	margin: 0 1rem 1rem;
