@@ -1324,6 +1324,97 @@ flowchart LR
   G4 -- No --> Z1
 ```
 
+### 12.1 As built in slice 6 (leave and attendance), and where it differs from the table above
+
+HRMS keeps leave, shifts, check-ins and attendance. What is added lives in the app's `attendance` package. The proposal never posts
+or pays anything: a person checks it and submits the work summary as before.
+
+**Leave types.** The company makes its own HRMS Leave Types. Which column of the work summary a type fills is decided by two
+switches: HRMS's *leave without pay* (unpaid leave) and the new *paid by the Social Security Organization* (sick and maternity).
+Every other type is paid leave. Partly paid types are refused. The legal limits of event, Hajj, sick and maternity leave are not
+built in: the company enters them on its leave types with HRMS's own fields (most days, most days in a row, holidays included).
+
+**Yearly allocation.** A **Yearly Leave Allocation** per company and Jalali year lists everybody with a contract under the Labour Code
+in that year who has no allocation yet, and on submit makes one HRMS Leave Allocation per person, from the first day employed to the
+end of Esfand. A person hired later is allocated by another one. The days are worked out day by day:
+
+* entitled = Σ over the days employed in the year of (yearly leave days, or the hard-job days on a day of a hard and harmful job)
+  ÷ days of the year, to two decimals. Both numbers are new fields of the **wage parameter set**, so they are dated and evidenced
+  like every legal value. The hard-job number is left for the company to enter from the official text (Annex A);
+* carried = the HRMS balance on the last day of the year before, at most 9 days (Art. 66). What is above the limit is shown; it lapses
+  or is paid by the yearly settlement of 11.4, as the policy says. A balance below zero is carried as it is; if it is larger than
+  the new year's days, the allocation is refused.
+
+**Balance earned so far.** An allocation holds the whole year, but on a day of the year only the share of the days up to that day is
+earned: balance = HRMS balance − entitled × days left in the allocation ÷ its days. Settlements and provisions (11.4) now read this
+balance. A setting *leave only up to what is earned* refuses yearly leave beyond it.
+
+**Hourly leave.** An **Hourly Leave** document (date, from, to, reason, approver). The work summary proposes its minutes. When a month
+is **approved** (not closed, as the table above said), the hourly leave of the approved months of the year ÷ the policy's hours in a day
+becomes the days of one HRMS Leave Adjustment of the year's allocation. HRMS allows a single adjustment per allocation, so it is
+cancelled and made again each month; sending the month back takes its hours out again. A hand-made adjustment on the same allocation
+is refused with a message. A company that names no yearly leave type keeps the balance outside the system, as before.
+
+**Missions and overtime.** A **Mission Order** (destination, distance, overnight, purpose, approver) is refused below 50 km without a
+night away (Art. 46). An **Overtime Request** (date, hours, reason, approver) is refused above 4 hours (Art. 59) and in a hard and
+harmful job. Only the approver, or an HR Manager, submits either; an empty approver is the employee's leave approver. With the setting
+*overtime needs approval* the proposal takes the smaller of the approved and the worked overtime and notes the difference.
+
+**Devices.** An **Attendance Device Import** reads an Excel or CSV file: the person's number in the device (the employee's
+*Attendance Device ID*), the date (Jalali or Gregorian, with or without the time), the time, and optionally In or Out in English or
+Persian. Saving lists unknown numbers and unreadable lines, and submitting is refused while there are any. Submitting adds the
+check-ins that are not there yet; cancelling removes them, unless attendance was marked from them.
+
+**The proposed work summary.** *Propose from Attendance* on a draft summary lists the people as before and fills each row. Each day is,
+in this order: a mission day; a day of full leave (on a holiday only for a type that includes holidays); a rest day or holiday; absent
+(no work and no attendance, or attendance marked absent); or present. The worked spans of a day come from its attendance if it has
+times, else from its check-ins taken in pairs; attendance marked present without times is the whole shift. The shift of a day is its
+Shift Assignment, else the employee's default shift; a day shift reads the whole calendar day, and a shift that passes midnight reaches
+into the next morning. From the spans:
+
+| Column | Proposed as |
+|---|---|
+| overtime | Work outside the shift on a working day, before and after it |
+| night | Work between 22:00 and 06:00 (Art. 53), also on rest days |
+| Friday, holiday | All work on a weekly rest day, on another holiday |
+| shortfall | Minutes of the shift not worked, less hourly leave, half a day of paid leave and the grace periods of the Shift Type |
+| hourly leave | The submitted Hourly Leave of the days |
+| shift, shift days | From the new *part of the day* of the Shift Types worked (morning, evening, night): morning and evening, all three, or night with one of them (Art. 56); the days are those worked in them |
+| worked | Only for an hourly contract |
+
+The row's note lists what needs a look: a check-in without its pair, overtime above the approval or above 4 hours, attendance on leave
+without an approved application. A person without an HRMS holiday list is refused, since every Friday would be absence. **HRMS 16
+reads holiday lists from Holiday List Assignments**, not from the employee or the company field, so the company assigns its list there.
+
+**Locks (8.3).** Leave Applications, Attendance, Hourly Leave, Mission Orders and Overtime Requests are checked when submitted or
+cancelled. In an open or calculating month they mark the submitted work summaries of the person as **outdated** (and in a calculating
+month the slips as well); an approved or posted month refuses them; a filed or closed month remembers a recalculation. Approving the
+inputs is refused while a summary is outdated, until it is amended or someone confirms it is *still correct*.
+
+**Reports.** *Jalali Attendance Sheet*: a month, person by person, day by day in Jalali days, with a code per day. *Proposed and
+Entered Work*: the submitted summaries of a month beside the proposal, one line per difference; it is the check of the pilot month.
+
+**Open points, added as D19.** The hard-job leave days; leave of part-time and hourly contracts (allocated in full days now); whether
+the earned share is also what a settlement before the year end pays (it is now); whether work before the start of a shift is
+overtime (it is now); whether work on a rest day beyond the hours of a shift is also overtime (it is not now).
+
+**Results (2026-12-13).** 13 tests: seven of the day on its own (overtime before and after, grace, hourly leave, a night shift across
+midnight, a rest day, unpaired check-ins, rotations) and six with the database: entitlement by days and hard job, carried at most 9
+with the balance earned so far, a **pilot month whose proposal equals the summary worked out by hand** in every column and leaves the
+comparison report empty, leave arriving after the summary (outdated, refused while approved) with hourly leave going to the balance
+and back, the Art. 46 and 59 refusals, and a device file with Persian digits and words. The whole suite passed afterwards: 208 tests on the site, and the tests without one. **Not done
+here:** a real pilot month, which needs a company's devices and a month of its people; the hard-job days and D19.
+
+**Browser check (2026-12-13, demo company, as the HR Manager in Persian).** The yearly allocation of 1405 listed 71 people (26 days
+for a whole year, 21.8 for a contract ending on 1405/10/30, 8.48 for those who joined on 1405/09/01) and made 71 HRMS allocations; a
+device file of 3,682 lines, half with Persian digits, became check-ins; a mission, an overtime request, hourly leave and two leave
+applications were submitted, and a 30 km mission with no night away was refused with Art. 46. "Propose from Attendance" filled the
+1405/10 summary with each made-up case in its column (2:00 approved of 2:30 worked, with a note). A leave entered after submitting
+marked the summary outdated with the banner; the comparison report showed that one difference and "Still Correct" cleared the mark.
+Three faults found and fixed: listing employees kept the empty row a new form brings; the two attendance reports asked to read the
+payroll month, which the HR roles may only pick; and Frappe tests reading on a link filter before picking and leaves a notice, so
+their month filter is a pick list.
+
 ## 13. Permissions, reports, prints
 
 ### 13.1 Roles (proposal, D12)
@@ -1428,6 +1519,7 @@ building can start without them. A company cannot go live without them.
 | D14 | Consultants without an invoice, and board members who are not employees: insured or not; salary tax as main or other employer, or another withholding | SSO, tax | Go-live, if used |
 | D15 | Part-time contracts: which allowances are paid by share; minimum wage, raise and seniority step of part-time and hourly contracts (5.4) | Labour law | Go-live, if used |
 | D16 | Apprentices, foreign workers, free zones | Labour law, tax | Only if used |
+| D19 | Yearly leave in hard and harmful jobs (Art. 64); leave of part-time and hourly contracts; the earned share paid by a settlement before the year end; whether work before a shift, and work on a rest day beyond a shift, is overtime (12.1) | Labour law | Leave and attendance |
 
 **Product and organisation**
 
@@ -1456,7 +1548,7 @@ Slices 0 to 5 are the first release: legal pay, accounting, payment and filing f
 | **3 Monthly run** — built 2026-12-13; results in 8.5 | Payroll Month, work summary, batches, plans, calculation record, extensions, locks, recalculation, opening balances, variance, payslip, register | XL | Two months in parallel with no unexplained rial; the locks of 8.3 tested one by one; Example 4 both ways |
 | **4 Accounting** — built 2026-12-13; results in 9.5 | Account sets, posting, dry run, payment, advances, remittance, cost and unpaid-wage reports | L | Payroll equals the ledger per site, item and payee; three partial payments; a posting with a wrong account changes nothing |
 | **5 Statutory and settlement** | Insurance and tax lists, exporters (after D7), supplementary lists, settlement for its three purposes, provisions (moved from slice 4), statutory check, group report without training | L | One real month accepted by both authorities; specialist-signed settlement cases; a yearly settlement in bulk; the provision balance equals the recomputed liability |
-| **6 Leave and attendance** | Allocation, hourly leave, year end of leave, missions, overtime approval, attendance, device import | L | The proposed summary equals the hand-made one for a pilot month |
+| **6 Leave and attendance** — built 2026-12-13; results in 12.1 | Allocation, hourly leave, year end of leave, missions, overtime approval, attendance, device import | L | The proposed summary equals the hand-made one for a pilot month |
 | **7 HR processes** | Recruitment, onboarding, exit, training, appraisal, discipline, change requests, self-service, rest of the group report | L | One person goes from requisition to exit |
 
 Dependencies: 1 and 2 can run side by side after 0; 3 needs both; 4 and 5 need 3; 6 and 7 need 2 and 3. If the first release starts
@@ -1526,6 +1618,8 @@ As of 2026-12-08 a mid-year change of the 1405 wage was under discussion and not
 | 44 hours a week, 36 for hard jobs | Arts. 51, 52 | O |
 | Shift 10 / 15 / 22.5%; night +35%; overtime +40%, at most 4 hours a day, none for hard jobs | Arts. 56, 58, 59, 61 | O; base is D2 |
 | Friday work +40% with another rest day | Art. 62 | O |
+| Night work is work between 22:00 and 06:00 | Art. 53 | to be read in the official text |
+| Yearly leave in hard and harmful jobs: longer than one month (the number is entered in the wage parameter set) | Art. 64 note | to be read in the official text |
 | Leave: one month including four Fridays; at most 9 days carried; the balance is paid at the end | Arts. 64, 66, 71 | O |
 | New hire registered with the SSO within 15 days | Insurance list regulation | O (as of 2016) / S |
 | Severance days by reason | Arts. 20, 24, 27, 31, 32, 165 | O; base is D4 |
