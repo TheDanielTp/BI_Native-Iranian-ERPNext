@@ -426,7 +426,11 @@ You approved both parts in the theme session ("Yes to both, put it live").
   - **Translation:** "{0} for {1}" shows in Persian.
 - **Tested:** the 6 JavaScript tests pass, including the new `test_report_fiscal_year.cjs`. Frappe 16.56 has the methods the change wraps: `QueryReport.set_route_filters` and `frappe.utils.get_chart_palette`.
 - **The start script worked on a real restart:** the container started at 06:01 UTC that morning. The hosts lines, the backup cron line and cron came back by themselves, and the first backup ran at 06:11 UTC.
-- **Clean install:** the data session's new site `veresk-import-test.localhost` installed erpnext, hrms and rahparvaz `f0fd050` without errors, the second clean install after `payroll-test.localhost`.
+- **Clean install:** the data session's new site `veresk-import-test.localhost` installed erpnext, hrms and rahparvaz `f0fd050` without errors, twice (it dropped and reinstalled the site). It is the second clean install after `payroll-test.localhost`.
+  - **Then:** the setup wizard and all of Veresk's import files worked there, and the voucher register numbered the 52 imported vouchers in posting order in 1405-1406.
+  - **Two limits of ERPNext's own importers, not of the app, that matter when setting up the live server:**
+    - **Chart of accounts:** ERPNext's Chart of Accounts Importer can't replace the chart after the setup wizard on a site with HRMS. HRMS's Expense Claim Types (see L-19) and the wizard's Item Tax Template «Iran Tax» link to accounts the importer would delete, and it refuses (LinkExistsError).
+    - **Updating accounts:** "Update Existing Records" on Account sets `parent_account` from the file, so a file without that column empties it.
 
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
