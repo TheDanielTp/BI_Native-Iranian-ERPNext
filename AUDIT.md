@@ -439,7 +439,13 @@ You approved both parts in the theme session ("Yes to both, put it live").
 - **Deploy:** no migrate, a bench restart at 09:00 UTC, a clear-cache, and the web answered at 09:09 UTC.
 - **Verified:** the 10 JavaScript tests pass, including the new `test_chart_single_period.cjs`. The served `desk_themes.js` and `zarrin_theme.css` are byte for byte the committed files, and the Error Log has no new entries.
 - **In the browser (checked by the theme session after the deploy):** Veresk's Balance Sheet for 1405-1406, yearly with accumulated values, loads the new files and draws 3 bars for its one period. In Zarrin Light they are `#8a6a12`, `#5b6e3a` and `#c9a227`.
-- **Seen in review, not fixed (low):** for an `axis-mixed` chart updated in place, the new code compares the requested type with the type frappe-charts stores, `line`, so it redraws fully once and then treats the chart as `axis-mixed`. That starts its y-axis at zero. Frappe 16 doesn't reach this: reports draw a new chart each time, and dashboards and report views update only line, bar and round charts in place.
+- **Seen in review (low):** for an `axis-mixed` chart updated in place, the new code compares the requested type with the type frappe-charts stores, `line`, so it redraws fully once and then treats the chart as `axis-mixed`. That starts its y-axis at zero. Frappe 16 doesn't reach this: reports draw a new chart each time, and dashboards and report views update only line, bar and round charts in place. **Fixed the same day**, see the next entry.
+
+**Third deploy of 2026-12-13: mixed charts keep their type (`f05ecc4`, theme session).** You approved in the theme session: asked "Do you want me to fix that gap now, or leave it?", you answered "Fix it and put it live.". A fast-forward from `main`.
+- **What changed:** the one-period check compares with the type frappe-charts draws, `line` for a mixed chart, so an ordinary in-place update no longer redraws it or changes its type.
+- **Deploy:** no migrate, a bench restart at 09:13 UTC, a clear-cache, and the web answered at 09:23 UTC.
+- **Verified:** the 11 JavaScript tests pass, including a new case for a mixed chart updated in place. The served `desk_themes.js` (`?v=20261213-2`) is byte for byte the committed file.
+- **Error Log:** two new entries, both from the Accounts dashboard's bank balance chart, not from this change. Its message asks to choose a bank account in the chart's filters or to set a default bank account for the Fund, which has none. Each load of the dashboard for the Fund logs it: 8 entries since 2026-12-08. **L-22 (new, low):** the message is right and shows on the chart, but a user-facing message should not fill the Error Log. Setting the Fund's default bank account stops it. That is company configuration, and your call.
 
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
@@ -1506,6 +1512,7 @@ These are only the questions the code and data can't answer.
 | L-19 | Low | Chart of accounts | HRMS adds an unnumbered «Expense Claims» ledger to every company's chart on save (found after step 9; fixed in the data of the four companies on 2026-11-24) |
 | L-20 | Low | Schema | On a fresh site the Tafsili layer tables on Account are placed after a field that doesn't exist (hidden, for step 10) |
 | L-21 | Medium | Operations | Every backup deleted those older than 23 hours, and the automatic backups stopped with each container restart (fixed on 2026-12-08 in the local setup) |
+| L-22 | Low | Operations | The Accounts dashboard's bank balance chart logs its "choose a bank account" message to the Error Log on each load for a company without a default bank account (the Fund) |
 
 ---
 
