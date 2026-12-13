@@ -41,6 +41,7 @@ app_include_js = [
 	"/assets/rahparvaz/js/tafsili_entry.js?v=20261020-4",
 	"/assets/rahparvaz/js/tafsili_masters.js?v=20261103-1",
 	"/assets/rahparvaz/js/ledger_navigation.js",
+	"/assets/rahparvaz/js/statement_filters.js?v=20261213-1",
 	"/assets/rahparvaz/js/voucher_register.js?v=20261020-1",
 	"/assets/rahparvaz/js/persian_digits.js?v=20261117-1",
 	"/assets/rahparvaz/js/report_tables.js?v=20261008-2",
