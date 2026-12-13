@@ -11,16 +11,19 @@ app_license = "mit"
 # Installed before this app; bench fetches it when the bench lacks it. (HRMS is not needed.)
 required_apps = ["frappe/erpnext"]
 
-# Each item in the list will be shown as an app in the apps page
-# add_to_apps_screen = [
-# 	{
-# 		"name": "rahparvaz",
-# 		"logo": "/assets/rahparvaz/logo.png",
-# 		"title": "Rah Parvaz",
-# 		"route": "/rahparvaz",
-# 		"has_permission": "rahparvaz.api.permission.has_app_permission"
-# 	}
-# ]
+# The app's icon on the desk's apps screen, after ERPNext (1) and Frappe HR (2). It opens the app's own
+# home, which links what the app adds; the same reports stay in ERPNext's Accounts sidebar too.
+app_home = "/desk/iranian-accounting"
+add_to_apps_screen = [
+	{
+		"name": "rahparvaz",
+		"logo": "/assets/rahparvaz/images/accounting-logo.svg",
+		"title": "Iranian Accounting",
+		"route": app_home,
+		"has_permission": "rahparvaz.apps_screen.has_app_permission",
+		"sequence_id": 3,
+	}
+]
 
 # Includes in <head>
 # ------------------
@@ -31,7 +34,7 @@ app_include_css = [
 	"/assets/rahparvaz/css/report_tables.css?v=20261208-1",
 	"/assets/rahparvaz/css/ledger_columns.css?v=20261011-1",
 	"/assets/rahparvaz/css/persian_input_digits.css?v=20261103-1",
-	"/assets/rahparvaz/css/desk_themes.css?v=20261213-1",
+	"/assets/rahparvaz/css/desk_themes.css?v=20261213-2",
 	"/assets/rahparvaz/css/firuzeh_theme.css?v=20261208-1",
 	"/assets/rahparvaz/css/lajevard_theme.css?v=20261208-1",
 	"/assets/rahparvaz/css/zarrin_theme.css?v=20261213-1",

@@ -1,0 +1,23 @@
+{
+ "app": "rahparvaz",
+ "creation": "2026-12-13 12:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Dock",
+ "idx": 0,
+ "items": [
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "data-table-soft",
+   "link_to": "Iranian Accounting",
+   "link_type": "Sidebar",
+   "title": "Iranian Accounting"
+  }
+ ],
+ "modified": "2026-12-13 12:00:00.000000",
+ "modified_by": "Administrator",
+ "name": "rahparvaz",
+ "owner": "Administrator",
+ "standard": 1,
+ "user": ""
+}
