@@ -438,6 +438,7 @@ You approved both parts in the theme session ("Yes to both, put it live").
   - **Zarrin Light:** the second chart colour, a near-black, is now the theme's deep olive `#5b6e3a`.
 - **Deploy:** no migrate, a bench restart at 09:00 UTC, a clear-cache, and the web answered at 09:09 UTC.
 - **Verified:** the 10 JavaScript tests pass, including the new `test_chart_single_period.cjs`. The served `desk_themes.js` and `zarrin_theme.css` are byte for byte the committed files, and the Error Log has no new entries.
+- **In the browser (checked by the theme session after the deploy):** Veresk's Balance Sheet for 1405-1406, yearly with accumulated values, loads the new files and draws 3 bars for its one period. In Zarrin Light they are `#8a6a12`, `#5b6e3a` and `#c9a227`.
 - **Seen in review, not fixed (low):** for an `axis-mixed` chart updated in place, the new code compares the requested type with the type frappe-charts stores, `line`, so it redraws fully once and then treats the chart as `axis-mixed`. That starts its y-axis at zero. Frappe 16 doesn't reach this: reports draw a new chart each time, and dashboards and report views update only line, bar and round charts in place.
 
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
