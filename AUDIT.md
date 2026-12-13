@@ -453,6 +453,7 @@ You approved both parts in the theme session ("Yes to both, put it live").
 - **The fix:** `public/js/statement_filters.js`, loaded right after `ledger_navigation.js` (the only other script that changes the shared settings). It watches `frappe.query_reports`, and when a statement registers, it gives that statement its own filter list. Cash Flow gets a full copy, and the shared settings are put back as they were at start-up.
 - **Deploy:** no migrate, a bench restart at 11:06 UTC, a clear-cache, and the web answered at 11:14 UTC.
 - **Verified:** the 17 JavaScript tests pass, including the new `test_statement_filters.cjs`. The served `statement_filters.js` is byte for byte the committed file. The Error Log has no new entries.
+- **In the browser (checked by the theme session after the deploy):** the workspace first, then Balance Sheet (18 filters), Cash Flow (15), Balance Sheet again (18) and Profit and Loss (18). No filter shows twice, the Balance Sheet keeps "accumulated values" ticked and Profit and Loss unticked, and the console shows no errors.
 - **The Fund's empty Profit and Loss for «1405-1406 صندوق»** (the theme session noticed it): that is the books, not a fault. That year starts on 2026-06-22, and the Fund's last posting is on 2026-06-21, the last day of its year 1404-1405.
 
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
