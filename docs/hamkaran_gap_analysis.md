@@ -1,7 +1,7 @@
 # Rahkaran comparison: gap analysis and phased plan
 
-Status: **draft for the owner's approval, 2026-12-13.** Nothing in this plan is built. Each item is built only after the owner
-approves it.
+Status: **v4 for the owner's approval, 2026-12-13.** Revised and agreed after an independent review (four rounds). Nothing in this plan
+is built. Each item is built only after the owner approves it.
 
 ## 1. Scope and method
 
@@ -17,194 +17,455 @@ Sources, in order of weight:
    forms we did not open.
 
 The site held almost no transactions, so behaviour was inferred from configuration, forms and stated rules, not from use.
-Everything below is written in our own words; no Hamkaran text, image or code is copied. This document holds features only, no
-company figures. The raw notes stay outside git (`research_notes/hamkaran/`).
+Everything below is in our own words; no Hamkaran text, image or code is copied. This document holds features only, no company
+figures. The raw notes and the review rounds stay outside git (`research_notes/hamkaran/`).
 
-The standing rules apply to every item: design for the Iranian standard, not one company; each company decides its Tafsili
-structure; no generation of notes to the statements; the owner's Persian glossary.
+The standing rules apply to every item:
+- design for the Iranian standard, not one company;
+- each company decides its Tafsili structure (templates are optional offers, never applied by default);
+- no generation of notes to the statements;
+- the owner's Persian glossary.
 
-**Scale used below.** Priority: **P1** needed before a real Iranian office runs natively or required by law; **P2** strong value;
-**P3** later or nice to have. Size, as in `tafsili_roadmap.md`: S about one working session, M two to three, L four to six, XL more.
-Action: **add** (new), **improve** (extend what we have), **update** (change what we have), **remove**.
+**Scale.**
+- **Priority:** P1 = needed before a real Iranian office runs natively, or required by law; P2 = strong value; P3 = later.
+- **Size**, as in `tafsili_roadmap.md`: S about one working session, M two to three, L four to six, XL more.
+- **Action:** add (new), improve (extend what we have), update (change what we have), remove, research (needs a specification or a design first).
+
+**IDs.** Every item is `HK-<area><n>`, so it can't be confused with roadmap slices (A–K, T1–T3, I1–I4) or with the HR design's
+decisions (D1–D18).
 
 ## 2. Summary
 
-Where we already match or exceed Rahkaran:
-- **Tafsili:** layered Tafsili with several groups per layer, connections to masters, derivation at posting, a correction
-  document and health checks. Rahkaran has one Tafsili slot per type and a flat "which types this Moein takes" rule.
-- **Statements:** Iranian Statement of Financial Position, P&L by function and by nature, comprehensive income, EPS and restatement.
-  Rahkaran ships an empty statement-template list, so each company builds its own.
-- **Gapless register:** official and daily numbers at posting, with Temporary → Permanent → Final statuses.
-- **Memorandum:** accounts on their own ledger. Rahkaran keeps them in group 9 of the GL with counter accounts.
+**Where we match or exceed Rahkaran:**
+- **Tafsili:** layered Tafsili with several groups per layer, connections to masters, derivation at posting, a correction document
+  and health checks. Rahkaran has one slot per Tafsili type and a flat "which types this Moein takes" rule.
+- **Statements:** the Statement of Financial Position, P&L by function and by nature, comprehensive income, EPS and restatement are
+  built. Rahkaran ships an empty statement-template list. Two of Standard 1's basic statements are still missing: **changes in equity
+  and the Iranian cash-flow statement**.
+- **Gapless register:** official and daily numbers at posting; Temporary → Permanent (by date range) → Final.
+- **Memorandum:** accounts on their own ledger.
+- **Books:** the Iranian ledger already shows one Tafsili across all Moeins and the account × Tafsili intersection. The trial
+  balance has a Tafsili level with a remainder row.
 - **Payroll design:** month locks, retroactive recalculation, explainability, payment in parts, provisions.
 
-Where Rahkaran is ahead, by weight:
-1. **One report engine with user-ordered levels** (اولویت‌بندی حساب‌ها). Balance, books and comparative reports take any order of
-   group, Kol, Moein, each Tafsili type and party role. They have 2 to 8 columns, quantity and currency columns, and an interactive
-   drill-down screen (مرور حساب‌ها).
-2. **Payment reasons tagged by cash-flow activity**. This tag drives a direct-method cash-flow statement and the treasury reports.
-3. **A ready Iranian chart of accounts by activity type**, from the Audit Organization's sample statements, with default Tafsili
-   rules: cost center on expenses, the party on receivables and payables, bank and cash on cash accounts.
-4. **Account nature control.** Each Moein can block or warn on a contrary balance. It has a contrary-nature report and year-end
-   nature-adjustment vouchers to a counter account.
-5. **Period and voucher control**:
-   - monthly periods that are not opened, opened or closed, with allowed users per voucher type;
-   - a reviewer status before finalization;
-   - finalization by date range;
-   - Moeins that only named modules may post to.
-6. **Treasury completeness**:
-   - the full cheque lifecycle (legal action, forfeiture, due-date change, guarantee cheques);
-   - promissory notes and cheque books;
-   - petty cash with statements, cash desks, transfers through a clearing account;
-   - unidentified deposits;
-   - a daily balance control;
-   - receipts and payments built from templates.
-7. **Statutory outputs**: legal journal and ledger books from summary vouchers with page carry-forward, and the electronic
-   commercial books export.
-8. **VAT data model**:
-   - goods and services tax groups seeded from the VAT law;
-   - party tax groups;
-   - an effective-dated rate table by goods group × party group × purchase/sale × domestic/foreign;
-   - the Moadian goods/service ID on every item.
-9. **Aging** with user-defined buckets and a provision percentage per bucket.
+**Where Rahkaran is ahead, or where it showed us a gap of our own:**
+1. **Controls before go-live**:
+   - **posting into a locked range** (our Permanent range, or after the closing) is still open to any user;
+   - account **nature control** (warn or block, per Moein or per Moein × Tafsili) and its year-end adjustment;
+   - year-end completion: memorandum carry-forward, making the year Final, and clearing checks.
+2. **Statutory outputs**: legal journal and ledger books with page carry-forward; the electronic commercial books file; the
+   social-security audit export.
+3. **The two missing statements** (cash flow, changes in equity). Classifying cash by counter account makes the cash-flow statement
+   work on imported books too, once their Kols are tagged.
+4. **Onboarding**: a ready Iranian chart by activity type with account roles and a company wizard (roadmap C1–C3), and correct VAT
+   seed data (ERPNext's wizard seeds a wrong 7% «Iran Tax»).
+5. **Treasury completeness**:
+   - cheque legal action, forfeiture, withdrawal from collection, agreement date, short/long duration;
+   - guarantee instruments (promissory notes, guarantee cheques, bank guarantees);
+   - cheque books, petty cash, unidentified deposits, a daily balance control;
+   - multi-instrument receipts.
+6. **A level-ordered balance report** (levels in any order: group, Kol, Moein, Tafsili groups, party, dimensions) and an account
+   review drill screen.
 
-No removals are recommended. Two places where we differ from Rahkaran on purpose stay as they are: numbering at posting (owner's Q5
-answer; Rahkaran numbers at finalization), and the memorandum ledger.
+**No removals are recommended.** §7 records where we differ from Rahkaran on purpose.
 
-## 3. Findings
+## 3. One plan
 
-### 3.1 Accounting and reports
+This document doesn't start a second roadmap. Approved items are folded into `tafsili_roadmap.md` §5 (the "Roadmap" column names
+the slice), and into the AUDIT plan where they touch it.
 
-| # | Finding (Rahkaran) | We have | Action | Why | Pri | Size |
-|---|---|---|---|---|---|---|
-| A1 | **Level-ordered report engine.** One engine drives balance, books and comparative. The user adds levels in any order (group, Kol, Moein, each Tafsili type, party role) and can limit each level to chosen codes. Options: "turnover in all levels", 2/4/6/8 columns, quantity and currency columns, each account on its own page. | Iranian Trial Balance (2/4/6/8 columns at group, Kol, Moein or Tafsili level) and the Iranian ledger (journal, Kol, Moein, Tafsili books) with a fixed level order. | **improve** | The most used Iranian report shape. A Moein × Tafsili or Tafsili × Moein view, or a person across all Moeins, is a daily need, and the roadmap lists it as a gap (J2 "layer × layer pivots"). | P1 | L |
-| A2 | **Account review drill screen** (مرور حساب‌ها): a single screen that walks group → Kol → Moein → Tafsili → currency → follow-up → lines, with filters kept across steps. | Drill-through links from the trial balance into the ledger. | **improve** | Faster review and audit without opening reports one by one. Builds on A1. | P2 | M |
-| A3 | **Account nature control.** Each Moein has a nature (debit, credit, not important) and a control during the year (none, warn, block). There is a contrary-nature report with a link to the vouchers. At year end, a nature-adjustment voucher moves contrary balances to a counter account set on the Moein, and its reverse opens the next year. A setting checks contrary balances before the closing voucher. | ERPNext's `balance_must_be`, which only blocks; we don't use it. No report and no adjustment step. | **add** | Auditors check contrary balances. Our year-end tool should offer the adjustment step. | P1 | M |
-| A4 | **Period control.** Monthly periods per year (and per branch) are not opened, opened or closed. Nobody may post in a period that isn't opened. An allowed-users list can be set per voucher type. | ERPNext's Accounting Period and frozen-till date; our register refuses postings in Final years. | **add** | Stops posting into future months and gives month-end closing per period, not per year. Fits the register's open decision on back-dated postings. | P2 | M |
-| A5 | **Reviewer status and finalization by range.** Statuses are note → temporary → reviewed → final. A two-pane review screen moves vouchers to "reviewed". Finalizing works on a date range, numbers the vouchers, and forbids new vouchers inside the finalized range. It can't be undone. | Temporary → Permanent → Final per fiscal year; numbering at posting. | **improve** | A reviewer step is common practice, and finalizing month by month matches how offices close. Keep numbering at posting (Q5). | P2 | M |
-| A6 | **Posting sources per Moein.** A Moein lists the modules that may post to it (e.g. cash and bank Moeins only from treasury). | None. Any Journal Entry may post anywhere. | **add** | Prevents manual vouchers on bank, receivable and stock accounts that sub-ledgers own. | P2 | S |
-| A7 | **Legal books** (دفاتر قانونی): summary vouchers (one per Kol per day or period), issued only for finalized vouchers, are the source of the journal and ledger books, printed with page carry-forward. | Iranian ledger books (journal, Kol). No summary vouchers and no page carry-forward. Roadmap J3 lists this. | **add** | Statutory books for the tax office. | P2 | M |
-| A8 | **Electronic commercial books export** (دفاتر تجاری الکترونیک). Aggregated or detailed, at Kol or Moein level, by date range and voucher type, with year-end vouchers shown separately. Output is CSV or Excel in rial. | None. | **add** | Required filing. The exact layout must come from the tax administration's specification, not from Rahkaran. | P1 | M |
-| A9 | **Aging** by Moein, party role and Tafsili, with user-defined time buckets (from fiscal periods), each with a provision percentage. | None at Tafsili level (roadmap J2). ERPNext aging covers parties only. | **add** | Doubtful-debt provision and collection follow-up. | P2 | M |
-| A10 | **Iranian cash-flow statement (direct method)** fed by the receipt/payment reason's activity type (operating, investing, financing). | ERPNext's Cash Flow (indirect, by account type) with Jalali periods. | **add** | The cash-flow statement of Iranian Accounting Standard 2. A direct-method layout needs the activity of each receipt and payment, which ERPNext doesn't record. Depends on T1 (reasons). | P1 | L |
-| A11 | **Ready Iranian chart by activity type** (production, service, trading, contracting, investment), from the Audit Organization's sample statements. Groups follow the statement order with current and non-current split at group level. Group 9 holds memorandum, counter and control accounts. Default Tafsili rules apply, and the bank list is seeded. | Roadmap C1 (chart template) not built. | **add** | Onboarding a blank company. Tafsili rules stay optional offers (company decides). We write our own chart from the public standard, not Rahkaran's file. | P1 | L |
-| A12 | **Closing templates** for temporary accounts: each template lists the Moeins to close and their counter account. Closing is allowed during the year and is deletable until the next year-end step. | Year-end tool closes all income and expense into P&L summary and retained earnings. | **improve** | Some companies close cost accounts into cost of sales first, or close monthly. | P3 | M |
-| A13 | **Year-end order rules**: close temporary → nature adjustment → closing → opening → opening adjustment. Each step is deletable only in reverse order, and nothing may be posted after the closing voucher. | Three steps with tie-outs and reversal. Postings after the close still land in the old year (open decision). | **improve** | Close the open decision with one clear rule. Add the steps of A3. | P2 | S |
-| A14 | **Comparative report**: several periods side by side (years, periods, months), simple or analytical, cumulative option. | ERPNext statements with periodic columns; not for the trial balance. | **add** (on A1) | Month-by-month and year-on-year balances. | P3 | S |
-| A15 | **Debit and credit notices** (اعلامیه بدهکار/بستانکار) to a party, built from voucher lines. Statuses: issued, sent, cancelled. The lines can't change while a notice cites them. | None. | **add** | Common with contractors and related companies. | P3 | M |
-| A16 | **Follow-up and quantity attributes per Moein.** Follow-up (پیگیری) adds a number and date per line, with balances by follow-up. Quantity (مقداری) adds a quantity per line. Each can be optional. | None. Follow-up can be modelled as a Tafsili group today. | **improve** (optional field per account) | Letters of credit, contracts and guarantees are often tracked by number. Company decides; nothing forced. | P3 | M |
-| A17 | **Open-item analysis** (آنالیز حساب‌ها) of one Tafsili within a Moein, matching debits to credits automatically (four rules) or by proration. | ERPNext Payment Reconciliation for parties only. | **add** | Staff advances, other receivables and deposits that aren't party-typed. | P3 | L |
-| A18 | **Voucher entry aids**: a "balance amount" button, an account-details panel (balance of the selected row's account), standard descriptions per Moein, copy and Excel import of vouchers, attachments. | ERPNext form plus Tafsili columns. Attachments are native. | **improve** (with T3 fast entry) | Entry speed. | P2 | M |
-| A19 | **Sub-number and uniqueness level**: an optional user number per voucher with a uniqueness check (none, per year), a referral number, and a numbering and finalizing level (company or branch). | Register number, daily number, reference number. | **improve** | Offices keep their paper numbering in the sub-number. | P3 | S |
-| A20 | **Deleted-voucher list** (who deleted which voucher, when). | ERPNext Deleted Document, not accounting-specific. | **add** (report) | Audit trail. | P3 | S |
-| A21 | **Financial-analysis dashboard**: the user maps P&L buckets to accounts, with monthly margins. | ERPNext charts. | **improve** using our account categories | Management view. | P3 | M |
-| A22 | **Holding tools**: shared chart, parties and voucher types for a group with per-company extension; group fiscal year; group trial balance; inter-company matching; elimination worksheet vouchers. | Per-company charts. The name harmonization workbook for the Fund and five children is waiting for decisions. | **add** (later, own design) | The Fund has five child companies. A shared chart would remove the harmonization work. | P3 | XL |
-| A23 | **Multiple ledgers per company and two reporting currencies.** | ERPNext finance books; one company currency. | no action now | Little need in our companies. | P3 | XL |
+Against the roadmap's minimum to run a company natively (A + B + C + D + I-core, then E):
+- **Phase 1** (below) completes **C1–C3** (HK-A11; C4 is already built and C5 follows), the two missing statements, and the go-live controls that the register and year-end left open.
+- **Roadmap D2/D3 and E** (Payment Entry jobs, invoice rows) stay as planned. HK-X1's invoice-level part and HK-T9 join E.
+- **AUDIT step 12** (real tests) is the standard every item follows: synthetic companies built in the test, no live-company
+  assumptions.
+- **AUDIT step 14** (performance) gates HK-A1.
 
-### 3.2 Treasury (accounting area)
+## 4. Findings
 
-| # | Finding (Rahkaran) | We have | Action | Why | Pri | Size |
-|---|---|---|---|---|---|---|
-| T1 | **Receipt/payment reasons** (بابت), each tagged with cash-flow activity (operating, investing, financing) and operation (receipt, payment, petty-cash statement). A standard set is seeded. | None. | **add** | Feeds A10 and treasury reports, and gives a standard description. | P1 | M |
-| T2 | **Cheque lifecycle**. Rahkaran adds to what we have: legal action (حقوقی), forfeiture (سوخت), due-date change, nature change (normal / guarantee), a restore step for each, refund to the drawer, collection of an endorsed cheque, and return of an endorsed cheque that bounced. | Received and issued cheques: in hand, in collection, collected, returned, endorsed, given back, issued, cleared, cancelled. | **improve** | These cases happen in every Iranian office. Guarantee cheques belong off balance sheet (memorandum ledger). | P1 | L |
-| T3 | **Promissory notes** (سفته), received and issued, with the same lifecycle; note books with a ceiling per note. | None (roadmap I-rest). | **add** | Common guarantee instrument. | P2 | M |
-| T4 | **Cheque books**: series, first and last leaf, blank leaves, per bank account. | None. | **add** | Control of issued leaves. | P2 | S |
-| T5 | **Petty cash** (تنخواه) per custodian, with petty-cash statements (expense lines with reasons and Tafsili) and settlement. | None (roadmap I-rest). | **add** | Daily need in every office. | P2 | M |
-| T6 | **Unidentified deposits** (واریز نامشخص): a deposit on a clearing account, later resolved to a party, which must be cleared before year end. | None. | **add** | Banks credit unknown payers often. | P2 | S |
-| T7 | **Transfers** between bank, cash desk and petty cash through an in-transit clearing account (notice, then receipt). Open transfers must be received before year end. | ERPNext internal transfer (one step). | **improve** | Matches real bank timing. | P3 | M |
-| T8 | **Daily balance control**: no negative balance within a day on bank, cash desk or petty cash. | None. | **add** | Catches entry errors. | P2 | S |
-| T9 | **Template-driven receipts and payments**: one document can carry several instruments (cash, cheques, transfers). Each template sets which fields show or are required (IBAN, Sayad number, reason, VAT, Tafsili split) and its effect on bank, cash desk and petty cash. | Payment Entry plus Cheque. | **improve** | One receipt with several cheques is the normal case. | P2 | L |
-| T10 | **Account mapping by role**: logical accounts (cheque receipt, protested cheque, legal action, forfeited, transfer clearing, fee, VAT...) map to Moeins, optionally by parameters (party role, bank, term, nature). | Cheque Settings accounts per company. | **improve** | Fewer settings to keep in step; covers the new steps of T2 to T6. | P2 | M |
-| T11 | **Treasury review and liquidity dashboard**: as-of balances of banks, cash desks, petty cash and instruments; cash-buffer days; on-time collection rate. | Cheque statement, cash forecast, calendar. | **improve** | Management view. | P3 | M |
-| T12 | **Bank reconciliation** with statement import (Excel mapping), automatic and manual matching, and vouchers from unmatched lines. | ERPNext Bank Reconciliation Tool and Bank Statement Import. | **improve** (Iranian statement formats) | Roadmap I-rest. | P3 | M |
-| T13 | **Sayad number inquiry** (registry) through a provider. | Sayad number out of scope (roadmap decision 8). | no action | Owner decided; revisit only on request. | — | — |
+Columns: **We have** is checked against our code and ERPNext 16.55. **Roadmap** is the slice the item belongs to. **Depends** lists
+items, fixes or owner decisions needed first.
 
-### 3.3 Tax
+### 4.1 Accounting and reports
 
-| # | Finding (Rahkaran) | We have | Action | Why | Pri | Size |
-|---|---|---|---|---|---|---|
-| X1 | **VAT data model**: goods/service tax groups seeded from the VAT law (general, exempt, fuels, precious metal and its making charge, harmful drinks, tobacco classes); party tax groups; an effective-dated rate table keyed by goods group × party group × purchase/sale × domestic/foreign; a non-recoverable flag; a tax group on each party. | ERPNext Item Tax Template and Tax Category; the wizard's single «Iran Tax» template. | **add** | Correct VAT on invoices and the VAT return. Rates change by law, so they are dated data the company keeps; we ship the groups, not the rates. | P1 | L |
-| X2 | **Moadian goods/service ID** (شناسه کالا/خدمت) on every item and service, edited in bulk. | None. | **add** (with X1) | Prerequisite for Moadian e-invoices. The submission itself was not in the licensed modules and needs its own design. | P1 | S |
-| X3 | **Withholding and Moadian submission**: not seen in the licensed modules. | None. | **research** (own design) | Needs the official specifications. | P2 | L |
+| ID | Finding (Rahkaran) | We have | Action | Roadmap | Pri | Size | Depends |
+|---|---|---|---|---|---|---|---|
+| HK-A1 | **Level-ordered balance report.** One engine drives balance, books and comparative. The user adds levels in any order (group, Kol, Moein, each Tafsili type, party role) and can limit each level to chosen codes. Options: "turnover in all levels", 2/4/6/8 columns, quantity and currency columns. | The ledger shows a Tafsili across Moeins and the intersection as books. The trial balance has fixed levels and a Tafsili level with a remainder row. The person card shows one person across roles. | **add**: a new report on a shared query core, beside the two existing reports. Levels are account-tree levels, a Tafsili group (leaf in any layer column), party, cost center, project and dimensions. Rows are de-duplicated by the M-24 rule. No memorandum. Permission conditions (H-10). Currency columns from account-currency amounts; quantity waits for HK-A16. | J2 | P2 | L | AUDIT step 14 |
+| HK-A2 | **Account review drill screen**: one screen walks group → Kol → Moein → Tafsili → currency → follow-up → lines. | Drill-through links from trial balance to ledger. | **add** | J1/J2 | P2 | M | HK-A1 |
+| HK-A3 | **Account nature control.** Nature debit / credit / not important. Control none / warn / block, at Moein level or Moein × chosen DL. Contrary-nature report. At year end, an adjustment voucher moves contrary balances to a counter account set on the Moein; the next year opens with the reverse. A setting checks contrary balances before the closing. | ERPNext's `balance_must_be` sums the account's whole history on every GL row and can only refuse; we don't use it. No report and no adjustment step. | **add** (see §5) | J1 + H2 | P1 | M | — |
+| HK-A4 | **Monthly period status**: not opened / open / closed per company × year × month; nobody posts in a period that isn't opened; allowed users per voucher type. | ERPNext Accounting Period; the register refuses Final years. AUDIT step 6 rejected mirroring register state into Accounting Period. | **add** to the register, checked in the same GL hook as the closed-year rule | T1 (register) | P2 | M | H-18 fix (AUDIT Q15) |
+| HK-A5 | **Reviewer status** between temporary and final, with a two-pane review screen. | Temporary → Permanent **by date range** (`make_permanent(company, fiscal_year, up_to_date)`); Final per year. Rahkaran's irreversible "final by range" corresponds to our **Permanent**. | **improve**: a Reviewed status between Temporary and Permanent, reversible by the reviewer role. Making vouchers permanent can require it. | T1 | P2 | M | — |
+| HK-A6 | **Posting sources per Moein**: only named modules may post (e.g. cash Moeins only from treasury). | None. Our cheque steps, year-end closing and openings are Journal Entries too, so the doctype alone can't tell sources apart. | **add**: a source marker (cheque link, voucher subtype, import batch, year-end link), with exemptions (exchange revaluation, payment reconciliation, Tafsili Correction, imports). ERPNext already blocks manual JEs on stock accounts. | — | P2 | M | — |
+| HK-A7 | **Legal books and electronic books**: journal and ledger books from summary entries of locked vouchers, printed with page carry-forward; an electronic commercial books file (aggregated or detailed, Kol or Moein level); a social-security audit export. | Iranian ledger books, no page carry-forward. No e-books file. | **add**: one **legal-books run** per period (see §5). No new posting documents. | J3 | P1 | M + M | HK-A25; owner Q3; official spec (Q7) for the e-books file |
+| HK-A9 | **Aging** by Moein, party role and Tafsili, with user-defined buckets and a provision % per bucket. | ERPNext aging covers parties only. | **add**: party accounts from Payment Ledger open items; Tafsili-only accounts FIFO until HK-A17; person layers only (decision 5); cheques included | J2 | P2 | M | owner Q5 |
+| HK-A10 | **Iranian cash-flow statement** (Standard 2): operating, investing, financing, with gross investing and financing lines. | ERPNext's Cash Flow (by account type) with Jalali periods. | **add** (see §5) | J2 | P1 | L + S + S | — (HK-T1 refines it later) |
+| HK-A11 | **Ready Iranian chart by activity type**, with account roles and a company wizard. Groups follow the statements, with current and non-current split at group level and group 9 for memorandum, counter and control accounts. Default Tafsili offers. | Roadmap C1–C3 not built. ERPNext reads chart templates only from its own folders. Its importer can't replace a chart after the wizard on a site with HRMS. The wizard seeds «Iran Tax» at 7%. | **add** (see §5) | C1 + C2 + C3 | P1 | L + M + M | — |
+| HK-A12 | **Closing templates**: which temporary Moeins close into which counter account; allowed during the year. | Year-end closes all income and expense into P&L summary and retained earnings. | **improve** | H2 | P3 | M | HK-A13 |
+| HK-A13 | **Year-end completion**: a fixed step order, each step deletable only in reverse; nothing posted after the closing; memorandum carried. | Three steps with tie-outs and reversal. Refuses stock and ERPNext Assets. Memorandum is not carried. The run doesn't make the year Final. | **improve** (see §5) | H2 | P1 | M | HK-A3, HK-A25 |
+| HK-A14 | **Comparative report**: periods side by side, simple or analytical, cumulative. | ERPNext statements with periodic columns. | **add** on HK-A1's core | J2 | P3 | S | HK-A1 |
+| HK-A15 | **Debit and credit notices** (balance-confirmation letters) built from voucher lines; issued, sent, cancelled; lines locked while cited. | None. | **add** | J2 | P3 | M | — |
+| HK-A16 | **Follow-up and quantity per line** (number and date; quantity), optional per Moein. | None. Follow-up can be a Tafsili group today. | **improve**: fields on JE Account, GL Entry and the memorandum ledger, switched on per account | — | P3 | M | — |
+| HK-A17 | **Open-item analysis** of one Tafsili within a Moein (automatic and prorated matching). | Payment Reconciliation for parties only. | **add** | J2 | P3 | L | — |
+| HK-A18 | **Entry aids**: balance-amount button, account-balance panel, standard descriptions per Moein, copy, Excel import. | ERPNext form plus Tafsili columns. | **improve** | track T3 (fast entry) | P2 | M | — |
+| HK-A19 | **Sub-number** with a uniqueness level; numbering level company or branch. | Register, daily and reference numbers. | **improve** | T1 | P3 | S | — |
+| HK-A20 | **Deleted-voucher list.** | Cancelled vouchers keep their number; the register check lists missing vouchers; ERPNext's Deleted Document holds the content. | **improve**: show "deleted by, when" in the register check | T1 | P3 | S (small) | — |
+| HK-A21 | **Financial-analysis dashboard**: P&L buckets mapped to accounts, monthly margins. | ERPNext charts. | **improve** using our account categories | J4 | P3 | M | — |
+| HK-A22 | **Holding tools**: shared chart and parties with company extension, group year, group trial balance, inter-company matching, elimination worksheets. | ERPNext's consolidated statements, consolidated trial balance and inter-company JEs; our Standard 39 consolidation hook; the name-harmonization workbook. | **add** later, own design starting from these | K | P3 | XL | owner Q9 |
+| HK-A24 | **Statement of changes in equity** (one of Standard 1's basic statements). Not in Rahkaran's licensed modules; found missing in our review. | P&L design leaves it to a separate design. Comparative Restatement and Share Capital Movement exist. | **add** (see §5) | J2 | P1 | M | — |
+| HK-A25 | **Locked range.** Rahkaran forbids new vouchers inside a finalized range and after the closing. | The register design decided back-dated postings into a Permanent period need the changer role; never built. Today any user can post there, and postings after the closing still land in the old year. | **add** (see §5) | T1 | P1 | M | owner Q2 |
 
-### 3.4 Tafsili
+### 4.2 Treasury
 
-| # | Finding (Rahkaran) | We have | Action | Why | Pri | Size |
-|---|---|---|---|---|---|---|
-| D1 | **Every Tafsili is a master record**: party, cost center, project, branch, bank account, cash desk, petty cash, item, pricing area, customer group, item group, purchase order, sales office, plus ten user "other" types. The Tafsili is created with the master. Codes are global, with a fixed length and a number block per type. | Types, groups per company connected to masters by dialogs; automatic creation planned as opt-in (B7). | **improve** (B7) | Evidence that automatic creation is normal practice. Offer a per-group "create a leaf when the master is created" switch, off by default (company decides). | P2 | M |
-| D2 | Tafsili types for **cash desk, petty cash and branch**. | Groups can connect to any master we have; cash desk and petty cash masters don't exist yet. | **add** with T5 | Follows from the treasury items. | P2 | S |
-| D3 | "**At least one of these optional Tafsili**" rule per Moein. | A layer that accepts several groups already gives "one of these". | no action | Covered. | — | — |
-| D4 | **Tafsili split on a treasury line** over cost centers, projects and other types. | ERPNext Cost Center Allocation; Tafsili on each row. | no action | Covered. | — | — |
+| ID | Finding (Rahkaran) | We have | Action | Roadmap | Pri | Size | Depends |
+|---|---|---|---|---|---|---|---|
+| HK-T1 | **Receipt/payment reasons** (بابت) tagged with cash-flow activity and operation; a standard set seeded. | None. | **add**: seeded in our own words from the cash-flow captions; on Payment Entry, JE bank/cash rows and Cheque; overrides HK-A10's account classification per row: a reason carries a cash-flow line and fills the per-row field, which stays editable | I-rest | P2 | M | HK-A10 |
+| HK-T2a | **Cheque lifecycle completion.** | In hand, in collection, collected, returned, endorsed, given back, issued, cleared, cancelled; every step posts one voucher; four role accounts. | **improve** (see §5); first item of phase 2 | I-core | P1 | M | — |
+| HK-T3 | **Guarantee instruments**: promissory notes (received and issued, note books with a ceiling), guarantee cheques and notes, bank guarantees with fees and margin. | None. ERPNext has a Bank Guarantee doctype that posts nothing. | **add**: guarantees post to the memorandum ledger, never the GL, until claimed. Bank Guarantee is reused (memorandum on submit, margin and fees to the GL). A second first-step route beside the Payment Entry. | I-rest | P2 | M | HK-T10 |
+| HK-T4 | **Cheque books**: series, first and last leaf, blank leaves. | None. | **add** | I-rest | P2 | S | — |
+| HK-T5 | **Petty cash** per custodian with statements and settlement. | None. HRMS has Employee Advance and Expense Claim. | **evaluate HRMS first**; build only the gaps (custodian who isn't an employee, ceiling) | I-rest / F | P2 | M | — |
+| HK-T6 | **Unidentified deposits**, cleared before year end. | None. | **add** on ERPNext Bank Transaction (unallocated) and a clearing account; year-end check | I-rest | P2 | S | HK-A13 |
+| HK-T7 | **Transfers** through an in-transit clearing account. | ERPNext internal transfer (one step). | **improve**; year-end check | I-rest | P3 | M | HK-A13 |
+| HK-T8 | **Daily balance control** on bank, cash desk, petty cash. | None. | **add**, per (account, bank leaf); a back-dated posting checks every later day | I-rest | P2 | S | — |
+| HK-T9 | **Multi-instrument receipt/payment** from templates (which fields show or are required; effect on bank, cash desk, petty cash). | Payment Entry plus Cheque. | **improve** after the summary-posting decision | I-core/E | P2 | L | owner Q4 |
+| HK-T10 | **Account mapping by role**, optionally by parameters (party role, bank, term, nature). | Cheque Settings: four role accounts per company. | **improve**; covers the new steps of HK-T2a, T3, T5, T6 | I-core | P2 | M | — |
+| HK-T11 | **Treasury review and liquidity dashboard.** | Cheque statement, cash forecast, calendar. | **improve** | J2 | P3 | M | — |
+| HK-T12 | **Bank reconciliation** with statement import and matching. | ERPNext Bank Statement Import (Excel mapping), Bank Transaction rules, Reconciliation Tool. | **improve**: Jalali dates and Persian digits in imported statements; Tafsili on created vouchers | D2 | P3 | M | — |
+| HK-T13 | **Sayad registry inquiry.** | Out of scope (roadmap decision 8). | no action (§7) | — | — | — | — |
 
-### 3.5 Themes and UI
+### 4.3 Tax
 
-| # | Finding (Rahkaran) | We have | Action | Why | Pri | Size |
-|---|---|---|---|---|---|---|
-| U1 | **Voucher form layout**: a header card; a lines grid where each line's Tafsili values show as "type: code" with a mark for mandatory layers; a side panel with totals and the selected line's account balance; attachments. | ERPNext form with Tafsili columns. | **improve** (theme session) | Seeing the account's balance while entering a line saves a report trip. | P3 | M |
-| U2 | **Home page**: Jalali calendar with personal notes, favourite and recent pages. | ERPNext workspaces (roadmap J4: Iranian workspaces). | **improve** (J4) | Iranian workspace. | P3 | S |
-| U3 | **Report filter forms**: the level builder (A1) and step tabs for drill-down (A2). | Frappe report filters. | with A1/A2 | UI part of A1/A2. | — | — |
-| U4 | **Settings as one searchable tree per module.** | Frappe settings doctypes. | no action | Nice, not needed. | — | — |
+| ID | Finding (Rahkaran) | We have | Action | Roadmap | Pri | Size | Depends |
+|---|---|---|---|---|---|---|---|
+| HK-X1 | **VAT data**: goods/service tax groups from the VAT law; party tax groups; dated rates by goods group × party group × sale/purchase × domestic/foreign; non-recoverable input. | ERPNext already has the model: Item Tax rows (template, tax category, valid from) on Item and Item Group; Tax Category on parties; Tax Rule; non-recoverable VAT as an expense tax row. Only a wrong 7% seed. | **configure and seed**. The seed (goods groups, party categories, templates per sale/purchase × domestic/foreign, completeness check) ships with HK-A11's wizard. Invoice-level behaviour goes with roadmap E. | C3 + E | P1 (seed) / P2 | S–M | HK-A11 |
+| HK-X2 | **Moadian identity**: goods/service ID on every item; seller identity on the company; buyer identity incl. foreign nationals. | Party identity on Customer, Supplier, Employee, Shareholder only. | **add**: ID on Item and Item Group (default for the group); economic code, national ID and memory ID on Company; the foreign national's comprehensive code (کد فراگیر) on parties | T2 + E | P2 | S | — |
+| HK-X3 | **Withholding and Moadian submission** (not seen in the licensed modules). | None. ERPNext Tax Withholding Category (rates, accounts, thresholds). | **research**: needs the official specifications; withholding starts from Tax Withholding Category and depends on roadmap E1 | E1 | P2 | L | official specs (Q7) |
 
-### 3.6 HR and payroll (for the payroll session; compared with `hr_payroll_design.md`)
+### 4.4 Tafsili
 
-| # | Finding (Rahkaran) | Our design | Action | Pri |
+| ID | Finding (Rahkaran) | We have | Action | Roadmap | Pri | Size | Depends |
+|---|---|---|---|---|---|---|---|
+| HK-D1 | **Every Tafsili is a master record, created with the master.** | Connections by dialogs; automatic creation planned as opt-in (B7, decision 15 "to confirm"). | **improve**: a per-group "create a leaf when the master is created" switch, off by default | B7 | P2 | M | owner Q6 |
+| HK-D2 | Tafsili types for **branch, cash desk, petty cash**. | ERPNext's Branch exists but isn't in the registry; cash desk and petty-cash masters don't exist. | **add** Branch to the registry now; cash desk and petty cash with HK-T5 | B1 | P2 | S | — |
+| HK-D3 | "At least one of these optional Tafsili" per Moein. | A layer that accepts several groups gives "one of these". | no action | — | — | — | — |
+| HK-D4 | **Splitting one line's amount over several Tafsili** (cost centers, projects, persons). | Cost Center Allocation is a standing percentage by cost center only, and an allocated voucher's cancel leaves wrong Tafsili balances (AUDIT M-16(b), open). A cheque's first step has one party. | **improve** with HK-T9 (a multi-row voucher carries the split); M-16(b) first | — | P2 | M | HK-T9, M-16(b) |
+
+### 4.5 Themes and UI (theme session)
+
+| ID | Finding (Rahkaran) | Action | Pri | Size |
 |---|---|---|---|---|
-| H1 | **Employee tax groups by region** (normal, less-developed regions, free zones, exempt) and the **list of statutory exemption kinds** with combination rules. | Not in the design. | **add** to the design | P1 |
-| H2 | **Insurance file extraction modes**: current, overdue to the current year, overdue to earlier years. Also a commission rate (پورسانتاژ), separate files per overdue month, and a contract row (ردیف پیمان). | Contract row yes; the overdue modes and commission are not in the design; file layout open (D7). | **improve** | P1 |
-| H3 | **Comprehensive code** (کد فراگیر) for foreign nationals, for parties and employees. | Not in the design; party identity lacks it too. | **add** (also in our party identity) | P2 |
-| H4 | **Cost spread by dated lists** of cost centers or projects per employee. | One cost center and project per site. | **improve** | P2 |
-| H5 | **Per-employee calculation status** (calculated, checked, finalized), and a "checked" stage for manual tax or advance figures. | Whole month moves together. | consider | P3 |
-| H6 | **Loans**: type with cap and interest, placement of the extra instalment, status chain. | Simpler deduction plans. | **improve** | P3 |
-| H7 | **Orders from templates**: chosen factors, editable ones and exceptions, with a two-step approval (administrative, then payment). The order sets the employee's status (suspended, medical leave, retired) and the insurance end date. | Single-step orders. | consider | P3 |
-| H8 | **Bank-file layouts defined by the user**. | Coded exporters. | consider | P3 |
-| H9 | **Prior work history with insurance days**, and severance history with deducted days. | Partly (migration with opening balances). | **improve** | P2 |
-| H10 | **A free-dimension pay review** (by employee, type, job, year, month, cost center, project). | Fixed reports. | consider | P3 |
+| HK-U1 | Voucher form: lines show their Tafsili as "type: code" with a mark for mandatory layers; a side panel with totals and the selected line's account balance. | **improve** | P3 | M |
+| HK-U2 | Home page with a Jalali calendar, personal notes, favourite and recent pages. | **improve** (roadmap J4 Iranian workspaces) | P3 | S |
+| HK-U3 | Report filter forms: level builder and drill tabs. | with HK-A1 / HK-A2 | — | — |
+| HK-U4 | Settings as one searchable tree per module. | no action | — | — |
 
-The full comparison is in the raw notes (`research_notes/hamkaran/features_hcm.md`), which also lists what our design has and
-Rahkaran lacks (month locks, retroactive recalculation, explainability, payment in parts, provisions).
+### 4.6 HR and payroll (for the payroll session; compared with `hr_payroll_design.md`)
 
-### 3.7 Imports
+| ID | Finding (Rahkaran) | Our design | Action | Pri |
+|---|---|---|---|---|
+| HK-H1 | **Employee tax groups by region** and the **statutory exemption kinds** with combination rules. | Not in the design. | **add** to the design | P1 |
+| HK-H2 | **Insurance file extraction modes** (current, overdue to this year, overdue to earlier years), commission rate (پورسانتاژ), separate files per overdue month, contract row. | Contract row yes; the rest not; file layout open (D7). | **improve** | P1 |
+| HK-H3 | **Comprehensive code** for foreign nationals. | Not in the design (also missing in party identity, HK-X2). | **add** | P2 |
+| HK-H4 | **Cost spread by dated lists** of cost centers or projects per employee. | One cost center and project per site. | **improve** | P2 |
+| HK-H5 | **Per-employee calculation status** and a "checked" stage for manual figures. | The whole month moves together. | consider | P3 |
+| HK-H6 | **Loans**: cap, interest, placement of the extra instalment, status chain. | Simpler deduction plans. | **improve** | P3 |
+| HK-H7 | **Orders from templates** with a two-step approval; the order sets the employee's status and the insurance end date. | Single-step orders. | consider | P3 |
+| HK-H8 | **Bank-file layouts defined by the user.** | Coded exporters. | consider | P3 |
+| HK-H9 | **Prior work history** with insurance days; severance history. | Partly (migration with opening balances). | **improve** | P2 |
+| HK-H10 | **Free-dimension pay review.** | Fixed reports. | consider | P3 |
+| HK-H11 | **User-defined factor catalog and formula builder.** | A fixed engine, by choice. | no action, by design (§7); to confirm | — |
 
-| # | Finding | Action | Why | Pri | Size |
+What our design has and Rahkaran lacks: month locks, retroactive recalculation, explainability, payment in parts, provisions.
+
+### 4.7 Imports
+
+| ID | Finding | Action | Roadmap | Pri | Size |
 |---|---|---|---|---|---|
-| I1 | Rahkaran's data model is now known: Moein codes are group + Kol + Moein (1/2/2 by default); Tafsili have 8-digit codes with a block per type and every Tafsili belongs to a master type; voucher statuses note, temporary, reviewed, final; voucher numbers official, daily, reference and sub-number; the voucher types listed in 3.1. | **improve** the Rahkaran importers (Falagh from Excel, Pars from PDF) into one documented generic tool. It would map Tafsili types to our groups by type, voucher types to document kinds, and statuses to register statuses; keep the reference and sub numbers; and recognise nature-adjustment and closing vouchers. | Several of the Fund's child companies run Rahkaran. One tool replaces per-company scripts. | P2 | M |
-| I2 | Every Iranian package must produce the electronic commercial books (A8). | **research**: if the official layout carries account codes and voucher lines, an importer of that layout would onboard a company from any Iranian package. | One importer for all sources. Verify the layout first. | P3 | M |
+| HK-I1 | Rahkaran's data model:<br>• Moein codes are group + Kol + Moein;<br>• Tafsili codes are global, with a number block per type (length is a site setting), and every Tafsili belongs to a master type;<br>• voucher statuses note, temporary, reviewed, final;<br>• official, daily, reference and sub numbers;<br>• system voucher types (opening, closing, closing temporary accounts, start- and end-of-year nature adjustment, FX revaluation, reporting-currency translation and rounding, inventory, treasury, sales, HR, procurement). | **improve** the Rahkaran importers into one generic adapter of roadmap C4 (and AUDIT Q9):<br>• source = Rahkaran's books export (Kol → Moein → Tafsili, every line);<br>• Tafsili types map to our groups;<br>• voucher types map to document kinds;<br>• statuses map note → draft, temporary → Temporary, reviewed → Reviewed (if HK-A5) else Temporary, final → **Permanent**;<br>• reference and sub numbers are kept;<br>• nature-adjustment and closing vouchers are recognised.<br>The PDF decoder stays a one-off. | C4 | P2 | M |
+| HK-I2 | The electronic commercial books file carries only Kol or Moein, no Tafsili. | research only; low onboarding value | C4 | P3 | S |
 
-## 4. Phased plan (for approval)
+### 4.8 Statutory outputs neither Rahkaran (as licensed) nor the plan covered
 
-Each phase is a set of independent items. Each item ends with tests on synthetic companies and the usual deploy through the audit
-session. Sizes add up to rough effort only.
+| ID | Item | Action | Pri | Size |
+|---|---|---|---|---|
+| HK-N1 | Seasonal transactions list: check what the obligation is now that Moadian exists. | research | P3 | S |
+| HK-N2 | VAT return support: VAT accounts in the ledger against Moadian data. | research | P3 | M |
+| HK-N3 | Corporate tax return: account categories mapped to the return's statement rows. | research, then add | P3 | M |
+| HK-N4 | Fixed assets with the tax depreciation table (Article 149), and year-end support for ERPNext Assets. | design (roadmap G4/H) | P2 | L |
+| HK-N5 | Contracting (Standard 9 long-term contracts): Article 104 withholding, the client's 5% insurance deposit, performance retention, advance recovery, progress statements. No session owns it today (the HR design leaves it out). | design | P2 | L |
 
-**Phase 1: statutory and reporting core (P1)**
-1. A1 level-ordered balance and books engine (L), with A14 comparative on top (S).
-2. A3 account nature control, contrary-nature report and year-end nature adjustment (M).
-3. T1 receipt/payment reasons with cash-flow activity (M), then A10 Iranian direct cash-flow statement (L).
-4. X1 + X2 Iranian VAT data model and the Moadian item ID (L + S).
-5. A11 Iranian chart template by activity type with optional Tafsili offers (L).
-6. A8 electronic commercial books export, once the official layout is in hand (M).
-7. T2 cheque lifecycle completion (L).
+### 4.9 Stock
 
-**Phase 2: controls and treasury (P2)**
-1. A4 period control and A5 reviewer status and finalization by range (M + M), with A13 year-end order rules (S).
-2. A6 posting sources per Moein (S).
-3. A7 legal books with summary vouchers and page carry-forward (M).
-4. A9 aging with buckets and provision (M).
-5. T3 promissory notes, T4 cheque books, T5 petty cash, T6 unidentified deposits, T8 daily balance control (M, S, M, S, S).
-6. T9 template-driven receipts/payments and T10 account mapping by role (L + M).
-7. A2 account review drill screen and A18 entry aids (M + M).
-8. D1 automatic Tafsili creation switch (B7) and D2 types for cash desk and petty cash (M + S).
-9. I1 generic Rahkaran importer (M).
+ERPNext covers moving average and FIFO costing, Stock Reconciliation, the stock freeze date and days (comparable to Rahkaran's
+back-dating limit), and item tax. Rahkaran's extras are configurable warehouse document templates, three state tracks (document,
+pricing, accounting), costing as a separate run, and multi-round stocktaking. They matter only once a company runs stock.
 
-**Phase 3: later (P3)** A12, A15, A16, A17, A19, A20, A21, T7, T11, T12, U1, U2, I2, then A22 holding tools (own design) and A23
-only on request.
+| ID | Item | Action | Roadmap | Pri | Size |
+|---|---|---|---|---|---|
+| HK-S1 | Stock in our year-end tool (close by quantity and value; today refused). | add before a stock company closes | G/H | P3 | M |
+| HK-S2 | Tafsili on stock postings (item, warehouse from the stock ledger). | as planned | G1–G2 | P3 | L |
 
-**HR and payroll:** H1–H10 go to the payroll session, which owns the design. H1 and H2 matter before the first real filing.
+## 5. Phase-1 item designs and acceptance (and HK-T2a, first in phase 2)
 
-## 5. Questions for the owner
+Every acceptance test is an integration test on a synthetic company built in the test (AUDIT step 12). Every new GL report also has
+a User Permission case (H-10). The existing reconciliation suites stay green.
 
-1. **Approval:** which phase-1 items to start, and in which order?
-2. **Sample chart file:** Rahkaran's initial-setup page offers a downloadable sample chart file. Downloading it needs your OK. We
-   would use it only as a reference next to the public Audit Organization model; our chart would be our own.
-3. **Electronic books and Moadian:** can you obtain the official file specifications (electronic commercial books, Moadian, SSO
-   and salary-tax files)? A8, X3 and the payroll files depend on them.
-4. **Holding:** should a shared chart for the Fund and its children (A22) come before or after the name harmonization decisions?
+**HK-A25 Locked range (M).**
+- **Design:**
+  - **A stored lock date.** A "permanent through" date per company × fiscal year. Making vouchers permanent writes it and only moves
+    it forward. It moves back only by the changer role with a reason, written to the trail. (Today `make_permanent` only logs the
+    date, and deriving it from the last permanent voucher fails when the range ends on empty days.)
+  - **Scope.** New postings and amendments dated on or before the lock date, and postings dated inside a year once its closing voucher
+    exists. Cancels and reposts of Permanent vouchers are already guarded by the changer role and a reason, and that stays as it is.
+    After Final, the closed-year rule already refuses everything, so this rule covers the window between the closing and Final (a
+    year-end run stopped halfway).
+  - **Who.** Refused, or allowed with the changer role and a reason (owner's choice, Q2). The check sits in the same GL hook as the
+    closed-year rule, so Journal Entry, Payment Entry and cheque steps are all covered.
+  - **Imports.** Data Import is **no longer exempt from the two date rules** (this one and the closed-year rule). Data Import runs
+    as a background job, so the reason is a field of ours on Data Import, filled before the import starts by a user with the role.
+    The register's shared exemption list (`SYSTEM_FLAGS`) stays as it is for its other guards. Patch, migrate, install and the setup
+    wizard stay exempt. Our history loaders load before locking.
+  - **Year-end exemption.** Only what a Year End Closing run itself creates or deletes is exempt, through a marker the tool sets
+    around its own steps. The year-end documents are ordinary Journal Entry types: 'Closing Entry' and 'Account Closing Entry' are
+    limited to managers (AUDIT M-9), but 'Opening Entry' isn't. Exempting by kind would let a manual entry through.
+  - **Memorandum.** A memorandum entry dated inside a locked range follows the same rule, enforced in the memorandum posting path,
+    because memorandum rows never reach the GL hook (owner Q2).
+- **Done when:**
+  - a posting or amendment dated inside the range is refused without the role and accepted with role and reason (trail written),
+    through Journal Entry, Payment Entry, a cheque step and Data Import;
+  - a posting into a year whose closing exists is refused, while the year-end tool's own steps pass;
+  - a manual 'Closing Entry' or 'Opening Entry' dated in a locked range is refused, even for a manager without the changer role;
+  - a Data Import into a locked range runs only with the reason field filled by a user with the role;
+  - the lock date never moves back without a reason;
+  - the existing cancel and repost tests stay green and aren't duplicated.
+
+**HK-A3 Account nature control (M).**
+- **Design:**
+  - Three fields of our own on Account: nature (debit / credit / not important), control (none / warn / block) and level (Moein, or
+    Moein × a chosen Tafsili group). Inherited Kol → Moein with an own-override, like the classification.
+  - **The balance checked:** the account's (or account × leaf's) balance after the posting, as of the latest posted date in the
+    year: one aggregate on indexed columns, not ERPNext's full-history sum. Contrary balances on earlier days show in the report.
+  - **Exemptions:**
+    - system context and imports, because real history holds contrary balances such as an overpaid customer;
+    - the year-end steps, whose purpose is to move contrary balances;
+    - cancels, which only warn: the register already guards Permanent cancels, and refusing a cancel traps the user.
+  - **Warn** shows a message in the desk. In background jobs and imports, the contrary-nature report is the record.
+  - **A row without the chosen group's leaf** is checked at Moein level.
+  - A contrary-nature report at both levels, by end of period or by day (roadmap J1).
+  - A year-end adjustment step per account × party × Tafsili tuple. It delinks Payment Ledger Entries as the closing does, needs a
+    counter account that accepts the party, skips memorandum, and is reversed by the next year's opening.
+- **Done when:**
+  - a customer with a credit balance under a debit Moein shows at Moein × leaf level and not at Moein level;
+  - warn posts with a message, and block refuses;
+  - the year-end step moves only contrary balances per tuple, and the opening reverses it;
+  - receivable and payable reports and aging are unchanged;
+  - deleting steps out of order is refused.
+
+**HK-A13 Year-end completion (M).**
+- **Design:**
+  - Step order: close temporary → end-of-year nature adjustment → closing → opening → start-of-year adjustment. Each step is
+    deletable only in reverse order.
+  - Nothing is posted after the closing (HK-A25).
+  - Memorandum balances are carried in the memorandum ledger.
+  - The register makes the year Final at the end of the run.
+  - Configurable clearing checks (unidentified deposits, open transfers) run before any step.
+  - The stock and ERPNext Asset refusals stay, with the plan in HK-S1 and HK-N4.
+- **Done when:**
+  - memorandum balances carry over and tie out;
+  - the year is Final after the run;
+  - an open clearing balance stops the close and names the account;
+  - reversal restores every state.
+
+**HK-A7 Legal-books run (M, plus M for the file).**
+- **Design:**
+  - A stored run per period: which vouchers (locked only, in register order), their summary lines per Kol and day or period, and the
+    page numbers, fixed once printed.
+  - The journal and general-ledger prints carry page carry-forward.
+  - The social-security audit export: journal and trial balance for a period.
+  - The electronic commercial books file follows the official specification when we have it (Q7).
+  - Memorandum rows in or out: owner, Q3.
+- **Done when:**
+  - only locked vouchers are included, in register order;
+  - each page's carried-forward totals equal the next page's opening;
+  - a reprint gives the same page numbers;
+  - total debit = total credit = the trial balance's turnover;
+  - the e-books file matches the official sample once we have the specification.
+
+**HK-A10 Iranian cash-flow statement (L, plus S for tagging existing charts, plus S for the per-row override).**
+- **Design:**
+  - **Classification:** every cash and bank movement is classified by its counter rows' accounts. A cash-flow activity and caption
+    sit on Account, inherited Kol → Moein with an own-override, and are shipped by HK-A11.
+  - **Split rule.** Per voucher, the net cash movement is split over the non-cash rows on the side **opposite** to it, in proportion
+    to their amounts. Non-cash rows on the same side as the cash row (a bank fee, for example) take no share. Cash rows on both sides
+    net out, which is also how transfers between cash accounts drop out.
+  - **Look-through accounts.** An account can be marked "clearing: look through": the cheque role accounts, and later the
+    unidentified-deposit and in-transit accounts. A cheque's cash moves against a cheque account when it is collected or cleared, so
+    it is classified by the cheque's first step: that step's per-row override if set, otherwise its counter (the Payment Entry's
+    party account), or the reason once HK-T1 exists. A cheque received for an asset sale then lands in investing, not operating.
+  - **Exchange-rate effect.** The effect of exchange-rate changes on cash has its own reconciling line, outside the three activities,
+    fed by the Exchange Rate Revaluation document kind.
+  - **Per-row override (S).** A small "cash-flow line" field on Journal Entry Account and Payment Entry covers cases the account
+    can't tell. Example: paying a supplier for an asset bought on credit goes through the payable, which would otherwise land in
+    operating. It isn't the reason catalogue; HK-T1 takes over later.
+  - **Tagging existing charts (S).** The Account Classification Review lists Kols and Moeins without a cash-flow activity. Tagging the
+    Kols is enough, because the Moeins inherit.
+  - An "unclassified" line keeps the statement tied to the change in cash.
+  - Gross investing and financing lines: assets bought and sold, loans received and repaid, dividends, interest, income tax paid.
+  - Built on ERPNext's Financial Report Template engine like our P&L layouts, with closing documents left out and memorandum never
+    included.
+- **Done when:**
+  - operating, investing and financing postings, through JE and Payment Entry, land on their lines;
+  - net change plus the exchange-rate line = the change in cash on the Statement of Financial Position;
+  - bank-to-bank transfers are excluded;
+  - a cheque received for an asset sale lands in investing after it is collected, and a first-step override is honoured at collection;
+  - a revaluation of a foreign bank account changes cash without touching any activity;
+  - a per-row override moves that row to the chosen line;
+  - closing documents are excluded;
+  - the unclassified line is shown, and is zero when every account is tagged;
+  - on an imported chart, after its Kols are tagged, the unclassified line is zero.
+
+**HK-A24 Statement of changes in equity (M).**
+- **Design:** on the same template engine. Columns are the equity components (capital, premium, reserves, retained earnings,
+  revaluation, treasury shares). Rows: opening, restatement (Comparative Restatement), profit, other comprehensive income, capital
+  movements (Share Capital Movement), dividends, transfers, closing.
+- **Done when:** it ties to the equity accounts' opening and closing balances, and restatement rows show.
+
+**HK-A11 Chart template, account roles, company wizard (L + M + M), with the HK-X1 seed.**
+- **Design:**
+  - **Delivery route.** Our templates appear in ERPNext's own setup wizard and Company form, no importer runs after the wizard, and
+    nothing of ERPNext's is wrapped at runtime:
+    - **List and preview:** two `override_whitelisted_methods` entries. `get_charts_for_country` returns our templates for Iran;
+      `get_coa` shows our tree for our names and ERPNext's otherwise.
+    - **Creation, step 1:** our Company `before_insert` hook sets ERPNext's own `ignore_chart_of_accounts` flag when the chosen chart
+      is ours, keeping its previous value. ERPNext then creates no chart, no warehouses, no «Iran Tax» rows, no «VAT» account and no
+      default accounts. HRMS creates no «Expense Claims» ledger and no HR defaults. The cost center and departments are still
+      created.
+    - **Creation, step 2:** our Company `on_update` hook runs after ERPNext's controller and HRMS's hooks. It acts only on the insert
+      it flagged (a flag on that document), restores ERPNext's flag in a `finally`, then:
+      - builds the chart with `create_charts(company, custom_chart=tree)` (the public parameter ERPNext's own importer uses);
+      - **sets our own fields in a second pass by account number.** `create_charts` sets only a fixed list of fields (it carries
+        `account_category`, but not nature, cash-flow activity, the memorandum flag or the classification). So every template has
+        unique account numbers, and leaves account currency empty so the company currency applies;
+      - creates the default warehouses;
+      - sets the company defaults and HR defaults from the account roles (C2);
+      - **calls ERPNext's `set_default_accounts` and `set_mode_of_payment_account`**, which the flag skipped. Without the second, the
+        Cash mode of payment has no account for the company;
+      - points the Expense Claim rows at the template's Moein;
+      - adds the HK-X1 seed.
+    - **Creating from an existing company** (the natural route for a group's child companies) goes through the same two hooks
+      when the source company was built from one of our templates or the new company's country is Iran; other countries keep
+      ERPNext's own flow.
+      Without them, ERPNext's copy carries only nine account fields, dropping the category and all of ours. It also brings back the
+      7% rows and L-19. The hooks copy the chart with every field by account number.
+    - **The same hooks serve the wizard and the Company form**, because the wizard runs in the request.
+    - **A contract test** fails with a clear message after an upgrade if any of these change:
+      - Company `on_update` still gates the chart, warehouses, taxes and default accounts on the flag, and both HRMS hooks honour it;
+      - `create_charts` still takes `custom_chart`, with the field list we rely on;
+      - the existing-company copy reads the fields we expect;
+      - the two whitelisted methods keep their signatures.
+    - **ERPNext's own charts:** for country Iran, the list offers only our templates, because an ERPNext chart brings back L-19 and
+      the 7% rows. Other countries are unchanged. The alternative, cleaning up after an ERPNext chart, is kept as a fallback.
+    - **Further fallbacks:** a template company with ERPNext's "existing company" option.
+  - Templates per activity type are written from the public Audit Organization model. Rahkaran's sample file is not used.
+  - **Each account ships with:** root type, account type, category, nature (HK-A3), cash-flow activity (HK-A10), and the memorandum
+    flag on group 9. Tafsili layer **offers** are never applied by default.
+  - **Account roles (C2)** map any chart to ERPNext's company defaults and account types, with a readiness check.
+  - **The wizard (C3)** sets the Jalali fiscal year and cost centers. Through the creation hook above, it also sets the Expense Claim
+    rows, so L-19 can't happen, and the HK-X1 VAT setup replaces the 7% «Iran Tax» seed. The readiness check requires a Bank-type
+    group, since the wizard's bank account is skipped silently without one.
+- **Done when:**
+  - a blank company on a fresh site with HRMS reaches its first invoice, payment and cheque with no account repair, with the Tafsili
+    completion engine active and no layer applied;
+  - the first cheque passes the cheque Tafsili without setup beyond the wizard; if it needs a group the wizard didn't create, the test
+    fails naming the group, not with an engine error;
+  - the Account Classification Review is empty;
+  - group 9 is memorandum;
+  - there is no «Expense Claims», «VAT» or «Duties and Taxes» account outside the template, and no «Iran Tax» Sales, Purchase or Item
+    Tax Template;
+  - payroll payable and employee advance defaults are set from the roles;
+  - the wizard's bank account lands in the template's Bank group;
+  - a second Company created in the same request with an ERPNext chart (another country) still gets its chart, because the flag was
+    restored;
+  - every account carries the template's nature, cash-flow activity, memorandum flag and classification;
+  - the Cash mode of payment has the company's cash account;
+  - a company created from an existing one has the same chart with all our fields, no 7% rows and no «Expense Claims» ledger.
+
+**HK-T2a Cheque completion (M).**
+- **Design:**
+  - New steps: legal action, forfeiture, withdraw from collection back to hand, and return of an endorsed cheque that bounced.
+  - Agreement date beside the due date.
+  - Duration short / long, so cheques due after twelve months show as non-current.
+  - A step kind that posts nothing (due-date change, nature change).
+  - New role accounts for the new posting steps.
+- **Done when:**
+  - each new step posts, undoes and ties out;
+  - withdraw returns the cheque to hand;
+  - a long cheque shows as non-current on the Statement of Financial Position;
+  - non-posting steps write history only.
+
+## 6. Phased plan (for approval)
+
+Phase 1 is split in two so each part can be approved on its own.
+
+**Phase 1a: controls and year-end (about 8–12 sessions, plus 2–3 for the e-books file once the specification arrives)**
+1. HK-A25 locked range (M), once Q2 is answered.
+2. HK-A3 nature control, report and year-end step (M).
+3. HK-A13 year-end completion (M).
+4. HK-A7 legal-books run, print and social-security export (M); the e-books file when the specification arrives (M).
+
+**Phase 1b: statements and onboarding (about 17–24 sessions)**
+1. HK-A11 chart, account roles and wizard, with the HK-X1 seed (L + M + M + S).
+2. HK-A10 cash-flow statement (L + S + S).
+3. HK-A24 statement of changes in equity (M).
+
+The dependency order holds:
+- HK-A3's nature fields exist (1a) before HK-A11 ships natures (1b).
+- HK-A13 and HK-A7 need HK-A25, all three in 1a.
+- HK-A10's tags for existing charts are part of HK-A10.
+
+**Phase 2: value, controls and treasury**, in this order:
+1. HK-T2a cheque completion (M): priority P1, first in phase 2. It needs nothing from 1b.
+2. HK-A1 level-ordered report (+ HK-A14), after AUDIT step 14.
+3. HK-A2 drill screen and HK-A18 entry aids.
+4. HK-A5 reviewer status; HK-A4 monthly periods after the H-18 fix.
+5. HK-A6 posting sources; HK-A9 aging.
+6. HK-T1 reasons; HK-T10 role mapping; HK-T3 guarantee instruments; HK-T4 cheque books; HK-T5 petty cash; HK-T6 unidentified deposits;
+   HK-T8 daily balance control.
+7. Owner Q4 (summary posting), then HK-T9 with HK-D4.
+8. HK-X1 invoice level and HK-X2 with roadmap E; HK-X3 research.
+9. HK-D1, HK-D2.
+10. HK-I1.
+11. HK-N4 and HK-N5 designs.
+
+**Phase 3:** HK-A12, A15, A16, A17, A19, A20, A21, T7, T11, T12, U1, U2, I2, N1–N3, S1, S2, then HK-A22 (own design).
+
+**HR and payroll:** HK-H1–H11 go to the payroll session, which owns the design. H1 and H2 matter before the first real filing.
+
+## 7. Where we differ from Rahkaran on purpose (no action)
+
+- **Numbering at posting** (owner's Q5 answer); Rahkaran numbers at finalization.
+- **The memorandum ledger** outside the GL; Rahkaran keeps memorandum accounts in group 9 with balancing counter accounts.
+- **Sayad registry inquiry** is out of scope (roadmap decision 8).
+- **Several ledgers per company and two reporting currencies**: little need in our companies; on request only.
+- **Payroll's fixed engine** instead of a user-defined factor catalog and formula builder: the payroll design's choice, for the
+  payroll session and the owner to confirm.
+- **Rahkaran's sample chart file** is not downloaded. Our templates come from the public Audit Organization model, which removes any
+  risk of deriving ours from theirs.
+
+## 8. Questions for the owner
+
+1. **Approval:** start phase 1a, phase 1b, or both?
+2. **Locked range (HK-A25):** refuse postings and amendments into a Permanent range, and into a year once its closing exists, for
+   everyone, or allow them with the changer role and a reason? The same rule would apply to memorandum entries and to Data Import
+   (one reason per batch).
+3. **Memorandum rows (HK-A7):** do انتظامی rows belong in the legal books and the e-books file?
+4. **Treasury vouchers (HK-T9):** one سند per treasury document, or combined by day?
+5. **Aging (HK-A9):** stay with person layers (roadmap decision 5), or reopen it for other layers?
+6. **Automatic Tafsili (HK-D1):** confirm roadmap decision 15 / B7 first.
+7. **Official specifications:** can you obtain the electronic commercial books, Moadian, social-security and salary-tax file
+   specifications? HK-A7's file, HK-X3 and the payroll files depend on them.
+8. **Fiscal years (AUDIT Q15):** fix the four misaligned years (H-18) before monthly periods (HK-A4)?
+9. **Holding (HK-A22):** should a shared chart for the Fund and its children come before or after the name-harmonization decisions?
+10. **ERPNext's own charts for Iran (HK-A11):** the setup wizard and Company form would offer only our templates for country Iran,
+    because an ERPNext chart brings back the 7% tax rows and the «Expense Claims» ledger. Is that acceptable?
+11. **Payroll engine (HK-H11):** confirm, with the payroll session, the fixed calculation engine instead of a user-defined formula
+    builder.
