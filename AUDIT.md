@@ -412,6 +412,17 @@ You approved both parts in the theme session ("Yes to both, put it live").
   - The 25 tests of the four affected modules pass, and so do the 5 JavaScript tests. The Error Log has no new entries since the start.
   - **In the browser:** checked by the theme session, not by me, because my browser pane didn't load any page that day. It found the release fine, and has follow-up fixes ready (`cde4db5`, not deployed).
 
+**Deploy of 2026-12-13: the theme session's follow-up fixes (`c651976`, cherry-picked from `cde4db5`).** You approved in the theme session ("Yes. Go Live."), then chose to restart before the payroll session had answered.
+- **What changed:**
+  - **Charts:** a chart that names no colours gets the theme's palette again. Frappe now passes its own list, and two series could share a colour.
+  - **Statement years:** the financial statements take the selected company's year, as the Trial Balance already did.
+  - **Report links:** a link's filters stay as given, and a report never asks for one year with another year's dates.
+  - **Translation:** "{0} for {1}" is translated.
+- **Deploy:** no migrate, a bench restart at 06:44 UTC, and a clear-cache.
+- **Tested:** the 6 JavaScript tests pass, including the new `test_report_fiscal_year.cjs`. Frappe 16.56 has the methods the change wraps: `QueryReport.set_route_filters` and `frappe.utils.get_chart_palette`.
+- **The start script worked on a real restart:** the container started at 06:01 UTC that morning. The hosts lines, the backup cron line and cron came back by themselves, and the first backup ran at 06:11 UTC.
+- **Clean install:** the data session's new site `veresk-import-test.localhost` installed erpnext, hrms and rahparvaz `f0fd050` without errors, the second clean install after `payroll-test.localhost`.
+
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
 - every money column at `decimal(30,9)`, the closing voucher types and the Account title setting in place, and the register on;
