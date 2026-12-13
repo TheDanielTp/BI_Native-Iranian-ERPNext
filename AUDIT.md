@@ -462,6 +462,24 @@ You approved both parts in the theme session ("Yes to both, put it live").
 - **Verified:** the 17 JavaScript tests pass. The served `desk_themes.css` (`?v=20261213-1`) is byte for byte the committed file. The Error Log has no new entries.
 - **In the browser (checked by the theme session after the deploy):** in Zarrin Light the panel logo is gold (`#8a6a12`) with the mark cut out, both on Accounting (the ERPNext logo) and on HR Setup (the Frappe HR logo).
 
+**Deploy of 2026-12-13 evening: Rahkaran phase 1a (`71229e1`, Hamkaran research session), and a fix (`df27861`).** You approved in the research session: "Yes, deploy it". Your earlier answer there sets the rule for locked periods: "Allow with role + reason". A fast-forward from `main`.
+- **What it adds:**
+  - **Account nature control:** Debit or Credit, with Warn or Block, set per Kol. It is off until a nature is set. There is a Contrary Nature Balances report and a nature-adjustment step at year end.
+  - **Locked periods:** posting on or before a year's permanent-through date, or into a year whose closing voucher exists, needs the changer role and a reason. Imports are no longer exempt.
+  - **Year-end completion:** memorandum balances are carried, and the year can be made Final.
+  - **Legal books:** a legal journal and a legal general ledger, with print formats.
+- **Before the deploy, read-only, on the live data:**
+  - **Closed-year rule:** it locks only years that already have a closing voucher: Veresk's years up to 1404-1405, the Fund's 1403-1404 صندوق, and the test company's 1402-1403. Every company's current year stays open.
+  - **Permanent-through date:** it is empty until vouchers are next made Permanent.
+- **Deploy:**
+  - **Backup:** `20261213_232146`, also copied to `development/kept-backups/20261213-before-phase-1a/`.
+  - **Build, migrate and restart:** build done; migrate of rahparvaz.localhost 19:54–20:10 UTC, without errors; restart with the web up at 20:20 UTC. The new doctypes, fields, report and print formats are present.
+  - **Other sites:** payroll-test.localhost and hk-test.localhost belong to their sessions, which migrate them.
+- **The standing rollback checks after the deploy: 3 failures.**
+  - **A regression, fixed the same night in `df27861`:** every account rename failed. Account's `after_rename` hook passes five arguments, and the new cache hook took two. `tafsili.test_layers` passes again. A second restart, for the background workers, was under way when you shut down.
+  - **For the research session:** the memorandum guard in `memorandum/test_report.py` flags the year-end tool reading the memorandum ledger. It is a structure rule, not a runtime fault.
+  - **Not from this deploy:** `accounting.test_document_kinds` needs a fiscal year for the test company covering 2025-03-21, which it no longer has.
+
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
 - every money column at `decimal(30,9)`, the closing voucher types and the Account title setting in place, and the register on;
