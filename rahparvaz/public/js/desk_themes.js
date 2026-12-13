@@ -258,7 +258,9 @@
 		const base_update = chart.update;
 		chart.update = function (data, drawing = false) {
 			if (drawing || !data) return base_update.call(this, data, drawing);
-			const [type, shaped] = point_shape(line_type, data);
+			const [shape, shaped] = point_shape(line_type, data);
+			// The library builds a mixed chart as a "line" chart with typed series.
+			const type = shape === "axis-mixed" ? "line" : shape;
 			if (type === this.type) return base_update.call(this, shaped, drawing);
 			// Bars and lines are separate parts of the drawing: switching needs a full redraw.
 			this.type = type;

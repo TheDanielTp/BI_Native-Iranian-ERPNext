@@ -52,6 +52,7 @@ function load() {
     utils: { get_chart_palette: () => [] },
     Chart: class {
       constructor(parent, options) {
+        if (options.type === "axis-mixed") options.type = "line";
         return new LibraryChart(parent, options);
       }
     },
@@ -119,6 +120,25 @@ test("in a mixed chart the line series become bars for one label", () => {
   const chart = new frappe.Chart({}, { type: "axis-mixed", data: series(1, "line") });
   assert.equal(chart.type, "bar");
   assert.equal(chart.data.datasets[0].chartType, "bar");
+});
+
+test("a mixed chart updated in place keeps the library's own type", () => {
+  const frappe = load();
+  const chart = new frappe.Chart({}, { type: "axis-mixed", data: series(3, "line") });
+  assert.equal(chart.type, "line");
+
+  chart.update(series(4, "line"));
+  assert.equal(chart.draws, 0, "same shape: an ordinary update");
+  assert.equal(chart.type, "line");
+
+  chart.update(series(1, "line"));
+  assert.equal(chart.type, "bar");
+  assert.equal(chart.data.datasets[0].chartType, "bar");
+
+  chart.update(series(3, "line"));
+  assert.equal(chart.type, "line");
+  assert.equal(chart.data.datasets[0].chartType, "line");
+  assert.equal(chart.draws, 2);
 });
 
 test("pies are left alone", () => {
