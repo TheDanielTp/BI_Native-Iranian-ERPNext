@@ -159,7 +159,8 @@ def validate_settings(doc, method=None):
 # --- Settings per company, cached -------------------------------------------------------------------------------------
 
 
-def clear_cache(doc=None, method=None):
+def clear_cache(doc=None, method=None, *args):
+	"""Account ``on_trash`` and ``after_rename`` (which also passes the old name, the new name and merge)."""
 	company = doc.get("company") if doc is not None else None
 	if company:
 		frappe.cache.hdel(CACHE_KEY, company)
