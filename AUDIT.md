@@ -454,7 +454,12 @@ You approved both parts in the theme session ("Yes to both, put it live").
 - **Deploy:** no migrate, a bench restart at 11:06 UTC, a clear-cache, and the web answered at 11:14 UTC.
 - **Verified:** the 17 JavaScript tests pass, including the new `test_statement_filters.cjs`. The served `statement_filters.js` is byte for byte the committed file. The Error Log has no new entries.
 - **In the browser (checked by the theme session after the deploy):** the workspace first, then Balance Sheet (18 filters), Cash Flow (15), Balance Sheet again (18) and Profit and Loss (18). No filter shows twice, the Balance Sheet keeps "accumulated values" ticked and Profit and Loss unticked, and the console shows no errors.
-- **The Fund's empty Profit and Loss for «1405-1406 صندوق»** (the theme session noticed it): that is the books, not a fault. That year starts on 2026-06-22, and the Fund's last posting is on 2026-06-21, the last day of its year 1404-1405.
+- **The Fund's empty Profit and Loss for «1405-1406 صندوق»** (noticed by the theme session) reflects the books, not a fault. That year starts on 2026-06-22, and the Fund's last posting is on 2026-06-21, the last day of its year 1404-1405.
+
+**Fifth deploy of 2026-12-13: the ERPNext and Frappe HR logos take the theme's colour (`5af1199`, theme session).** You approved in the theme session: asked "Shall I ask the audit session to put this live?", you answered "Yes.". A fast-forward from `main`.
+- **What changed:** under a Rahparvaz theme, the two logo pictures are painted in the theme's primary colour with the logo's own corners, and the letter mark is cut out with a CSS mask, so it shows the surface behind it. Frappe's own themes keep the original logos. CSS only (`desk_themes.css`).
+- **Deploy:** no migrate, a bench restart at 11:43 UTC, a clear-cache, and the web answered at 11:53 UTC.
+- **Verified:** the 17 JavaScript tests pass. The served `desk_themes.css` (`?v=20261213-1`) is byte for byte the committed file. The Error Log has no new entries.
 
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
