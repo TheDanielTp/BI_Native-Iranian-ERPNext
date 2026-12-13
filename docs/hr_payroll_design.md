@@ -1097,6 +1097,30 @@ flowchart LR
 
 Uploading is done by a person on the official sites. The system sends nothing to them.
 
+### 10.4 As built in slice 5, and where it differs from 10.1 to 10.3
+
+* **Columns are the company's.** Each item of the policy says its column in the insurance list (wage of the days, or benefits) and
+  in the tax list (continuous cash pay, continuous non-cash benefits, overtime, other cash pay, other non-cash benefits, Eid, leave
+  paid out, severance). The standard items name no column, and a column is not asked at submit: a list names the item that has none.
+  The tax columns are **provisional** until the official layout is known (D7).
+* **A list is a snapshot built on save** from the active records of the month, not from recalculations. It needs a submitted posting
+  of the month. There is one main list per workshop and contract row, and one main tax list per tax workshop ID; the tax workshop is
+  the one named by the insurance workshop of the person's site.
+* **Supplementary lists** (insurance) and **correction lists** (tax) take the lines that belong to the month from later records that
+  no list has taken yet. Each row keeps the records it came from.
+* **Statuses:** Draft, then Checked on submit, Accepted with the date and tracking number (Payroll Manager), and Paid by itself when
+  nothing is left to remit to that payee for the month. **Exported is left out** until there is an exporter (D7).
+* When all the main lists a month needs are accepted, the month moves from Posted to **Filed**. An accepted list cannot be cancelled;
+  the posting cannot be cancelled while submitted lists exist.
+* **Benefits** in the insurance list are the insurable pay less the wage lines. The base of a main row is the largest base of the
+  person's records times the contract row's share; of a supplementary row, the employee's share divided by the employee's rate.
+* The identity a row needs: insurance number, national code, first and last name, father's name, birth date, sex and job title. A
+  missing one is named; the list cannot be submitted.
+* **Statutory check** (13.2): per month, the insurance and tax of the records that belong to it, of its submitted lists, the
+  difference, and what was remitted. The records and lists are read by the month the lines belong to; remittances by the month they
+  pay, so an amount added later and remitted with a later month shows here as a difference of that month. Trial months
+  before the company's live date are left out: they are neither posted nor filed.
+
 ## 11. Settlement, provisions, year end
 
 ### 11.1 Employee Settlement (تسویه حساب کارکنان) — submittable
@@ -1182,6 +1206,69 @@ Whether a company provides monthly or only at year end is a setting, separately 
   tax; list of unused limits.
 * **In Farvardin:** new parameter sets, an order run for the raise, the new holiday calendar, new leave allocations. The wage circular
   often comes late. Payroll can run on the old values, and the recalculation pays the difference.
+
+### 11.4 As built in slice 5, and where it differs from 11.1 to 11.3
+
+**Rules and switches.** Three engine rules, Eid, Severance and Unused Leave, which an item of the policy can also carry as a given
+amount in a monthly slip. The Labour Code's days per year of service are in the law module (contract end, dismissal and retirement
+30, disability 60, unjustified dismissal 45). Everything else is a policy switch, required at submit, waiting for D4 and D8:
+
+| Switch | Choices |
+|---|---|
+| Base of severance, of Eid, of unused leave | Fixed wage, or the other bases the policy offers |
+| Yearly payment of severance | Not paid yearly · final · on account |
+| Service counted by | Days ÷ 365 · months ÷ 12 · not used. **Added to D4**: the law does not say how a part year is counted |
+| Severance on resignation, on death | Not used, or "days below" with the days a year |
+| Yearly leave above the 9 days carried | Lapses · is paid · not used |
+
+The wage parameter set has the Eid days (60) and the cap in days of the minimum wage (90).
+
+**Amounts.** The daily base is that of the person's orders on the last day of work. Eid = min(Eid days × base, cap × minimum daily
+wage) × months ÷ 12, less the Eid paid this year; the months are the **days employed** in each Jalali month of the year (unpaid leave
+is not subtracted). Severance = days a year × base × service, less what was paid on account; the service comes from the contracts and
+earlier settlements, less the unpaid days of the records and those entered from before the system. The leave balance is entered, or
+proposed from Frappe HR when the settings name the yearly leave type.
+
+**Settlement document.** Termination, yearly or claim for past years. "Calculate" fills the calculated rows and leaves the rows a
+person added (a claim, what an agreement adds). Submit makes an active calculation record and a draft posting. Rules:
+
+* **Not insured.** An insurable item stops the settlement (D6).
+* **Tax:** the taxable part joins the tax base of its month with the slip, and the year-to-date tax counts settlement records.
+* **A termination deducts the whole open balance** of loans and advances. What does not fit stays receivable in the ledger. The limits
+  of Arts. 44 and 45 are **not applied** here: to be confirmed by the specialist.
+* A claim gives each amount its year. It is refused when the policy taxes differences in the month they belong to, which a claim
+  cannot do yet.
+* A settlement cannot be dated in a filed or closed month, or in one whose main tax list is submitted.
+* **Yearly settlements in bulk:** one calculated draft per person employed on the date, for payroll to check and submit.
+
+**Posting and payment.** A Payroll Posting is of a Payroll Entry, an Employee Settlement or a Payroll Provision, exactly one. A
+settlement's posting debits the provision for the part it holds (when that kind is provided) and the expense for the rest, and keeps
+on the settlement which provision it used and how much. Only the posting of a Payroll Entry moves the month. A payment of the kind
+"Settlement" pays what a posted settlement still owes, in parts, and remittances take the withholdings of posted settlements.
+
+**Provisions.** One per company, kind and date; the date must be a month end (monthly) or the fiscal year end (yearly), as the
+settings say, and a kind that is "Off" has none. It covers the people with a contract in force on the date that payroll
+pays under the Labour Code (not consultants, board members or supplied workers), and those who still have something
+provided. For each person it works out the liability L at the date as if the contract ended
+then, takes what is provided P (the L of the person's last provision, less what posted settlements took from it) and posts L − P,
+provision expense against provision liability. So the provision account always equals the last liability worked out. A person who
+left and has nothing provided drops out.
+
+**Group headcount and cost** (13.2), without training: per site, contract kind, staff category and, optionally, education: the
+average number over the months of the period, and base, overtime and other cost per person and month from the active records. The
+cost of supplied workers is the movement of the labour supply accounts of the settings, shared over their person-months. Without
+the education split, each row shows the number of the latest approval of the year. A group viewer of a parent company may read it
+for the companies below.
+
+**Browser check (2026-12-13, demo company).** Both lists of 1405/09 were built, submitted and accepted, and the month became
+Filed; the statutory check showed no difference for it. A termination in 1405/10 was calculated, refused in the filed month,
+submitted, posted with its Eid partly from the Eid provision of 1405/09/30, and paid in part. Found and fixed there: list rows
+without the person's name; "Build Again" and "Calculate Again" did nothing on an unchanged document; trial months showed as
+differences; a provision counted people without a contract, and Eid of a later settlement as already paid; the working of a
+settlement printed raw numbers and keys.
+
+Not built: exporters (D7), the instalments of an agreement, the 4% of hard and harmful jobs as its own rule (a claim line carries it),
+the reports of limits used, provisions and leave balance.
 
 ## 12. Leave, attendance and other HR processes
 
@@ -1304,13 +1391,13 @@ R read, W write, S submit, C cancel, **own** = own records only, **agg** = total
 | Cost by site | Pay items and employer cost per site, project and account; equals the ledger |
 | Unpaid wages | Person × month: net, paid, owed |
 | Deductions | Plans with balance, deducted, carried, remitted; per payee |
-| Statutory check | Records, lists, postings and remittances side by side per month |
+| Statutory check (built) | Records, lists, postings and remittances side by side per month |
 | Limits used | Per person and year: Eid and in-kind limits, year-to-date taxable pay and tax |
 | Provisions | Liability, provided, used, difference, per person |
 | Leave balance | Jalali year: earned, taken, hourly, carried, balance |
 | Contracts and dates (built) | Ending contracts, probation and child eligibility; people without an order, a contract or an insurance or tax status; people who have left and are still active; contract rows without clearance |
 | Benefits without a batch | 6.2 |
-| **Group headcount and cost** | Per company and period: people by education × contract kind × staff category × site; average number; base, overtime and other cost per person and month, for full time, labour supply, and part time and consultants; training minutes per person; compared with the headcount approval |
+| **Group headcount and cost** (built in slice 5 without training) | Per company and period: people by education × contract kind × staff category × site; average number; base, overtime and other cost per person and month, for full time, labour supply, and part time and consultants; training minutes per person; compared with the headcount approval |
 
 "Other cost" in the group report is everything except base wage and overtime. Labour-supply cost is the movement of the accounts named
 in 4.1.
@@ -1332,7 +1419,7 @@ building can start without them. A company cannot go live without them.
 | D1 | Circular 200/1405/59 (27 Mehr 1405): its exact text, its effective date, the treatment of earlier months of 1405. Reports say the housing, family, child and household allowances are outside salary tax only within the amounts approved by the Cabinet or the Supreme Labour Council (S) | Tax | Go-live |
 | D2 | Base of overtime, night, shift and holiday premiums; 7.33 or 22/3 hours; holiday premium | Labour law | Go-live |
 | D3 | Esfand of 29 days; part-month share of monthly allowances; the details in 7.3; whether the yearly raise also applies to the seniority base and the other fixed-wage items (5.4); the age at which the child allowance ends; the probation lengths of Art. 11 | Labour law | Go-live |
-| D4 | Severance base; days for resignation and death; whether a yearly payment is final or on account | Labour law, management | Settlement |
+| D4 | Severance base; days for resignation and death; whether a yearly payment is final or on account; how a part year of service is counted (days ÷ 365 or months ÷ 12); whether Arts. 44 and 45 limit what a termination deducts | Labour law, management | Settlement |
 | D5 | Share of the employee's 7% deducted from taxable pay; monthly or year-to-date method; the exemption for a part month, and whether the other brackets follow it | Tax | Go-live |
 | D6 | Insurable items one by one; rounding; part-time floor; two workshops in a month; small-workshop relief in 1405; retroactive pay; maternity days; insured days of hourly contracts | SSO branch | Go-live, lists |
 | D7 | The official file formats of the insurance list and the tax list | Management, from the SSO and tax office | Export |
