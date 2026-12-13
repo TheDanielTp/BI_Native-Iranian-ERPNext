@@ -460,6 +460,7 @@ You approved both parts in the theme session ("Yes to both, put it live").
 - **What changed:** under a Rahparvaz theme, the two logo pictures are painted in the theme's primary colour with the logo's own corners, and the letter mark is cut out with a CSS mask, so it shows the surface behind it. Frappe's own themes keep the original logos. CSS only (`desk_themes.css`).
 - **Deploy:** no migrate, a bench restart at 11:43 UTC, a clear-cache, and the web answered at 11:53 UTC.
 - **Verified:** the 17 JavaScript tests pass. The served `desk_themes.css` (`?v=20261213-1`) is byte for byte the committed file. The Error Log has no new entries.
+- **In the browser (checked by the theme session after the deploy):** in Zarrin Light the panel logo is gold (`#8a6a12`) with the mark cut out, both on Accounting (the ERPNext logo) and on HR Setup (the Frappe HR logo).
 
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
