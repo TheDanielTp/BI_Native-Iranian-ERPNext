@@ -191,7 +191,7 @@
 
 	/* Charts (desk_themes.js): categorical palette, the theme's tone of each hue
 	 * family (requested colours keep their meaning), and the heatmap ramp. */
-	--rp-chart-1: #8a6a12; --rp-chart-2: #1b1a17; --rp-chart-3: #c9a227; --rp-chart-4: #8c5a2b; --rp-chart-5: #a5675a; --rp-chart-6: #74736f;
+	--rp-chart-1: #8a6a12; --rp-chart-2: #5b6e3a; --rp-chart-3: #c9a227; --rp-chart-4: #8c5a2b; --rp-chart-5: #a5675a; --rp-chart-6: #74736f;
 	--rp-chart-red: #b84c42; --rp-chart-orange: #bd6c2d; --rp-chart-yellow: #9d8024; --rp-chart-green: #6f7e54; --rp-chart-teal: #777364; --rp-chart-blue: #827b71; --rp-chart-purple: #98634b; --rp-chart-pink: #b46855; --rp-chart-grey: #8b8a87;
 	--rp-chart-heat-0: #e8e7e5; --rp-chart-heat-1: #efe0b0; --rp-chart-heat-2: #dcc06a; --rp-chart-heat-3: #b8932a; --rp-chart-heat-4: #7a5d0f;
 

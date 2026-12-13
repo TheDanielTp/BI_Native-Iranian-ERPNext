@@ -34,7 +34,7 @@ app_include_css = [
 	"/assets/rahparvaz/css/desk_themes.css?v=20261208-1",
 	"/assets/rahparvaz/css/firuzeh_theme.css?v=20261208-1",
 	"/assets/rahparvaz/css/lajevard_theme.css?v=20261208-1",
-	"/assets/rahparvaz/css/zarrin_theme.css?v=20261208-1",
+	"/assets/rahparvaz/css/zarrin_theme.css?v=20261213-1",
 	"/assets/rahparvaz/css/golab_theme.css?v=20261208-1",
 ]
 app_include_js = [
@@ -48,7 +48,7 @@ app_include_js = [
 	"/assets/rahparvaz/js/ledger_columns.js?v=20261011-1",
 	"/assets/rahparvaz/js/performance_statements.js?v=20261020-7",
 	"jalali.bundle.js",
-	"/assets/rahparvaz/js/desk_themes.js?v=20261208-2",
+	"/assets/rahparvaz/js/desk_themes.js?v=20261213-1",
 	"/assets/rahparvaz/js/untranslated_labels.js?v=20261119-1",
 	"/assets/rahparvaz/js/report_fiscal_year.js?v=20261208-1",
 ]

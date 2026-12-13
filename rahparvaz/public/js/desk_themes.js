@@ -242,15 +242,44 @@
 		return filled && filler.every((color, i) => color === colors[i]) ? undefined : colors;
 	}
 
+	// A line through a single point draws nothing (and dashboards hide the dots), so a
+	// line chart with one label, such as one fiscal year, is drawn as bars instead.
+	const LINE_TYPES = ["line", "axis-mixed"];
+	function point_shape(type, data) {
+		if (!LINE_TYPES.includes(type || "line") || data?.labels?.length !== 1) return [type, data];
+		const datasets = (data.datasets || []).map((d) =>
+			d.chartType === "line" ? { ...d, chartType: "bar" } : d
+		);
+		return ["bar", { ...data, datasets }];
+	}
+
+	// frappe.Chart returns the library's own chart object, so methods are set on it.
+	function follow_points(chart, line_type) {
+		const base_update = chart.update;
+		chart.update = function (data, drawing = false) {
+			if (drawing || !data) return base_update.call(this, data, drawing);
+			const [type, shaped] = point_shape(line_type, data);
+			if (type === this.type) return base_update.call(this, shaped, drawing);
+			// Bars and lines are separate parts of the drawing: switching needs a full redraw.
+			this.type = type;
+			if (this.rawChartArgs) this.rawChartArgs.type = type;
+			this.data = this.prepareData(structuredClone(shaped));
+			this.draw();
+		};
+	}
+
 	const live_charts = new Set();
 	const BaseChart = frappe.Chart;
 	frappe.Chart = class RahparvazChart extends BaseChart {
 		constructor(parent, options = {}) {
 			const requested = asked_colors(options.colors);
 			const colors = chart_colors(options.type, requested);
-			super(parent, colors ? { ...options, colors } : options);
+			const [type, data] = point_shape(options.type, options.data);
+			super(parent, { ...options, type, data, ...(colors ? { colors } : {}) });
 			this.rahparvaz_requested = requested;
 			this.rahparvaz_type = options.type;
+			if (LINE_TYPES.includes(options.type || "line") && this.update)
+				follow_points(this, options.type || "line");
 			live_charts.add(new WeakRef(this));
 		}
 	};
