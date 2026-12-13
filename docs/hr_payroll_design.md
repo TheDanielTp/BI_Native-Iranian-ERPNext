@@ -1,8 +1,8 @@
 # Iranian HR and payroll — design
 
-Status: 2026-12-13. Slices 0 to 3 are built in the app `iranian_erpnext_hr` and tried on a separate test site with made-up
-people (3.3, 5.7, 8.5, 15.1). Salary slips can be made, approved and recalculated; posting (slice 4) and the statutory lists (slice 5)
-are not built, so a month can only be closed as a trial beside another payroll system. No parameter set with real values has been entered, and the app is installed on no site with real books. The document replaces the two
+Status: 2026-12-13. Slices 0 to 4 are built in the app `iranian_erpnext_hr` and tried on a separate test site with made-up
+people (3.3, 5.7, 8.5, 9.5, 15.1). Salary slips can be made, approved, recalculated, posted, paid and remitted; provisions (11.2), the
+settlement and the statutory lists are slice 5 and not built, so a month cannot be filed or closed except as a trial. No parameter set with real values has been entered, and the app is installed on no site with real books. The document replaces the two
 reviews of 2026-10-18 and 2026-10-20, which were only given in chat. Checked against frappe 16.56.0, erpnext 16.55.0 and hrms 16.53.2.
 
 How it is written:
@@ -54,7 +54,7 @@ Every row has a place in the design, a delivery slice (section 15) and an accept
 | R10 | Advances (مساعده), on-account pay, wages paid in parts, unpaid wages | 9.3 | 4 | The unpaid balance per person and month is right after three partial payments |
 | R11 | Benefits given outside the payroll list: purchase cards, clothing, gifts | 6.2 | 3 | An already-paid benefit changes tax and insurance, not net pay twice |
 | R12 | Full-time, part-time, hourly and consultant contracts; labour-supplied workers | 5.2 | 2, 3 | Each kind follows its pay path in 5.2 |
-| R13 | Monthly **or** yearly provisions for Eid bonus, severance and leave | 11.2 | 4 | The provision balance equals the recomputed liability |
+| R13 | Monthly **or** yearly provisions for Eid bonus, severance and leave | 11.2 | 5 | The provision balance equals the recomputed liability |
 | R14 | Termination settlement, annual settlement, and claims for past years, also by people who already left | 11.1 | 5 | One document type settles all three |
 | R15 | Hard and harmful jobs: shorter hours, longer leave, the 4% premium on request | 5.1, 11.1 | 2, 5 | The 4% is a settlement item, not a monthly cost |
 | R16 | Overtime, night, shift, Friday, holiday and mission pay | 6.1, 7.3 | 1, 3 | Golden cases for each premium |
@@ -965,6 +965,74 @@ the unpaid credits of postings with their people, shows employee and employer sh
 the payment ID or cheque, and posts the payment. An open remittance after its deadline is on the dashboard. A company that is paid by
 related companies can open the payer's list; nothing is posted in its books automatically.
 
+### 9.5 As built in slice 4, and where it differs from 9.1 to 9.4
+
+**Account sets.** A Payroll Account Set names the wages payable account, the rounding account and rows of a *purpose* or a *pay
+item* with a debit account, a credit account and, for a credit account that needs a party that is not the person, that party. A site
+names its set; the company settings name the default set. A line's account is searched in this order: the pay item in the site's
+set, its purpose there, the pay item in the default set, its purpose there. Nothing found is a problem naming the item and the site;
+nothing is guessed.
+
+| Calculation line (engine rule) | Purpose | Debit | Credit, party |
+|---|---|---|---|
+| base, seniority, difference; a given amount in the fixed wage | Wages and Salaries | its account, site's cost center and project | — |
+| overtime, night, Friday, holiday, shift | Overtime, Shifts and Holidays | same | — |
+| housing, goods, marriage, child | Statutory Allowances | same | — |
+| mission; a given amount outside the fixed wage | Benefits | same | — |
+| employer's insurance and unemployment | Employer Insurance | its account | Insurance Payable |
+| employer's share of a plan | Employer Share of Plans | its account | Deductions Payable, party = the payee of the deduction type |
+| employee's insurance | Insurance Payable | — | its account |
+| salary tax | Tax Payable | — | its account |
+| plan of the kind Advance | Advances | — | its account, party = employee |
+| plan of the kind Loan without a payee | Employee Loans | — | its account, party = employee |
+| any other plan or single deduction | Deductions Payable | — | its account, party = the payee if the type names one |
+| rounding brought / carried | the set's rounding account | brought | carried; party = employee where the account takes one |
+| net pay | the set's wages payable, of the person's main site | — | party = employee, or one total row |
+
+Lines that are information only (already given, carried) are not posted.
+
+| Decided while building | Why |
+|---|---|
+| The posting is rebuilt from the approved records when it is checked and again when it is submitted | A draft never goes stale; what is posted is what the records say at that moment |
+| "Check the Vouchers" submits every voucher in a savepoint and rolls it back; problems are listed by voucher with the account and the people of the row | ERPNext's own refusals (a disabled account, a closed period, a missing Tafsili) are found before anything is posted |
+| Rows are added up by account, party, cost center, project and Tafsili; people are grouped so a voucher has at most 90 rows; each person balances, so each voucher does | ERPNext queues a voucher above 100 rows |
+| A cost row carries the site's cost center and project; a balance row carries neither | A liability is the company's, not the site's |
+| On an account that takes no party but has a Tafsili layer the company connected to Employee, the person's leaf is filled from the company's own Tafsili rules | Wages per person in the ledger without a party on an expense account; the company decides whether it wants this |
+| A person whose line has no account is not checked for balance | Otherwise one missing account is reported once more for every person |
+| A trial month (before "Posted and Filed from Month") is never posted; only an Approved month is posted; posting makes it Posted, cancelling the posting makes it Approved again | 8.5 |
+| A posting cannot be cancelled while a payment or remittance of the month is submitted | 9.1 |
+| Vouchers point back to their document (two fields on Journal Entry) and are cancelled only through it | The linked-cancel pattern of cheques |
+| Owed = net pay of the Active records of Posted (or later) months less wages paid and not returned | 9.2; a month that is not posted cannot be paid |
+| An advance or on-account payment makes a submitted deduction plan of the type named in the company settings, from the month it names (which must be open), spread over the months chosen; on account is one month | It becomes an input of that month (9.3) with the plan's own carry and pause rules |
+| A returned transfer is a reversing voucher dated the day it is entered; the row is owed again | 9.3 |
+| The Sheba of each row is compared with the Employee's version history since the person's last payment; the one who changed it cannot submit | 9.3 |
+| Owed and remittances count only months with a submitted posting, not every month that is Posted or later | Found in the browser: months closed as a trial are Closed too, and were shown as owed although the other system paid them |
+| Accounting may *select* a Payroll Month (13.1 gives it nothing): it picks the month in a payment or remittance but cannot open it. Payroll Cost by Site is asked for by posting, not by month | Found in the browser: the forms and the report were refused to accounting; Frappe also warns about a report filter of a doctype that may only be selected |
+| A remittance collects the month's lines not paid on yet: SSO per workshop (employee, employer, unemployment), the tax office, or the payee of a deduction type (both shares); its voucher debits the very account the posting credited | The liability is cleared where it was made |
+
+**Not built in slice 4:** provisions, moved to slice 5 by the owner on 2026-12-13 (11.2: they use the settlement rules, with D4 and D8 open; the account purposes Provision Expense and Provision Liability exist already), settlement payments,
+payment by cheque, bank file formats (only the plain Excel list), the payee's own list layout and deadline on the dashboard, SSO
+rows within a workshop, and totals per site on the posting form (the report Payroll Cost by Site shows them).
+
+**Reports.** Payroll Cost by Site: pay items and employer cost per site, cost center, project and account, with the month's cost in
+the ledger and the difference. Unpaid Wages: net, paid and owed per person and month, with the balance of the wages payable accounts
+in the ledger and the difference.
+
+| Tried on the test site, with made-up people (2026-12-13) | Result |
+|---|---|
+| One month of four people on two sites, with a savings plan with an employer share, a loan and income tax, posted | The ledger equals the records per site (cost centers), per item (wages, insurance, tax), per payee (the fund) and per person (wages payable); the cost report's difference is 0 |
+| The same month with vouchers of at most 8 rows | Several vouchers, each balanced, together equal to the posting |
+| A disabled tax account in the last voucher | The check names voucher and account; submitting is refused; no voucher, no ledger entry, the month stays Approved |
+| No account for tax | One problem naming the item and the site |
+| Site B with its own set for wages only | Its wages go to its own account, everything else to the company's set |
+| Wage account with a Tafsili layer of people | Each person's wages under their own leaf, equal to their records |
+| Three payments: 50 %, 1,000,000 each, all owed | Owed is 0 for everybody, the wages payable balance is 0 per person, Unpaid Wages equals the ledger after each step; a fourth rial is refused; a returned transfer is owed again |
+| SSO, tax office and fund remittances | Each liability is 0 afterwards; paying the tax office twice is refused |
+| An advance in an open month | Debited to the person's advance, deducted by the month, the advance balance is 0 after posting; cancelling the posting opens it again |
+| A month closed as a trial | Nothing of it is owed |
+| In the browser, as a user with only the accounting roles: the demo month of 71 people made live, checked, posted; paid 50 %; one transfer returned; SSO remitted | One voucher of 75 rows; wages payable equals the month's net pay (15,547,908,385); the cost report's and Unpaid Wages' differences are 0; insurance payable is 0 after the remittance; the bank list is an Excel file; the payment form read in Persian. Payroll Manager sees the posting without Check or Submit |
+| A full suite of 189 tests, and 17 engine tests without the site | Pass |
+
 ## 10. Statutory lists
 
 ### 10.1 Insurance List (لیست بیمه) — submittable
@@ -1299,8 +1367,8 @@ Slices 0 to 5 are the first release: legal pay, accounting, payment and filing f
 | **1 Engine** — built 2026-12-08: 159 calculated and 58 refused cases | Parameter set, policy, pay items, engine, explain | L | At least 80 golden cases to the rial, with every option of every switch, every bracket edge, caps, 29, 30 and 31 days, segments, two sites; a used version cannot change |
 | **2 Personnel** — built 2026-12-08; results in 5.7 | Employee fields, dependants, sites, workshops, contract rows, contracts, orders, order run, headcount, holiday calendar, imports, prints | L | A yearly raise for 200 test people; national code and Sheba test values; headcount refused, warned and off |
 | **3 Monthly run** — built 2026-12-13; results in 8.5 | Payroll Month, work summary, batches, plans, calculation record, extensions, locks, recalculation, opening balances, variance, payslip, register | XL | Two months in parallel with no unexplained rial; the locks of 8.3 tested one by one; Example 4 both ways |
-| **4 Accounting** | Account sets, posting, dry run, payment, advances, remittance, provisions, cost and unpaid-wage reports | L | Payroll equals the ledger per site, item and payee; three partial payments; a posting with a wrong account changes nothing |
-| **5 Statutory and settlement** | Insurance and tax lists, exporters (after D7), supplementary lists, settlement for its three purposes, statutory check, group report without training | L | One real month accepted by both authorities; specialist-signed settlement cases; a yearly settlement in bulk |
+| **4 Accounting** — built 2026-12-13; results in 9.5 | Account sets, posting, dry run, payment, advances, remittance, cost and unpaid-wage reports | L | Payroll equals the ledger per site, item and payee; three partial payments; a posting with a wrong account changes nothing |
+| **5 Statutory and settlement** | Insurance and tax lists, exporters (after D7), supplementary lists, settlement for its three purposes, provisions (moved from slice 4), statutory check, group report without training | L | One real month accepted by both authorities; specialist-signed settlement cases; a yearly settlement in bulk; the provision balance equals the recomputed liability |
 | **6 Leave and attendance** | Allocation, hourly leave, year end of leave, missions, overtime approval, attendance, device import | L | The proposed summary equals the hand-made one for a pilot month |
 | **7 HR processes** | Recruitment, onboarding, exit, training, appraisal, discipline, change requests, self-service, rest of the group report | L | One person goes from requisition to exit |
 
