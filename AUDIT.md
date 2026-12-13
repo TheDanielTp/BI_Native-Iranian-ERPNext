@@ -432,6 +432,14 @@ You approved both parts in the theme session ("Yes to both, put it live").
     - **Chart of accounts:** ERPNext's Chart of Accounts Importer can't replace the chart after the setup wizard on a site with HRMS. HRMS's Expense Claim Types (see L-19) and the wizard's Item Tax Template «Iran Tax» link to accounts the importer would delete, and it refuses (LinkExistsError).
     - **Updating accounts:** "Update Existing Records" on Account sets `parent_account` from the file, so a file without that column empties it.
 
+**Second deploy of 2026-12-13: one-period charts and Zarrin's chart colour (`9ba5f3a`, theme session).** You approved in the theme session: asked "Shall I ask the audit session to put this live?", you answered "Ask.". The commit was cut from `main`, so it went in as a fast-forward, with the same commit id. Before it, `9adc08d` (the payroll session's HR and payroll design, docs only) had reached `main` the same way.
+- **What changed:**
+  - **One-period charts:** a line through a single point draws nothing, so ERPNext's Balance Sheet for one fiscal year with accumulated values showed an empty chart. A line chart with one label is now drawn as bars, and a chart updated in place switches between bars and lines.
+  - **Zarrin Light:** the second chart colour, a near-black, is now the theme's deep olive `#5b6e3a`.
+- **Deploy:** no migrate, a bench restart at 09:00 UTC, a clear-cache, and the web answered at 09:09 UTC.
+- **Verified:** the 10 JavaScript tests pass, including the new `test_chart_single_period.cjs`. The served `desk_themes.js` and `zarrin_theme.css` are byte for byte the committed files, and the Error Log has no new entries.
+- **Seen in review, not fixed (low):** for an `axis-mixed` chart updated in place, the new code compares the requested type with the type frappe-charts stores, `line`, so it redraws fully once and then treats the chart as `axis-mixed`. That starts its y-axis at zero. Frappe 16 doesn't reach this: reports draw a new chart each time, and dashboards and report views update only line, bar and round charts in place.
+
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
 - every money column at `decimal(30,9)`, the closing voucher types and the Account title setting in place, and the register on;
