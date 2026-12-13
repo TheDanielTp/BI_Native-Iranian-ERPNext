@@ -419,6 +419,11 @@ You approved both parts in the theme session ("Yes to both, put it live").
   - **Report links:** a link's filters stay as given, and a report never asks for one year with another year's dates.
   - **Translation:** "{0} for {1}" is translated.
 - **Deploy:** no migrate, a bench restart at 06:44 UTC, and a clear-cache.
+- **In the browser (checked by the theme session after the deploy):**
+  - **Accounts dashboard:** the charts use the theme's palette, so income and expense differ.
+  - **Statement of Financial Position:** switching the company from the Fund to Veresk sends one request, with Veresk's year.
+  - **Trial Balance from a link:** it runs once, with exactly the link's year and dates.
+  - **Translation:** "{0} for {1}" shows in Persian.
 - **Tested:** the 6 JavaScript tests pass, including the new `test_report_fiscal_year.cjs`. Frappe 16.56 has the methods the change wraps: `QueryReport.set_route_filters` and `frappe.utils.get_chart_palette`.
 - **The start script worked on a real restart:** the container started at 06:01 UTC that morning. The hosts lines, the backup cron line and cron came back by themselves, and the first backup ran at 06:11 UTC.
 - **Clean install:** the data session's new site `veresk-import-test.localhost` installed erpnext, hrms and rahparvaz `f0fd050` without errors, the second clean install after `payroll-test.localhost`.
