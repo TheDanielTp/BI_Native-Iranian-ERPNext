@@ -488,6 +488,27 @@
 [data-rp-theme] img[src*="/desktop_icons/"] {
 	filter: var(--rp-icon-filter);
 }
+/* The ERPNext and Frappe HR logos are files in their brand blue and green. The picture
+ * is moved out of its box, the box is painted in the theme's primary colour with the
+ * logo's own corners, and the mark is cut out of it, so the mark shows the surface behind
+ * it: light on a light theme, dark at night. The :is() outweighs the dock's own
+ * transparent background for its logo (.dock .dock-logo .header-logo img). */
+[data-rp-theme] :is(.dock .header-logo, body) img:is([src$="/erpnext-logo.svg"], [src$="/frappe-hr-logo.svg"]) {
+	object-position: -99999px 0;
+	background-color: var(--primary);
+	border-radius: 28.57%;
+	filter: none;
+	-webkit-mask: var(--rp-app-mark) center / 100% 100% no-repeat, linear-gradient(#000 0 0);
+	-webkit-mask-composite: xor;
+	mask: var(--rp-app-mark) center / 100% 100% no-repeat, linear-gradient(#000 0 0);
+	mask-composite: exclude;
+}
+[data-rp-theme] img[src$="/erpnext-logo.svg"] {
+	--rp-app-mark: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0.62207 0 100 100' preserveAspectRatio='none'><path d='M68.0067 32.945H66.3293H44.5235H33.6205V23.999H68.0067V32.945ZM44.5233 53.9122V66.2129H68.2861V75.1589H33.6204V44.9662H44.5233H66.3291V53.9122H44.5233Z'/></svg>");
+}
+[data-rp-theme] img[src$="/frappe-hr-logo.svg"] {
+	--rp-app-mark: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60.0991 60.0991' preserveAspectRatio='none'><path d='M18.2228 47.2172L15.3252 44.0405C19.3819 40.3702 24.5976 38.3311 30.028 38.3311C35.4584 38.3311 40.6956 40.3487 44.7309 44.0405L41.8332 47.2172C38.5706 44.2551 34.3852 42.6238 30.028 42.6238C25.6708 42.6238 21.464 44.2551 18.2014 47.2172H18.2228Z'/><path d='M32.0243 12.8762H19.4463V17.169H32.0243C34.3853 17.169 36.3171 19.1008 36.3171 21.4618V25.4541C36.3171 27.8151 34.3853 29.7469 32.0243 29.7469H28.0319C25.6708 29.7469 23.7391 27.8151 23.7391 25.4541V22.7496H19.4463V25.4541C19.4463 30.1976 23.2883 34.0397 28.0319 34.0397H32.0243C36.7678 34.0397 40.6099 30.1976 40.6099 25.4541V21.4618C40.6099 16.7183 36.7678 12.8762 32.0243 12.8762Z'/></svg>");
+}
 /* Apps without an icon get a letter tile in Frappe's grey, written inline; use the
  * theme's muted ink instead. */
 [data-rp-theme] .desktop-icon .icon-container[style*="rgb(123, 128, 138)"] {
