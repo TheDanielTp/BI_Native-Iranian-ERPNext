@@ -3,6 +3,18 @@
 Status: **v4 for the owner's approval, 2026-12-13.** Revised and agreed after an independent review (four rounds). Nothing in this plan
 is built. Each item is built only after the owner approves it.
 
+## Progress
+
+The owner approved phase 1a on 2026-12-13 and answered Q2: posting into a locked range is allowed with the changer role and a
+reason.
+
+| Item | State |
+|---|---|
+| HK-A3 nature control | Built on branch `claude/awesome-kowalevski-3c00ac`:<br>• fields with Kol → Moein inheritance;<br>• the check after each voucher, with its exemptions;<br>• the Contrary Nature Balances report;<br>• the Tafsili health check now uses the account's own nature;<br>• the optional year-end nature adjustment and its reversal after the opening.<br>Tests: `accounting.test_nature` (20), `year_end.test_nature_adjustment` (6). Not deployed. |
+| HK-A25 locked range | Built on the same branch:<br>• the stored permanent-through date, which moves back only by the changer with a reason;<br>• the closing-exists rule;<br>• "Submit with a Reason" (the voucher becomes Permanent and the reason goes to its trail);<br>• the Data Import reason field;<br>• the year-end tool exempt by voucher;<br>• memorandum entries checked;<br>• the closed-year rule no longer exempts imports.<br>Tests: `register.test_locked_range` (10). Not deployed. |
+| HK-A13 year-end completion | Built on the same branch:<br>• memorandum balances closed and reopened in memorandum-only vouchers;<br>• "make the year Final after the opening" (on by default; reversing the closing reopens the year);<br>• "Undo the Last Step", which undoes the steps one at a time in reverse order;<br>• clearing accounts that must be zero before any step;<br>• stock and ERPNext Asset refusals kept (HK-S1, HK-N4).<br>Tests: `year_end.test_year_end_completion`. |
+| HK-A7 legal-books run | Owner Q3 (2026-12-13): memorandum rows stay out. Built on the same branch:<br>• the submittable **Legal Books Run**: locked vouchers only, in register order, summed per Kol per day or per voucher, with entry and page numbers that continue the year's previous run;<br>• the prints **Legal Journal** and **Legal General Ledger**, with page carry-forward (each Kol on its own pages);<br>• the audit workbook (journal and trial balance), for an audit such as social security's.<br>The electronic commercial books file waits for the official specification (Q7). Tests: `legal_books.test_legal_books`. |
+
 ## 1. Scope and method
 
 We studied a live Rahkaran (Hamkaran System) web site, version 17.1, **read only**: no data created, no process run. The account

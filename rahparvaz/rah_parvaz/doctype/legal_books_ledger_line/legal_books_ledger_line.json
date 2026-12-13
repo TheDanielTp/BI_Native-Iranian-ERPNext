@@ -1,0 +1,87 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "account",
+  "row_type",
+  "posting_date",
+  "entry_no",
+  "debit",
+  "credit",
+  "balance",
+  "page",
+  "line"
+ ],
+ "fields": [
+  {
+   "fieldname": "account",
+   "fieldtype": "Link",
+   "label": "Kol Account",
+   "options": "Account",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "row_type",
+   "fieldtype": "Select",
+   "label": "Row",
+   "options": "Opening\nMovement",
+   "read_only": 1
+  },
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Date",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "entry_no",
+   "fieldtype": "Int",
+   "label": "Summary Entry Number",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "debit",
+   "fieldtype": "Currency",
+   "label": "Debit",
+   "in_list_view": 1,
+   "read_only": 1,
+   "length": 30
+  },
+  {
+   "fieldname": "credit",
+   "fieldtype": "Currency",
+   "label": "Credit",
+   "in_list_view": 1,
+   "read_only": 1,
+   "length": 30
+  },
+  {
+   "fieldname": "balance",
+   "fieldtype": "Currency",
+   "label": "Balance",
+   "read_only": 1,
+   "length": 30
+  },
+  {
+   "fieldname": "page",
+   "fieldtype": "Int",
+   "label": "Page",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "line",
+   "fieldtype": "Int",
+   "label": "Line",
+   "read_only": 1
+  }
+ ],
+ "module": "Rah Parvaz",
+ "name": "Legal Books Ledger Line",
+ "istable": 1,
+ "editable_grid": 0
+}

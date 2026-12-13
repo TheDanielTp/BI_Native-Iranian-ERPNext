@@ -30,16 +30,26 @@ class YearEndClosing(Document):
 
 	@frappe.whitelist()
 	def run_step(self, step):
-		"""Post one step: temporary, permanent or opening. Everything is one transaction: a failed check posts nothing."""
+		"""Post one step: temporary, nature (optional), permanent or opening. Everything is one transaction: a failed check
+		posts nothing."""
 		self.check_permission("write")
 		runner = {
 			"temporary": closing.close_temporary,
+			"nature": closing.adjust_nature,
 			"permanent": closing.close_permanent,
 			"opening": closing.open_next_year,
 		}.get(step)
 		if not runner:
 			frappe.throw(_("Unknown step {0}.").format(step))
 		runner(self)
+		self.save()
+		return self.status
+
+	@frappe.whitelist()
+	def undo_last_step(self):
+		"""Undo the last step only: the steps are undone in reverse order."""
+		self.check_permission("write")
+		closing.undo_last_step(self)
 		self.save()
 		return self.status
 

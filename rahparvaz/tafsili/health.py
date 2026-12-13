@@ -364,7 +364,9 @@ def contrary_balances(company, filters):
 	rows = []
 	clause, dates = _dates(filters)
 	for account, root, layers in layered_accounts(company):
-		debit_nature = root in DEBIT_NATURE
+		# The account's own nature (accounting/nature.py) when it has one; otherwise its root type decides.
+		own = _own_nature(account)
+		debit_nature = own == "Debit" if own else root in DEBIT_NATURE
 		for number, _mandatory in layers:
 			column = f"tafsili_{number}"
 			if not frappe.db.has_column("GL Entry", column):
@@ -392,6 +394,14 @@ def contrary_balances(company, filters):
 					)
 				)
 	return rows
+
+
+def _own_nature(account):
+	from rahparvaz.accounting.nature import NATURE_FIELD
+
+	if not frappe.get_meta("Account").has_field(NATURE_FIELD):
+		return None
+	return frappe.get_cached_value("Account", account, NATURE_FIELD) or None
 
 
 def dormant_with_balance(company, filters):

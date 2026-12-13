@@ -5,7 +5,9 @@
  "field_order": [
   "company",
   "fiscal_year",
-  "last_number"
+  "last_number",
+  "permanent_through",
+  "lock_trail"
  ],
  "fields": [
   {
@@ -30,6 +32,20 @@
    "label": "Last Number",
    "read_only": 1,
    "in_list_view": 1
+  },
+  {
+   "fieldname": "permanent_through",
+   "fieldtype": "Date",
+   "label": "Permanent Through",
+   "read_only": 1,
+   "in_list_view": 1,
+   "description": "Nothing new is posted dated on or before this date without the changer's reason. It moves forward when documents are made permanent."
+  },
+  {
+   "fieldname": "lock_trail",
+   "fieldtype": "Small Text",
+   "label": "Lock Trail",
+   "read_only": 1
   }
  ],
  "module": "Rah Parvaz",

@@ -10,6 +10,7 @@ from frappe import _
 from frappe.model.meta import get_field_precision
 from frappe.utils import flt, getdate
 
+from rahparvaz.register.lock import year_end_voucher
 from rahparvaz.tafsili import settings
 from rahparvaz.year_end import CHUNK
 
@@ -267,8 +268,12 @@ def post(company, rows, posting_date, voucher_type, balancing_account, remark, o
 				doc.append("accounts", {key: value for key, value in line.items() if not key.startswith("_")})
 			doc.flags.tafsili_mirror_rows = {row.idx for row in doc.accounts[: len(chunk)]}
 			doc.flags.ignore_exchange_rate = True
+			# The tool's own voucher: checks that exist to stop moving balances (account nature) leave it alone. A flag on
+			# the document, set only here, so a manual entry of the same kind is still checked.
+			doc.flags.from_year_end = True
 			doc.insert()
-			doc.submit()
+			with year_end_voucher(doc.name):
+				doc.submit()
 			hide_from_party_ledger(doc.name)
 			made.append(
 				(doc.name, len(lines), round(sum(line["_base"] for line in lines if line["_base"] > 0), 6))
@@ -287,3 +292,94 @@ def hide_from_party_ledger(voucher_no):
 		"update `tabPayment Ledger Entry` set delinked = 1 where voucher_type = 'Journal Entry' and voucher_no = %s",
 		voucher_no,
 	)
+
+
+# --- Memorandum (انتظامی) balances ------------------------------------------------------------------------------------------
+# The closing clears them and the opening carries them into the next year, in memorandum-only Journal Entries
+# (docs/memorandum_design.md): their rows go to the memorandum ledger, never to the GL.
+
+MEMORANDUM_LEDGER = "Memorandum Ledger Entry"
+
+
+def memorandum_columns():
+	"""The Tafsili columns the memorandum ledger has (it may have fewer than the GL)."""
+	return [column for column in tuple_columns() if frappe.db.has_column(MEMORANDUM_LEDGER, column)]
+
+
+def memorandum_balances(company, to_date, only_vouchers=None):
+	"""The live memorandum balances per account and Tafsili tuple up to ``to_date`` (positive = debit)."""
+	columns = memorandum_columns()
+	select = "".join(f", ifnull(`{column}`, '') as `{column}`" for column in columns)
+	group = "".join(f", ifnull(`{column}`, '')" for column in columns)
+	conditions = ["company = %(company)s", "is_cancelled = 0", "posting_date <= %(to_date)s"]
+	values = {"company": company, "to_date": getdate(to_date)}
+	if only_vouchers is not None:
+		if not only_vouchers:
+			return []
+		conditions.append("voucher_no in %(only_vouchers)s")
+		values["only_vouchers"] = tuple(only_vouchers)
+	rows = frappe.db.sql(
+		f"""select account{select}, sum(debit) - sum(credit) as balance from `tab{MEMORANDUM_LEDGER}`
+		where {" and ".join(conditions)}
+		group by account{group}
+		having round(sum(debit) - sum(credit), 6) != 0""",  # nosec B608 - columns from the settings, values bound
+		values,
+		as_dict=True,
+	)
+	for row in rows:
+		row["balance"] = round(flt(row["balance"]), 6)
+	return rows
+
+
+def memorandum_rows(balances, reverse=True, drop_layers=()):
+	"""Memorandum section rows that reverse (or repeat) the balances, without the layers not carried, merged per tuple."""
+	sign = -1 if reverse else 1
+	merged = {}
+	columns = memorandum_columns()
+	for source in balances:
+		amount = round(sign * source["balance"], 6)
+		row = {"account": source["account"]}
+		for number, column in enumerate(tuple_columns(), start=1):
+			if column in columns and source.get(column) and number not in drop_layers:
+				row[column] = source[column]
+		key = (row["account"], *(row.get(column) for column in columns))
+		merged[key] = (row, round(merged.get(key, (row, 0))[1] + amount, 6))
+	out = []
+	for row, amount in merged.values():
+		if abs(amount) < 0.000001:
+			continue
+		row = dict(row)
+		row["debit" if amount > 0 else "credit"] = abs(amount)
+		out.append(row)
+	return out
+
+
+def post_memorandum(company, rows, posting_date, voucher_type, remark, opening=False):
+	"""One memorandum-only Journal Entry with ``rows``; returns [(voucher, rows, debit)] like ``post``, or [] for no rows."""
+	if not rows:
+		return []
+	debit = round(sum(flt(row.get("debit")) for row in rows), 6)
+	credit = round(sum(flt(row.get("credit")) for row in rows), 6)
+	if abs(debit - credit) > 0.005:
+		frappe.throw(
+			_(
+				"The memorandum ledger does not balance (debit {0}, credit {1}): correct it before the year end."
+			).format(debit, credit)
+		)
+	doc = frappe.new_doc("Journal Entry")
+	doc.update(
+		{
+			"company": company,
+			"posting_date": posting_date,
+			"voucher_type": voucher_type,
+			"user_remark": remark,
+			"is_opening": "Yes" if opening else "No",
+		}
+	)
+	for row in rows:
+		doc.append("memorandum_accounts", row)
+	doc.flags.from_year_end = True
+	doc.insert()
+	with year_end_voucher(doc.name):
+		doc.submit()
+	return [(doc.name, len(rows), debit)]

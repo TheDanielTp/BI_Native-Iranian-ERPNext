@@ -77,6 +77,14 @@ reference number (a setting), never as the register number.
 * Back-dated vouchers into a Permanent period are refused unless the role is held; with the role they are numbered at the end of
   the year's sequence and shown out of date order (the register is a sequence, not a date index), which is how a paper book
   behaves; a later renumbering of Temporary documents never touches them.
+  **Built in 2026-12 (`register/lock.py`, HK-A25):**
+  - **The range:** making documents permanent stores a "permanent through" date per company and fiscal year. It moves back only
+    by the changer with a reason.
+  - **The closing:** the same rule covers postings dated inside a year once its closing voucher exists.
+  - **With the role:** a voucher is posted there by "Submit with a Reason", or for an import by the reason field on the Data
+    Import. It becomes Permanent at once, and the reason goes to its trail.
+  - **Imports** are no longer exempt from this rule or from the closed-year rule.
+  - **Exemptions:** the year-end tool's own vouchers are exempt by name.
 * Counter contention: the counter row is locked for the duration of the posting transaction. Imports that post thousands of
   vouchers do it in one connection per company; the lock is per company and year, so other companies are unaffected.
 * Gaps from a cancelled draft cannot exist (drafts have no number).

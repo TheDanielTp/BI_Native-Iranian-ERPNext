@@ -12,6 +12,11 @@
   "retained_earnings_account",
   "column_break_accounts",
   "closing_opening_account",
+  "refuse_contrary_balances",
+  "reverse_nature_adjustment",
+  "make_year_final",
+  "year_made_final",
+  "clearing_accounts",
   "section_carry",
   "carry_layers",
   "section_steps",
@@ -47,7 +52,7 @@
    "fieldname": "status",
    "fieldtype": "Select",
    "label": "Status",
-   "options": "Draft\nTemporary Accounts Closed\nPermanent Accounts Closed\nOpened\nReversed",
+   "options": "Draft\nTemporary Accounts Closed\nNature Adjusted\nPermanent Accounts Closed\nOpened\nReversed",
    "default": "Draft",
    "read_only": 1,
    "in_list_view": 1,
@@ -85,6 +90,42 @@
    "options": "Account",
    "reqd": 1,
    "description": "The balance sheet is closed against it on the last day and opened against it on the first day of the next year."
+  },
+  {
+   "fieldname": "refuse_contrary_balances",
+   "fieldtype": "Check",
+   "label": "Refuse the Closing While Contrary Balances Remain",
+   "default": "0",
+   "description": "Ticked: the permanent accounts are not closed while an account with a nature still has a balance on the wrong side (after the nature adjustment)."
+  },
+  {
+   "fieldname": "reverse_nature_adjustment",
+   "fieldtype": "Check",
+   "label": "Reverse the Nature Adjustment After the Opening",
+   "default": "1",
+   "description": "Ticked: the contrary balances moved at year end are moved back to their accounts on the first day of the next year."
+  },
+  {
+   "fieldname": "make_year_final",
+   "fieldtype": "Check",
+   "label": "Make the Year Final After the Opening",
+   "default": "1",
+   "description": "Ticked: once the next year is opened, every document of the closed year is made permanent and the year final in the voucher register, so nothing more is posted into it. Reversing the closing reopens it (a System Manager only)."
+  },
+  {
+   "fieldname": "year_made_final",
+   "fieldtype": "Check",
+   "label": "Year Made Final by This Closing",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "clearing_accounts",
+   "fieldtype": "Table",
+   "label": "Accounts That Must Be Clear",
+   "options": "Year End Clearing Account",
+   "description": "Clearing accounts (unidentified deposits, transfers in transit, suspense) that must have no balance at year end: a balance on any of them stops every step."
   },
   {
    "fieldname": "section_carry",

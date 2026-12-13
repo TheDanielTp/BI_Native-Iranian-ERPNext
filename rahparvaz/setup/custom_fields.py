@@ -16,6 +16,8 @@ def definitions():
 	for part in (
 		memorandum(),
 		reporting(),
+		nature(),
+		register_lock(),
 		identity(),
 		tafsili_account_tables(),
 		tafsili_columns(),
@@ -154,6 +156,115 @@ def reporting():
 					"The row takes only the accounts of its filter that no other shown row of the same "
 					"operations takes, such as accounts not classified yet, so the statement always "
 					"adds up to the ledger."
+				),
+			},
+		],
+	}
+
+
+# --- Account nature (ماهیت حساب) ----------------------------------------------------------------------------------
+
+
+def nature():
+	"""The nature of an account, its control during the year and its year-end adjustment account (accounting/nature.py)."""
+	from rahparvaz.accounting import nature as n
+	from rahparvaz.financial_reporting.inheritance import OWN_FIELD as CLASSIFICATION_OWN_FIELD
+
+	not_memorandum = "eval:!doc.is_memorandum"
+	return {
+		"Account": [
+			{
+				"fieldname": "rahparvaz_nature_section",
+				"label": "Account Nature",
+				"fieldtype": "Section Break",
+				"insert_after": CLASSIFICATION_OWN_FIELD,
+				"collapsible": 1,
+				"depends_on": not_memorandum,
+			},
+			{
+				"fieldname": n.NATURE_FIELD,
+				"label": "Balance Nature",
+				"fieldtype": "Select",
+				"options": "\n" + "\n".join(n.NATURES),
+				"insert_after": "rahparvaz_nature_section",
+				"description": (
+					"The side the account's balance belongs on. Empty: not important. "
+					"Set it on a Kol account; its Moein accounts take it."
+				),
+			},
+			{
+				"fieldname": n.CONTROL_FIELD,
+				"label": "Nature Control",
+				"fieldtype": "Select",
+				"options": "\n" + "\n".join(n.CONTROLS),
+				"insert_after": n.NATURE_FIELD,
+				"depends_on": f"eval:doc.{n.NATURE_FIELD}",
+				"description": (
+					"What a voucher that leaves the balance on the other side does. Empty: nothing (the Contrary Nature "
+					"Balances report still lists it). Warn: it posts with a message. Block: it is refused."
+				),
+			},
+			{
+				"fieldname": "rahparvaz_nature_column",
+				"fieldtype": "Column Break",
+				"insert_after": n.CONTROL_FIELD,
+			},
+			{
+				"fieldname": n.GROUP_FIELD,
+				"label": "Control per Tafsili of Group",
+				"fieldtype": "Link",
+				"options": "Tafsili Group",
+				"insert_after": "rahparvaz_nature_column",
+				"depends_on": f"eval:doc.{n.NATURE_FIELD}",
+				"description": (
+					"Empty: the account's balance is checked. A group: the balance of each of its Tafsili accounts on this "
+					"account is checked, such as each customer under a receivable account."
+				),
+			},
+			{
+				"fieldname": n.COUNTER_FIELD,
+				"label": "Nature Adjustment Account",
+				"fieldtype": "Link",
+				"options": "Account",
+				"insert_after": n.GROUP_FIELD,
+				"depends_on": f"eval:doc.{n.NATURE_FIELD}",
+				"description": (
+					"The account a contrary balance moves to at year end, and back from at the next year's opening."
+				),
+			},
+			{
+				"fieldname": n.OWN_FIELD,
+				"label": "Own Nature Settings",
+				"fieldtype": "Check",
+				"insert_after": n.COUNTER_FIELD,
+				"depends_on": "eval:doc.parent_account && !doc.is_memorandum",
+				"description": (
+					"Unticked: the nature settings come from the parent account and follow it. Ticked: they were set on "
+					"this account and stay. Untick to take the parent's again."
+				),
+			},
+		],
+	}
+
+
+# --- Register locked range ----------------------------------------------------------------------------------------
+
+
+def register_lock():
+	"""The reason an import gives for posting into a locked period (register/lock.py)."""
+	from rahparvaz.register.lock import REASON_FIELD
+
+	return {
+		"Data Import": [
+			{
+				"fieldname": REASON_FIELD,
+				"label": "Reason for Posting into a Locked Period",
+				"fieldtype": "Small Text",
+				"insert_after": "import_type",
+				"description": (
+					"Needed only when the imported vouchers are dated in a permanent range or in a year whose closing is "
+					"posted. Fill it before starting the import; only the changer role may import there. It is written to "
+					"each voucher's register trail."
 				),
 			},
 		],

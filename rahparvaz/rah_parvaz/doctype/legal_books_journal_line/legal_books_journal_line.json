@@ -1,0 +1,85 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "entry_no",
+  "posting_date",
+  "register_from",
+  "register_to",
+  "account",
+  "debit",
+  "credit",
+  "page",
+  "line"
+ ],
+ "fields": [
+  {
+   "fieldname": "entry_no",
+   "fieldtype": "Int",
+   "label": "Summary Entry Number",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Date",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "register_from",
+   "fieldtype": "Int",
+   "label": "From Document",
+   "read_only": 1
+  },
+  {
+   "fieldname": "register_to",
+   "fieldtype": "Int",
+   "label": "To Document",
+   "read_only": 1
+  },
+  {
+   "fieldname": "account",
+   "fieldtype": "Link",
+   "label": "Kol Account",
+   "options": "Account",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "debit",
+   "fieldtype": "Currency",
+   "label": "Debit",
+   "in_list_view": 1,
+   "read_only": 1,
+   "length": 30
+  },
+  {
+   "fieldname": "credit",
+   "fieldtype": "Currency",
+   "label": "Credit",
+   "in_list_view": 1,
+   "read_only": 1,
+   "length": 30
+  },
+  {
+   "fieldname": "page",
+   "fieldtype": "Int",
+   "label": "Page",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "line",
+   "fieldtype": "Int",
+   "label": "Line",
+   "read_only": 1
+  }
+ ],
+ "module": "Rah Parvaz",
+ "name": "Legal Books Journal Line",
+ "istable": 1,
+ "editable_grid": 0
+}

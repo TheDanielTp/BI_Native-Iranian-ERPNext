@@ -42,7 +42,7 @@ app_include_js = [
 	"/assets/rahparvaz/js/tafsili_masters.js?v=20261103-1",
 	"/assets/rahparvaz/js/ledger_navigation.js",
 	"/assets/rahparvaz/js/statement_filters.js?v=20261213-1",
-	"/assets/rahparvaz/js/voucher_register.js?v=20261020-1",
+	"/assets/rahparvaz/js/voucher_register.js?v=20261213-1",
 	"/assets/rahparvaz/js/persian_digits.js?v=20261117-1",
 	"/assets/rahparvaz/js/report_tables.js?v=20261008-2",
 	"/assets/rahparvaz/js/table_rows.js?v=20261208-1",
@@ -87,6 +87,7 @@ doctype_js = {
 		"public/js/tafsili_account.js",
 		"public/js/memorandum_account.js",
 		"public/js/account_classification.js",
+		"public/js/account_nature.js",
 	],
 	"Journal Entry": ["public/js/tafsili_journal_entry.js", "public/js/memorandum_journal_entry.js"],
 	"Sales Invoice": "public/js/tafsili_sales_invoice.js",
@@ -198,12 +199,17 @@ doc_events = {
 			"rahparvaz.memorandum.accounts.validate_account",
 			"rahparvaz.tafsili.account_layers.validate_account",
 			"rahparvaz.financial_reporting.validation.validate_account",
+			"rahparvaz.accounting.nature.apply_inheritance",
+			"rahparvaz.accounting.nature.validate_settings",
 		],
 		"on_update": [
 			"rahparvaz.memorandum.accounts.propagate_flag",
 			"rahparvaz.financial_reporting.inheritance.propagate_classification",
+			"rahparvaz.accounting.nature.propagate",
 		],
 		"before_rename": "rahparvaz.tafsili.account_layers.before_rename_account",
+		"after_rename": "rahparvaz.accounting.nature.clear_cache",
+		"on_trash": "rahparvaz.accounting.nature.clear_cache",
 	},
 	"Journal Entry": {
 		"validate": [
@@ -238,6 +244,7 @@ doc_events = {
 		"before_validate": "rahparvaz.tafsili.stages.complete_gl_entry",
 		"validate": [
 			"rahparvaz.register.status.validate_gl_entry",
+			"rahparvaz.register.lock.validate_gl_entry",
 			"rahparvaz.memorandum.accounts.block_gl_entry",
 			"rahparvaz.tafsili.stages.validate_gl_entry",
 		],
@@ -263,7 +270,15 @@ doc_events = {
 	"*": {
 		"before_cancel": "rahparvaz.register.status.before_cancel",
 		"before_update_after_submit": "rahparvaz.register.status.before_update_after_submit",
-		"on_cancel": "rahparvaz.register.core.on_cancel",
+		# Account nature (accounting/nature.py): checked once the voucher's ledger rows exist; a cancel only warns.
+		"on_submit": [
+			"rahparvaz.accounting.nature.check_voucher",
+			"rahparvaz.register.lock.mark_locked_postings",
+		],
+		"on_cancel": [
+			"rahparvaz.register.core.on_cancel",
+			"rahparvaz.accounting.nature.warn_on_cancel",
+		],
 		"on_update": "rahparvaz.tafsili.connection.on_any_update",
 		"before_rename": "rahparvaz.tafsili.connection.on_any_before_rename",
 		"after_rename": "rahparvaz.tafsili.connection.on_any_after_rename",
@@ -337,6 +352,7 @@ jinja = {
 		"rahparvaz.localization.number_words.amount_in_words",
 		"rahparvaz.register.printing.document_rows",
 		"rahparvaz.localization.display_digits.to_persian",
+		"rahparvaz.legal_books.printing.legal_book_pages",
 	],
 }
 #

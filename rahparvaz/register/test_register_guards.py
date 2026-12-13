@@ -35,6 +35,14 @@ class RegisterCompany(IntegrationTestCase):
 		cls.equity = ledger_account(COMPANY, root_type="Equity")
 		cls.date = from_jalali(1468, 2, 1)
 
+	def setUp(self):
+		# Making a voucher Permanent moves the locked range forward: each test starts where the class did.
+		frappe.db.savepoint("register_guards")
+
+	def tearDown(self):
+		frappe.flags.register_reason = None
+		frappe.db.rollback(save_point="register_guards")
+
 	def journal(self, date=None, amount=100):
 		return make_journal(COMPANY, date or self.date, self.cash, self.equity, amount)
 

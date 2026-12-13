@@ -2,9 +2,18 @@
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, flt, getdate
+from frappe.utils import add_days, cint, flt, getdate
 
-from rahparvaz.year_end import STEP_OPENING, STEP_PERMANENT, STEP_SUMMARY, STEP_TEMPORARY, engine
+from rahparvaz.register.lock import year_end_voucher
+from rahparvaz.year_end import (
+	STEP_NATURE,
+	STEP_NATURE_OPENING,
+	STEP_OPENING,
+	STEP_PERMANENT,
+	STEP_SUMMARY,
+	STEP_TEMPORARY,
+	engine,
+)
 
 ACCOUNT_CLOSING, CLOSING, OPENING_ENTRY = "Account Closing Entry", "Closing Entry", "Opening Entry"
 # The vouchers that must not wait as drafts in a year being closed (those that exist on the site and have a posting date).
@@ -18,9 +27,10 @@ DRAFT_DOCTYPES = (
 	"Delivery Note",
 	"Purchase Receipt",
 )
-DRAFT, TEMPORARY_CLOSED, PERMANENT_CLOSED, OPENED, REVERSED = (
+DRAFT, TEMPORARY_CLOSED, NATURE_ADJUSTED, PERMANENT_CLOSED, OPENED, REVERSED = (
 	"Draft",
 	"Temporary Accounts Closed",
+	"Nature Adjusted",
 	"Permanent Accounts Closed",
 	"Opened",
 	"Reversed",
@@ -58,6 +68,7 @@ def before_problems(doc):
 	residues)."""
 	problems = engine.check_accounts(doc.company, accounts(doc))
 	_start, end, opening = year_dates(doc)
+	problems += clearing_problems(doc, end)
 	if opening <= end:
 		problems.append(_("The next fiscal year must start after {0}.").format(end))
 	drafts = draft_vouchers(doc)
@@ -243,6 +254,7 @@ def preview(doc):
 		},
 		"dates": {"closing": str(end), "opening": str(opening)},
 		"refused": refused_rows(doc, engine.reversal_rows(temporary) + engine.reversal_rows(permanent)),
+		"nature": nature_preview(doc),
 	}
 
 
@@ -326,11 +338,19 @@ def close_temporary(doc):
 
 def close_permanent(doc):
 	"""Step 2 (اختتامیه): every balance-sheet balance reversed against the closing/opening account."""
-	if doc.status != TEMPORARY_CLOSED:
+	if doc.status not in (TEMPORARY_CLOSED, NATURE_ADJUSTED):
 		frappe.throw(_("Close the temporary accounts first."))
 	problems = before_problems(doc)
 	if problems:
 		frappe.throw("<br>".join(problems))
+	if cint(doc.get("refuse_contrary_balances")):
+		left = contrary_buckets(doc)
+		if left:
+			frappe.throw(
+				_("These balances are still on the wrong side of their account's nature: {0}").format(
+					", ".join(_bucket_label(bucket) for bucket in left[:10])
+				)
+			)
 	_start, end, _opening = year_dates(doc)
 	balances = engine.ledger_balances(
 		doc.company, end, "Balance Sheet", exclude_accounts=[doc.closing_opening_account]
@@ -349,6 +369,18 @@ def close_permanent(doc):
 	tie = tie_out_permanent(doc)
 	if tie:
 		frappe.throw(_("The balance-sheet accounts are not zero after the closing: {0}").format(tie[:5]))
+	# The memorandum (انتظامی) accounts are cleared by the closing too, in a memorandum-only voucher.
+	memorandum = engine.memorandum_rows(engine.memorandum_balances(doc.company, end))
+	made = engine.post_memorandum(
+		doc.company,
+		memorandum,
+		end,
+		CLOSING,
+		_("Closing of the memorandum accounts of {0}").format(doc.fiscal_year),
+	)
+	_record(doc, STEP_PERMANENT, made)
+	if engine.memorandum_balances(doc.company, end):
+		frappe.throw(_("The memorandum accounts are not zero after the closing."))
 	doc.status = PERMANENT_CLOSED
 
 
@@ -381,19 +413,301 @@ def open_next_year(doc):
 	tie = tie_out_opening(doc, closed)
 	if tie:
 		frappe.throw(_("The opening does not reproduce the closing balances: {0}").format(tie[:5]))
+	_open_memorandum(doc, end, opening)
+	if cint(doc.get("reverse_nature_adjustment")) and vouchers_of(doc, STEP_NATURE):
+		_reverse_nature_adjustment(doc, end, opening)
+	if cint(doc.get("make_year_final")):
+		_make_year_final(doc, end)
 	doc.status = OPENED
+
+
+# --- Account nature (accounting/nature.py) ---------------------------------------------------------------------------------
+
+
+def _nature_accounts(company):
+	"""{account: (nature, adjustment account, layer)} of the company's balance-sheet ledger accounts with a nature."""
+	from rahparvaz.accounting import nature
+
+	if not frappe.get_meta("Account").has_field(nature.NATURE_FIELD):
+		return {}
+	rows = frappe.get_all(
+		"Account",
+		filters={
+			"company": company,
+			"is_group": 0,
+			"report_type": "Balance Sheet",
+			nature.NATURE_FIELD: ("in", nature.NATURES),
+		},
+		fields=["name", nature.NATURE_FIELD, nature.GROUP_FIELD, nature.COUNTER_FIELD],
+	)
+	return {
+		row.name: frappe._dict(
+			nature=row.get(nature.NATURE_FIELD),
+			counter=row.get(nature.COUNTER_FIELD),
+			layer=nature.group_layer(row.name, row.get(nature.GROUP_FIELD))
+			if row.get(nature.GROUP_FIELD)
+			else None,
+		)
+		for row in rows
+	}
+
+
+def contrary_buckets(doc):
+	"""The balances on the wrong side of their account's nature at year end, per account (or account and leaf of the
+	account's nature group). Each bucket keeps the ledger balances (party, dimensions, tuple) it is made of."""
+	from rahparvaz.accounting import nature
+
+	accounts = _nature_accounts(doc.company)
+	if not accounts:
+		return []
+	_start, end, _opening = year_dates(doc)
+	buckets = {}
+	for row in engine.ledger_balances(
+		doc.company, end, "Balance Sheet", exclude_accounts=[doc.closing_opening_account]
+	):
+		info = accounts.get(row["account"])
+		if not info:
+			continue
+		leaf = (row.get(f"tafsili_{info.layer}") or "") if info.layer else ""
+		bucket = buckets.setdefault(
+			(row["account"], leaf),
+			frappe._dict(account=row["account"], leaf=leaf, info=info, balance=0.0, rows=[]),
+		)
+		bucket.balance = round(bucket.balance + flt(row["balance"]), 6)
+		bucket.rows.append(row)
+	precision = nature._precision(doc.company)
+	return [
+		bucket
+		for bucket in buckets.values()
+		if nature.is_contrary(bucket.info.nature, bucket.balance, precision)
+	]
+
+
+def _bucket_label(bucket):
+	return f"{bucket.account} / {bucket.leaf}" if bucket.leaf else bucket.account
+
+
+def _counter_row(source, amount, counter):
+	"""The row that takes a moved balance on the adjustment account: the same party (on a receivable or payable account),
+	dimensions and finance book; each Tafsili account in the layer of ``counter`` that takes its group, or dropped."""
+	from rahparvaz.accounting import nature
+
+	row = engine.row_for(source, amount, account=counter)
+	columns = engine.tuple_columns()
+	leaves = [source.get(column) for column in columns if source.get(column)]
+	for column in columns:
+		row.pop(column, None)
+	for leaf in leaves:
+		layer = nature.group_layer(counter, frappe.db.get_value("Tafsili Leaf", leaf, "tafsili_group"))
+		if layer:
+			row[f"tafsili_{layer}"] = leaf
+	if frappe.get_cached_value("Account", counter, "account_type") not in ("Receivable", "Payable"):
+		row.pop("party_type", None)
+		row.pop("party", None)
+	return row
+
+
+def nature_rows(doc):
+	"""(rows, problems): pairs of rows that move each contrary bucket to its account's adjustment account, and the buckets
+	that cannot be moved (no adjustment account, or a foreign-currency account)."""
+	rows, problems = [], []
+	for bucket in contrary_buckets(doc):
+		counter = bucket.info.counter
+		if not counter:
+			problems.append(_("{0} has no nature adjustment account.").format(_bucket_label(bucket)))
+			continue
+		if engine._is_foreign({"account": bucket.account}) or engine._is_foreign({"account": counter}):
+			problems.append(
+				_("{0} is kept in another currency: revalue and move it by hand.").format(
+					_bucket_label(bucket)
+				)
+			)
+			continue
+		for source in bucket.rows:
+			# Each pair balances, and CHUNK is even, so a voucher never splits a pair.
+			rows.append(engine.row_for(source, -source["balance"]))
+			rows.append(_counter_row(source, source["balance"], counter))
+	return rows, problems
+
+
+def nature_preview(doc):
+	buckets = contrary_buckets(doc)
+	_rows, problems = nature_rows(doc)
+	return {"buckets": len(buckets), "problems": problems[:20]}
+
+
+def adjust_nature(doc):
+	"""Optional step between closing the temporary accounts and the closing (اختتامیه): every balance on the wrong side of
+	its account's nature moves to the account's nature adjustment account, so the year-end statements show it where it
+	belongs (a customer's credit balance as an advance received). An ordinary voucher, so the statements include it."""
+	if doc.status != TEMPORARY_CLOSED:
+		frappe.throw(_("Close the temporary accounts first, and adjust the nature only once."))
+	problems = before_problems(doc)
+	if problems:
+		frappe.throw("<br>".join(problems))
+	rows, not_moved = nature_rows(doc)
+	if not rows:
+		frappe.throw(
+			"<br>".join(
+				[_("There is no balance on the wrong side of its account's nature to move."), *not_moved[:10]]
+			)
+		)
+	_start, end, _opening = year_dates(doc)
+	moved = {(bucket.account, bucket.leaf) for bucket in contrary_buckets(doc) if bucket.info.counter}
+	made = engine.post(
+		doc.company,
+		rows,
+		end,
+		"Journal Entry",
+		doc.closing_opening_account,
+		_("Nature adjustment at the end of {0}").format(doc.fiscal_year),
+	)
+	_record(doc, STEP_NATURE, made)
+	left = [bucket for bucket in contrary_buckets(doc) if (bucket.account, bucket.leaf) in moved]
+	if left:
+		frappe.throw(
+			_("The nature adjustment left these balances: {0}").format(
+				", ".join(_bucket_label(bucket) for bucket in left[:5])
+			)
+		)
+	doc.status = NATURE_ADJUSTED
+
+
+def _reverse_nature_adjustment(doc, end, opening):
+	"""After the opening: the moved balances go back to their accounts on the first day, without the layers not carried."""
+	moved = engine.ledger_balances(doc.company, end, None, only_vouchers=vouchers_of(doc, STEP_NATURE))
+	rows = engine.merge_rows(engine.reversal_rows(moved, drop_layers=dropped_layers(doc)))
+	if not rows:
+		return
+	made = engine.post(
+		doc.company,
+		rows,
+		opening,
+		"Journal Entry",
+		doc.closing_opening_account,
+		_("Reversal of the nature adjustment of {0}").format(doc.fiscal_year),
+	)
+	_record(doc, STEP_NATURE_OPENING, made)
+
+
+# --- Memorandum, the register's Final status, clearing accounts, undoing a step ------------------------------------------------
+
+
+def _open_memorandum(doc, end, opening):
+	"""The memorandum balances the closing cleared are opened on the first day, without the layers not carried."""
+	closed = engine.memorandum_balances(doc.company, end, only_vouchers=vouchers_of(doc, STEP_PERMANENT))
+	rows = engine.memorandum_rows(closed, reverse=True, drop_layers=dropped_layers(doc))
+	made = engine.post_memorandum(
+		doc.company,
+		rows,
+		opening,
+		OPENING_ENTRY,
+		_("Opening of the memorandum accounts of {0}").format(doc.next_fiscal_year),
+		opening=True,
+	)
+	_record(doc, STEP_OPENING, made)
+
+
+def _make_year_final(doc, end):
+	"""Every document of the closed year permanent, then the year final: nothing more is posted into it."""
+	from rahparvaz.register.core import enabled
+	from rahparvaz.register.status import make_final, make_permanent
+
+	if not enabled():
+		return
+	if frappe.db.count(
+		"Voucher Register Entry",
+		{"company": doc.company, "fiscal_year": doc.fiscal_year, "status": "Temporary"},
+	):
+		make_permanent(doc.company, doc.fiscal_year, end)
+	make_final(doc.company, doc.fiscal_year)
+	doc.year_made_final = 1
+
+
+def _reopen_year(doc):
+	"""Before undoing the opening: a year this closing made final goes back to Permanent (a System Manager only)."""
+	if not cint(doc.get("year_made_final")):
+		return
+	from rahparvaz.register.status import reopen
+
+	reopen(
+		doc.company,
+		doc.fiscal_year,
+		"Permanent",
+		_("Year-end closing {0} undone").format(doc.name),
+	)
+	doc.year_made_final = 0
+
+
+def clearing_problems(doc, end):
+	"""The clearing accounts that still have a balance at year end."""
+	problems = []
+	for row in doc.get("clearing_accounts") or []:
+		if not row.account:
+			continue
+		amount = flt(
+			frappe.db.sql(
+				"""select ifnull(sum(debit - credit), 0) from `tabGL Entry`
+				where company = %s and account = %s and is_cancelled = 0 and posting_date <= %s""",
+				(doc.company, row.account, end),
+			)[0][0]
+		)
+		if abs(amount) >= 0.005:
+			problems.append(
+				_("Clearing account {0} has a balance of {1} at the year end: clear it first.").format(
+					row.account, frappe.format_value(amount, {"fieldtype": "Currency"})
+				)
+			)
+	return problems
+
+
+# Each status, the steps its last action posted, and the status undoing them returns to.
+_UNDO = {
+	OPENED: ((STEP_NATURE_OPENING, STEP_OPENING), PERMANENT_CLOSED),
+	PERMANENT_CLOSED: ((STEP_PERMANENT,), None),
+	NATURE_ADJUSTED: ((STEP_NATURE,), TEMPORARY_CLOSED),
+	TEMPORARY_CLOSED: ((STEP_SUMMARY, STEP_TEMPORARY), DRAFT),
+}
+
+
+def undo_last_step(doc):
+	"""Undo the last step only, so the steps are undone in reverse order: its vouchers are cancelled and the status goes back."""
+	if doc.status not in _UNDO:
+		frappe.throw(_("There is no step to undo."))
+	steps, back = _UNDO[doc.status]
+	if doc.status == OPENED:
+		_reopen_year(doc)
+	if back is None:
+		back = NATURE_ADJUSTED if vouchers_of(doc, STEP_NATURE) else TEMPORARY_CLOSED
+	for row in reversed([row for row in doc.steps if row.step in steps]):
+		_cancel_voucher(doc, row.voucher_no)
+	doc.set("steps", [row for row in doc.steps if row.step not in steps])
+	doc.status = back
+
+
+def _cancel_voucher(doc, voucher_no):
+	"""Cancel one of the run's vouchers. It may be Permanent (the year was made permanent by the run), so the reason the register
+	asks for is the closing's undoing; the user is the closing's writer, a changer."""
+	if not voucher_no or frappe.db.get_value("Journal Entry", voucher_no, "docstatus") != 1:
+		return
+	voucher = frappe.get_doc("Journal Entry", voucher_no)
+	voucher.flags.from_year_end = True
+	frappe.flags.register_reason = _("Year-end closing {0} undone").format(doc.name)
+	try:
+		with year_end_voucher(voucher.name):
+			voucher.cancel()
+	finally:
+		frappe.flags.register_reason = None
+	engine.hide_from_party_ledger(voucher.name)
 
 
 def reverse(doc):
 	"""Cancel every voucher of the run, last first. A final voucher refuses (the register's guard)."""
 	if not doc.steps:
 		frappe.throw(_("Nothing was posted."))
+	_reopen_year(doc)
 	for row in reversed(list(doc.steps)):
-		if row.voucher_no and frappe.db.get_value("Journal Entry", row.voucher_no, "docstatus") == 1:
-			voucher = frappe.get_doc("Journal Entry", row.voucher_no)
-			voucher.flags.from_year_end = True
-			voucher.cancel()
-			engine.hide_from_party_ledger(voucher.name)
+		_cancel_voucher(doc, row.voucher_no)
 	doc.status = REVERSED
 
 

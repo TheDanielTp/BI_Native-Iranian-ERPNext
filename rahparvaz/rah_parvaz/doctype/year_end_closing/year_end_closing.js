@@ -28,6 +28,14 @@ frappe.ui.form.on("Year End Closing", {
 									.join("<br>")}</p>`
 							: ""
 					}
+					<p>${__("Balances against their account's nature")}: ${r.nature.buckets}</p>
+					${
+						r.nature.problems.length
+							? `<p class="text-warning">${r.nature.problems
+									.map((p) => frappe.utils.escape_html(p))
+									.join("<br>")}</p>`
+							: ""
+					}
 					${
 						r.refused.length
 							? `<p class="text-danger">${__("Rows the Tafsili rules refuse")}: ${
@@ -40,10 +48,20 @@ frappe.ui.form.on("Year End Closing", {
 		const next = {
 			Draft: ["temporary", __("Close the Temporary Accounts")],
 			"Temporary Accounts Closed": ["permanent", __("Close the Permanent Accounts")],
+			"Nature Adjusted": ["permanent", __("Close the Permanent Accounts")],
 			"Permanent Accounts Closed": ["opening", __("Open the Next Year")],
 		}[frm.doc.status];
+		if (frm.doc.status === "Temporary Accounts Closed") {
+			frm.add_custom_button(__("Adjust Balances Against Their Nature"), run("nature"));
+		}
 		if (next) frm.add_custom_button(next[1], run(next[0]));
 		if (frm.doc.steps && frm.doc.steps.length && frm.doc.status !== "Reversed") {
+			frm.add_custom_button(__("Undo the Last Step"), () =>
+				frappe.confirm(__("Cancel the vouchers of the last step only?"), async () => {
+					await frm.call("undo_last_step");
+					frm.reload_doc();
+				})
+			);
 			frm.add_custom_button(__("Reverse"), () =>
 				frappe.confirm(__("Cancel every voucher of this closing?"), async () => {
 					await frm.call("reverse");

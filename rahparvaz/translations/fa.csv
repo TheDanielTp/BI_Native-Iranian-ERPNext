@@ -6376,6 +6376,123 @@ Unregistered,ثبت‌نام‌نشده
 Voucher,سند
 Voucher No,شماره سند
 Voucher Type,نوع سند
+Account Nature,ماهیت حساب
+Balance Nature,ماهیت مانده
+Nature Control,کنترل ماهیت
+Control per Tafsili of Group,کنترل به تفکیک تفصیلی‌های گروه
+Nature Adjustment Account,حساب مقابل تعدیل ماهیت
+Own Nature Settings,تنظیمات ماهیت اختصاصی
+Block,جلوگیری
+The side the account's balance belongs on. Empty: not important. Set it on a Kol account; its Moein accounts take it.,سمتی که مانده حساب باید در آن باشد. خالی: مهم نیست. آن را روی حساب کل تعیین کنید تا حساب‌های معین آن از آن پیروی کنند.
+What a voucher that leaves the balance on the other side does. Empty: nothing (the Contrary Nature Balances report still lists it). Warn: it posts with a message. Block: it is refused.,اگر سندی مانده را به سمت مخالف ببرد چه شود. خالی: هیچ (گزارش مانده‌های خلاف ماهیت همچنان آن را نشان می‌دهد). هشدار: سند با پیام ثبت می‌شود. جلوگیری: سند پذیرفته نمی‌شود.
+"Empty: the account's balance is checked. A group: the balance of each of its Tafsili accounts on this account is checked, such as each customer under a receivable account.",خالی: مانده خود حساب کنترل می‌شود. با انتخاب گروه: مانده هر حساب تفصیلی آن گروه روی این حساب کنترل می‌شود، مانند هر مشتری زیر حساب دریافتنی.
+"The account a contrary balance moves to at year end, and back from at the next year's opening.",حسابی که مانده خلاف ماهیت در پایان سال به آن منتقل و در افتتاحیه سال بعد از آن برگردانده می‌شود.
+Unticked: the nature settings come from the parent account and follow it. Ticked: they were set on this account and stay. Untick to take the parent's again.,بدون تیک: تنظیمات ماهیت از حساب بالادست گرفته می‌شود و از آن پیروی می‌کند. با تیک: روی همین حساب تعیین شده و ثابت می‌ماند. برای گرفتن دوباره تنظیمات حساب بالادست، تیک را بردارید.
+Tafsili group {0} belongs to another company.,گروه تفصیلی {0} متعلق به شرکت دیگری است.
+The nature adjustment account must be a ledger account of {0}.,حساب مقابل تعدیل ماهیت باید یکی از حساب‌های معین {0} باشد.
+The nature adjustment account must belong to the same statement as the account.,حساب مقابل تعدیل ماهیت باید در همان صورت مالیِ خود حساب باشد.
+An account cannot be its own nature adjustment account.,یک حساب نمی‌تواند حساب مقابل تعدیل ماهیت خودش باشد.
+"Account {0} for Tafsili {1} would have a {2} balance of {3}, but its nature is {4}.",مانده حساب {0} برای تفصیلی {1}، {2} به مبلغ {3} می‌شود، در حالی که ماهیت آن {4} است.
+"Account {0} would have a {1} balance of {2}, but its nature is {3}.",مانده حساب {0}، {1} به مبلغ {2} می‌شود، در حالی که ماهیت آن {3} است.
+Contrary Nature Balances,مانده‌های خلاف ماهیت
+Choose the company and the end date.,شرکت و تاریخ پایان را انتخاب کنید.
+Basis,مبنا
+End of Period,پایان دوره
+Any Day,هر روز دوره
+As Set on the Account,طبق تنظیم حساب
+Account Only,فقط حساب
+Judge Accounts Without a Nature by Their Root Type,حساب‌های بدون ماهیت بر اساس نوع ریشه سنجیده شوند
+Debit Balance,مانده بدهکار
+Contrary Amount,مبلغ خلاف ماهیت
+First Contrary Day,نخستین روز خلاف ماهیت
+Largest Contrary Amount,بیشترین مبلغ خلاف ماهیت
+Contrary Days,تعداد روزهای خلاف ماهیت
+Nature Adjusted,تعدیل ماهیت انجام شد
+Nature Adjustment,تعدیل ماهیت
+Opening Nature Adjustment,تعدیل ماهیت ابتدای سال
+Refuse the Closing While Contrary Balances Remain,تا مانده خلاف ماهیت باقی است، اختتامیه پذیرفته نشود
+Ticked: the permanent accounts are not closed while an account with a nature still has a balance on the wrong side (after the nature adjustment).,با تیک: تا زمانی که حسابی دارای ماهیت، پس از تعدیل ماهیت، مانده‌ای در سمت مخالف دارد، حساب‌های دائم بسته نمی‌شوند.
+Reverse the Nature Adjustment After the Opening,برگشت تعدیل ماهیت پس از افتتاحیه
+Ticked: the contrary balances moved at year end are moved back to their accounts on the first day of the next year.,با تیک: مانده‌های خلاف ماهیتی که در پایان سال منتقل شده‌اند، در نخستین روز سال بعد به حساب‌های خود برگردانده می‌شوند.
+"Close the temporary accounts first, and adjust the nature only once.",ابتدا حساب‌های موقت را ببندید؛ تعدیل ماهیت فقط یک بار انجام می‌شود.
+There is no balance on the wrong side of its account's nature to move.,مانده‌ای برخلاف ماهیت حساب برای انتقال وجود ندارد.
+Nature adjustment at the end of {0},تعدیل ماهیت پایان سال {0}
+The nature adjustment left these balances: {0},پس از تعدیل ماهیت این مانده‌ها باقی ماند: {0}
+Reversal of the nature adjustment of {0},برگشت تعدیل ماهیت سال {0}
+{0} has no nature adjustment account.,{0} حساب مقابل تعدیل ماهیت ندارد.
+{0} is kept in another currency: revalue and move it by hand.,{0} با ارز دیگری نگهداری می‌شود: آن را تسعیر و به‌صورت دستی منتقل کنید.
+These balances are still on the wrong side of their account's nature: {0},این مانده‌ها هنوز برخلاف ماهیت حساب خود هستند: {0}
+Balances against their account's nature,مانده‌های برخلاف ماهیت حساب
+Adjust Balances Against Their Nature,تعدیل مانده‌های خلاف ماهیت
+Permanent Through,دائم تا تاریخ
+Nothing new is posted dated on or before this date without the changer's reason. It moves forward when documents are made permanent.,بدون ذکر دلیل توسط نقش تغییردهنده، هیچ سند تازه‌ای با تاریخ همین روز یا پیش از آن ثبت نمی‌شود. با دائم کردن اسناد، این تاریخ جلو می‌رود.
+Lock Trail,سابقه قفل
+Reason for Posting into a Locked Period,دلیل ثبت در دوره قفل‌شده
+Needed only when the imported vouchers are dated in a permanent range or in a year whose closing is posted. Fill it before starting the import; only the changer role may import there. It is written to each voucher's register trail.,فقط وقتی لازم است که تاریخ اسناد درون‌ریزی‌شده در بازه دائم یا در سالی باشد که سند اختتامیه‌اش ثبت شده است. پیش از شروع درون‌ریزی آن را وارد کنید؛ فقط نقش تغییردهنده می‌تواند در آنجا درون‌ریزی کند. این دلیل در سابقه دفتر ثبت هر سند نوشته می‌شود.
+Only {0} can move the lock back.,فقط {0} می‌تواند قفل را به عقب ببرد.
+"The lock can only move back, to a date before {0}.",قفل فقط به عقب، به تاریخی پیش از {0}، منتقل می‌شود.
+permanent through {0},دائم تا {0}
+lock moved back from {0} to {1}: {2},قفل از {0} به {1} برگشت: {2}
+{0} of {1} is permanent up to {2}.,{0} شرکت {1} تا تاریخ {2} دائم شده است.
+The closing voucher of {0} of {1} is posted.,سند اختتامیه {0} شرکت {1} ثبت شده است.
+"Only {0} can post into it, with a reason.",فقط {0} می‌تواند با ذکر دلیل در آن ثبت کند.
+Fill the reason for posting into a locked period on the Data Import before it starts.,پیش از شروع درون‌ریزی، دلیل ثبت در دوره قفل‌شده را در درون‌ریزی داده وارد کنید.
+Use Submit with a Reason on the voucher.,از «ثبت با ذکر دلیل» روی سند استفاده کنید.
+Locked Period,دوره قفل‌شده
+posted into a locked period: {0},ثبت در دوره قفل‌شده: {0}
+Submit with a Reason,ثبت با ذکر دلیل
+This voucher is dated in a locked period,تاریخ این سند در دوره قفل‌شده است
+Make the Year Final After the Opening,قطعی کردن سال پس از افتتاحیه
+"Ticked: once the next year is opened, every document of the closed year is made permanent and the year final in the voucher register, so nothing more is posted into it. Reversing the closing reopens it (a System Manager only).",با تیک: پس از افتتاحیه سال بعد، همه اسناد سال بسته‌شده دائم و سال در دفتر ثبت اسناد قطعی می‌شود تا دیگر سندی در آن ثبت نشود. برگشت اختتامیه آن را دوباره باز می‌کند (فقط مدیر سیستم).
+Year Made Final by This Closing,سال با همین اختتامیه قطعی شده است
+Accounts That Must Be Clear,حساب‌هایی که باید صفر باشند
+"Clearing accounts (unidentified deposits, transfers in transit, suspense) that must have no balance at year end: a balance on any of them stops every step.",حساب‌های واسط (واریزهای نامشخص، انتقال‌های در راه، معلق) که در پایان سال نباید مانده داشته باشند: مانده در هر یک از آن‌ها همه مراحل را متوقف می‌کند.
+Year End Clearing Account,حساب واسط پایان سال
+Closing of the memorandum accounts of {0},بستن حساب‌های انتظامی {0}
+The memorandum accounts are not zero after the closing.,حساب‌های انتظامی پس از اختتامیه صفر نشده‌اند.
+Opening of the memorandum accounts of {0},افتتاح حساب‌های انتظامی {0}
+Year-end closing {0} undone,اختتامیه {0} برگشت داده شد
+Clearing account {0} has a balance of {1} at the year end: clear it first.,حساب واسط {0} در پایان سال مانده‌ای به مبلغ {1} دارد: ابتدا آن را تسویه کنید.
+There is no step to undo.,مرحله‌ای برای برگشت وجود ندارد.
+"The memorandum ledger does not balance (debit {0}, credit {1}): correct it before the year end.",دفتر انتظامی تراز نیست (بدهکار {0}، بستانکار {1}): پیش از پایان سال آن را اصلاح کنید.
+Undo the Last Step,برگشت آخرین مرحله
+Cancel the vouchers of the last step only?,فقط اسناد آخرین مرحله لغو شود؟
+Legal Books Run,اجرای دفاتر قانونی
+Legal Books Journal Line,سطر روزنامه قانونی
+Legal Books Ledger Line,سطر دفتر کل قانونی
+Legal Journal,دفتر روزنامه قانونی
+Legal General Ledger,دفتر کل قانونی
+Legal Books,دفاتر قانونی
+Summary Entry,سند خلاصه
+Summary Entry Number,شماره سند خلاصه
+"Day: one entry per day, summing that day's documents per Kol account. Voucher: one entry per document, in the register's order.",روز: برای هر روز یک سند خلاصه که اسناد آن روز را به تفکیک حساب کل جمع می‌کند. سند: برای هر سند یک سند خلاصه، به ترتیب دفتر ثبت.
+Lines per Page,تعداد سطر در هر صفحه
+First Entry Number,نخستین شماره سند خلاصه
+Continues the previous run of the same fiscal year.,ادامه اجرای قبلی همان سال مالی است.
+First Journal Page,نخستین صفحه روزنامه
+First Ledger Page,نخستین صفحه دفتر کل
+Last Journal Page,آخرین صفحه روزنامه
+Last Ledger Page,آخرین صفحه دفتر کل
+Journal (روزنامه),دفتر روزنامه
+General Ledger (کل),دفتر کل
+Journal Lines,سطرهای روزنامه
+Ledger Lines,سطرهای دفتر کل
+From Document,از سند
+To Document,تا سند
+Movement,گردش
+The period must fall inside fiscal year {0}.,دوره باید درون سال مالی {0} باشد.
+{0} documents of the period are still temporary: make the period permanent first.,{0} سند از این دوره هنوز موقت است: ابتدا دوره را دائم کنید.
+Legal books run {0} already covers part of this period.,اجرای دفاتر قانونی {0} بخشی از این دوره را در بر می‌گیرد.
+These accounts have no Kol account above them: {0},این حساب‌ها حساب کل بالادست ندارند: {0}
+"The period does not balance: debit {0}, credit {1}.",این دوره تراز نیست: بدهکار {0}، بستانکار {1}.
+The period has no locked documents to put in the legal books.,این دوره سند قفل‌شده‌ای برای دفاتر قانونی ندارد.
+Audit Workbook,کاربرگ حسابرسی
+Brought forward from the previous page,نقل از صفحه قبل
+Carried forward to the next page,نقل به صفحه بعد
+Carried forward,نقل به صفحه بعد
+Dr/Cr,تشخیص
+Dr,بد
+Cr,بس
 "<p><strong>{{ __(""Condition Examples"") }}:</strong></p>
 <pre><code class=""language-python"">doc.status==""Open""<br>doc.due_date==nowdate()<br>doc.total &gt; 40000
 </code></pre>

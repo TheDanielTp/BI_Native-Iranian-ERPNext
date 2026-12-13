@@ -95,6 +95,10 @@ def make_permanent(company, fiscal_year, up_to_date, reason=None):
 		)
 	if reason:
 		frappe.logger("register").info(f"{company} {fiscal_year} permanent up to {up_to_date}: {reason}")
+	# The locked range (register/lock.py): nothing new is posted on or before this date without a reason.
+	from rahparvaz.register.lock import advance_lock
+
+	advance_lock(company, fiscal_year, up_to_date)
 	return preview
 
 
@@ -269,8 +273,13 @@ def before_repost(doc, method=None):
 
 
 def refuse_closed_year(company, posting_date):
-	"""Nothing is posted into a fiscal year the register has closed (Final), not even by a System Manager: reopen it first."""
-	if _system_context() or not enabled():
+	"""Nothing is posted into a fiscal year the register has closed (Final), not even by a System Manager: reopen it first.
+
+	A date rule like the locked range (register/lock.py): imports are not exempt, only patches, migrations, installs and the setup
+	wizard."""
+	from rahparvaz.register.lock import EXEMPT_FLAGS
+
+	if any(getattr(frappe.flags, flag, False) for flag in EXEMPT_FLAGS) or not enabled():
 		return
 	fiscal_year = fiscal_year_of(company, posting_date)
 	if fiscal_year and frappe.db.exists(

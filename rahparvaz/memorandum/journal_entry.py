@@ -104,6 +104,10 @@ def on_submit(doc, method=None):
 	if not doc.get("memorandum_accounts"):
 		return
 	_check_period(doc)
+	# The register's locked range (register/lock.py): memorandum rows never reach the GL hook, so they are checked here.
+	from rahparvaz.register.lock import check as check_locked_range
+
+	check_locked_range(doc.company, doc.posting_date, doc.doctype, doc.name)
 	posting.post(doc)
 	# The register numbers a voucher at its first GL row; a memorandum-only document has none.
 	number_voucher(doc.company, doc.doctype, doc.name, doc.posting_date)

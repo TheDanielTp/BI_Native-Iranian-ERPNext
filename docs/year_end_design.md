@@ -34,6 +34,23 @@ next year" choices, the dates), with the steps it made. Each run is **previewed*
 Documents are split into Journal Entries of at most 90 rows (ERPNext queues a larger one); the closing/opening account nets to zero
 across the chunks of each step. The chunks of a step are one transaction.
 
+**Nature adjustment** (optional, between steps 1 and 2; HK-A3 in `hamkaran_gap_analysis.md`).
+- **What it moves:** every balance-sheet balance on the wrong side of its account's nature, to the account's nature adjustment
+  account (`accounting/nature.py`). It works per account, or per account and leaf of the account's nature group, and moves
+  every ledger balance the bucket is made of. Example: a customer's credit balance under a debit receivable moves to an
+  advances-received account.
+- **What the moved row keeps:** the party, if the adjustment account is a receivable or payable account; the dimensions; and each
+  Tafsili account in the adjustment account's layer that takes its group. Anything else is dropped.
+- **The voucher:** an ordinary voucher dated the last day, so the year-end statements show the reclassification. It is kept out of
+  the receivable and payable ledger like the closing.
+- **Buckets that aren't moved:** a bucket with no adjustment account, or kept in another currency, is listed in the preview and not
+  moved.
+- **Refusing the closing:** with "Refuse the closing while contrary balances remain", step 2 is refused while any bucket is left.
+- **Moving back:** after step 3 the moved balances go back on the first day of the next year, without the layers not carried,
+  unless "Reverse the nature adjustment after the opening" is unticked.
+- **Exemption:** the tool's own vouchers carry a document flag, so the nature control during the year doesn't stop them. A manual
+  voucher of the same kind is still checked.
+
 **Memorandum (انتظامی) accounts** are not in the general ledger; their balances are carried by their own opening in the
 memorandum ledger (a later slice reuses the same preview).
 
