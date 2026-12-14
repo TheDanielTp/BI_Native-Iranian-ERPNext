@@ -479,6 +479,10 @@ You approved both parts in the theme session ("Yes to both, put it live").
   - **A regression, fixed the same night in `df27861`:** every account rename failed. Account's `after_rename` hook passes five arguments, and the new cache hook took two. `tafsili.test_layers` passes again. A second restart, for the background workers, was under way when you shut down.
   - **For the research session:** the memorandum guard in `memorandum/test_report.py` flags the year-end tool reading the memorandum ledger. It is a structure rule, not a runtime fault.
   - **Not from this deploy:** `accounting.test_document_kinds` needs a fiscal year for the test company covering 2025-03-21, which it no longer has.
+- **After the next start (2026-12-14):**
+  - **Restart:** the restart that loaded the rename fix into the background workers had finished before the shutdown, at 20:45 UTC.
+  - **Checks:** on 2026-12-14, after you started the container and the bench, the web answered at 09:21 UTC. The standing rollback checks passed except the two known failures (the memorandum guard and `test_document_kinds`).
+  - **Error Log:** no new entries since the deploy.
 
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
