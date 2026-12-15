@@ -542,6 +542,19 @@ You approved both parts in the theme session ("Yes to both, put it live").
   - **SCI:** it also ran once with that year, and shows the standard's note that its presentation doesn't apply.
   - **Console and Error Log:** no "Filter missing" in the console. The Error Log stayed at 25 entries.
 
+**Fifth deploy of 2026-12-15: the three Iranian statements open on one year and run once (`b86f9cb`, theme session).** You said in the theme session: "Put the year fixes live too." A fast-forward from `main`.
+- **What changed:**
+  - **The SoFP's dates:** the Iranian SoFP ran twice when opened without dates, because ERPNext's onload filled the period dates after the load. They are now filled from the selected years before ERPNext's onload.
+  - **One year for all three:** the SoFP took today's year while the P&L and SCI took the latest ended year. A new `rahparvaz_statement_year` flag gives the SoFP the same year (`default_fiscal_year`), set as the filters' default before setup. A company change brings that company's year and dates, and a link's year still wins.
+  - **The P&L and SCI with a company from a link:** a company set by a link during the load no longer asks for the default year, which used to replace the link's year and run the report twice.
+  - **Files:** JS (`report_fiscal_year.js`, `performance_statements.js`, the SoFP script), the two versions in `hooks.py`, and three tests.
+  - **ERPNext's own reports:** they keep their behaviour.
+- **Deploy:** no migrate. All nine JavaScript test files pass, together and one by one. A build at 10:47 UTC, a bench restart at 10:48 UTC and a clear-cache; the web answered at 10:56 UTC. The two served scripts are byte for byte the committed files.
+- **In the browser (the Fund, opened from «حسابداری» without a year):**
+  - **All three Iranian statements:** the SoFP, P&L and SCI each opened on «1404-1405 صندوق» with one `query_report.run`. The SoFP had that year's dates, 2025-06-22 to 2026-06-21.
+  - **ERPNext's Balance Sheet:** it still opens on «1405-1406 صندوق».
+  - **Console and Error Log:** no console errors, and the Error Log stayed at 25 entries.
+
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
 - every money column at `decimal(30,9)`, the closing voucher types and the Account title setting in place, and the register on;
