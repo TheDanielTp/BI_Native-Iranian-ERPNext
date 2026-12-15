@@ -14,6 +14,10 @@
 // DataTable draws only the rows in view and reuses them while scrolling, so the stripes
 // cannot be CSS :nth-child. They follow the row's place among the visible rows, which stays
 // right after sorting, filtering or collapsing a tree.
+//
+// While scrolling, DataTable's list (HyperList) throws its rows away and draws new ones in an
+// animation frame. The new rows are styled in that same frame, from the list's afterRender, so
+// that they are never painted plain; styling them a moment later made the colours blink.
 (() => {
 	"use strict";
 	const LEVELS = ["rahparvaz-row-level-0", "rahparvaz-row-level-1", "rahparvaz-row-level-2"];
@@ -38,15 +42,23 @@
 		return marked_bold ? 1 : null;
 	}
 
+	// The rows' places, rebuilt only when the table shows another set of rows, not on every
+	// scroll: a ledger can have thousands of rows.
+	function ranks_of(datatable) {
+		const indices = datatable.bodyRenderer?.visibleRowIndices || [];
+		if (datatable.rahparvazRanks?.indices !== indices) {
+			datatable.rahparvazRanks = {
+				indices,
+				ranks: new Map(indices.map((rowIndex, rank) => [String(rowIndex), rank])),
+			};
+		}
+		return datatable.rahparvazRanks.ranks;
+	}
+
 	function style_rows(datatable) {
 		const body = datatable.bodyScrollable;
 		if (!body) return;
-		const ranks = new Map(
-			(datatable.bodyRenderer?.visibleRowIndices || []).map((rowIndex, rank) => [
-				String(rowIndex),
-				rank,
-			])
-		);
+		const ranks = ranks_of(datatable);
 		for (const element of body.querySelectorAll(".dt-row[data-row-index]")) {
 			const rowIndex = element.dataset.rowIndex;
 			const data = datatable.datamanager?.getData?.(Number(rowIndex));
@@ -63,24 +75,42 @@
 		}
 	}
 
-	// Style the rows now and whenever the table draws others.
+	// Style the rows, and drop the observer's record of the drawing just styled.
+	function style_now(datatable) {
+		style_rows(datatable);
+		datatable.rahparvazRowObserver?.takeRecords();
+	}
+
+	// HyperList calls afterRender, which is the body renderer's restoreState, right after it
+	// draws rows, in the same frame.
+	function patch_renderer(renderer) {
+		let proto = renderer && Object.getPrototypeOf(renderer);
+		while (proto && !Object.prototype.hasOwnProperty.call(proto, "restoreState")) {
+			proto = Object.getPrototypeOf(proto);
+		}
+		if (!proto || Object.prototype.hasOwnProperty.call(proto, "rahparvazRowStyles")) return;
+		const restoreState = proto.restoreState;
+		proto.rahparvazRowStyles = true;
+		proto.restoreState = function (...args) {
+			const result = restoreState.apply(this, args);
+			if (this.instance?.rahparvazRowObserver) style_now(this.instance);
+			return result;
+		};
+	}
+
+	// Style the rows now and whenever the table draws others: from afterRender while scrolling,
+	// and from an observer for any other redraw (a refreshed row, a new body). The observer runs
+	// before the browser paints, so it is not delayed either.
 	function watch(datatable) {
+		patch_renderer(datatable.bodyRenderer);
 		if (datatable.bodyScrollable && !datatable.rahparvazRowObserver) {
-			let pending = false;
-			datatable.rahparvazRowObserver = new MutationObserver(() => {
-				if (pending) return;
-				pending = true;
-				setTimeout(() => {
-					pending = false;
-					style_rows(datatable);
-				});
-			});
+			datatable.rahparvazRowObserver = new MutationObserver(() => style_rows(datatable));
 			datatable.rahparvazRowObserver.observe(datatable.bodyScrollable, {
 				childList: true,
 				subtree: true,
 			});
 		}
-		style_rows(datatable);
+		style_now(datatable);
 	}
 
 	function patch(proto) {
