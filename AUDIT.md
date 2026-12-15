@@ -534,6 +534,14 @@ You approved both parts in the theme session ("Yes to both, put it live").
 - **In the browser:** on the Fund's Iranian SoFP, «صورت‌های مالی» lists صورت وضعیت مالی, صورت سود و زیان and صورت سود و زیان جامع. Choosing the P&L opens it with the same company and year «1405-1406 صندوق». ERPNext's Balance Sheet still lists ترازنامه, سود و زیان and صورت جریان وجوه نقد. The Error Log stayed at 25 entries. The console errors all date from the restart window.
 - **Not from this change (theme session's note):** moving between the Iranian statements logs "Filter missing" in the browser console, as it did before. The cause isn't traced yet.
 
+**Fourth deploy of 2026-12-15: the Iranian performance statements wait for their default year (`5940a88`, theme session).** You said here: "Put the year fix live too.", and in the theme session: "Put the fix live too." A fast-forward from `main`.
+- **What changed:** the Iranian P&L and SCI, opened without a year, fetched the company's default year without waiting. Frappe ran the report right after its onload with the required year still empty ("Filter missing" in the console), then again once the year arrived. Now onload returns the promise, so the load waits, and during the load the year field is set directly, so the report runs once. JS plus the version in `hooks.py`.
+- **Deploy:** no migrate. The JavaScript tests pass (23, including the new `test_performance_statements.cjs`). A build at 09:13 UTC, a bench restart at 09:15 UTC and a clear-cache; the web answered at 09:25 UTC. The served `performance_statements.js` is byte for byte the committed file.
+- **In the browser (the Fund, opened from «حسابداری» without a year):**
+  - **P&L:** it opened with «1404-1405 صندوق», ran once and showed its rows.
+  - **SCI:** it also ran once with that year, and shows the standard's note that its presentation doesn't apply.
+  - **Console and Error Log:** no "Filter missing" in the console. The Error Log stayed at 25 entries.
+
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
 - every money column at `decimal(30,9)`, the closing voucher types and the Account title setting in place, and the register on;
