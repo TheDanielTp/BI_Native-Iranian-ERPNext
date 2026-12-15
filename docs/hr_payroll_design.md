@@ -2,7 +2,7 @@
 
 Status: 2026-12-15. Slices 0 to 6 and 5b are built in the app `iranian_erpnext_hr` and tried on a separate test site with made-up
 people (3.3, 5.7, 8.5, 9.5, 10.4, 11.4, 12.1, 15.1). Salary slips can be made, approved, recalculated, posted, paid and remitted; the
-lists, settlements, provisions, leave and attendance are built; slice 7 (HR processes) is not. 15.4 lists additions from the
+lists, settlements, provisions, leave and attendance are built; of slice 7 (HR processes) part 7a is built (15.7), the rest is not. 15.4 lists additions from the
 comparison with Rahkaran, approved by the owner on 2026-12-15; slice 5b built I1–I3 and P1–P4 of them (15.5), the rest is scheduled there. No parameter set with real values has been entered, and the app is installed on no site with real books. The document replaces the two
 reviews of 2026-10-18 and 2026-10-20, which were only given in chat. Checked against frappe 16.56.0, erpnext 16.55.0 and hrms 16.53.2.
 
@@ -1513,7 +1513,7 @@ building can start without them. A company cannot go live without them.
 | D3 | Esfand of 29 days; part-month share of monthly allowances; the details in 7.3; whether the yearly raise also applies to the seniority base and the other fixed-wage items (5.4); the age at which the child allowance ends; the probation lengths of Art. 11 | Labour law | Go-live |
 | D4 | Severance base; days for resignation and death; whether a yearly payment is final or on account; how a part year of service is counted (days ÷ 365 or months ÷ 12); whether Arts. 44 and 45 limit what a termination deducts; whether a group of companies carries service when a person moves between them, and whether a company may pay severance above the law (15.4, P5 and P12) | Labour law, management | Settlement |
 | D5 | Share of the employee's 7% deducted from taxable pay; monthly or year-to-date method; the exemption for a part month, and whether the other brackets follow it | Tax | Go-live |
-| D6 | Insurable items one by one; rounding; part-time floor; two workshops in a month; small-workshop relief in 1405; retroactive pay; maternity days; insured days of hourly contracts; suspension (insured days, the SSO end date) and the overdue list kinds (15.4, P2 and P6) | SSO branch | Go-live, lists |
+| D6 | Insurable items one by one; rounding; part-time floor; two workshops in a month; small-workshop relief in 1405; retroactive pay; maternity days; insured days of hourly contracts; suspension (insured days, the SSO end date; built with no insured days and no leaving date, 15.7) and the overdue list kinds (15.4, P2 and P6) | SSO branch | Go-live, lists |
 | D7 | The official file formats of the insurance list and the tax list | Management, from the SSO and tax office | Export |
 | D8 | Eid base; leave pay base; leave above the carry-forward limit | Labour law | Settlement |
 | D13 | Mission allowance in salary tax | Tax | Go-live, if used |
@@ -1552,7 +1552,7 @@ Slices 0 to 5 are the first release: legal pay, accounting, payment and filing f
 | **5 Statutory and settlement** | Insurance and tax lists, exporters (after D7), supplementary lists, settlement for its three purposes, provisions (moved from slice 4), statutory check, group report without training | L | One real month accepted by both authorities; specialist-signed settlement cases; a yearly settlement in bulk; the provision balance equals the recomputed liability |
 | **6 Leave and attendance** — built 2026-12-13; results in 12.1 | Allocation, hourly leave, year end of leave, missions, overtime approval, attendance, device import | L | The proposed summary equals the hand-made one for a pilot month |
 | **5b Filing and accounting completion** (15.4) — I1–I3 and P1–P4 built 2026-12-15; results in 15.5 | Lock reason on payroll postings (I1), salary-tax reliefs (P1), overdue insurance lists and commission (P2), insurance job code (P3), cost spread (P4); then I2, I3, P13 | M | A relief, an overdue list, a job code from the designation and a split cost each tested; a posting into a locked month refused without a reason and accepted with one |
-| **7 HR processes** | Recruitment, onboarding, exit, training, appraisal, discipline, change requests, self-service, rest of the group report | L | One person goes from requisition to exit |
+| **7 HR processes** — order in 15.6; 7a built 2026-12-15, results in 15.7 | Recruitment, onboarding, exit, training, appraisal, discipline, change requests, self-service, rest of the group report | L | One person goes from requisition to exit |
 
 Dependencies: 1 and 2 can run side by side after 0; 3 needs both; 4 and 5 need 3; 6 and 7 need 2 and 3. If the first release starts
 after Farvardin, leave balances are kept by the opening balance and the monthly summary until slice 6.
@@ -1699,6 +1699,57 @@ Built in `iranian_erpnext_hr`, tried on the test site; not committed until the o
 
 **Next:** P13 after the research session's foreign nationals' code (HK-X2); slice 7 with P5–P8 and P10–P12; P9 with the first real
 bank format.
+
+### 15.6 Slice 7: the order of work (decided 2026-12-15)
+
+The owner said "proceed with slice 7 as you wish" (D18 left the order of section 12's processes to the owner; leave and attendance
+came first in slice 6). Slice 7 is built in five parts, each tested and offered for commit on its own. What can change pay, a
+statutory list or a dismissal comes first; what only records or reports comes last.
+
+| Part | Content | Why here |
+|---|---|---|
+| **7a Suspension, discipline, exit** | Suspension and Return orders (P6); Disciplinary Record; the End order's reason, and a dismissal under Art. 27 checked against the written warnings the company's disciplinary rules require | Changes pay, insured days and a dismissal's lawfulness |
+| **7b Self-service and change requests** | Employee Change Request (address, dependants, Sheba) approved by HR; desk pages with Jalali dates for the payslip, leave, hourly leave, missions and loan balance | The data payroll depends on comes from the person, with a check by HR |
+| **7c Loans** | Loan cap per deduction type, a status chain, where the rounding remainder goes (P8) | Changes deductions |
+| **7d Hiring, onboarding, training, appraisal** | Job Requisition checked against the headcount approval; onboarding and exit tasks; employment guarantees on the contract; training hours in the group report; appraisal results into an order run or item batch; service in group companies (P5) | HRMS has most of it; the additions connect it to the orders and reports |
+| **7e Review tools** | Order approval as a Workflow (P7), the checked mark (P10), the pay review pivot (P11), Eid run options (P12) | Records and reports; change no rule |
+
+### 15.7 Slice 7a as built (2026-12-15)
+
+Built in `iranian_erpnext_hr`, tried on the test site; not committed until the owner asks.
+
+* **Suspension and Return to Work (P6).** Two new kinds of Personnel Order. A Suspension needs a reason and carries no terms: from
+  its date the person has no part in the month, so no pay and no insured days, and stays employed (no leaving date, the contract
+  goes on, the headcount still counts them). After a Suspension the next order must be a Return to Work or an End; a Return
+  without a suspension is refused. A new Return order starts from the terms before the suspension and is compared with them. The
+  nightly sync sets HRMS's status Suspended on the suspension's date and Active again on the return. A group order run (a yearly
+  raise, for example) leaves out whoever is suspended on its date, so a Return made after one names the runs it missed; a wage
+  below the new minimum is refused as before. **Open, D6:** whether the SSO wants a leaving date in the list for a suspension, and
+  whether any insured day is due during one. Until the SSO branch answers, the list shows only the days worked, and an End order
+  still sets the leaving date.
+* **Disciplinary Record.** Employee, action (verbal warning, written warning, written warning filed, other action), dates of the
+  incident, of issue and of notice to the employee, description, the rule of the company's disciplinary regulations, the
+  employee's response and a signed copy. Submittable. A written warning is not submitted without the day it was given to the
+  employee. It never changes pay; a deduction that the company's regulations allow goes through an item batch. Permissions as
+  13.1: the HR Manager makes, submits and cancels; the HR User and the auditor read; the employee reads only their own submitted
+  records.
+* **End order's reason and Article 27.** The End order gains **Why Work Ended** (the settlement's list) and, for a dismissal under
+  Article 27, the **opinion of the labour council or the decision of the board**. A termination settlement without a reason takes
+  it from the End order. Article 27 conditions a dismissal for broken disciplinary regulations on earlier written warnings and the
+  positive opinion of the Islamic Labour Council (or the guild association, else the dispute board). How many warnings is the
+  company's approved regulations' answer, and whether warnings are needed for neglect of duties too is read differently, so the
+  system does not choose: Payroll Company Settings has **Check of a Dismissal under Article 27** (Off, Warn, Refuse; Warn by
+  default) and **Written Warnings before a Dismissal**. The check counts submitted written warnings given up to the last day.
+* **Persian.** "Return to Work" rather than "Return", so the Persian «بازگشت به کار» does not replace ERPNext's «برگشت» of sales
+  returns.
+* **Tests and check.** New tests: suspension and return (reason, sequence, status, the terms a Return starts from), no pay and no
+  insured days while suspended inside a month, a disciplinary record's dates and notice, the dismissal check refused for missing
+  warnings and a missing opinion and passed with both, Warn not refusing, the settlement's reason from the End order, and who
+  sees which records. Full suite: 220 site tests and 34 without a site pass. In the browser on the test site (port 8003), as the
+  HR Manager: the order's kinds list «تعلیق» and «بازگشت به کار»; for a suspension the place and pay sections hide and the reason
+  is required; the Disciplinary Record form and its sidebar link show in Persian; a written warning without the notice day was
+  refused with the Persian message and stayed a draft (deleted afterwards). The two settings sit beside the headcount control in
+  Payroll Company Settings, which only the Payroll Manager edits; the existing company got Warn and 0.
 
 ## 16. Risks
 
