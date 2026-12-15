@@ -6,7 +6,9 @@
 // latest one. Filters that a link or a bookmark gives win over that.
 // Reports whose dates follow the year (those with a handler on it) get year and dates
 // together, so that they never ask the server for one year with the dates of another.
-// The Iranian performance statements choose their own year (performance_statements.js).
+// The Iranian performance statements choose their own year (performance_statements.js); the
+// Iranian statement of financial position (rahparvaz_statement_year) takes that same year, the
+// company's latest ended one, so that the three statements open on one year.
 (() => {
 	"use strict";
 	const proto = frappe.views.QueryReport?.prototype;
@@ -32,7 +34,21 @@
 			filter(report, "to_date")
 		);
 
-	function company_year(company) {
+	// The statement of financial position keeps a date range for its «بازه تاریخ» mode; it
+	// follows the year, so that switching to that mode shows the selected company's year.
+	const period_follows_year = (report) =>
+		!!(
+			report.report_settings?.rahparvaz_statement_year &&
+			filter(report, "period_start_date") &&
+			filter(report, "period_end_date")
+		);
+
+	function company_year(company, report) {
+		if (report?.report_settings?.rahparvaz_statement_year) {
+			return frappe
+				.xcall("rahparvaz.financial_reporting.statements.default_fiscal_year", { company })
+				.catch(() => null);
+		}
 		return frappe
 			.xcall("erpnext.accounts.utils.get_fiscal_year", {
 				date: frappe.datetime.get_today(),
@@ -72,31 +88,64 @@
 
 	async function follow_company(report) {
 		const company = report.get_filter_value("company");
-		const year = company && (await company_year(company));
+		const year = company && (await company_year(company, report));
 		// Another company may have been chosen meanwhile; its own change sets the year.
 		if (!year || company !== report.get_filter_value("company")) return;
 		const years = year_filters(report);
 		const with_dates = dates_follow_year(report);
+		const with_period = period_follows_year(report);
 		await quietly(report, years, async () => {
 			for (const field of years) await field.set_value(year);
 			if (with_dates) await set_dates(report, year);
+			if (with_period) {
+				const doc = await frappe.model.with_doc("Fiscal Year", year);
+				if (doc) {
+					await filter(report, "period_start_date").set_value(doc.year_start_date);
+					await filter(report, "period_end_date").set_value(doc.year_end_date);
+				}
+			}
 		});
 	}
 
-	const setup_filters = proto.setup_filters;
-	proto.setup_filters = function (...args) {
-		const result = setup_filters.apply(this, args);
-		const years = year_filters(this);
+	function after_setup(report, result, year_given) {
+		const years = year_filters(report);
 		if (!years.length) return result;
-		const company = filter(this, "company");
+		const company = filter(report, "company");
 		if (!company.on_change) {
 			company.on_change = (report) =>
 				follow_company(report).then(() => report._no_refresh || report.refresh());
 			company.on_change.rahparvazYear = true;
 		}
-		if (years.every((field) => field.get_value())) return result;
+		if (year_given || years.every((field) => field.get_value())) return result;
 		// The report runs as soon as the filters are set up, so the year is filled first.
-		return Promise.resolve(result).then(() => follow_company(this));
+		return Promise.resolve(result).then(() => follow_company(report));
+	}
+
+	// The statements' year replaces ERPNext's default of today's year. It is looked up before
+	// the filters are built and becomes their default: changing a filter once it is built runs
+	// the report, since the load does not hold it back yet. A link's year still wins, since its
+	// filters are applied after this.
+	function statement_year_defaults(report) {
+		const fields = report.report_settings.filters || [];
+		const company = fields.find((df) => df.fieldname === "company")?.default;
+		if (!company) return Promise.resolve(false);
+		return company_year(company, report).then((year) => {
+			if (!year) return false;
+			for (const df of fields) {
+				if (YEARS.includes(df.fieldname) && df.options === "Fiscal Year") df.default = year;
+			}
+			return true;
+		});
+	}
+
+	const setup_filters = proto.setup_filters;
+	proto.setup_filters = function (...args) {
+		if (this.report_settings?.rahparvaz_statement_year) {
+			return statement_year_defaults(this).then((given) =>
+				after_setup(this, setup_filters.apply(this, args), given)
+			);
+		}
+		return after_setup(this, setup_filters.apply(this, args), false);
 	};
 
 	const set_route_filters = proto.set_route_filters;

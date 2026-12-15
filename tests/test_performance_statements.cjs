@@ -275,6 +275,28 @@ console.log("print templates: ok");
   await statements.set_default_year(report);
   assert.deepEqual(calls.slice(1), [["refresh"]]);
 
+  // A link's company arrives during the load, before the link's year: the company's default
+  // year is not asked for, so it cannot replace the link's year later.
+  calls.length = 0;
+  context.frappe.xcall = (method, args) => {
+    calls.push(["xcall", method, args.company]);
+    return Promise.resolve("1405");
+  };
+  report._no_refresh = true;
+  values.fiscal_year = "";
+  await statements.company_changed(report);
+  assert.deepEqual(calls, []);
+  // Chosen by the user after the load, the company brings its default year.
+  report._no_refresh = false;
+  values.fiscal_year = "1404";
+  await statements.company_changed(report);
+  assert.deepEqual(calls.slice(1), [["set_filter_value"]]);
+  const company = statements.settings().filters.find((field) => field.fieldname === "company");
+  calls.length = 0;
+  report._no_refresh = true;
+  await company.on_change(report);
+  assert.deepEqual(calls, [], "the company filter uses the load-aware handler");
+
   // A server error leaves the load to Frappe's own message instead of an unhandled rejection.
   context.frappe.xcall = () => Promise.reject(new Error("down"));
   report._no_refresh = true;

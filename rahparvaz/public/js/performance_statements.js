@@ -43,6 +43,14 @@
 			.catch(() => {});
 	}
 
+	// A company chosen while the report loads comes from a link, whose year is applied after it;
+	// the company's default year would arrive later still and replace the link's. The load fills
+	// a missing year itself (onload) and runs the report, so only a later change sets the year.
+	function company_changed(report) {
+		if (report._no_refresh) return Promise.resolve();
+		return set_default_year(report);
+	}
+
 	// A period statement starts from the selected fiscal year's dates.
 	function set_default_period(report) {
 		const fiscal_year = report.get_filter_value("fiscal_year");
@@ -74,7 +82,7 @@
 				options: "Company",
 				default: frappe.defaults.get_user_default("Company"),
 				reqd: 1,
-				on_change: (report) => set_default_year(report),
+				on_change: (report) => company_changed(report),
 			},
 			{
 				fieldname: "fiscal_year",
@@ -393,6 +401,7 @@
 		formatter,
 		settings,
 		set_default_year,
+		company_changed,
 		add_dimensions,
 	});
 })();

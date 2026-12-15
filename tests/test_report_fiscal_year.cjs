@@ -15,14 +15,16 @@ const YEARS = {
   "1405-1406 F": { year_start_date: "2026-06-22", year_end_date: "2027-06-21" },
 };
 const COMPANY_YEAR = { Fund: "1405-1406 F", Veresk: "1405-1406", Falagh: null };
-const LATEST = { Falagh: "1404-1405" };
+const LATEST = { Falagh: "1404-1405", Fund: "1404-1405", Veresk: "1404-1405" };
 const tick = (ms = 1) => new Promise((done) => setTimeout(done, ms));
 
 // A report as Frappe builds it: a change runs the filter's handler, or else the report.
 function make_report(names, { handler, values = {}, settings = {} }) {
   class QueryReport {
     setup_filters() {
+      const defaults = this.report_settings?.filters || [];
       this.filters = names.map((name) => {
+        const df = defaults.find((item) => item.fieldname === name);
         const field = {
           df: {
             fieldname: name,
@@ -30,10 +32,11 @@ function make_report(names, { handler, values = {}, settings = {} }) {
               { company: "Company" }[name] ||
               (/year/.test(name) ? "Fiscal Year" : ""),
           },
-          value: values[name],
+          value: df?.default ?? values[name],
           on_change: name === "fiscal_year" ? handler : undefined,
           get_value: () => field.value,
           set_value: async (value) => {
+            this.sets = (this.sets || 0) + 1;
             await tick();
             if (field.value === value) return;
             field.value = value;
@@ -184,6 +187,54 @@ const trial = () =>
     ["Veresk|1404-1405|1405-1406"],
     "a link's range of years stays"
   );
+
+  // The Iranian statement of financial position opens on the statements' year, the company's
+  // latest ended one, like the Iranian P&L, and follows the company the same way.
+  const statement = { rahparvaz_statement_year: true };
+  // ERPNext's defaults give today's year; the statements' year replaces it before the filters
+  // are built, so no filter changes afterwards (a change there would run the report early).
+  const today = { company: "Fund", from_fiscal_year: "1405-1406 F", to_fiscal_year: "1405-1406 F" };
+  const statement_settings = () => ({
+    ...statement,
+    filters: Object.entries(today).map(([fieldname, value]) => ({
+      fieldname,
+      default: value,
+      options: fieldname === "company" ? "Company" : "Fiscal Year",
+    })),
+  });
+  ({ report } = make_report(PAIR, { values: today, settings: statement_settings() }));
+  await report.open();
+  assert.deepEqual(report.runs, ["Fund|1404-1405|1404-1405"], "the statements' year, one run");
+  assert.equal(report.sets || 0, 0, "the year is a default, not a change");
+  report.runs = [];
+  await report.filters[0].set_value("Veresk");
+  await tick(400);
+  assert.deepEqual(report.runs, ["Veresk|1404-1405|1404-1405"], "a new company, the statements' year");
+
+  // A new company brings its year's dates for the date-range mode too.
+  const PERIOD = [...PAIR, "period_start_date", "period_end_date"];
+  ({ report } = make_report(PERIOD, {
+    values: { ...today, period_start_date: "2026-06-22", period_end_date: "2027-06-21" },
+    settings: statement_settings(),
+  }));
+  await report.open();
+  report.runs = [];
+  await report.filters[0].set_value("Veresk");
+  await tick(400);
+  assert.deepEqual(
+    report.runs,
+    ["Veresk|1404-1405|1404-1405|2025-03-21|2026-03-20"],
+    "a new company, its year's dates, one run"
+  );
+
+  ({ report } = make_report(PAIR, { values: today, settings: statement_settings() }));
+  await report.open({ company: "Fund", from_fiscal_year: "1405-1406 F", to_fiscal_year: "1405-1406 F" });
+  assert.deepEqual(report.runs, ["Fund|1405-1406 F|1405-1406 F"], "a link's year still wins");
+
+  // Other reports keep the year their defaults give.
+  ({ report } = make_report(PAIR, { values: today }));
+  await report.open();
+  assert.deepEqual(report.runs, ["Fund|1405-1406 F|1405-1406 F"], "other reports keep today's year");
 
   console.log("report fiscal year: ok");
 })().catch((error) => {

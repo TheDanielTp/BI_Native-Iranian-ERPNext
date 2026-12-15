@@ -33,6 +33,9 @@ function show_position_level(report, level) {
 }
 
 frappe.query_reports[POSITION_REPORT] = position_settings;
+// The statement opens on the same year as the Iranian P&L and comprehensive income: the
+// company's latest ended year, or else its current one (report_fiscal_year.js).
+position_settings.rahparvaz_statement_year = true;
 erpnext.utils.add_dimensions(POSITION_REPORT, 10);
 
 // Keep the standard Balance Sheet's filters and interactions. The account tree
@@ -187,8 +190,36 @@ position_settings.formatter = function (value, row, column, data, default_format
 	return stock_formatter.call(this, value, row, column, data, default_formatter, filter);
 };
 
+// ERPNext's onload fills empty period dates only after the report has loaded, from today's
+// year of the user's default company, and that change runs the report a second time. They are
+// filled here first, from the selected years, while the load still holds the report back.
+function fill_position_period(report) {
+	const value = (name) => report.get_filter_value(name);
+	const from_year = value("from_fiscal_year") || value("to_fiscal_year");
+	const to_year = value("to_fiscal_year") || from_year;
+	if (!to_year || (value("period_start_date") && value("period_end_date"))) {
+		return Promise.resolve();
+	}
+	const year = (name) =>
+		frappe.model.with_doc("Fiscal Year", name).then(() => frappe.model.get_doc("Fiscal Year", name));
+	return Promise.all([year(from_year), year(to_year)])
+		.then(async ([from, to]) => {
+			if (!value("period_start_date") && from?.year_start_date) {
+				await report.get_filter("period_start_date").set_value(from.year_start_date);
+			}
+			if (!value("period_end_date") && to?.year_end_date) {
+				await report.get_filter("period_end_date").set_value(to.year_end_date);
+			}
+		})
+		.catch(() => {});
+}
+
 const stock_onload = position_settings.onload;
 position_settings.onload = function (report) {
+	return fill_position_period(report).then(() => position_onload.call(this, report));
+};
+
+function position_onload(report) {
 	// The «صورت‌های مالی» menu opens the Iranian statements, not ERPNext's (statement_switcher.js).
 	const switcher = globalThis.rahparvaz?.statement_switcher;
 	if (switcher) switcher.without_stock_menu(report, () => stock_onload.call(this, report));
@@ -239,7 +270,7 @@ position_settings.onload = function (report) {
 		show_position_level(this, this._iranian_position_level);
 		apply_position_level(this);
 	};
-};
+}
 
 position_settings.after_datatable_render = function () {
 	const report = frappe.query_report;

@@ -210,3 +210,62 @@ assert.match(
 );
 assert.doesNotMatch(style.textContent, /color-mix/);
 console.log("Iranian financial-position UI checks passed");
+
+// Onload fills empty period dates from the selected years before ERPNext's onload, which
+// would otherwise fill them after the load and run the report again.
+(async () => {
+  const YEARS = {
+    "1404-1405": { year_start_date: "2025-03-21", year_end_date: "2026-03-20" },
+    "1405-1406": { year_start_date: "2026-03-21", year_end_date: "2027-03-20" },
+  };
+  const order = [];
+  const fresh = {
+    ...context,
+    erpnext: {
+      ...context.erpnext,
+      financial_statements: {
+        ...settings,
+        filters: [],
+        onload: () => order.push(["erpnext onload", { ...values }]),
+      },
+    },
+    frappe: {
+      query_reports: {},
+      utils: context.frappe.utils,
+      model: {
+        with_doc: async (_doctype, name) => order.push(["with_doc", name]),
+        get_doc: (_doctype, name) => YEARS[name],
+      },
+    },
+  };
+  const values = { from_fiscal_year: "1404-1405", to_fiscal_year: "1405-1406" };
+  const position = {
+    _iranian_position_wrapped: true,
+    get_filter_value: (name) => values[name],
+    get_filter: (name) => ({ set_value: async (value) => (values[name] = value) }),
+  };
+  // A fresh copy of the script, with a stub as ERPNext's onload.
+  vm.createContext(fresh);
+  vm.runInContext(source, fresh);
+  const loaded = fresh.frappe.query_reports["Iranian Statement of Financial Position"];
+  await loaded.onload(position);
+  assert.deepEqual(order.at(-1), [
+    "erpnext onload",
+    {
+      from_fiscal_year: "1404-1405",
+      to_fiscal_year: "1405-1406",
+      period_start_date: "2025-03-21",
+      period_end_date: "2027-03-20",
+    },
+  ]);
+
+  // Dates a link gives stay, and no year is fetched for them.
+  order.length = 0;
+  Object.assign(values, { period_start_date: "2025-04-01", period_end_date: "2025-06-30" });
+  await loaded.onload(position);
+  assert.deepEqual(order, [["erpnext onload", { ...values }]]);
+  assert.equal(loaded.rahparvaz_statement_year, true);
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
