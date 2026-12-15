@@ -12,6 +12,8 @@ rahparvaz/public/css/<theme>_theme.css; edit the template, never the generated f
 With no arguments every theme is rebuilt.
 """
 
+import math
+import random
 import sys
 from pathlib import Path
 from urllib.parse import quote
@@ -155,26 +157,111 @@ ZARRIN = {
 
 # --- Golab -----------------------------------------------------------------------------
 
-# (x, y, scale, rotation) of the blossoms and of the loose petals on a 200px tile.
-BLOSSOMS = [(34, 40, 1.05, 10), (138, 28, 0.75, 40), (164, 124, 1.1, -15), (70, 138, 0.8, 25)]
-PETALS = [(92, 74, 0.8, 70), (22, 104, 0.6, 150), (118, 178, 0.75, 20), (182, 70, 0.6, 110)]
 PETAL = "M0 0C-3.4 -1.8 -3.6 -6.6 -.9 -7.4L0 -6.6 .9 -7.4C3.6 -6.6 3.4 -1.8 0 0z"
 
+# Page: a ditsy rose print. Four tiers give the eye a rhythm: a few layered roses as focal
+# points, five-petal blossoms as the body of the print, small buds and drifting petals to
+# fill between them, and a light sprinkle of pollen. They are placed by multi-class blue
+# noise (Poisson-disk dart throwing) on a torus, so the tile repeats without seams or rows
+# and no patch of paper is left bare; each tier keeps its own spacing.
+#
+# The placement is random but fixed by GOLAB_SEED, and it draws only on random(), whose
+# sequence Python keeps the same from one version to the next. GOLAB_SEED was the seed,
+# of the first 40 with at least four roses, whose largest bare patch was smallest (23px
+# radius, against 60px for the earlier scattered layout): `build_themes.py --golab-seeds 40`
+# repeats that search after a change to the tiers.
+GOLAB_TILE = 320
+GOLAB_SEED = 10
+# tier: (smallest and largest scale, radius at scale 1, spacing within the tier, spacing
+# from the tiers before it)
+GOLAB_TIERS = {
+	"rose": ((1.55, 1.8), 8.0, 118, 0),
+	"blossom": ((0.9, 1.1), 8.0, 50, 44),
+	"bud": ((0.55, 0.7), 8.0, 42, 32),
+	"petal": ((1.0, 1.25), 6.0, 38, 28),
+	"pollen": ((0.7, 1.0), 1.2, 30, 16),
+}
 
-# Page: small five-petal rose blossoms and loose petals scattered over the paper.
-def blossom(color, opacity, heart, heart_opacity):
-	petals = "".join(f"<path d='{PETAL}' transform='rotate({angle})'/>" for angle in range(0, 360, 72))
-	flowers = "".join(
-		f"<use href='#f' transform='translate({x} {y}) rotate({r}) scale({s})'/>" for x, y, s, r in BLOSSOMS
+
+def golab_distance(a, b):
+	"""Distance on the tile's torus: across an edge, the tile meets its own copy."""
+	dx, dy = abs(a[0] - b[0]), abs(a[1] - b[1])
+	return math.hypot(min(dx, GOLAB_TILE - dx), min(dy, GOLAB_TILE - dy))
+
+
+def golab_layout(seed=GOLAB_SEED):
+	"""[(x, y, tier, scale, turn)]: each tier dart-thrown until 1500 throws in a row miss."""
+	rng = random.Random(seed)
+	placed = []
+	for tier, ((low, high), _radius, own, others) in GOLAB_TIERS.items():
+		mine, misses = [], 0
+		while misses < 1500:
+			point = (rng.random() * GOLAB_TILE, rng.random() * GOLAB_TILE)
+			if all(golab_distance(point, p) >= own for p in mine) and all(
+				golab_distance(point, (x, y)) >= others for x, y, *_ in placed
+			):
+				mine.append(point)
+				misses = 0
+			else:
+				misses += 1
+		placed += [(x, y, tier, low + (high - low) * rng.random()) for x, y in mine]
+	# A flower's turn repeats every 72 degrees; a loose petal can point anywhere.
+	return [
+		(x, y, tier, scale, int(rng.random() * (360 if tier == "petal" else 72)))
+		for x, y, tier, scale in placed
+	]
+
+
+def golab_bare_patch(layout, step=3):
+	"""Radius of the largest circle of bare paper among the motifs the eye sees."""
+	seen = [((x, y), GOLAB_TIERS[t][1] * s) for x, y, t, s, _ in layout if t != "pollen"]
+	return max(
+		min(golab_distance((x, y), p) - r for p, r in seen)
+		for x in range(0, GOLAB_TILE, step)
+		for y in range(0, GOLAB_TILE, step)
 	)
-	loose = "".join(
-		f"<path d='{PETAL}' transform='translate({x} {y}) rotate({r}) scale({s})'/>" for x, y, s, r in PETALS
-	)
-	hearts = "".join(f"<circle cx='{x}' cy='{y}' r='{1.5 * s:.2f}'/>" for x, y, s, _r in BLOSSOMS)
+
+
+def golab_search(count):
+	"""The seed, of the first `count` with at least four roses, with the smallest bare patch."""
+	scored = []
+	for seed in range(count):
+		layout = golab_layout(seed)
+		if sum(1 for _x, _y, tier, _s, _r in layout if tier == "rose") >= 4:
+			scored.append((golab_bare_patch(layout, 8), seed))
+	gap, seed = min(scored)
+	print(f"seed {seed}: bare patch {golab_bare_patch(golab_layout(seed)):.1f}px")
+
+
+def blossom(color, opacity, heart, heart_opacity, pollen_opacity):
+	n = lambda v: f"{v:.1f}".rstrip("0").rstrip(".")
+	five = "".join(f"<path d='{PETAL}' transform='rotate({angle})'/>" for angle in range(0, 360, 72))
+	# A rose: five outer petals and a smaller inner ring turned half a step.
+	defs = f"<g id='f'>{five}</g><g id='r'><use href='#f'/><use href='#f' transform='rotate(36) scale(.55)'/></g>"
+	flowers, hearts, pollen = [], [], []
+	for x, y, tier, s, turn in golab_layout():
+		# The motif, and its copies across the tile's edges, so that nothing is cut at a seam.
+		for cx in (x - GOLAB_TILE, x, x + GOLAB_TILE):
+			for cy in (y - GOLAB_TILE, y, y + GOLAB_TILE):
+				if not (-16 < cx < GOLAB_TILE + 16 and -16 < cy < GOLAB_TILE + 16):
+					continue
+				where = f"translate({n(cx)} {n(cy)}) rotate({turn}) scale({s:.2f})"
+				if tier == "rose":
+					flowers.append(f"<use href='#r' transform='{where}'/>")
+				elif tier in ("blossom", "bud"):
+					flowers.append(f"<use href='#f' transform='{where}'/>")
+				elif tier == "petal":
+					flowers.append(f"<path d='{PETAL}' transform='{where}'/>")
+				else:
+					pollen.append(f"<circle cx='{n(cx)}' cy='{n(cy)}' r='{s:.2f}'/>")
+				if tier in ("rose", "blossom"):
+					hearts.append(f"<circle cx='{n(cx)}' cy='{n(cy)}' r='{(1.3 if tier == 'rose' else 1.5) * s:.2f}'/>")
+	tile = GOLAB_TILE
 	return url(
-		f"<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'>"
-		f"<defs><g id='f'>{petals}</g></defs><g fill='{color}' fill-opacity='{opacity}'>{flowers}{loose}</g>"
-		f"<g fill='{heart}' fill-opacity='{heart_opacity}'>{hearts}</g></svg>"
+		f"<svg xmlns='http://www.w3.org/2000/svg' width='{tile}' height='{tile}' viewBox='0 0 {tile} {tile}'>"
+		f"<defs>{defs}</defs><g fill='{color}' fill-opacity='{opacity}'>{''.join(flowers)}</g>"
+		f"<g fill='{heart}' fill-opacity='{heart_opacity}'>{''.join(hearts)}</g>"
+		f"<g fill='{heart}' fill-opacity='{pollen_opacity}'>{''.join(pollen)}</g></svg>"
 	)
 
 
@@ -189,8 +276,8 @@ def drops(color, opacity):
 
 
 GOLAB = {
-	"BLOSSOM_LIGHT": blossom("#d8477f", "0.1", "#915f99", "0.2"),
-	"BLOSSOM_DARK": blossom("#f596b7", "0.06", "#c9a0d0", "0.14"),
+	"BLOSSOM_LIGHT": blossom("#d8477f", "0.1", "#915f99", "0.2", "0.16"),
+	"BLOSSOM_DARK": blossom("#f596b7", "0.06", "#c9a0d0", "0.14", "0.12"),
 	"DROPS_LIGHT": drops("#b02e69", "0.13"),
 	"DROPS_DARK": drops("#f6bfd1", "0.1"),
 }
@@ -294,6 +381,9 @@ def build(theme, ramps):
 
 
 if __name__ == "__main__":
+	if sys.argv[1:2] == ["--golab-seeds"]:
+		golab_search(int(sys.argv[2]))
+		raise SystemExit
 	frappe_ramps = palette.frappe_ramps(HERE)
 	for name in sys.argv[1:] or THEMES:
 		build(name, frappe_ramps)
