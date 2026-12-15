@@ -22,20 +22,25 @@
 
 	// Frappe does not refresh a report after a filter that has its own on_change, so these
 	// handlers refresh it themselves: through a filter they set, or directly.
+	// While the report loads (_no_refresh), Frappe runs it once after onload; the year has to
+	// be in place by then, since it is required and Frappe throws "Filter missing" without it.
+	// So the promise settles once the year is set, and the load waits for it.
 	function set_default_year(report) {
 		const company = report.get_filter_value("company");
-		if (!company) return;
-		frappe.call({
-			method: "rahparvaz.financial_reporting.statements.default_fiscal_year",
-			args: { company },
-			callback({ message }) {
-				if (message && message !== report.get_filter_value("fiscal_year")) {
-					report.set_filter_value("fiscal_year", message);
-				} else {
-					report.refresh();
+		if (!company) return Promise.resolve();
+		return frappe
+			.xcall("rahparvaz.financial_reporting.statements.default_fiscal_year", { company })
+			.then((year) => {
+				// set_filter_value would end the load's no-refresh spell and run the report twice.
+				const loading = report._no_refresh;
+				if (year && year !== report.get_filter_value("fiscal_year")) {
+					return loading
+						? report.get_filter("fiscal_year").set_value(year)
+						: report.set_filter_value("fiscal_year", year);
 				}
-			},
-		});
+				if (!loading) report.refresh();
+			})
+			.catch(() => {});
 	}
 
 	// A period statement starts from the selected fiscal year's dates.
@@ -373,7 +378,7 @@
 			onload(report) {
 				use_statement_chart_format(report);
 				globalThis.rahparvaz?.statement_switcher?.add(report);
-				if (!report.get_filter_value("fiscal_year")) set_default_year(report);
+				if (!report.get_filter_value("fiscal_year")) return set_default_year(report);
 			},
 			formatter,
 			after_datatable_render,

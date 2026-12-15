@@ -231,3 +231,55 @@ for (const report of [
   }
 }
 console.log("print templates: ok");
+
+// Loading a statement without a year: onload waits for the company's default year, so Frappe's
+// run right after onload has it ("Filter missing" otherwise). No extra run is started.
+(async () => {
+  const calls = [];
+  const values = { company: "Test Company", fiscal_year: "" };
+  context.frappe.xcall = (method, args) => {
+    calls.push(["xcall", method, args.company]);
+    return Promise.resolve("1405");
+  };
+  const report = {
+    _no_refresh: true,
+    page: null,
+    get_filter_value: (name) => values[name],
+    get_filter: (name) => ({
+      set_value: (value) => {
+        calls.push(["set", name, value]);
+        values[name] = value;
+        return Promise.resolve();
+      },
+    }),
+    set_filter_value: () => calls.push(["set_filter_value"]),
+    refresh: () => calls.push(["refresh"]),
+  };
+  await statements.settings().onload(report);
+  assert.equal(values.fiscal_year, "1405");
+  assert.deepEqual(calls, [
+    ["xcall", "rahparvaz.financial_reporting.statements.default_fiscal_year", "Test Company"],
+    ["set", "fiscal_year", "1405"],
+  ]);
+
+  // After the load, a company change sets the year through Frappe, which runs the report.
+  calls.length = 0;
+  report._no_refresh = false;
+  values.fiscal_year = "1404";
+  await statements.set_default_year(report);
+  assert.deepEqual(calls.slice(1), [["set_filter_value"]]);
+
+  // The same year again: run the report directly, since no filter changes.
+  calls.length = 0;
+  values.fiscal_year = "1405";
+  await statements.set_default_year(report);
+  assert.deepEqual(calls.slice(1), [["refresh"]]);
+
+  // A server error leaves the load to Frappe's own message instead of an unhandled rejection.
+  context.frappe.xcall = () => Promise.reject(new Error("down"));
+  report._no_refresh = true;
+  await statements.set_default_year(report);
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
