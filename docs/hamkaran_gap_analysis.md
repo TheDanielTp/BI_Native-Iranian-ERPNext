@@ -11,8 +11,11 @@ reason. Phase 1a went live on rahparvaz.localhost on 2026-12-13 (71229e1; the au
 rename failed on the nature cache hook, fixed in df27861). The browser check of 2026-12-14 found one fault: the collapsed «ماهیت
 حساب» section on Account had taken in ERPNext's account type, tax rate, freeze, balance-must-be and include-in-gross fields. The fix
 (the section now follows ERPNext's last field of the first section, which holds on new sites too, with a test of the form's
-layout) and a fix for the memorandum guard check (the year end reads memorandum balances through `memorandum/posting.py`) are on
-the branch, tested on hk-test on 2026-12-15, not yet deployed.
+layout) and a fix for the memorandum guard check (the year end reads memorandum balances through `memorandum/posting.py`) went
+live on 2026-12-15 with HK-P2 and HK-P3 (`5eaeb0d`; the audit session's second deploy of that day).
+
+On 2026-12-15 the owner said to start phase 1b. HK-A24 and HK-A10 are built and committed on the branch, not deployed; HK-A11
+waits for the owner's answer to Q10.
 
 On 2026-12-15 the owner approved the HR and payroll points agreed with the payroll session, on both sides: this plan's §4.6 and
 §4.6.1, and the payroll design's §15.4. That answers Q7 (one request for every official format, and the sample-export plan with its
@@ -25,8 +28,10 @@ is built is still open; nothing is built before the owner says when.
 | HK-A25 locked range | Built on the same branch:<br>• the stored permanent-through date, which moves back only by the changer with a reason;<br>• the closing-exists rule;<br>• "Submit with a Reason" (the voucher becomes Permanent and the reason goes to its trail);<br>• the Data Import reason field;<br>• the year-end tool exempt by voucher;<br>• memorandum entries checked;<br>• the closed-year rule no longer exempts imports.<br>Tests: `register.test_locked_range` (10). Live since 2026-12-13. |
 | HK-A13 year-end completion | Built on the same branch:<br>• memorandum balances closed and reopened in memorandum-only vouchers;<br>• "make the year Final after the opening" (on by default; reversing the closing reopens the year);<br>• "Undo the Last Step", which undoes the steps one at a time in reverse order;<br>• clearing accounts that must be zero before any step;<br>• stock and ERPNext Asset refusals kept (HK-S1, HK-N4).<br>Tests: `year_end.test_year_end_completion`. Live since 2026-12-13. |
 | HK-A7 legal-books run | Owner Q3 (2026-12-13): memorandum rows stay out. Built on the same branch:<br>• the submittable **Legal Books Run**: locked vouchers only, in register order, summed per Kol per day or per voucher, with entry and page numbers that continue the year's previous run;<br>• the prints **Legal Journal** and **Legal General Ledger**, with page carry-forward (each Kol on its own pages);<br>• the audit workbook (journal and trial balance), for an audit such as social security's.<br>The electronic commercial books file waits for the official specification (Q7). Tests: `legal_books.test_legal_books`. Live since 2026-12-13. |
-| HK-P2 year-end checks hook | The owner said on 2026-12-15 to build it now. Built on the branch: other apps list `check(doc)` paths under `rahparvaz_year_end_checks` in their hooks; each gets the Year End Closing and returns problem texts, shown under the app's title, which stop every step but never an undo. A check that cannot run is itself a problem. Tests: three in `year_end.test_year_end_completion`. Not deployed. |
-| HK-P3 nature warnings in a dry run | Built with HK-P2: a voucher given an empty list in `flags.rahparvaz_nature_warnings` before submit or cancel collects its Warn rows there as (account, leaf, nature, balance, message) instead of a popup; a Block still refuses, and the list then holds the voucher's warned rows. Tests: three in `accounting.test_nature`. Not deployed. |
+| HK-P2 year-end checks hook | The owner said on 2026-12-15 to build it now. Built on the branch: other apps list `check(doc)` paths under `rahparvaz_year_end_checks` in their hooks; each gets the Year End Closing and returns problem texts, shown under the app's title, which stop every step but never an undo. A check that cannot run is itself a problem. Tests: three in `year_end.test_year_end_completion`. Live since 2026-12-15. |
+| HK-P3 nature warnings in a dry run | Built with HK-P2: a voucher given an empty list in `flags.rahparvaz_nature_warnings` before submit or cancel collects its Warn rows there as (account, leaf, nature, balance, message) instead of a popup; a Block still refuses, and the list then holds the voucher's warned rows. Tests: three in `accounting.test_nature`. Live since 2026-12-15. |
+| HK-A24 statement of changes in equity | Phase 1b. Committed on the branch (`43542af`), not deployed: seven Equity categories in the shipped list; the report «صورت تغییرات در حقوق مالکانه» (columns by component, rows placed by voucher, restatement of the comparative year, closing as the sum of rounded rows). Tests: nine in `financial_reporting.test_equity`. A capital increase from retained earnings or reserves sits on the capital increase row, as on the model statement. |
+| HK-A10 cash-flow statement | Phase 1b. Committed on the branch (`71dc960`, and `ef59100` adds both statements to the «صورت‌های مالی» menu), not deployed: the cash-flow item and look-through tick on Account (Kol → Moein), the item on Journal Entry rows and Payment Entry, the report «صورت جریان‌های نقدی», and the Cash Flow view of the Account Classification Review. Tests: nine in `financial_reporting.test_cash_flow`. On hk-test all 217 site tests pass; the 41 check suites give the same 28 passes as before, the 13 others failing on that site's missing data. Still to check once deployed: on an imported chart, tagging the Kols leaves the unclassified line at zero (it needs real books). |
 
 ## 1. Scope and method
 
@@ -365,6 +370,27 @@ a User Permission case (H-10). The existing reconciliation suites stay green.
   - Gross investing and financing lines: assets bought and sold, loans received and repaid, dividends, interest, income tax paid.
   - Built on ERPNext's Financial Report Template engine like our P&L layouts, with closing documents left out and memorandum never
     included.
+- **Refined when building (2026-12-15):**
+  - **Its own report, as for HK-A24.** The split rule works per voucher, which the template engine's account filters cannot
+    express. So the statement is a report of its own with the model statement's captions, using the same ledger rules: opening,
+    closing and account-closing documents are not cash flows, a closing document counts in the cash balances from the next
+    opening on, memorandum never included. Captions can be renamed through the profile's labels, as on the other statements.
+  - **Cash** is the ledger accounts of account type Cash or Bank.
+  - **A cash-flow item on Account** (one field, inherited Kol → Moein with its own "own" tick, separate from the category's, so a
+    Moein with its own category still follows its Kol's item). Each item belongs to one activity and gives a receipts caption and
+    a payments caption, chosen by the direction of the cash; operations and income tax show one net line each. Items: operations,
+    income tax; property, plant and equipment, assets held for sale, intangible assets, investment property, long-term
+    investments, short-term investments, loans granted, dividends received, interest and other investment income received;
+    share capital, share premium, treasury shares, borrowings, interest paid, lease liabilities, dividends paid.
+  - **"Look through" is a tick on Account**, inherited the same way. A cash row against a look-through account that names a
+    cheque is classified by the cheque's first step: that Payment Entry's override, otherwise its party account. A look-through
+    row with no cheque uses the account's own item, otherwise it is unclassified.
+  - **The per-row override** is the same item field on Journal Entry Account and on Payment Entry.
+  - **Exchange-rate effect:** the cash rows of Exchange Rate Revaluation and Exchange Gain Or Loss journal entries.
+  - **Unclassified** is what is left of the change in cash, so the statement always ties; the statement names the accounts that
+    caused it. The line shows only when it is not zero, and the exchange-rate line likewise.
+  - **Tagging existing charts** is the Cash Flow view of the Account Classification Review, at the Kol or Moein level, with a bulk
+    "assign" of the item.
 - **Done when:**
   - operating, investing and financing postings, through JE and Payment Entry, land on their lines;
   - net change plus the exchange-rate line = the change in cash on the Statement of Financial Position;
@@ -377,10 +403,40 @@ a User Permission case (H-10). The existing reconciliation suites stay green.
   - on an imported chart, after its Kols are tagged, the unclassified line is zero.
 
 **HK-A24 Statement of changes in equity (M).**
-- **Design:** on the same template engine. Columns are the equity components (capital, premium, reserves, retained earnings,
-  revaluation, treasury shares). Rows: opening, restatement (Comparative Restatement), profit, other comprehensive income, capital
-  movements (Share Capital Movement), dividends, transfers, closing.
-- **Done when:** it ties to the equity accounts' opening and closing balances, and restatement rows show.
+- **Design:** columns are the equity components (capital, premium, reserves, retained earnings, revaluation, treasury shares). Rows:
+  opening, restatement (Comparative Restatement), profit, other comprehensive income, capital movements (Share Capital Movement),
+  dividends, transfers, closing.
+- **Refined when building (2026-12-15):**
+  - **Its own report, with the template engine's ledger rules.** The template engine gives one value per line and period; this
+    statement is a grid of movements by component. So it is a report of its own that uses the same rules as the other
+    statements: the document kinds, closing documents deferred to the next opening as on the Statement of Financial Position,
+    memorandum never included.
+  - **Components are account categories.** Seven Equity categories join the shipped list: capital, capital increase in progress,
+    share premium, treasury shares, legal reserve, other reserves, retained earnings. The existing other-comprehensive-income
+    categories (revaluation surplus and the rest) are components of their own. Kol → Moein inheritance applies as for every
+    category. An equity account without a category goes to an "unclassified" column, and the statement says so.
+  - **Retained earnings include the books' profit.** The retained-earnings column adds every year's income and expense to the
+    retained-earnings accounts, leaving out the documents that close income and expense. A closed and an unclosed year therefore
+    show the same figures.
+  - **Rows from the movements.** Each equity movement of a year is placed by its voucher, in this order: the correction entry of
+    a Comparative Restatement goes to the restatement row; a voucher named by a Share Capital Movement goes to capital increase
+    (an issue or a bonus issue) or to treasury shares; capital credited from other equity (capital increase in progress
+    registered, reserves or retained earnings capitalised) is a capital increase, as on the model statement; any other voucher
+    with only equity rows is a transfer between components; a row on an other-comprehensive-income account is other
+    comprehensive income; equity credited against other accounts on capital, capital increase in progress or share premium is a
+    capital increase, and the treasury-shares component against other accounts is treasury shares; a debit to equity against
+    liabilities only is dividends; anything else goes to "other changes", and the statement names those vouchers. "Other
+    changes" also takes what is left, so the statement always ties.
+  - **Restatement.** A Comparative Restatement of the comparative year adds its lines to that year's profit row. The rest of its
+    correction entry's equity effect restates the comparative year's opening. The correction entry then drops out of the current
+    year, so the current year's closing is still the books'.
+  - Columns with nothing in them are left out; amounts in the profile's unit, with the closing row the sum of the rounded rows.
+- **Done when:** it ties to the equity accounts' opening and closing balances, and restatement rows show. Also:
+  - every column's opening plus its movements equals its closing, and the retained-earnings closing equals the Statement of
+    Financial Position's equity including the period's profit;
+  - a year closed with the year-end tool shows the same figures as one left open;
+  - profit, OCI, a capital issue, treasury shares, dividends and a transfer to the legal reserve each land on their row;
+  - a restatement moves the comparative profit and the comparative opening, and leaves the current closing unchanged.
 
 **HK-A11 Chart template, account roles, company wizard (L + M + M), with the HK-X1 seed.**
 - **Design:**
