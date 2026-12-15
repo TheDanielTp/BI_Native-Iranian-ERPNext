@@ -15,8 +15,8 @@ layout) and a fix for the memorandum guard check (the year end reads memorandum 
 live on 2026-12-15 with HK-P2 and HK-P3 (`5eaeb0d`; the audit session's second deploy of that day).
 
 On 2026-12-15 the owner said to start phase 1b. HK-A24 and HK-A10 are built and committed on the branch, not deployed. The same
-day the owner answered Q10: keep ERPNext's own charts on offer for Iran too, for now, to be revised later. HK-A11 is built except
-the HK-X1 VAT seed, which waits for Q13.
+day the owner answered Q10: keep ERPNext's own charts on offer for Iran too, for now, to be revised later. HK-A11 is built, with the
+HK-X1 VAT seed after the owner's Q13 answer (10% from 1 Farvardin 1405).
 
 On 2026-12-15 the owner approved the HR and payroll points agreed with the payroll session, on both sides: this plan's §4.6 and
 §4.6.1, and the payroll design's §15.4. That answers Q7 (one request for every official format, and the sample-export plan with its
@@ -544,7 +544,16 @@ a User Permission case (H-10). The existing reconciliation suites stay green.
     «1405-1406» for a year that doesn't start on 1 Farvardin. Cost centers stay ERPNext's (the company's main cost center).
   - **The first documents:** a test takes a company from the trading template through a sales invoice, a cash payment and a
     received cheque deposited and collected, with no account repair and no Tafsili layer; the readiness report is clean first.
-  - **Still to come:** the HK-X1 VAT seed, after Q13.
+  - **The HK-X1 seed** (`accounting/charts/vat.py`; Q13 answered 2026-12-15: 10% from 1 Farvardin 1405, as in 1403 and 1404).
+    On the template's VAT roles, a new company gets: the default sales and purchase templates at the general rate in force; a
+    purchase template for VAT that can't be deducted, on its expense account, chosen on the invoice; through ERPNext's Tax Rules,
+    no VAT for the tax category «خارجی» (exports, imports) and for a supplier in the category «فاقد ثبت‌نام در نظام مالیات بر
+    ارزش افزوده»; and an Item Tax Template for exempt goods and services at 0%, which the company gives to its items or item
+    groups. A company copied from an existing one gets the same. The rates are a dated table in code; when the rate changes, a new
+    pair of templates becomes the default, and the readiness check flags a default template whose rate differs from the rate in
+    force. As everywhere in ERPNext, the form applies the default template when it opens and the party's Tax Rule when the party is
+    chosen; an invoice made on the server or by Data Import names its template. Special-rate goods stay company configuration (the
+    owner did not ask for them). Invoice-level behaviour stays with roadmap E.
 
 **HK-T2a Cheque completion (M).**
 - **Design:**
@@ -614,7 +623,7 @@ first real filing. On this plan's side, HK-P2 (year-end hook) and HK-P3 (nature 
 
 Answered so far: Q1 (phase 1a, 2026-12-13), Q2 (allowed with the changer role and a reason), Q3 (memorandum rows stay out of the
 legal books and the e-books file), on 2026-12-15 Q7, Q11 and Q12 (see Progress), and Q10 the same day (ERPNext's charts stay on
-offer for now; see HK-A11). For Q11 the two optional rule kinds were not
+offer for now; see HK-A11), and Q13 the same day (10% from 1 Farvardin 1405). For Q11 the two optional rule kinds were not
 asked for; they stay an option if more is wanted later.
 
 1. **Approval:** start phase 1a, phase 1b, or both?
