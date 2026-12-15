@@ -57,6 +57,11 @@ def run_card_check():
 	alone = card.card(frappe._dict(company=COMPANY, party_type="Customer", party=w.masters["customer_b"]))
 	assert [row["reference"] for row in alone if row["section"] == "Roles"] == [w.masters["customer_b"]]
 	_expect_error(lambda: card.card(frappe._dict(company=COMPANY)), "Choose the person")
+	# The report itself doesn't raise without a person (that would fill the Error Log): no rows, the hint as its message.
+	errors = frappe.db.count("Error Log")
+	columns, report_rows, message = card.report(frappe._dict(company=COMPANY, party_type="Customer"))
+	assert report_rows == [] and len(columns) >= 7 and message == card.choose_person_message(), message
+	assert frappe.db.count("Error Log") == errors
 	# The as-on date leaves later postings out.
 	early = card.card(frappe._dict(company=COMPANY, leaf=w.leaves["customer"], as_on=add_days(nowdate(), -5)))
 	assert not [row for row in early if row["section"] == "Open Invoices"]

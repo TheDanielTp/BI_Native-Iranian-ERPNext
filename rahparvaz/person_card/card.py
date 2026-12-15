@@ -191,13 +191,22 @@ def cheque_rows(company, parties, as_on):
 	return rows
 
 
+def person_chosen(filters):
+	"""Whether the filters name a person: a Tafsili account, or a party type with its party."""
+	return bool(filters.get("leaf") or (filters.get("party_type") and filters.get("party")))
+
+
+def choose_person_message():
+	return _("Choose the person: a Tafsili account or a party.")
+
+
 def card(filters):
 	company = filters.get("company")
 	if not company:
 		frappe.throw(_("Company is required."))
 	frappe.get_doc("Company", company).check_permission("read")
-	if not (filters.get("leaf") or (filters.get("party_type") and filters.get("party"))):
-		frappe.throw(_("Choose the person: a Tafsili account or a party."))
+	if not person_chosen(filters):
+		frappe.throw(choose_person_message())
 	as_on = filters.get("as_on") or nowdate()
 	parties, leaves = roles_of(company, filters.get("leaf"), filters.get("party_type"), filters.get("party"))
 	rows = identity_rows(parties)
@@ -217,15 +226,23 @@ def card(filters):
 
 
 def report(filters):
-	rows = card(filters)
+	"""Columns and rows of the Person Card report. Without a person it returns no rows and the hint as the report's message:
+	raising would also write an Error Log entry, since Frappe logs every exception a report raises."""
+	columns = report_columns()
+	if not person_chosen(filters):
+		return columns, [], choose_person_message()
 	previous = None
 	out = []
-	for row in rows:
+	for row in card(filters):
 		if row["section"] != previous:
 			out.append({"section": row["section"], "is_header": 1})
 			previous = row["section"]
 		out.append(row)
-	columns = [
+	return columns, out
+
+
+def report_columns():
+	return [
 		{"fieldname": "section", "label": _("Section"), "fieldtype": "Data", "width": 170},
 		{
 			"fieldname": "reference",
@@ -241,4 +258,3 @@ def report(filters):
 		{"fieldname": "note", "label": _("Note"), "fieldtype": "Data", "width": 420},
 		{"fieldname": "reference_doctype", "label": _("Reference Type"), "fieldtype": "Data", "hidden": 1},
 	]
-	return columns, out
