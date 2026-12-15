@@ -493,7 +493,7 @@ You approved both parts in the theme session ("Yes to both, put it live").
   - **Backup:** a backup was taken first, `20261215_094658` (25 MiB, intact), and copied to `development/kept-backups/20261215-before-own-apps/`.
   - **Build and migrate:** both apps were built. `rahparvaz.localhost` was migrated 06:21–06:41 UTC, exit 0.
   - **Restart:** the bench was restarted at 06:42 UTC and the cache cleared. The web answered at 06:53 UTC.
-  - **Test sites:** the payroll session migrates `payroll-test.localhost` (both apps), and the research session migrates `hk-test.localhost` once its database login, broken by the container's new address, is restored. You approved that fix there on 2026-12-15.
+  - **Test sites:** the payroll session migrates `payroll-test.localhost` (both apps), and the research session migrates `hk-test.localhost`. That site's database login had broken when the container got a new address. The research session restored it on 2026-12-15 with your approval, by giving the site's own database user a `'%'` host entry.
 - **Verified:**
   - **Apps list and assets:** the boot's apps list reads ERPNext, Frappe HR, حسابداری, چارچوب. The new logo and CSS are served.
   - **Error Log:** no new entries.
