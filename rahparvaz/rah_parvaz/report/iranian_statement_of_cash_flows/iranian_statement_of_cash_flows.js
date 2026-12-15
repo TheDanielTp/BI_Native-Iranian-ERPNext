@@ -39,8 +39,9 @@ frappe.query_reports["Iranian Statement of Cash Flows"] = {
 	onload(report) {
 		// The «صورت‌های مالی» menu of the Iranian statements (statement_switcher.js).
 		globalThis.rahparvaz?.statement_switcher?.add(report);
+		// The year is required: the load waits for the default year (performance_statements.js).
 		if (!report.get_filter_value("fiscal_year")) {
-			rahparvaz.performance_statements.set_default_year(report);
+			return rahparvaz.performance_statements.set_default_year(report);
 		}
 	},
 	formatter(value, row, column, data, default_formatter) {
