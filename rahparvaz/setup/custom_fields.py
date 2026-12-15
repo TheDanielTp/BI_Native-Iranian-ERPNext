@@ -173,12 +173,14 @@ def nature():
 	return {
 		"Account": [
 			{
-				# After the Tafsili rules section, so ERPNext's account type, tax rate, freeze and balance-must-be fields
-				# stay in the first section instead of falling into this collapsed one.
+				# After ERPNext's last field of the first section, so its account type, tax rate, freeze and
+				# balance-must-be fields stay there instead of falling into this collapsed one. Not after a field of this
+				# app: the Tafsili tables hang on a section only older sites still have, and on a new site the whole
+				# chain would land at the end of the form in reverse order.
 				"fieldname": "rahparvaz_nature_section",
 				"label": "Account Nature",
 				"fieldtype": "Section Break",
-				"insert_after": "tafsili_leaves",
+				"insert_after": "include_in_gross",
 				"collapsible": 1,
 				"depends_on": not_memorandum,
 			},

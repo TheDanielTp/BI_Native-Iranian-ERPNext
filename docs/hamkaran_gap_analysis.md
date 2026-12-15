@@ -10,8 +10,9 @@ The owner approved phase 1a on 2026-12-13 and answered Q2: posting into a locked
 reason. Phase 1a went live on rahparvaz.localhost on 2026-12-13 (71229e1; the audit session's rollback checks found that an account
 rename failed on the nature cache hook, fixed in df27861). The browser check of 2026-12-14 found one fault: the collapsed «ماهیت
 حساب» section on Account had taken in ERPNext's account type, tax rate, freeze, balance-must-be and include-in-gross fields. The fix
-(the section moves after the Tafsili rules section) and a fix for the memorandum guard check (the year end reads memorandum balances
-through `memorandum/posting.py`) are on the branch, not yet tested or deployed.
+(the section now follows ERPNext's last field of the first section, which holds on new sites too, with a test of the form's
+layout) and a fix for the memorandum guard check (the year end reads memorandum balances through `memorandum/posting.py`) are on
+the branch, tested on hk-test on 2026-12-15, not yet deployed.
 
 On 2026-12-15 the owner approved the HR and payroll points agreed with the payroll session, on both sides: this plan's §4.6 and
 §4.6.1, and the payroll design's §15.4. That answers Q7 (one request for every official format, and the sample-export plan with its

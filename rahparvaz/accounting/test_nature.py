@@ -401,3 +401,21 @@ class TestContraryReportPerTafsili(PerTafsiliCase):
 		self.assertEqual([(row["account"], row["tafsili"]) for row in rows], [(self.people, b)])
 		self.assertEqual(execute(frappe._dict(filters, level="Account Only"))[1], [])
 		self.set_control(self.people, **{nature.CONTROL_FIELD: nature.BLOCK})
+
+
+class TestAccountForm(IntegrationTestCase):
+	def test_the_nature_section_holds_the_nature_fields_and_nothing_of_erpnext(self):
+		# A collapsed section that takes in ERPNext's own fields hides them; one placed in the wrong spot leaves the nature
+		# fields in another section. Hidden fields (the Tafsili tables) may sit anywhere.
+		nature_fields = {*nature.INHERITED_FIELDS, nature.OWN_FIELD, "rahparvaz_nature_column"}
+		section, found = None, {}
+		for field in frappe.get_meta("Account").fields:
+			if field.fieldtype == "Section Break":
+				section = field.fieldname
+			elif not field.hidden:
+				found[field.fieldname] = section
+		self.assertEqual(
+			{name for name, owner in found.items() if owner == "rahparvaz_nature_section"}, nature_fields
+		)
+		for name in ("account_type", "tax_rate", "freeze_account", "balance_must_be", "include_in_gross"):
+			self.assertNotEqual(found.get(name), "rahparvaz_nature_section", name)
