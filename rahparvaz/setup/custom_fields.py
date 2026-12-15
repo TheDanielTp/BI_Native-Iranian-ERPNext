@@ -18,6 +18,7 @@ def definitions():
 		reporting(),
 		nature(),
 		cash_flow(),
+		account_role(),
 		register_lock(),
 		identity(),
 		tafsili_account_tables(),
@@ -319,6 +320,29 @@ def cash_flow():
 		],
 		"Journal Entry Account": [{**row_item, "insert_after": "cheque"}],
 		"Payment Entry": [{**row_item, "insert_after": "cheque"}],
+	}
+
+
+def account_role():
+	"""What an account is for, where ERPNext has no Company field for it: the year-end, VAT and payroll accounts
+	(accounting/charts)."""
+	from rahparvaz.accounting import charts
+
+	return {
+		"Account": [
+			{
+				"fieldname": charts.ROLE_FIELD,
+				"label": "Account Role",
+				"fieldtype": "Select",
+				"options": "\n" + "\n".join(charts.STORED_ROLES),
+				"insert_after": "account_type",
+				"depends_on": "eval:!doc.is_group && !doc.is_memorandum",
+				"description": (
+					"What the account is used for, read by the year-end closing, the VAT setup and payroll. One account per "
+					"role in a company."
+				),
+			},
+		],
 	}
 
 

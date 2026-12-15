@@ -1,0 +1,748 @@
+{
+	"name": "base",
+	"abstract": true,
+	"description": "The accounts every Iranian template shares. Groups follow the Statement of Financial Position and the statement of profit or loss (Standard 1 as revised: non-current before current); group 9 holds the memorandum accounts and their contras.",
+	"accounts": [
+		{
+			"number": "1",
+			"name": "دارایی‌های غیرجاری",
+			"root_type": "Asset",
+			"nature": "Debit",
+			"cash_flow": "Operations",
+			"children": [
+				{
+					"number": "101",
+					"name": "دارایی‌های ثابت مشهود",
+					"cash_flow": "Property, Plant and Equipment",
+					"children": [
+						{"number": "10101", "name": "زمین", "account_type": "Fixed Asset"},
+						{"number": "10102", "name": "ساختمان", "account_type": "Fixed Asset"},
+						{"number": "10103", "name": "تأسیسات", "account_type": "Fixed Asset"},
+						{"number": "10104", "name": "ماشین‌آلات و تجهیزات", "account_type": "Fixed Asset"},
+						{"number": "10105", "name": "وسایط نقلیه", "account_type": "Fixed Asset"},
+						{"number": "10106", "name": "اثاثه و منصوبات", "account_type": "Fixed Asset"},
+						{"number": "10107", "name": "ابزارآلات", "account_type": "Fixed Asset"},
+						{
+							"number": "10108",
+							"name": "دارایی‌های در جریان تکمیل",
+							"account_type": "Capital Work in Progress",
+							"roles": ["capital_work_in_progress_account"]
+						},
+						{"number": "10109", "name": "پیش‌پرداخت‌های سرمایه‌ای"},
+						{"number": "10110", "name": "اقلام سرمایه‌ای در انبار"}
+					]
+				},
+				{
+					"number": "102",
+					"name": "استهلاک انباشته دارایی‌های ثابت مشهود",
+					"nature": "Credit",
+					"cash_flow": "Property, Plant and Equipment",
+					"children": [
+						{"number": "10201", "name": "استهلاک انباشته ساختمان", "account_type": "Accumulated Depreciation"},
+						{"number": "10202", "name": "استهلاک انباشته تأسیسات", "account_type": "Accumulated Depreciation"},
+						{
+							"number": "10203",
+							"name": "استهلاک انباشته ماشین‌آلات و تجهیزات",
+							"account_type": "Accumulated Depreciation"
+						},
+						{"number": "10204", "name": "استهلاک انباشته وسایط نقلیه", "account_type": "Accumulated Depreciation"},
+						{
+							"number": "10205",
+							"name": "استهلاک انباشته اثاثه و منصوبات",
+							"account_type": "Accumulated Depreciation",
+							"roles": ["accumulated_depreciation_account"]
+						},
+						{"number": "10206", "name": "استهلاک انباشته ابزارآلات", "account_type": "Accumulated Depreciation"}
+					]
+				},
+				{
+					"number": "103",
+					"name": "دارایی‌های نامشهود",
+					"cash_flow": "Intangible Assets",
+					"children": [
+						{"number": "10301", "name": "سرقفلی محل کسب"},
+						{"number": "10302", "name": "حق امتیاز خدمات عمومی"},
+						{"number": "10303", "name": "نرم‌افزارهای رایانه‌ای"},
+						{"number": "10304", "name": "حق‌الامتیازها و پروانه‌ها"},
+						{"number": "10305", "name": "استهلاک انباشته دارایی‌های نامشهود", "nature": "Credit"}
+					]
+				},
+				{
+					"number": "104",
+					"name": "سرمایه‌گذاری در املاک",
+					"cash_flow": "Investment Property",
+					"children": [
+						{"number": "10401", "name": "زمین نگهداری‌شده برای سرمایه‌گذاری"},
+						{"number": "10402", "name": "ساختمان نگهداری‌شده برای سرمایه‌گذاری"},
+						{"number": "10403", "name": "استهلاک انباشته سرمایه‌گذاری در املاک", "nature": "Credit"}
+					]
+				},
+				{
+					"number": "105",
+					"name": "سرمایه‌گذاری‌های بلندمدت",
+					"cash_flow": "Long-term Investments",
+					"children": [
+						{"number": "10501", "name": "سرمایه‌گذاری در شرکت‌های فرعی"},
+						{"number": "10502", "name": "سرمایه‌گذاری در شرکت‌های وابسته و مشارکت‌های خاص"},
+						{"number": "10503", "name": "سرمایه‌گذاری در سایر سهام"},
+						{"number": "10504", "name": "سپرده‌های سرمایه‌گذاری بلندمدت بانکی"},
+						{"number": "10505", "name": "سایر سرمایه‌گذاری‌های بلندمدت"},
+						{"number": "10506", "name": "کاهش ارزش انباشته سرمایه‌گذاری‌های بلندمدت", "nature": "Credit"}
+					]
+				},
+				{
+					"number": "106",
+					"name": "دریافتنی‌های بلندمدت",
+					"children": [
+						{"number": "10601", "name": "حساب‌ها و اسناد دریافتنی تجاری بلندمدت"},
+						{"number": "10602", "name": "وام کارکنان - بلندمدت"},
+						{"number": "10603", "name": "تسهیلات اعطایی به دیگران - بلندمدت", "cash_flow": "Loans Granted"},
+						{"number": "10604", "name": "ودایع و سپرده‌های بلندمدت"}
+					]
+				},
+				{
+					"number": "107",
+					"name": "سایر دارایی‌های غیرجاری",
+					"children": [
+						{"number": "10701", "name": "وجوه بانکی مسدودشده"},
+						{"number": "10702", "name": "دارایی مالیات انتقالی", "cash_flow": "Income Tax"},
+						{"number": "10703", "name": "سایر دارایی‌ها"}
+					]
+				}
+			]
+		},
+		{
+			"number": "2",
+			"name": "دارایی‌های جاری",
+			"root_type": "Asset",
+			"nature": "Debit",
+			"cash_flow": "Operations",
+			"children": [
+				{
+					"number": "201",
+					"name": "موجودی نقد",
+					"control": "Warn",
+					"children": [
+						{"number": "20101", "name": "صندوق", "account_type": "Cash", "roles": ["default_cash_account"]},
+						{"number": "20102", "name": "تنخواه‌گردان‌ها", "account_type": "Cash"},
+						{"number": "20103", "name": "حساب‌های جاری بانکی", "account_type": "Bank", "group": true},
+						{"number": "20104", "name": "حساب‌های پس‌انداز و سپرده‌های کوتاه‌مدت بانکی", "group": true},
+						{"number": "20105", "name": "وجوه در راه", "account_type": "Cash"},
+						{"number": "20106", "name": "صندوق ارزی", "account_type": "Cash"}
+					]
+				},
+				{
+					"number": "202",
+					"name": "سرمایه‌گذاری‌های کوتاه‌مدت",
+					"cash_flow": "Short-term Investments",
+					"children": [
+						{"number": "20201", "name": "سرمایه‌گذاری در سهام شرکت‌های پذیرفته‌شده در بورس"},
+						{"number": "20202", "name": "سپرده‌های سرمایه‌گذاری کوتاه‌مدت بانکی"},
+						{"number": "20203", "name": "اوراق بهادار"},
+						{"number": "20204", "name": "کاهش ارزش سرمایه‌گذاری‌های کوتاه‌مدت", "nature": "Credit"}
+					]
+				},
+				{
+					"number": "203",
+					"name": "دریافتنی‌های تجاری",
+					"children": [
+						{
+							"number": "20301",
+							"name": "حساب‌های دریافتنی تجاری",
+							"account_type": "Receivable",
+							"roles": ["default_receivable_account"]
+						},
+						{"number": "20302", "name": "اسناد دریافتنی تجاری", "look_through": true, "roles": ["notes_receivable"]},
+						{"number": "20303", "name": "اسناد در جریان وصول", "look_through": true, "roles": ["notes_in_collection"]},
+						{"number": "20304", "name": "چک‌های برگشتی", "look_through": true, "roles": ["returned_cheques"]},
+						{"number": "20305", "name": "کاهش ارزش دریافتنی‌های تجاری", "nature": "Credit"}
+					]
+				},
+				{
+					"number": "204",
+					"name": "سایر دریافتنی‌ها",
+					"children": [
+						{
+							"number": "20401",
+							"name": "مساعده کارکنان",
+							"account_type": "Receivable",
+							"roles": ["default_employee_advance_account"]
+						},
+						{"number": "20402", "name": "وام کارکنان", "roles": ["Employee Loans"]},
+						{"number": "20403", "name": "ودایع و سپرده‌های موقت"},
+						{"number": "20404", "name": "مالیات بر ارزش افزوده خرید", "account_type": "Tax", "roles": ["VAT Input"]},
+						{"number": "20405", "name": "سایر حساب‌ها و اسناد دریافتنی"},
+						{"number": "20406", "name": "تسهیلات اعطایی به دیگران - کوتاه‌مدت", "cash_flow": "Loans Granted"},
+						{"number": "20407", "name": "سود سهام دریافتنی", "cash_flow": "Dividends Received"},
+						{"number": "20408", "name": "سود سپرده‌ها و اوراق دریافتنی", "cash_flow": "Interest Received"},
+						{"number": "20409", "name": "کاهش ارزش سایر دریافتنی‌ها", "nature": "Credit"}
+					]
+				},
+				{
+					"number": "205",
+					"name": "پیش‌پرداخت‌ها",
+					"children": [
+						{"number": "20501", "name": "پیش‌پرداخت خرید کالا و خدمات"},
+						{"number": "20502", "name": "پیش‌پرداخت بیمه"},
+						{"number": "20503", "name": "پیش‌پرداخت اجاره"},
+						{"number": "20504", "name": "پیش‌پرداخت مالیات بر درآمد", "cash_flow": "Income Tax"},
+						{"number": "20505", "name": "سایر پیش‌پرداخت‌ها"}
+					]
+				},
+				{
+					"number": "206",
+					"name": "موجودی مواد و کالا",
+					"children": [
+						{
+							"number": "20601",
+							"name": "کالای آماده برای فروش",
+							"account_type": "Stock",
+							"roles": ["default_inventory_account"]
+						},
+						{"number": "20602", "name": "کالای در راه", "account_type": "Stock"},
+						{"number": "20603", "name": "قطعات و لوازم یدکی", "account_type": "Stock"},
+						{"number": "20604", "name": "کالای امانی ما نزد دیگران", "account_type": "Stock"},
+						{"number": "20605", "name": "کاهش ارزش موجودی‌ها", "nature": "Credit"}
+					]
+				},
+				{
+					"number": "207",
+					"name": "دارایی‌های غیرجاری نگهداری‌شده برای فروش",
+					"cash_flow": "Assets Held for Sale",
+					"children": [{"number": "20701", "name": "دارایی‌های نگهداری‌شده برای فروش"}]
+				}
+			]
+		},
+		{
+			"number": "3",
+			"name": "حقوق مالکانه",
+			"root_type": "Equity",
+			"nature": "Credit",
+			"cash_flow": "Operations",
+			"children": [
+				{
+					"number": "301",
+					"name": "سرمایه",
+					"category": "سرمایه",
+					"cash_flow": "Share Capital",
+					"children": [{"number": "30101", "name": "سرمایه ثبت‌شده"}]
+				},
+				{
+					"number": "302",
+					"name": "افزایش سرمایه در جریان",
+					"category": "افزایش سرمایه در جریان",
+					"cash_flow": "Share Capital",
+					"children": [{"number": "30201", "name": "افزایش سرمایه در جریان"}]
+				},
+				{
+					"number": "303",
+					"name": "صرف سهام",
+					"category": "صرف سهام",
+					"cash_flow": "Share Premium",
+					"children": [{"number": "30301", "name": "صرف سهام"}]
+				},
+				{
+					"number": "304",
+					"name": "سهام خزانه",
+					"category": "سهام خزانه",
+					"nature": "Debit",
+					"cash_flow": "Treasury Shares",
+					"children": [{"number": "30401", "name": "سهام خزانه"}]
+				},
+				{
+					"number": "305",
+					"name": "اندوخته قانونی",
+					"category": "اندوخته قانونی",
+					"children": [{"number": "30501", "name": "اندوخته قانونی"}]
+				},
+				{
+					"number": "306",
+					"name": "سایر اندوخته‌ها",
+					"category": "سایر اندوخته‌ها",
+					"children": [
+						{"number": "30601", "name": "اندوخته طرح و توسعه"},
+						{"number": "30602", "name": "اندوخته عمومی"},
+						{"number": "30603", "name": "سایر اندوخته‌ها"}
+					]
+				},
+				{
+					"number": "307",
+					"name": "مازاد تجدید ارزیابی دارایی‌ها",
+					"category": "مازاد تجدید ارزیابی دارایی‌ها",
+					"children": [{"number": "30701", "name": "مازاد تجدید ارزیابی دارایی‌ها"}]
+				},
+				{
+					"number": "308",
+					"name": "تفاوت تسعیر ارز عملیات خارجی",
+					"category": "تفاوت تسعیر ارز عملیات خارجی",
+					"children": [{"number": "30801", "name": "تفاوت تسعیر ارز عملیات خارجی"}]
+				},
+				{
+					"number": "309",
+					"name": "سود (زیان) انباشته",
+					"category": "سود (زیان) انباشته",
+					"children": [
+						{"number": "30901", "name": "سود (زیان) انباشته", "roles": ["Retained Earnings"]},
+						{"number": "30902", "name": "تعدیلات سنواتی"}
+					]
+				},
+				{
+					"number": "310",
+					"name": "حساب‌های موقت پایان سال",
+					"children": [
+						{"number": "31001", "name": "خلاصه سود و زیان", "roles": ["Profit and Loss Summary"]},
+						{
+							"number": "31002",
+							"name": "تراز افتتاحیه و اختتامیه",
+							"account_type": "Temporary",
+							"roles": ["Closing and Opening"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"number": "4",
+			"name": "بدهی‌های غیرجاری",
+			"root_type": "Liability",
+			"nature": "Credit",
+			"cash_flow": "Operations",
+			"children": [
+				{
+					"number": "401",
+					"name": "پرداختنی‌های بلندمدت",
+					"children": [
+						{"number": "40101", "name": "حساب‌ها و اسناد پرداختنی تجاری بلندمدت"},
+						{"number": "40102", "name": "سایر پرداختنی‌های بلندمدت"}
+					]
+				},
+				{
+					"number": "402",
+					"name": "تسهیلات مالی بلندمدت",
+					"cash_flow": "Borrowings",
+					"children": [
+						{"number": "40201", "name": "تسهیلات دریافتی از بانک‌ها - بلندمدت"},
+						{"number": "40202", "name": "سود و کارمزد سنوات آتی تسهیلات بلندمدت", "nature": "Debit"},
+						{"number": "40203", "name": "اوراق مشارکت و صکوک منتشرشده"},
+						{"number": "40204", "name": "بدهی‌های اجاره - بلندمدت", "cash_flow": "Lease Liabilities"}
+					]
+				},
+				{
+					"number": "403",
+					"name": "ذخیره مزایای پایان خدمت کارکنان",
+					"children": [{"number": "40301", "name": "ذخیره مزایای پایان خدمت کارکنان", "roles": ["Severance Provision"]}]
+				},
+				{
+					"number": "404",
+					"name": "سایر بدهی‌های غیرجاری",
+					"children": [
+						{"number": "40401", "name": "ودایع و سپرده‌های دریافتی بلندمدت"},
+						{"number": "40402", "name": "بدهی مالیات انتقالی", "cash_flow": "Income Tax"}
+					]
+				}
+			]
+		},
+		{
+			"number": "5",
+			"name": "بدهی‌های جاری",
+			"root_type": "Liability",
+			"nature": "Credit",
+			"cash_flow": "Operations",
+			"children": [
+				{
+					"number": "501",
+					"name": "پرداختنی‌های تجاری",
+					"children": [
+						{
+							"number": "50101",
+							"name": "حساب‌های پرداختنی تجاری",
+							"account_type": "Payable",
+							"roles": ["default_payable_account"]
+						},
+						{"number": "50102", "name": "اسناد پرداختنی تجاری", "look_through": true, "roles": ["notes_payable"]},
+						{
+							"number": "50103",
+							"name": "کالای دریافتی صورتحساب‌نشده",
+							"account_type": "Stock Received But Not Billed",
+							"roles": ["stock_received_but_not_billed"]
+						},
+						{
+							"number": "50104",
+							"name": "دارایی دریافتی صورتحساب‌نشده",
+							"account_type": "Asset Received But Not Billed",
+							"cash_flow": "Property, Plant and Equipment",
+							"roles": ["asset_received_but_not_billed"]
+						}
+					]
+				},
+				{
+					"number": "502",
+					"name": "سایر پرداختنی‌ها",
+					"children": [
+						{
+							"number": "50201",
+							"name": "حقوق و دستمزد پرداختنی",
+							"account_type": "Payable",
+							"roles": ["default_payroll_payable_account"]
+						},
+						{"number": "50202", "name": "حق بیمه پرداختنی", "roles": ["Social Security Payable"]},
+						{"number": "50203", "name": "مالیات حقوق پرداختنی", "roles": ["Salary Tax Payable"]},
+						{"number": "50204", "name": "مالیات بر ارزش افزوده فروش", "account_type": "Tax", "roles": ["VAT Output"]},
+						{"number": "50205", "name": "مالیات‌های تکلیفی پرداختنی"},
+						{"number": "50206", "name": "ودایع و سپرده‌های دریافتی"},
+						{"number": "50207", "name": "هزینه‌های پرداختنی"},
+						{"number": "50208", "name": "سایر حساب‌ها و اسناد پرداختنی"},
+						{"number": "50209", "name": "ذخیره عیدی و پاداش کارکنان", "roles": ["Eid Provision"]},
+						{"number": "50210", "name": "ذخیره مرخصی استفاده‌نشده کارکنان", "roles": ["Leave Pay Provision"]},
+						{"number": "50211", "name": "صندوق پس‌انداز کارکنان", "roles": ["Savings Fund Payable"]}
+					]
+				},
+				{
+					"number": "503",
+					"name": "مالیات پرداختنی",
+					"cash_flow": "Income Tax",
+					"children": [
+						{"number": "50301", "name": "ذخیره مالیات بر درآمد سال جاری"},
+						{"number": "50302", "name": "مالیات بر درآمد پرداختنی سنوات قبل"}
+					]
+				},
+				{
+					"number": "504",
+					"name": "سود سهام پرداختنی",
+					"cash_flow": "Dividends Paid",
+					"children": [{"number": "50401", "name": "سود سهام پرداختنی"}]
+				},
+				{
+					"number": "505",
+					"name": "تسهیلات مالی",
+					"cash_flow": "Borrowings",
+					"children": [
+						{"number": "50501", "name": "تسهیلات دریافتی از بانک‌ها - کوتاه‌مدت"},
+						{"number": "50502", "name": "حصه جاری تسهیلات بلندمدت"},
+						{"number": "50503", "name": "سود و کارمزد سنوات آتی تسهیلات", "nature": "Debit"},
+						{"number": "50504", "name": "سود تسهیلات پرداختنی", "cash_flow": "Interest Paid"},
+						{"number": "50505", "name": "بدهی‌های اجاره - جاری", "cash_flow": "Lease Liabilities"}
+					]
+				},
+				{
+					"number": "506",
+					"name": "ذخایر",
+					"children": [
+						{"number": "50601", "name": "ذخیره تضمین محصولات و خدمات"},
+						{"number": "50602", "name": "سایر ذخایر"}
+					]
+				},
+				{
+					"number": "507",
+					"name": "پیش‌دریافت‌ها",
+					"children": [
+						{"number": "50701", "name": "پیش‌دریافت فروش کالا و خدمات"},
+						{"number": "50702", "name": "سایر پیش‌دریافت‌ها"}
+					]
+				},
+				{
+					"number": "508",
+					"name": "بدهی‌های مرتبط با دارایی‌های نگهداری‌شده برای فروش",
+					"cash_flow": "Assets Held for Sale",
+					"children": [{"number": "50801", "name": "بدهی‌های مرتبط با دارایی‌های نگهداری‌شده برای فروش"}]
+				}
+			]
+		},
+		{
+			"number": "6",
+			"name": "درآمدها",
+			"root_type": "Income",
+			"nature": "Credit",
+			"cash_flow": "Operations",
+			"children": [
+				{
+					"number": "601",
+					"name": "درآمدهای عملیاتی",
+					"category": "درآمدهای عملیاتی",
+					"children": [
+						{
+							"number": "60101",
+							"name": "فروش کالا",
+							"account_type": "Income Account",
+							"roles": ["default_income_account"]
+						},
+						{"number": "60102", "name": "درآمد ارائه خدمات", "account_type": "Income Account"}
+					]
+				},
+				{
+					"number": "602",
+					"name": "برگشت از فروش و تخفیفات",
+					"category": "برگشت از فروش و تخفیفات",
+					"nature": "Debit",
+					"children": [
+						{"number": "60201", "name": "برگشت از فروش"},
+						{"number": "60202", "name": "تخفیفات فروش"}
+					]
+				},
+				{
+					"number": "603",
+					"name": "سایر درآمدهای عملیاتی",
+					"category": "سایر درآمدهای عملیاتی",
+					"children": [
+						{"number": "60301", "name": "فروش ضایعات"},
+						{
+							"number": "60302",
+							"name": "سود (زیان) تسعیر ارز عملیاتی",
+							"roles": ["exchange_gain_loss_account", "unrealized_exchange_gain_loss_account"]
+						},
+						{"number": "60303", "name": "سایر درآمدهای عملیاتی"}
+					]
+				},
+				{
+					"number": "604",
+					"name": "سایر درآمدهای غیرعملیاتی",
+					"category": "سایر درآمدهای غیرعملیاتی",
+					"children": [
+						{"number": "60401", "name": "سود سپرده‌ها و اوراق", "cash_flow": "Interest Received"},
+						{"number": "60402", "name": "سود سهام", "cash_flow": "Dividends Received"},
+						{
+							"number": "60403",
+							"name": "سود (زیان) فروش دارایی‌های ثابت",
+							"cash_flow": "Property, Plant and Equipment",
+							"roles": ["disposal_account"]
+						},
+						{"number": "60404", "name": "سود (زیان) فروش سرمایه‌گذاری‌ها", "cash_flow": "Long-term Investments"},
+						{"number": "60405", "name": "درآمد اجاره"},
+						{"number": "60406", "name": "سایر درآمدهای غیرعملیاتی"}
+					]
+				},
+				{
+					"number": "605",
+					"name": "سهم از سود واحدهای وابسته و مشارکت‌های خاص",
+					"category": "سهم از سود واحدهای وابسته و مشارکت‌های خاص",
+					"cash_flow": "Long-term Investments",
+					"children": [{"number": "60501", "name": "سهم از سود واحدهای وابسته و مشارکت‌های خاص"}]
+				}
+			]
+		},
+		{
+			"number": "7",
+			"name": "بهای تمام‌شده درآمدهای عملیاتی",
+			"root_type": "Expense",
+			"nature": "Debit",
+			"cash_flow": "Operations",
+			"category": "بهای تمام‌شده درآمدهای عملیاتی",
+			"expense_nature": "Materials and Supplies Consumed",
+			"children": [
+				{
+					"number": "701",
+					"name": "بهای تمام‌شده کالای فروش‌رفته",
+					"children": [
+						{
+							"number": "70101",
+							"name": "بهای تمام‌شده کالای فروش‌رفته",
+							"account_type": "Cost of Goods Sold",
+							"roles": ["default_expense_account"]
+						},
+						{
+							"number": "70102",
+							"name": "تعدیلات موجودی",
+							"account_type": "Stock Adjustment",
+							"roles": ["stock_adjustment_account"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"number": "8",
+			"name": "هزینه‌ها",
+			"root_type": "Expense",
+			"nature": "Debit",
+			"cash_flow": "Operations",
+			"expense_nature": "Other Expenses",
+			"children": [
+				{
+					"number": "801",
+					"name": "هزینه‌های فروش و توزیع",
+					"category": "هزینه‌های فروش و توزیع",
+					"children": [
+						{"number": "80101", "name": "حقوق و مزایای کارکنان فروش", "expense_nature": "Employee Benefits"},
+						{"number": "80102", "name": "تبلیغات و بازاریابی"},
+						{"number": "80103", "name": "حمل و توزیع"},
+						{"number": "80104", "name": "کمیسیون فروش"},
+						{"number": "80105", "name": "سایر هزینه‌های فروش و توزیع"}
+					]
+				},
+				{
+					"number": "802",
+					"name": "هزینه‌های اداری و عمومی",
+					"category": "هزینه‌های اداری و عمومی",
+					"children": [
+						{
+							"number": "80201",
+							"name": "حقوق و دستمزد",
+							"expense_nature": "Employee Benefits",
+							"roles": ["Wages Expense"]
+						},
+						{
+							"number": "80202",
+							"name": "حق بیمه سهم کارفرما",
+							"expense_nature": "Employee Benefits",
+							"roles": ["Employer Insurance Expense"]
+						},
+						{
+							"number": "80203",
+							"name": "عیدی و پاداش",
+							"expense_nature": "Employee Benefits",
+							"roles": ["Eid Provision Expense"]
+						},
+						{
+							"number": "80204",
+							"name": "مزایای پایان خدمت کارکنان",
+							"expense_nature": "Employee Benefits",
+							"roles": ["Severance Provision Expense"]
+						},
+						{
+							"number": "80205",
+							"name": "مرخصی استفاده‌نشده کارکنان",
+							"expense_nature": "Employee Benefits",
+							"roles": ["Leave Pay Provision Expense"]
+						},
+						{"number": "80206", "name": "سایر مزایای کارکنان", "expense_nature": "Employee Benefits"},
+						{"number": "80207", "name": "اجاره"},
+						{"number": "80208", "name": "آب، برق، گاز و ارتباطات"},
+						{"number": "80209", "name": "ملزومات و نوشت‌افزار"},
+						{
+							"number": "80210",
+							"name": "استهلاک دارایی‌های ثابت مشهود",
+							"account_type": "Depreciation",
+							"expense_nature": "Depreciation of Property, Plant and Equipment",
+							"roles": ["depreciation_expense_account"]
+						},
+						{
+							"number": "80211",
+							"name": "استهلاک دارایی‌های نامشهود",
+							"expense_nature": "Amortisation of Intangible Assets"
+						},
+						{"number": "80212", "name": "تعمیر و نگهداری"},
+						{"number": "80213", "name": "حسابرسی و مشاوره"},
+						{"number": "80214", "name": "سفر و مأموریت"},
+						{"number": "80215", "name": "کارمزد خدمات بانکی"},
+						{"number": "80216", "name": "بیمه دارایی‌ها"},
+						{
+							"number": "80217",
+							"name": "مالیات بر ارزش افزوده غیرقابل استرداد",
+							"roles": ["VAT Non-recoverable"]
+						},
+						{"number": "80218", "name": "هزینه‌های متفرقه کارکنان", "roles": ["expense_claim"]},
+						{"number": "80219", "name": "سایر هزینه‌های اداری و عمومی"}
+					]
+				},
+				{
+					"number": "803",
+					"name": "زیان کاهش ارزش دریافتنی‌ها",
+					"category": "زیان کاهش ارزش دریافتنی‌ها",
+					"children": [{"number": "80301", "name": "هزینه کاهش ارزش دریافتنی‌ها"}]
+				},
+				{
+					"number": "804",
+					"name": "سایر هزینه‌های عملیاتی",
+					"category": "سایر هزینه‌های عملیاتی",
+					"children": [
+						{"number": "80401", "name": "زیان کاهش ارزش موجودی‌ها"},
+						{"number": "80402", "name": "سوخت مطالبات و اختلافات جزئی", "roles": ["write_off_account"]},
+						{
+							"number": "80403",
+							"name": "تفاوت گرد کردن مبالغ",
+							"account_type": "Round Off",
+							"roles": ["round_off_account", "Payroll Rounding"]
+						},
+						{"number": "80404", "name": "سایر هزینه‌های عملیاتی"}
+					]
+				},
+				{
+					"number": "805",
+					"name": "هزینه‌های مالی",
+					"category": "هزینه‌های مالی",
+					"cash_flow": "Interest Paid",
+					"children": [
+						{"number": "80501", "name": "سود و کارمزد تسهیلات"},
+						{"number": "80502", "name": "هزینه مالی اجاره"},
+						{"number": "80503", "name": "سایر هزینه‌های مالی"}
+					]
+				},
+				{
+					"number": "806",
+					"name": "سایر هزینه‌های غیرعملیاتی",
+					"category": "سایر هزینه‌های غیرعملیاتی",
+					"children": [
+						{"number": "80601", "name": "زیان کاهش ارزش سرمایه‌گذاری‌ها"},
+						{"number": "80602", "name": "سایر هزینه‌های غیرعملیاتی"}
+					]
+				},
+				{
+					"number": "807",
+					"name": "سهم از زیان واحدهای وابسته و مشارکت‌های خاص",
+					"category": "سهم از زیان واحدهای وابسته و مشارکت‌های خاص",
+					"cash_flow": "Long-term Investments",
+					"children": [{"number": "80701", "name": "سهم از زیان واحدهای وابسته و مشارکت‌های خاص"}]
+				},
+				{
+					"number": "808",
+					"name": "هزینه مالیات بر درآمد",
+					"category": "هزینه مالیات بر درآمد جاری",
+					"cash_flow": "Income Tax",
+					"children": [
+						{"number": "80801", "name": "مالیات بر درآمد سال جاری"},
+						{"number": "80802", "name": "تعدیل مالیات بر درآمد سنوات قبل"},
+						{
+							"number": "80803",
+							"name": "هزینه (درآمد) مالیات انتقالی",
+							"category": "هزینه (درآمد) مالیات انتقالی"
+						}
+					]
+				}
+			]
+		},
+		{
+			"number": "9",
+			"name": "حساب‌های انتظامی",
+			"root_type": "Asset",
+			"memorandum": true,
+			"children": [
+				{
+					"number": "901",
+					"name": "حساب‌های انتظامی به نفع شرکت",
+					"children": [
+						{"number": "90101", "name": "اسناد تضمینی دیگران نزد ما"},
+						{"number": "90102", "name": "ضمانت‌نامه‌های بانکی دریافتی"},
+						{"number": "90103", "name": "کالای امانی دیگران نزد ما"}
+					]
+				},
+				{
+					"number": "902",
+					"name": "حساب‌های انتظامی به عهده شرکت",
+					"children": [
+						{"number": "90201", "name": "اسناد تضمینی ما نزد دیگران"},
+						{"number": "90202", "name": "ضمانت‌نامه‌های بانکی صادره به نفع دیگران"},
+						{"number": "90203", "name": "سایر تعهدات"}
+					]
+				},
+				{
+					"number": "951",
+					"name": "طرف حساب‌های انتظامی به نفع شرکت",
+					"children": [
+						{"number": "95101", "name": "طرف حساب اسناد تضمینی دیگران نزد ما"},
+						{"number": "95102", "name": "طرف حساب ضمانت‌نامه‌های بانکی دریافتی"},
+						{"number": "95103", "name": "طرف حساب کالای امانی دیگران نزد ما"}
+					]
+				},
+				{
+					"number": "952",
+					"name": "طرف حساب‌های انتظامی به عهده شرکت",
+					"children": [
+						{"number": "95201", "name": "طرف حساب اسناد تضمینی ما نزد دیگران"},
+						{"number": "95202", "name": "طرف حساب ضمانت‌نامه‌های بانکی صادره"},
+						{"number": "95203", "name": "طرف حساب سایر تعهدات"}
+					]
+				}
+			]
+		}
+	]
+}

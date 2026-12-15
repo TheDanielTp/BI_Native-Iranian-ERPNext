@@ -1,0 +1,98 @@
+{
+	"name": "سرفصل حساب‌های ایرانی - پیمانکاری",
+	"country": "Iran",
+	"activity": "Contracting",
+	"extends": "base",
+	"change": {
+		"60101": {
+			"name": "درآمد پیمان‌ها",
+			"roles": [
+				"default_income_account"
+			]
+		},
+		"60102": {
+			"name": "درآمد ارائه خدمات",
+			"roles": []
+		},
+		"20601": {
+			"name": "مصالح و کالا",
+			"roles": [
+				"default_inventory_account"
+			]
+		}
+	},
+	"add": {
+		"601": [
+			{
+				"number": "60103",
+				"name": "فروش کالا",
+				"account_type": "Income Account"
+			}
+		],
+		"203": [
+			{
+				"number": "20306",
+				"name": "سپرده‌های حسن انجام کار نزد کارفرمایان"
+			},
+			{
+				"number": "20307",
+				"name": "مبالغ قابل دریافت از کارفرمایان بابت کار انجام‌شده"
+			}
+		],
+		"206": [
+			{
+				"number": "20606",
+				"name": "مصالح پای کار",
+				"account_type": "Stock"
+			}
+		],
+		"502": [
+			{
+				"number": "50212",
+				"name": "سپرده‌های حسن انجام کار پیمانکاران جزء"
+			},
+			{
+				"number": "50213",
+				"name": "مبالغ قابل پرداخت به کارفرمایان بابت پیمان‌ها"
+			}
+		],
+		"507": [
+			{
+				"number": "50703",
+				"name": "پیش‌دریافت از کارفرمایان"
+			}
+		],
+		"7": [
+			{
+				"number": "702",
+				"name": "بهای تمام‌شده پیمان‌ها",
+				"children": [
+					{
+						"number": "70201",
+						"name": "مصالح مصرفی پیمان‌ها"
+					},
+					{
+						"number": "70202",
+						"name": "دستمزد مستقیم پیمان‌ها",
+						"expense_nature": "Employee Benefits"
+					},
+					{
+						"number": "70203",
+						"name": "پیمانکاران جزء",
+						"expense_nature": "Other Expenses"
+					},
+					{
+						"number": "70204",
+						"name": "استهلاک ماشین‌آلات پیمان‌ها",
+						"expense_nature": "Depreciation of Property, Plant and Equipment"
+					},
+					{
+						"number": "70205",
+						"name": "سایر هزینه‌های مستقیم پیمان‌ها",
+						"expense_nature": "Other Expenses"
+					}
+				]
+			}
+		]
+	}
+}

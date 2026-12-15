@@ -194,6 +194,10 @@ after_install = "rahparvaz.setup.install.after_install"
 # Hook on document methods and events
 
 doc_events = {
+	"Company": {
+		"after_insert": "rahparvaz.accounting.charts.setup.flag_template_company",
+		"on_update": "rahparvaz.accounting.charts.setup.build_template_chart",
+	},
 	"Account": {
 		"before_validate": [
 			"rahparvaz.financial_reporting.inheritance.allow_classification_in_child_company",
@@ -206,6 +210,7 @@ doc_events = {
 			"rahparvaz.accounting.nature.apply_inheritance",
 			"rahparvaz.accounting.nature.validate_settings",
 			"rahparvaz.financial_reporting.cash_flow.apply_inheritance",
+			"rahparvaz.accounting.charts.validate_account_role",
 		],
 		"on_update": [
 			"rahparvaz.memorandum.accounts.propagate_flag",
@@ -349,6 +354,9 @@ override_whitelisted_methods = {
 	"frappe.desk.reportview.export_query": "rahparvaz.localization.list_export.export_query",
 	"erpnext.accounts.dashboard_chart_source.account_balance_timeline.account_balance_timeline.get": "rahparvaz.localization.account_balance_timeline.get",
 	"frappe.core.doctype.user.user.switch_theme": "rahparvaz.localization.desk_theme.switch_theme",
+	# Our chart templates in ERPNext's setup wizard and Company form (accounting/charts/setup.py).
+	"erpnext.accounts.doctype.account.chart_of_accounts.chart_of_accounts.get_charts_for_country": "rahparvaz.accounting.charts.setup.get_charts_for_country",
+	"erpnext.accounts.utils.get_coa": "rahparvaz.accounting.charts.setup.get_coa",
 }
 pdf_body_html = "rahparvaz.localization.print_dates.pdf_body_html"
 jinja = {

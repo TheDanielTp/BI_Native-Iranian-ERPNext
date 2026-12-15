@@ -220,6 +220,28 @@ Borrowings,تسهیلات دریافتی
 Interest Paid,سود تسهیلات پرداختی
 Lease Liabilities,بدهی‌های اجاره
 Dividends Paid,سود سهام پرداختی
+Account Role,نقش حساب
+"What the account is used for, read by the year-end closing, the VAT setup and payroll. One account per role in a company.",کاربرد حساب، که بستن سال، تنظیمات مالیات بر ارزش افزوده و حقوق و دستمزد از آن می‌خوانند. در هر شرکت برای هر نقش یک حساب.
+VAT Input,مالیات بر ارزش افزوده خرید
+VAT Output,مالیات بر ارزش افزوده فروش
+VAT Non-recoverable,مالیات بر ارزش افزوده غیرقابل استرداد
+Wages Expense,هزینه حقوق و دستمزد
+Employer Insurance Expense,هزینه حق بیمه سهم کارفرما
+Social Security Payable,حق بیمه پرداختنی
+Salary Tax Payable,مالیات حقوق پرداختنی
+Employee Loans,وام کارکنان
+Savings Fund Payable,صندوق پس‌انداز کارکنان
+Payroll Rounding,گرد کردن خالص حقوق
+Eid Provision Expense,هزینه عیدی و پاداش
+Eid Provision,ذخیره عیدی و پاداش
+Severance Provision Expense,هزینه مزایای پایان خدمت
+Severance Provision,ذخیره مزایای پایان خدمت
+Leave Pay Provision Expense,هزینه مرخصی استفاده‌نشده
+Leave Pay Provision,ذخیره مرخصی استفاده‌نشده
+{0} is not a chart template of this app.,{0} از الگوهای سرفصل حساب‌های این برنامه نیست.
+"Chart template {0} names account {1}, which its base does not have.",الگوی سرفصل حساب‌های {0} به حساب {1} اشاره می‌کند که در الگوی پایه نیست.
+Only a ledger account that carries balances can have the role {0}.,فقط حسابی که مانده می‌گیرد می‌تواند نقش {0} را داشته باشد.
+Account {0} already has the role {1} in this company.,حساب {0} در این شرکت نقش {1} را دارد.
 Discontinued Operation From,عملیات متوقف‌شده از تاریخ
 Comparative Restatement,تجدید ارائه ارقام مقایسه‌ای
 Comparative Restatement Line,ردیف تجدید ارائه ارقام مقایسه‌ای

@@ -68,9 +68,9 @@ def allow_classification_in_child_company(doc, method=None):
 
 	ERPNext refuses any change to an account of a child company unless the parent company has
 	an account of the same name, so that group charts stay in step. A classification (the
-	category and expense nature, the nature settings, or the cash-flow settings) is not part
-	of the chart's structure, so changing only that skips the check; any other change is
-	still checked.
+	category and expense nature, the nature settings, the cash-flow settings or the account
+	role) is not part of the chart's structure, so changing only that skips the check; any
+	other change is still checked.
 	"""
 	previous = doc.get_doc_before_save()
 	if previous is None:
@@ -81,7 +81,7 @@ def allow_classification_in_child_company(doc, method=None):
 		if field.fieldtype not in frappe.model.no_value_fields
 		and (doc.get(field.fieldname) or None) != (previous.get(field.fieldname) or None)
 	}
-	from rahparvaz.accounting import nature
+	from rahparvaz.accounting import charts, nature
 	from rahparvaz.financial_reporting import cash_flow
 
 	classification = {
@@ -91,6 +91,7 @@ def allow_classification_in_child_company(doc, method=None):
 		nature.OWN_FIELD,
 		*cash_flow.INHERITED_FIELDS,
 		cash_flow.OWN_FIELD,
+		charts.ROLE_FIELD,
 	}
 	only_classification = bool(changed) and changed <= classification
 	if only_classification:

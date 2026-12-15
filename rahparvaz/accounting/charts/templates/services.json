@@ -1,0 +1,30 @@
+{
+	"name": "سرفصل حساب‌های ایرانی - خدماتی",
+	"country": "Iran",
+	"activity": "Services",
+	"extends": "base",
+	"change": {
+		"60101": {"name": "درآمد ارائه خدمات", "roles": ["default_income_account"]},
+		"60102": {"name": "فروش کالا", "roles": []}
+	},
+	"add": {
+		"7": [
+			{
+				"number": "702",
+				"name": "بهای تمام‌شده خدمات ارائه‌شده",
+				"children": [
+					{"number": "70201", "name": "حقوق و مزایای کارکنان مستقیم", "expense_nature": "Employee Benefits"},
+					{"number": "70202", "name": "مواد و ملزومات مصرفی"},
+					{
+						"number": "70203",
+						"name": "استهلاک دارایی‌های مورد استفاده در ارائه خدمات",
+						"expense_nature": "Depreciation of Property, Plant and Equipment"
+					},
+					{"number": "70204", "name": "خدمات قراردادی و پیمانکاران", "expense_nature": "Other Expenses"},
+					{"number": "70205", "name": "سایر هزینه‌های مستقیم خدمات", "expense_nature": "Other Expenses"}
+				]
+			}
+		],
+		"206": [{"number": "20606", "name": "ملزومات و اقلام مصرفی", "account_type": "Stock"}]
+	}
+}

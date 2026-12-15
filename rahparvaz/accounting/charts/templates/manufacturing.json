@@ -1,0 +1,52 @@
+{
+	"name": "سرفصل حساب‌های ایرانی - تولیدی",
+	"country": "Iran",
+	"activity": "Manufacturing",
+	"extends": "base",
+	"change": {
+		"20601": {"name": "مواد اولیه", "roles": ["default_inventory_account"]},
+		"60101": {"name": "فروش محصولات"}
+	},
+	"add": {
+		"206": [
+			{"number": "20606", "name": "کالای در جریان ساخت", "account_type": "Stock"},
+			{"number": "20607", "name": "کالای ساخته‌شده", "account_type": "Stock"},
+			{"number": "20608", "name": "مواد بسته‌بندی", "account_type": "Stock"},
+			{"number": "20609", "name": "کالای خریداری‌شده برای فروش", "account_type": "Stock"}
+		],
+		"7": [
+			{
+				"number": "702",
+				"name": "هزینه‌های تولید",
+				"children": [
+					{"number": "70201", "name": "مواد مستقیم مصرفی"},
+					{"number": "70202", "name": "دستمزد مستقیم", "expense_nature": "Employee Benefits"},
+					{"number": "70203", "name": "حقوق و مزایای کارکنان غیرمستقیم تولید", "expense_nature": "Employee Benefits"},
+					{
+						"number": "70204",
+						"name": "استهلاک دارایی‌های تولیدی",
+						"expense_nature": "Depreciation of Property, Plant and Equipment"
+					},
+					{"number": "70205", "name": "انرژی و سوخت تولید", "expense_nature": "Other Expenses"},
+					{"number": "70206", "name": "تعمیر و نگهداری تولید", "expense_nature": "Other Expenses"},
+					{"number": "70207", "name": "سایر هزینه‌های سربار ساخت", "expense_nature": "Other Expenses"}
+				]
+			},
+			{
+				"number": "703",
+				"name": "هزینه‌های جذب‌شده و تغییرات موجودی",
+				"expense_nature": "Changes in Inventories of Finished Goods and Work in Progress",
+				"children": [
+					{
+						"number": "70301",
+						"name": "سربار جذب‌شده",
+						"nature": "Credit",
+						"roles": ["default_operating_cost_account"]
+					},
+					{"number": "70302", "name": "تغییرات موجودی کالای ساخته‌شده و در جریان ساخت"}
+				]
+			}
+		],
+		"804": [{"number": "80405", "name": "هزینه‌های جذب‌نشده در تولید"}]
+	}
+}
