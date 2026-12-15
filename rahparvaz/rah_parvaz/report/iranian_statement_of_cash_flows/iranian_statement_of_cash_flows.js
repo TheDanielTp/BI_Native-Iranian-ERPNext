@@ -9,7 +9,8 @@ frappe.query_reports["Iranian Statement of Cash Flows"] = {
 			options: "Company",
 			default: frappe.defaults.get_user_default("Company"),
 			reqd: 1,
-			on_change: (report) => rahparvaz.performance_statements.set_default_year(report),
+			// A company from a link keeps the link's year (performance_statements.js).
+			on_change: (report) => rahparvaz.performance_statements.company_changed(report),
 		},
 		{
 			fieldname: "fiscal_year",
