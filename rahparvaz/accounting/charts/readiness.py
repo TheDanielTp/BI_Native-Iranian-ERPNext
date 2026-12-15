@@ -8,7 +8,7 @@ the owning document's own validation.
 
 import frappe
 from frappe import _
-from frappe.utils import cint, today
+from frappe.utils import cint, flt, today
 
 from rahparvaz.accounting import charts
 
@@ -18,6 +18,7 @@ COMPANY_AREA = "Company Default Accounts"
 CHEQUE_AREA = "Cheque Settings"
 CLAIM_AREA = "Expense Claim Types"
 ROLE_AREA = "Account Roles"
+VAT_AREA = "VAT"
 CHART_AREA = "Chart of Accounts"
 
 # Company field: what needs it.
@@ -141,6 +142,7 @@ def requirements(company):
 	rows.extend(_cheque_rows(company))
 	rows.extend(_claim_rows(company))
 	rows.extend(_role_rows(company))
+	rows.extend(_vat_rows(company))
 	return rows
 
 
@@ -306,6 +308,35 @@ def _role_rows(company):
 				note,
 			)
 		)
+	return rows
+
+
+def _vat_rows(company):
+	"""The default sales and purchase templates carry VAT on the role's account at the rate in force (accounting/charts/vat.py)."""
+	from rahparvaz.accounting.charts import vat
+
+	roles = role_accounts(company)
+	rate = vat.rate_on()
+	rows = []
+	for doctype, role, requirement in (
+		(vat.SALES, "VAT Output", "Default Sales Taxes and Charges Template"),
+		(vat.PURCHASE, "VAT Input", "Default Purchase Taxes and Charges Template"),
+	):
+		template, template_rate = (
+			vat.default_rate(company, doctype, roles.get(role)) if roles.get(role) else (None, None)
+		)
+		if not template:
+			status, note = MISSING, None
+		elif template_rate is None:
+			status, note = WRONG, _("The template has no row on the {0} account.").format(_(role))
+		elif rate is not None and flt(template_rate) != flt(rate):
+			status = WRONG
+			note = _("The template's rate is {0}%; the rate in force is {1}%.").format(
+				flt(template_rate), flt(rate)
+			)
+		else:
+			status, note = OK, None
+		rows.append(_row(VAT_AREA, requirement, status, None, "VAT", None, None, None, note or template))
 	return rows
 
 

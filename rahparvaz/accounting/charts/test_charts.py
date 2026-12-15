@@ -185,14 +185,58 @@ class TestCompanyFromTemplate(IntegrationTestCase):
 		self.assertEqual(missing, [])
 
 	def test_nothing_of_erpnexts_seed(self):
+		from rahparvaz.accounting.charts import vat
+
 		for name in (_("Expense Claims"), "Expense Claims", "VAT", _("Duties and Taxes"), "Duties and Taxes"):
 			self.assertFalse(frappe.db.exists("Account", {"company": COMPANY, "account_name": name}), name)
-		for doctype in (
-			"Sales Taxes and Charges Template",
-			"Purchase Taxes and Charges Template",
-			"Item Tax Template",
-		):
-			self.assertFalse(frappe.db.exists(doctype, {"company": COMPANY}), doctype)
+		# Only our VAT templates (no «Iran Tax» at 7%).
+		titles = set(vat.titles(vat.rate_on()).values())
+		for doctype in (vat.SALES, vat.PURCHASE, vat.ITEM):
+			for title in frappe.get_all(doctype, filters={"company": COMPANY}, pluck="title"):
+				self.assertIn(title, titles, doctype)
+
+	def test_the_vat_setup(self):
+		from rahparvaz.accounting.charts import vat
+
+		rate = vat.rate_on()
+		self.assertEqual(rate, 10)
+		title = vat.titles(rate)
+		self.assertEqual(
+			vat.default_rate(COMPANY, vat.SALES, self.accounts["50204"]), (f"{title['sales']} - {ABBR}", 10)
+		)
+		self.assertEqual(
+			vat.default_rate(COMPANY, vat.PURCHASE, self.accounts["20404"]),
+			(f"{title['purchase']} - {ABBR}", 10),
+		)
+		non_recoverable = frappe.get_doc(vat.PURCHASE, f"{title['non_recoverable']} - {ABBR}")
+		self.assertEqual(
+			[(row.account_head, row.rate, row.category) for row in non_recoverable.taxes],
+			[(self.accounts["80217"], 10, "Total")],
+		)
+		rules = {
+			(rule.tax_type, rule.tax_category): rule.sales_tax_template or rule.purchase_tax_template
+			for rule in frappe.get_all(
+				"Tax Rule",
+				filters={"company": COMPANY},
+				fields=["tax_type", "tax_category", "sales_tax_template", "purchase_tax_template"],
+			)
+		}
+		self.assertEqual(
+			rules,
+			{
+				("Sales", vat.FOREIGN): f"{title['export']} - {ABBR}",
+				("Purchase", vat.FOREIGN): f"{title['import']} - {ABBR}",
+				("Purchase", vat.UNREGISTERED): f"{title['unregistered']} - {ABBR}",
+			},
+		)
+		for name in rules.values():
+			doctype = vat.SALES if frappe.db.exists(vat.SALES, name) else vat.PURCHASE
+			self.assertFalse(frappe.get_doc(doctype, name).taxes, name)
+		exempt = frappe.get_doc(vat.ITEM, {"company": COMPANY, "title": title["exempt"]})
+		self.assertEqual(
+			sorted((row.tax_type, row.tax_rate) for row in exempt.taxes),
+			sorted([(self.accounts["50204"], 0), (self.accounts["20404"], 0)]),
+		)
 
 	def test_the_defaults_come_from_the_roles(self):
 		company = frappe.get_doc("Company", COMPANY)
@@ -375,19 +419,15 @@ class TestFirstDocuments(IntegrationTestCase):
 			]
 			self.assertEqual(issues, [])
 
-			invoice = frappe.get_doc(
-				{
-					"doctype": "Sales Invoice",
-					"company": COMPANY,
-					"customer": customer,
-					"posting_date": nowdate(),
-					"due_date": add_days(nowdate(), 30),
-					"items": [{"item_code": item, "qty": 1, "rate": 1000}],
-				}
-			).insert()
+			invoice = self._sales_invoice(customer, item)
 			invoice.submit()
 			self.assertEqual(invoice.debit_to, accounts["20301"])
 			self.assertEqual(invoice.items[0].income_account, accounts["60101"])
+			# The default template: 10% VAT on the VAT Output account.
+			self.assertEqual(
+				[(row.account_head, row.tax_amount) for row in invoice.taxes], [(accounts["50204"], 100)]
+			)
+			self.assertEqual(invoice.grand_total, 1100)
 
 			payment = get_payment_entry("Sales Invoice", invoice.name, party_amount=400)
 			payment.mode_of_payment = "Cash"
@@ -407,7 +447,7 @@ class TestFirstDocuments(IntegrationTestCase):
 					"company": COMPANY,
 					"cheque_type": "Received",
 					"cheque_number": "100001",
-					"amount": 600,
+					"amount": 700,
 					"issue_date": nowdate(),
 					"transaction_date": nowdate(),
 					"due_date": add_days(nowdate(), 30),
@@ -418,7 +458,7 @@ class TestFirstDocuments(IntegrationTestCase):
 						{
 							"reference_doctype": "Sales Invoice",
 							"reference_name": invoice.name,
-							"allocated_amount": 600,
+							"allocated_amount": 700,
 						}
 					],
 				}
@@ -430,11 +470,71 @@ class TestFirstDocuments(IntegrationTestCase):
 			self.assertEqual(cheque.run_step("collect")["status"], "Collected")
 			self.assertEqual(self._balance(accounts["20302"]), 0)
 			self.assertEqual(self._balance(accounts["20303"]), 0)
-			self.assertEqual(self._balance(bank.name), 600)
+			self.assertEqual(self._balance(bank.name), 700)
 			self.assertEqual(self._balance(accounts["20101"]), 400)
 			self.assertEqual(self._balance(accounts["60101"]), -1000)
+			self.assertEqual(self._balance(accounts["50204"]), -100)
 		finally:
 			frappe.db.rollback(save_point="chart_first_documents")
+
+	def test_vat_follows_the_party_and_the_item(self):
+		from frappe.utils import add_days, nowdate
+
+		from rahparvaz.accounting.charts import vat
+
+		make_company(COMPANY, ABBR, TRADING)
+		accounts = numbered(COMPANY)
+		frappe.db.savepoint("chart_vat")
+		try:
+			self._fiscal_year()
+			exempt = frappe.db.get_value(vat.ITEM, {"company": COMPANY, "title": vat.EXEMPT})
+			domestic, foreign = self._customer(), self._customer("_Test Chart Exporter", vat.FOREIGN)
+			taxed = self._item()
+			free = self._item("_Test Chart Exempt", [{"item_tax_template": exempt}])
+
+			invoice = self._sales_invoice
+			self.assertEqual(invoice(domestic, taxed).total_taxes_and_charges, 100)
+			export = invoice(foreign, taxed)
+			self.assertEqual(export.taxes_and_charges, f"{vat.titles(10)['export']} - {ABBR}")
+			self.assertEqual(export.total_taxes_and_charges, 0)
+			exempt_sale = invoice(domestic, free)
+			self.assertEqual([row.account_head for row in exempt_sale.taxes], [accounts["50204"]])
+			self.assertEqual(exempt_sale.total_taxes_and_charges, 0)
+		finally:
+			frappe.db.rollback(save_point="chart_vat")
+
+	@staticmethod
+	def _sales_invoice(customer, item):
+		"""A sales invoice with the taxes the desk gives it: the company's default template when the form opens (ERPNext's
+		onload), replaced by the party's Tax Rule when the customer is chosen."""
+		from erpnext.accounts.party import set_taxes
+		from erpnext.controllers.accounts_controller import (
+			get_default_taxes_and_charges,
+			get_taxes_and_charges,
+		)
+		from frappe.utils import add_days, nowdate
+
+		from rahparvaz.accounting.charts import vat
+
+		template = set_taxes(
+			customer,
+			"Customer",
+			nowdate(),
+			COMPANY,
+			tax_category=frappe.db.get_value("Customer", customer, "tax_category"),
+		) or get_default_taxes_and_charges(vat.SALES, company=COMPANY).get("taxes_and_charges")
+		return frappe.get_doc(
+			{
+				"doctype": "Sales Invoice",
+				"company": COMPANY,
+				"customer": customer,
+				"posting_date": nowdate(),
+				"due_date": add_days(nowdate(), 30),
+				"items": [{"item_code": item, "qty": 1, "rate": 1000}],
+				"taxes_and_charges": template,
+				"taxes": get_taxes_and_charges(vat.SALES, template),
+			}
+		).insert()
 
 	def _fiscal_year(self):
 		from erpnext.accounts.utils import FiscalYearError, get_fiscal_year
@@ -476,13 +576,14 @@ class TestFirstDocuments(IntegrationTestCase):
 			.name
 		)
 
-	def _customer(self):
+	def _customer(self, name="_Test Chart Customer", tax_category=None):
 		return (
 			frappe.get_doc(
 				{
 					"doctype": "Customer",
-					"customer_name": "_Test Chart Customer",
+					"customer_name": name,
 					"customer_type": "Company",
+					"tax_category": tax_category,
 					"customer_group": frappe.db.get_value("Customer Group", {"is_group": 0}, "name"),
 					"territory": frappe.db.get_value("Territory", {"is_group": 0}, "name"),
 				}
@@ -491,12 +592,13 @@ class TestFirstDocuments(IntegrationTestCase):
 			.name
 		)
 
-	def _item(self):
+	def _item(self, code="_Test Chart Service", taxes=()):
 		return (
 			frappe.get_doc(
 				{
 					"doctype": "Item",
-					"item_code": "_Test Chart Service",
+					"item_code": code,
+					"taxes": list(taxes),
 					"item_group": frappe.db.get_value("Item Group", {"is_group": 0}, "name"),
 					"is_stock_item": 0,
 					"stock_uom": "Nos",
@@ -599,7 +701,14 @@ class TestCompanyFromAnExistingOne(IntegrationTestCase):
 				self.assertFalse(
 					frappe.db.exists("Account", {"company": child.name, "account_name": name}), name
 				)
-			self.assertFalse(frappe.db.exists("Sales Taxes and Charges Template", {"company": child.name}))
+			self.assertFalse(
+				frappe.db.exists(
+					"Sales Taxes and Charges Template", {"company": child.name, "title": ("like", "%Iran%")}
+				)
+			)
+			from rahparvaz.accounting.charts import vat
+
+			self.assertEqual(vat.default_rate(child.name, vat.SALES, copied["50204"])[1], 10)
 			child.reload()
 			self.assertEqual(child.default_receivable_account, copied["20301"])
 			self.assertEqual(child.default_payroll_payable_account, copied["50201"])

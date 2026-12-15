@@ -27,6 +27,7 @@ import frappe
 from frappe import _
 
 from rahparvaz.accounting import charts
+from rahparvaz.accounting.charts import vat
 
 STATE_FLAG = "rahparvaz_chart_template"
 
@@ -143,6 +144,7 @@ def build(company):
 	company.set_default_accounts()
 	if company.default_cash_account:
 		company.set_mode_of_payment_account()
+	vat.seed(company.name)
 	_install_fixtures(company)
 
 
@@ -162,6 +164,7 @@ def build_copy(company):
 	company.set_default_accounts()
 	if company.default_cash_account:
 		company.set_mode_of_payment_account()
+	vat.seed(company.name)
 	_install_fixtures(company)
 
 

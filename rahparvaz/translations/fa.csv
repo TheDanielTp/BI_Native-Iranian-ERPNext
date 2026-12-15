@@ -275,6 +275,10 @@ Set the default cash account and save the company.,حساب پیش‌فرض صن
 {0} accounts; see the Account Classification Review.,{0} حساب؛ گزارش «بررسی طبقه‌بندی حساب‌ها» را ببینید.
 {0} accounts; see the Cash Flow view of the Account Classification Review.,{0} حساب؛ نمای جریان نقدی گزارش «بررسی طبقه‌بندی حساب‌ها» را ببینید.
 Unknown role {0}.,نقش ناشناخته {0}.
+Default Sales Taxes and Charges Template,الگوی پیش‌فرض مالیات و عوارض فروش
+Default Purchase Taxes and Charges Template,الگوی پیش‌فرض مالیات و عوارض خرید
+The template has no row on the {0} account.,این الگو ردیفی روی حساب {0} ندارد.
+"The template's rate is {0}%; the rate in force is {1}%.","نرخ این الگو {0}٪ است؛ نرخ جاری {1}٪ است."
 Discontinued Operation From,عملیات متوقف‌شده از تاریخ
 Comparative Restatement,تجدید ارائه ارقام مقایسه‌ای
 Comparative Restatement Line,ردیف تجدید ارائه ارقام مقایسه‌ای
