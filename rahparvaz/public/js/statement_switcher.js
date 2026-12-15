@@ -15,7 +15,11 @@
 	const SHARED = ["company", "finance_book", "cost_center", "project"];
 
 	function route_filters(report, target) {
-		const value = (name) => report.get_filter_value(name);
+		// An empty multi-select (cost centre, project) comes back as an empty list.
+		const value = (name) => {
+			const given = report.get_filter_value(name);
+			return Array.isArray(given) && !given.length ? null : given;
+		};
 		const filters = {};
 		for (const name of SHARED) if (value(name)) filters[name] = value(name);
 

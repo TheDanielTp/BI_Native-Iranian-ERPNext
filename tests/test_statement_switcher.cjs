@@ -120,7 +120,9 @@ test("from the position statement, the performance statements get the last year"
 test("from a performance statement, the position statement gets that year", () => {
 	const { switcher, routes } = load();
 	const page = new Page();
-	switcher.add(report_with(page, { company: "Co", fiscal_year: "1405", finance_book: "Tax" }));
+	switcher.add(
+		report_with(page, { company: "Co", fiscal_year: "1405", finance_book: "Tax", cost_center: [], project: [] })
+	);
 	page.groups[0].items[0].click();
 	assert.deepEqual(JSON.parse(JSON.stringify(routes[0][2])), {
 		company: "Co",
