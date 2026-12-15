@@ -170,6 +170,33 @@ class TestControl(NatureTestCase):
 		self.assertEqual(entry.docstatus, 1)
 		self.assertIn("_Test Nature Warn", self.messages())
 
+	def test_a_dry_run_collects_the_warnings_instead_of_showing_them(self):
+		warned = _ledger_account("_Test Nature Collected", self.kol)
+		self.set_control(warned, **{nature.CONTROL_FIELD: nature.WARN})
+		warnings = []
+		entry = _post([_dr(self.cash, 70), _cr(warned, 70)], flags={nature.WARNINGS_FLAG: warnings})
+		self.assertEqual(entry.docstatus, 1)
+		self.assertNotIn("_Test Nature Collected", self.messages())
+		self.assertEqual(len(warnings), 1)
+		account, leaf, side, amount, message = warnings[0]
+		self.assertEqual((account, leaf, side, amount), (warned, None, nature.DEBIT, -70))
+		self.assertIn("_Test Nature Collected", message)
+
+	def test_a_dry_run_is_still_refused_by_a_block_and_learns_the_warnings(self):
+		warned = _ledger_account("_Test Nature Collected Too", self.kol)
+		self.set_control(warned, **{nature.CONTROL_FIELD: nature.WARN})
+		warnings = []
+		frappe.db.savepoint("refused_dry_run")
+		try:
+			with self.assertRaises(frappe.ValidationError):
+				_post(
+					[_dr(self.cash, 150), _cr(self.moein, 100), _cr(warned, 50)],
+					flags={nature.WARNINGS_FLAG: warnings},
+				)
+		finally:
+			frappe.db.rollback(save_point="refused_dry_run")
+		self.assertEqual([row[0] for row in warnings], [warned])
+
 	def test_no_control_lets_it_pass_silently(self):
 		free = _ledger_account("_Test Nature Free", self.kol)
 		self.set_control(free, **{nature.CONTROL_FIELD: ""})
@@ -200,6 +227,20 @@ class TestExemptions(NatureTestCase):
 		first.cancel()
 		self.assertEqual(first.docstatus, 2)
 		self.assertIn("_Test Nature Cancel", self.messages())
+
+	def test_a_cancel_collects_into_the_list_when_given_one(self):
+		positive = _ledger_account("_Test Nature Cancel Collected", self.kol)
+		self.set_control(positive, **{nature.CONTROL_FIELD: ""})
+		first = _post([_dr(positive, 100), _cr(self.cash, 100)], day=1)
+		_post([_dr(self.cash, 100), _cr(positive, 100)], day=2)
+		self.set_control(positive, **{nature.CONTROL_FIELD: nature.BLOCK})
+		frappe.local.message_log = []
+		warnings = []
+		first.flags[nature.WARNINGS_FLAG] = warnings
+		first.cancel()
+		self.assertEqual(first.docstatus, 2)
+		self.assertNotIn("_Test Nature Cancel Collected", self.messages())
+		self.assertEqual([row[0] for row in warnings], [positive])
 
 
 class PerTafsiliCase(NatureTestCase):

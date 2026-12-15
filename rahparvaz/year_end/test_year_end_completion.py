@@ -1,7 +1,10 @@
 """Year-end completion (HK-A13): memorandum balances closed and carried, the year made final, clearing accounts that stop the
-close, the steps undone one at a time in reverse order, and the closed year refusing new postings. Synthetic books; run with
+close, other apps' checks through the year-end hook (HK-P2), the steps undone one at a time in reverse order, and the closed
+year refusing new postings. Synthetic books; run with
 ``bench --site <site> run-tests --module rahparvaz.year_end.test_year_end_completion``; everything is rolled back.
 """
+
+from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
@@ -67,6 +70,21 @@ def _post(day, rows, memorandum=None, submit=True):
 
 def _memorandum_balance(account, day):
 	return flt(memorandum_posting.balance(COMPANY, account, day))
+
+
+def _payroll_check(doc):
+	"""Stands in for another app's year-end check, such as the payroll app's."""
+	return [f"The payroll of Esfand {doc.fiscal_year} is not posted."]
+
+
+def _broken_check(doc):
+	raise RuntimeError("this check is broken")
+
+
+def _checks(*names):
+	return patch.object(
+		closing, "year_end_check_paths", return_value=[f"{__name__}.{name}" for name in names]
+	)
 
 
 class TestYearEndCompletion(IntegrationTestCase):
@@ -180,3 +198,27 @@ class TestYearEndCompletion(IntegrationTestCase):
 		self.assertIn("_Test YC Suspense", " ".join(closing.before_problems(doc)))
 		with self.assertRaises(frappe.ValidationError):
 			doc.run_step("temporary")
+
+	def test_another_apps_check_stops_every_step_under_its_title(self):
+		doc = self.closing_doc()
+		with _checks("_payroll_check"):
+			self.assertIn(
+				f"Rah Parvaz: The payroll of Esfand {YEAR} is not posted.", closing.before_problems(doc)
+			)
+			with self.assertRaises(frappe.ValidationError):
+				doc.run_step("temporary")
+		self.assertEqual(doc.status, closing.DRAFT)
+
+	def test_another_apps_check_does_not_stop_an_undo(self):
+		# A provision posted late means undoing the temporary closing; the payroll check must not trap that.
+		doc = self.closing_doc()
+		doc.run_step("temporary")
+		with _checks("_payroll_check"):
+			doc.undo_last_step()
+		self.assertEqual(doc.status, closing.DRAFT)
+
+	def test_a_check_that_cannot_run_is_itself_a_problem(self):
+		doc = self.closing_doc()
+		with _checks("_broken_check"):
+			problems = " ".join(closing.before_problems(doc))
+		self.assertIn(f"{__name__}._broken_check", problems)

@@ -25,6 +25,10 @@ are seen together. It does not run for:
   Voucher;
 * cancellations, which only warn: refusing one would trap the user, and the register already guards Permanent cancels.
 
+A caller that wants the warnings rather than a message (another app's dry run, such as payroll's trial posting) gives the voucher
+an empty list in ``doc.flags.rahparvaz_nature_warnings`` before submit or cancel: each warned row is added to it as
+``(account, leaf, nature, balance, message)`` instead of a popup. A ``Block`` still refuses the voucher with its message.
+
 Nature, control, group and the year-end counter account are inherited from the parent account (the Kol) like the
 classification (``financial_reporting/inheritance.py``), with their own "own" flag, so setting a nature does not freeze a
 Moein's category.
@@ -47,6 +51,8 @@ NATURES = (DEBIT, CREDIT)
 CONTROLS = (WARN, BLOCK)
 
 EXEMPT_FLAGS = ("in_import", "in_patch", "in_migrate", "in_install", "in_setup_wizard")
+# The voucher's own list for warnings, set by a caller that collects them instead of showing them (see the module docstring).
+WARNINGS_FLAG = "rahparvaz_nature_warnings"
 EXEMPT_DOCTYPES = ("Period Closing Voucher",)
 CACHE_KEY = "rahparvaz_nature_controls"
 
@@ -311,6 +317,29 @@ def _message(account, leaf, nature, amount):
 	)
 
 
+def _collected(doc, rows):
+	"""Add ``rows`` to the voucher's own warning list when its caller gave it one; True if it did."""
+	warnings = doc.flags.get(WARNINGS_FLAG)
+	if not isinstance(warnings, list):
+		return False
+	warnings.extend(
+		(account, leaf, nature, amount, _message(account, leaf, nature, amount))
+		for account, leaf, nature, _c, amount in rows
+	)
+	return True
+
+
+def _warn(doc, rows):
+	if rows and not _collected(doc, rows):
+		frappe.msgprint(
+			"<br>".join(
+				_message(account, leaf, nature, amount) for account, leaf, nature, _c, amount in rows
+			),
+			title=_("Account Nature"),
+			indicator="orange",
+		)
+
+
 def check_voucher(doc, method=None):
 	"""``on_submit`` of every submittable document: refuse or warn when an account ends on the wrong side."""
 	if _exempt(doc):
@@ -320,29 +349,19 @@ def check_voucher(doc, method=None):
 		return
 	blocked = [row for row in found if row[3] == BLOCK]
 	if blocked:
+		# A dry run still learns of the warned rows of a voucher that is refused.
+		_collected(doc, [row for row in found if row[3] != BLOCK])
 		frappe.throw(
 			"<br>".join(
 				_message(account, leaf, nature, amount) for account, leaf, nature, _c, amount in blocked
 			),
 			title=_("Account Nature"),
 		)
-	frappe.msgprint(
-		"<br>".join(_message(account, leaf, nature, amount) for account, leaf, nature, _c, amount in found),
-		title=_("Account Nature"),
-		indicator="orange",
-	)
+	_warn(doc, found)
 
 
 def warn_on_cancel(doc, method=None):
 	"""``on_cancel``: a cancellation that leaves an account on the wrong side only warns."""
 	if _exempt(doc):
 		return
-	found = contrary_rows(doc, cancelled=True)
-	if found:
-		frappe.msgprint(
-			"<br>".join(
-				_message(account, leaf, nature, amount) for account, leaf, nature, _c, amount in found
-			),
-			title=_("Account Nature"),
-			indicator="orange",
-		)
+	_warn(doc, contrary_rows(doc, cancelled=True))

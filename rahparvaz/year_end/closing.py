@@ -27,6 +27,9 @@ DRAFT_DOCTYPES = (
 	"Delivery Note",
 	"Purchase Receipt",
 )
+# Other apps' checks before every step: dotted paths in their hooks.py, each called as ``check(doc)`` with this Year End
+# Closing and returning problem texts (see ``hooked_problems``).
+YEAR_END_CHECKS_HOOK = "rahparvaz_year_end_checks"
 DRAFT, TEMPORARY_CLOSED, NATURE_ADJUSTED, PERMANENT_CLOSED, OPENED, REVERSED = (
 	"Draft",
 	"Temporary Accounts Closed",
@@ -63,9 +66,9 @@ def year_dates(doc):
 
 
 def before_problems(doc):
-	"""Problems that stop any step: accounts, fiscal years, drafts, whether the books balance, an earlier open year, and
-	what ERPNext's own ledgers would refuse or misreport (stock, registered assets, a Period Closing Voucher, foreign-currency
-	residues)."""
+	"""Problems that stop any step: accounts, fiscal years, drafts, whether the books balance, an earlier open year, what
+	ERPNext's own ledgers would refuse or misreport (stock, registered assets, a Period Closing Voucher, foreign-currency
+	residues), and other apps' checks (``hooked_problems``). An undo is never stopped."""
 	problems = engine.check_accounts(doc.company, accounts(doc))
 	_start, end, opening = year_dates(doc)
 	problems += clearing_problems(doc, end)
@@ -89,6 +92,30 @@ def before_problems(doc):
 				end, flt(debit), flt(credit)
 			)
 		)
+	return problems + hooked_problems(doc)
+
+
+def year_end_check_paths():
+	return frappe.get_hooks(YEAR_END_CHECKS_HOOK)
+
+
+def hooked_problems(doc):
+	"""Problems other apps report through the ``rahparvaz_year_end_checks`` hook, each shown under the title of the app that
+	registered it (the app of the path's first part), so the user knows where to go. A check gets this Year End Closing
+	(company, fiscal year, dates) and returns a list of texts, or nothing. A check that fails is itself a problem: a close
+	must not go ahead because another app's check could not run."""
+	problems = []
+	for path in year_end_check_paths():
+		app = path.split(".", 1)[0]
+		title = _((frappe.get_hooks("app_title", app_name=app) or [app])[0])
+		try:
+			found = frappe.get_attr(path)(doc) or []
+		except Exception:
+			frappe.log_error(title=f"Year-end check {path}")
+			found = [_("The check {0} could not run; see the Error Log.").format(path)]
+		if isinstance(found, str):
+			found = [found]
+		problems += [f"{title}: {problem}" for problem in found]
 	return problems
 
 
