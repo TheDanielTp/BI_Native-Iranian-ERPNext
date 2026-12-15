@@ -128,6 +128,21 @@ class NatureTestCase(IntegrationTestCase):
 
 
 class TestInheritance(NatureTestCase):
+	def test_a_change_of_nature_alone_is_not_a_change_of_the_chart(self):
+		# ERPNext refuses any change to a child company's account that the parent company lacks; nature settings are not
+		# part of the chart, as the category is not.
+		from rahparvaz.financial_reporting.inheritance import allow_classification_in_child_company
+
+		doc = frappe.get_doc("Account", self.moein)
+		doc._doc_before_save = frappe.get_doc("Account", self.moein)
+		doc.set(nature.CONTROL_FIELD, nature.WARN)
+		doc.set(nature.OWN_FIELD, 1)
+		allow_classification_in_child_company(doc)
+		self.assertTrue(doc.flags.ignore_root_company_validation)
+		doc.account_name = doc.account_name + " renamed"
+		allow_classification_in_child_company(doc)
+		self.assertFalse(doc.flags.ignore_root_company_validation)
+
 	def test_a_moein_takes_its_kols_settings(self):
 		values = frappe.db.get_value(
 			"Account", self.moein, [nature.NATURE_FIELD, nature.CONTROL_FIELD, nature.OWN_FIELD], as_dict=True

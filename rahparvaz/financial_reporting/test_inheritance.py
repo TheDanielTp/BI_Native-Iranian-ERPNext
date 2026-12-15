@@ -222,6 +222,18 @@ def check_child_company_classification():
 		doc.set(NATURE_FIELD, OTHER_EXPENSES)
 		doc.save()
 		assert _classification(account)[:2] == (ADMIN, OTHER_EXPENSES)
+		# The nature and cash-flow settings are classification too.
+		from rahparvaz.accounting import nature
+		from rahparvaz.financial_reporting import cash_flow
+
+		doc.reload()
+		doc.set(nature.NATURE_FIELD, nature.DEBIT)
+		doc.set(cash_flow.ITEM_FIELD, cash_flow.OPERATIONS)
+		doc.save()
+		assert frappe.db.get_value("Account", account, [nature.NATURE_FIELD, cash_flow.ITEM_FIELD]) == (
+			nature.DEBIT,
+			cash_flow.OPERATIONS,
+		)
 		doc.reload()
 		doc.account_name = doc.account_name + " renamed"
 		try:
