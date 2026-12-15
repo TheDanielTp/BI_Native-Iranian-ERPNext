@@ -196,6 +196,7 @@ Fiscal Year {0}: the statement result {1} differs from the ledger {2} by {3}. Ac
 No previous fiscal year exists for this company; the comparative column is not shown.,برای این شرکت سال مالی قبلی وجود ندارد؛ ستون مقایسه‌ای نمایش داده نمی‌شود.
 This statement is incomplete,این صورت ناقص است
 Iranian Statement of Comprehensive Income,صورت سود و زیان جامع
+Iranian Statement of Changes in Equity,صورت تغییرات در حقوق مالکانه
 Discontinued Operation From,عملیات متوقف‌شده از تاریخ
 Comparative Restatement,تجدید ارائه ارقام مقایسه‌ای
 Comparative Restatement Line,ردیف تجدید ارائه ارقام مقایسه‌ای

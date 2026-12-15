@@ -94,6 +94,22 @@
    "indent": 0,
    "is_default_module": 0,
    "keep_closed": 0,
+   "label": "Iranian Statement of Changes in Equity",
+   "link_to": "Iranian Statement of Changes in Equity",
+   "link_type": "Report",
+   "open_in_new_tab": 1,
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "added": 0,
+   "child": 1,
+   "collapsible": 1,
+   "hidden": 0,
+   "icon": "",
+   "indent": 0,
+   "is_default_module": 0,
+   "keep_closed": 0,
    "label": "Iranian Trial Balance",
    "link_to": "Iranian Trial Balance",
    "link_type": "Report",
@@ -608,7 +624,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-12-13 12:00:00.000000",
+ "modified": "2026-12-15 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Rah Parvaz",
  "name": "Iranian Accounting",
