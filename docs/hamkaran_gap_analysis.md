@@ -1,19 +1,24 @@
 # Rahkaran comparison: gap analysis and phased plan
 
-Status: **v4 for the owner's approval, 2026-12-13.** Revised and agreed after an independent review (four rounds). Nothing in this plan
-is built. Each item is built only after the owner approves it.
+Status: **v4, 2026-12-13; updated 2026-12-15.** Revised and agreed after an independent review (four rounds). Phase 1a is built and
+live (Progress below); everything else waits for the owner's approval. §4.6 now holds what was agreed with the payroll session on
+2026-12-15.
 
 ## Progress
 
 The owner approved phase 1a on 2026-12-13 and answered Q2: posting into a locked range is allowed with the changer role and a
-reason.
+reason. Phase 1a went live on rahparvaz.localhost on 2026-12-13 (71229e1; the audit session's rollback checks found that an account
+rename failed on the nature cache hook, fixed in df27861). The browser check of 2026-12-14 found one fault: the collapsed «ماهیت
+حساب» section on Account had taken in ERPNext's account type, tax rate, freeze, balance-must-be and include-in-gross fields. The fix
+(the section moves after the Tafsili rules section) and a fix for the memorandum guard check (the year end reads memorandum balances
+through `memorandum/posting.py`) are on the branch, not yet tested or deployed.
 
 | Item | State |
 |---|---|
-| HK-A3 nature control | Built on branch `claude/awesome-kowalevski-3c00ac`:<br>• fields with Kol → Moein inheritance;<br>• the check after each voucher, with its exemptions;<br>• the Contrary Nature Balances report;<br>• the Tafsili health check now uses the account's own nature;<br>• the optional year-end nature adjustment and its reversal after the opening.<br>Tests: `accounting.test_nature` (20), `year_end.test_nature_adjustment` (6). Not deployed. |
-| HK-A25 locked range | Built on the same branch:<br>• the stored permanent-through date, which moves back only by the changer with a reason;<br>• the closing-exists rule;<br>• "Submit with a Reason" (the voucher becomes Permanent and the reason goes to its trail);<br>• the Data Import reason field;<br>• the year-end tool exempt by voucher;<br>• memorandum entries checked;<br>• the closed-year rule no longer exempts imports.<br>Tests: `register.test_locked_range` (10). Not deployed. |
-| HK-A13 year-end completion | Built on the same branch:<br>• memorandum balances closed and reopened in memorandum-only vouchers;<br>• "make the year Final after the opening" (on by default; reversing the closing reopens the year);<br>• "Undo the Last Step", which undoes the steps one at a time in reverse order;<br>• clearing accounts that must be zero before any step;<br>• stock and ERPNext Asset refusals kept (HK-S1, HK-N4).<br>Tests: `year_end.test_year_end_completion`. |
-| HK-A7 legal-books run | Owner Q3 (2026-12-13): memorandum rows stay out. Built on the same branch:<br>• the submittable **Legal Books Run**: locked vouchers only, in register order, summed per Kol per day or per voucher, with entry and page numbers that continue the year's previous run;<br>• the prints **Legal Journal** and **Legal General Ledger**, with page carry-forward (each Kol on its own pages);<br>• the audit workbook (journal and trial balance), for an audit such as social security's.<br>The electronic commercial books file waits for the official specification (Q7). Tests: `legal_books.test_legal_books`. |
+| HK-A3 nature control | Built on branch `claude/awesome-kowalevski-3c00ac`:<br>• fields with Kol → Moein inheritance;<br>• the check after each voucher, with its exemptions;<br>• the Contrary Nature Balances report;<br>• the Tafsili health check now uses the account's own nature;<br>• the optional year-end nature adjustment and its reversal after the opening.<br>Tests: `accounting.test_nature` (20), `year_end.test_nature_adjustment` (6). Live since 2026-12-13. |
+| HK-A25 locked range | Built on the same branch:<br>• the stored permanent-through date, which moves back only by the changer with a reason;<br>• the closing-exists rule;<br>• "Submit with a Reason" (the voucher becomes Permanent and the reason goes to its trail);<br>• the Data Import reason field;<br>• the year-end tool exempt by voucher;<br>• memorandum entries checked;<br>• the closed-year rule no longer exempts imports.<br>Tests: `register.test_locked_range` (10). Live since 2026-12-13. |
+| HK-A13 year-end completion | Built on the same branch:<br>• memorandum balances closed and reopened in memorandum-only vouchers;<br>• "make the year Final after the opening" (on by default; reversing the closing reopens the year);<br>• "Undo the Last Step", which undoes the steps one at a time in reverse order;<br>• clearing accounts that must be zero before any step;<br>• stock and ERPNext Asset refusals kept (HK-S1, HK-N4).<br>Tests: `year_end.test_year_end_completion`. Live since 2026-12-13. |
+| HK-A7 legal-books run | Owner Q3 (2026-12-13): memorandum rows stay out. Built on the same branch:<br>• the submittable **Legal Books Run**: locked vouchers only, in register order, summed per Kol per day or per voucher, with entry and page numbers that continue the year's previous run;<br>• the prints **Legal Journal** and **Legal General Ledger**, with page carry-forward (each Kol on its own pages);<br>• the audit workbook (journal and trial balance), for an audit such as social security's.<br>The electronic commercial books file waits for the official specification (Q7). Tests: `legal_books.test_legal_books`. Live since 2026-12-13. |
 
 ## 1. Scope and method
 
@@ -170,23 +175,51 @@ items, fixes or owner decisions needed first.
 | HK-U3 | Report filter forms: level builder and drill tabs. | with HK-A1 / HK-A2 | — | — |
 | HK-U4 | Settings as one searchable tree per module. | no action | — | — |
 
-### 4.6 HR and payroll (for the payroll session; compared with `hr_payroll_design.md`)
+### 4.6 HR and payroll (agreed with the payroll session, 2026-12-15)
 
-| ID | Finding (Rahkaran) | Our design | Action | Pri |
-|---|---|---|---|---|
-| HK-H1 | **Employee tax groups by region** and the **statutory exemption kinds** with combination rules. | Not in the design. | **add** to the design | P1 |
-| HK-H2 | **Insurance file extraction modes** (current, overdue to this year, overdue to earlier years), commission rate (پورسانتاژ), separate files per overdue month, contract row. | Contract row yes; the rest not; file layout open (D7). | **improve** | P1 |
-| HK-H3 | **Comprehensive code** for foreign nationals. | Not in the design (also missing in party identity, HK-X2). | **add** | P2 |
-| HK-H4 | **Cost spread by dated lists** of cost centers or projects per employee. | One cost center and project per site. | **improve** | P2 |
-| HK-H5 | **Per-employee calculation status** and a "checked" stage for manual figures. | The whole month moves together. | consider | P3 |
-| HK-H6 | **Loans**: cap, interest, placement of the extra instalment, status chain. | Simpler deduction plans. | **improve** | P3 |
-| HK-H7 | **Orders from templates** with a two-step approval; the order sets the employee's status and the insurance end date. | Single-step orders. | consider | P3 |
-| HK-H8 | **Bank-file layouts defined by the user.** | Coded exporters. | consider | P3 |
-| HK-H9 | **Prior work history** with insurance days; severance history. | Partly (migration with opening balances). | **improve** | P2 |
-| HK-H10 | **Free-dimension pay review.** | Fixed reports. | consider | P3 |
-| HK-H11 | **User-defined factor catalog and formula builder.** | A fixed engine, by choice. | no action, by design (§7); to confirm | — |
+The payroll session owns the HR and payroll design (`docs/hr_payroll_design.md`, app `iranian_erpnext_hr`). On the owner's request
+the two sessions compared plans on 2026-12-15 and agreed what follows. Rahkaran is one reference: where the payroll design is
+stronger (segments within a month, recalculation both ways, month locks, an explanation for every rial, payment in parts,
+provisions, leave and attendance), it stays as it is. Everything below is a **proposal for the owner**; nothing is built without
+the owner's go-ahead. The payroll session records its side in its own design (a proposal section, a new D20, and changes to D4,
+D6 and D7).
 
-What our design has and Rahkaran lacks: month locks, retroactive recalculation, explainability, payment in parts, provisions.
+| ID | Finding (Rahkaran) | Agreed | Pri |
+|---|---|---|---|
+| HK-H1 | Employee tax groups by region and statutory exemption kinds, with combination rules. | A dated tax group and a list of exemption kinds on the employee's tax status. Rates and combination rules are parameter-set values, all marked S. The kinds seen in Rahkaran's labels are a checklist for the tax specialist, not evidence (new D20). | P1 |
+| HK-H2 | Insurance file kinds (current, overdue to this year, overdue to earlier years), commission rate (پورسانتاژ), one file per overdue month. | Explicit list kinds that extend the supplementary lists; one file per overdue month as an option; the commission on the contract row. Layouts wait for D7; whether overdue months are insured like the main list is D6. | P1 |
+| HK-H3 | Comprehensive code for foreign nationals. | Defined once in `party_identity` (on Employee too) with HK-X2, by this plan; the payroll lists read it. | P2 |
+| HK-H4 | Cost spread by dated lists of cost centres or projects. | An optional dated split per employee over cost centres or projects; the site stays the default. | P2 |
+| HK-H5 | Per-employee calculation status. | The month keeps moving as a whole, on purpose. A "held / checked" mark per slip in the variance review, with no change of state. | P3 |
+| HK-H6 | Loans: cap, interest, placement of the extra instalment, status chain. | A cap per loan type, a status chain and the placement of the remainder. Interest only as an optional policy item; a cheap employer loan as a benefit in kind goes to D20. | P3 |
+| HK-H7 | Orders from templates with a two-step approval; status after issue. | Two-step approval through Frappe Workflow (configuration, per company). New order kinds Suspension and Return, with no pay while suspended; their insurance effect joins D6. | P3 |
+| HK-H8 | Bank-file layouts defined by the user. | A declarative layout document (columns, separator, widths, encoding, date style) instead of coded exporters. | P3 |
+| HK-H9 | Prior work history with insurance days; severance history. | Service in the **group's own companies**, with whether severance was settled at each move; whether a group carries service joins D4. Outside history is an HR record only. | P2 |
+| HK-H10 | Free-dimension pay review. | A pivot report over the calculation lines (person, site, cost centre, project, item, month, belongs-to month). | P3 |
+| HK-H11 | User-defined factor catalogue and formula builder. | **Joint recommendation: keep the fixed engine** (legal values in dated parameter sets, an explanation for every rial, golden cases). Company items stay "amount given"; two optional rule kinds if the owner wants more: a percentage of a named base, and an amount per covered person, each with a minimum and maximum. Owner Q11. | — |
+| HK-H12 | SSO job code on each list row. | A code on the designation or job class, from the SSO's job list (P1, with D7). A versioned organisation tree is P3. | P1 |
+| HK-H13 | Eid run options (increase, decrease or replace the days); severance rate. | An override of the days per person with a reason on the settlement's Eid line; a severance rate above 1 only if D4 allows it. | P3 |
+| HK-H14 | Payroll voucher lines carry the SSO workshop. | If a company gives its SSO payable account an "insurance workshop" Tafsili layer, the posting fills it, as for the person layer; no layer is required. | P3 |
+
+Not taken over: organisation types beyond the SSO workshop and the tax office (health, pension and supplementary insurance are
+deduction types with a payee), and the AI anomaly check (the rule-based variance review stays).
+
+#### 4.6.1 Shared interfaces (agreed)
+
+| ID | Interface | Side | Pri |
+|---|---|---|---|
+| HK-P1 | **Locked range.** Every payroll document that posts (posting, payment, remittance, provision, settlement, and their cancels) takes a reason, used only when `register.lock.why_locked` says the date is locked. With `status.may_change()` and a reason, payroll sets `frappe.flags.register_reason` around submit or cancel, as "Submit with a Reason" does. The date is never moved. The Payroll Month shows the lock and warns when inputs are approved. No exemption for payroll. | payroll | P1 |
+| HK-P2 | **Year-end hook** `rahparvaz_year_end_checks`: dotted paths in any app's hooks, each called as `check(doc)` with the Year End Closing and returning problem strings, shown with the app's title and refusing the step. Payroll checks for months of the fiscal year not Posted, provisions due at the year end not posted, and settlements of the year in draft, all before the **temporary closing** (a provision after it would miss the P&L closing). | this plan (hook), payroll (checks) | P1 |
+| HK-P3 | **Nature warnings in a dry run.** If a voucher carries `flags.rahparvaz_nature_warnings = []` before submit, Warn rows go into that list instead of a popup; Block still refuses. Payroll's dry run lists them with its other problems. `accounting.nature.contrary_rows` already exists. | this plan | P2 |
+| HK-P4 | **Chart roles for payroll** (with HK-A11): wages expense, employer insurance expense, wages payable, net rounding, SSO payable, salary-tax payable, employee advances, employee loans, savings fund payable, and expense and liability for each of the Eid, severance and leave-pay provisions. Payroll Company Settings offers "make the default Payroll Account Set from the chart's roles". | this plan (roles), payroll (the offer) | P2 |
+| HK-P5 | **Personnel Tafsili**: one mechanism in `rahparvaz.tafsili` (HK-D1), called from payroll's hire step; until decision B7 the hire step makes a manual offer. | this plan | P2 |
+| HK-P6 | **Exporters and official files**: one convention for both apps (a registry of formats by name and version, the format chosen on the document being filed, golden files, the snapshot separate from the writer). Payroll goes first with the bank layout (HK-H8); the e-books file of HK-A7 follows it. One request to the owner for every format (Q7). | both | P1 |
+| HK-P7 | **Contracting**: payroll's Insurance Contract Row links to the future contract document of HK-N5 and keeps no copy. | both, later | P2 |
+
+Settled without work: wages payable never goes on the year-end clearing list; payroll vouchers enter the legal books like any other
+once Permanent; guarantees recorded as memorandum entries are carried by the year end. The routine order for both teams: payroll
+months are Posted before accounting makes the month Permanent, and the yearly provision and settlements are posted before the
+year-end temporary closing.
 
 ### 4.7 Imports
 
@@ -450,7 +483,9 @@ The dependency order holds:
 
 **Phase 3:** HK-A12, A15, A16, A17, A19, A20, A21, T7, T11, T12, U1, U2, I2, N1–N3, S1, S2, then HK-A22 (own design).
 
-**HR and payroll:** HK-H1–H11 go to the payroll session, which owns the design. H1 and H2 matter before the first real filing.
+**HR and payroll:** HK-H1–H14 are agreed with the payroll session (§4.6) and go into its design; H1, H2 and H12 matter before the
+first real filing. On this plan's side, HK-P2 (year-end hook) and HK-P3 (nature warnings in a dry run) are small and fit with phase
+1b; HK-P4 ships with HK-A11, HK-P5 with HK-D1, HK-H3 with HK-X2, and the e-books exporter follows HK-P6.
 
 ## 7. Where we differ from Rahkaran on purpose (no action)
 
@@ -458,8 +493,8 @@ The dependency order holds:
 - **The memorandum ledger** outside the GL; Rahkaran keeps memorandum accounts in group 9 with balancing counter accounts.
 - **Sayad registry inquiry** is out of scope (roadmap decision 8).
 - **Several ledgers per company and two reporting currencies**: little need in our companies; on request only.
-- **Payroll's fixed engine** instead of a user-defined factor catalog and formula builder: the payroll design's choice, for the
-  payroll session and the owner to confirm.
+- **Payroll's fixed engine** instead of a user-defined factor catalog and formula builder: the joint recommendation of both sessions
+  (HK-H11), for the owner to confirm (Q11).
 - **Rahkaran's sample chart file** is not downloaded. Our templates come from the public Audit Organization model, which removes any
   risk of deriving ours from theirs.
 
@@ -473,11 +508,19 @@ The dependency order holds:
 4. **Treasury vouchers (HK-T9):** one سند per treasury document, or combined by day?
 5. **Aging (HK-A9):** stay with person layers (roadmap decision 5), or reopen it for other layers?
 6. **Automatic Tafsili (HK-D1):** confirm roadmap decision 15 / B7 first.
-7. **Official specifications:** can you obtain the electronic commercial books, Moadian, social-security and salary-tax file
-   specifications? HK-A7's file, HK-X3 and the payroll files depend on them.
+7. **Official specifications:** can you obtain the file specifications for the electronic commercial books, Moadian, the social
+   security list (DSKKAR and DSKWOR), the salary-tax list and your banks' payroll transfers? HK-A7's file, HK-X3 and the payroll
+   files (payroll D7) depend on them. This is one request for both sessions (HK-P6). **Proposed with it** (agreed with the payroll
+   session): you export one past month's insurance files and tax file from Rahkaran yourself and hand them over, so the file
+   structure can be read. Conditions: only the structure is read (field names, types, widths, encoding); the files stay outside
+   every repository and test site; no values are copied into code, tests or documents; the files are deleted afterwards; the
+   official specification stays the authority.
 8. **Fiscal years (AUDIT Q15):** fix the four misaligned years (H-18) before monthly periods (HK-A4)?
 9. **Holding (HK-A22):** should a shared chart for the Fund and its children come before or after the name-harmonization decisions?
 10. **ERPNext's own charts for Iran (HK-A11):** the setup wizard and Company form would offer only our templates for country Iran,
     because an ERPNext chart brings back the 7% tax rows and the «Expense Claims» ledger. Is that acceptable?
-11. **Payroll engine (HK-H11):** confirm, with the payroll session, the fixed calculation engine instead of a user-defined formula
-    builder.
+11. **Payroll engine (HK-H11):** both sessions recommend the fixed calculation engine instead of a user-defined formula builder.
+    Confirm, and say whether you want the two optional rule kinds (a percentage of a named base; an amount per covered person).
+12. **Shared interfaces (§4.6.1):** approve HK-P2 (a year-end hook that lets the payroll app stop the closing while payroll of the
+    year is unposted) and HK-P3 (nature warnings collected in payroll's dry run instead of popups) for this plan's side, and HK-P1
+    and the payroll checks of HK-P2 for the payroll session's side?
