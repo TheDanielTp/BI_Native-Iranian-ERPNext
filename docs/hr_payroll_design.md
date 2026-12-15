@@ -1,8 +1,9 @@
 # Iranian HR and payroll — design
 
-Status: 2026-12-13. Slices 0 to 4 are built in the app `iranian_erpnext_hr` and tried on a separate test site with made-up
-people (3.3, 5.7, 8.5, 9.5, 15.1). Salary slips can be made, approved, recalculated, posted, paid and remitted; provisions (11.2), the
-settlement and the statutory lists are slice 5 and not built, so a month cannot be filed or closed except as a trial. No parameter set with real values has been entered, and the app is installed on no site with real books. The document replaces the two
+Status: 2026-12-15. Slices 0 to 6 are built in the app `iranian_erpnext_hr` and tried on a separate test site with made-up
+people (3.3, 5.7, 8.5, 9.5, 10.4, 11.4, 12.1, 15.1). Salary slips can be made, approved, recalculated, posted, paid and remitted; the
+lists, settlements, provisions, leave and attendance are built; slice 7 (HR processes) is not. 15.4 proposes additions from the
+comparison with Rahkaran, approved by the owner on 2026-12-15 and not yet built. No parameter set with real values has been entered, and the app is installed on no site with real books. The document replaces the two
 reviews of 2026-10-18 and 2026-10-20, which were only given in chat. Checked against frappe 16.56.0, erpnext 16.55.0 and hrms 16.53.2.
 
 How it is written:
@@ -10,7 +11,7 @@ How it is written:
 * It follows the standing rules of this app. The design follows the Iranian standard, not one company's data; what differs
   between companies is configuration they own. The company decides its accounts and its Tafsili (تفصیلی) structure.
 * **Open legal questions stay open.** Where the law has two credible readings, the design has a named switch with no default, and
-  payroll cannot be enabled until the company has chosen. The questions are D1–D8 and D13–D16 in section 14.
+  payroll cannot be enabled until the company has chosen. The questions are D1–D8, D13–D16, D19 and D20 in section 14.
 * Legal evidence is marked **O** (official text read), **OM** (official document read from a mirror), **S** (secondary source only)
   or **U** (unresolved). An S value must be checked against the official circular before it goes into a parameter set.
 
@@ -1510,9 +1511,9 @@ building can start without them. A company cannot go live without them.
 | D1 | Circular 200/1405/59 (27 Mehr 1405): its exact text, its effective date, the treatment of earlier months of 1405. Reports say the housing, family, child and household allowances are outside salary tax only within the amounts approved by the Cabinet or the Supreme Labour Council (S) | Tax | Go-live |
 | D2 | Base of overtime, night, shift and holiday premiums; 7.33 or 22/3 hours; holiday premium | Labour law | Go-live |
 | D3 | Esfand of 29 days; part-month share of monthly allowances; the details in 7.3; whether the yearly raise also applies to the seniority base and the other fixed-wage items (5.4); the age at which the child allowance ends; the probation lengths of Art. 11 | Labour law | Go-live |
-| D4 | Severance base; days for resignation and death; whether a yearly payment is final or on account; how a part year of service is counted (days ÷ 365 or months ÷ 12); whether Arts. 44 and 45 limit what a termination deducts | Labour law, management | Settlement |
+| D4 | Severance base; days for resignation and death; whether a yearly payment is final or on account; how a part year of service is counted (days ÷ 365 or months ÷ 12); whether Arts. 44 and 45 limit what a termination deducts; whether a group of companies carries service when a person moves between them, and whether a company may pay severance above the law (15.4, P5 and P12) | Labour law, management | Settlement |
 | D5 | Share of the employee's 7% deducted from taxable pay; monthly or year-to-date method; the exemption for a part month, and whether the other brackets follow it | Tax | Go-live |
-| D6 | Insurable items one by one; rounding; part-time floor; two workshops in a month; small-workshop relief in 1405; retroactive pay; maternity days; insured days of hourly contracts | SSO branch | Go-live, lists |
+| D6 | Insurable items one by one; rounding; part-time floor; two workshops in a month; small-workshop relief in 1405; retroactive pay; maternity days; insured days of hourly contracts; suspension (insured days, the SSO end date) and the overdue list kinds (15.4, P2 and P6) | SSO branch | Go-live, lists |
 | D7 | The official file formats of the insurance list and the tax list | Management, from the SSO and tax office | Export |
 | D8 | Eid base; leave pay base; leave above the carry-forward limit | Labour law | Settlement |
 | D13 | Mission allowance in salary tax | Tax | Go-live, if used |
@@ -1520,6 +1521,7 @@ building can start without them. A company cannot go live without them.
 | D15 | Part-time contracts: which allowances are paid by share; minimum wage, raise and seniority step of part-time and hourly contracts (5.4) | Labour law | Go-live, if used |
 | D16 | Apprentices, foreign workers, free zones | Labour law, tax | Only if used |
 | D19 | Yearly leave in hard and harmful jobs (Art. 64); leave of part-time and hourly contracts; the earned share paid by a settlement before the year end; whether work before a shift, and work on a rest day beyond a shift, is overtime (12.1) | Labour law | Leave and attendance |
+| D20 | Salary-tax groups (regional discount, exempt zones, other legal exemptions) and exemption kinds of persons, their rates and which kinds may be combined; the tax treatment of a cheap employer loan. Rahkaran's labels name, as leads to read only: less-developed regions (labelled 50%), science parks, Art. 12 of the production-support law, war veterans, children of martyrs, freed prisoners of war, armed forces, foreign experts (Art. 91), double-tax treaties, the Ministry of Intelligence employment law, combatants, disabled persons (Art. 25 of the disability support law), the family and youth-of-population law (Art. 18) (15.4, P1 and P8) | Tax | Go-live |
 
 **Product and organisation**
 
@@ -1575,6 +1577,70 @@ come as deduction plans with an opening balance. Every total is compared with th
 * Adapter tests compare a saved slip with the engine, and run again after every HRMS update before it is deployed.
 * All fixtures are synthetic companies. Real companies' months are used only for the acceptance of 15.2 and stay out of the
   repository.
+
+### 15.4 What the Rahkaran comparison adds (approved by the owner 2026-12-15)
+
+At the owner's request, this design was compared with the Hamkaran research session, which studied a live Rahkaran site read-only
+(`docs/hamkaran_gap_analysis.md` on its branch, items HK-H1–H11 and its C/D points). The owner's rule: we learn from Rahkaran and are not
+limited to its modules. What Rahkaran showed is option labels, fields and messages, never formulas, layouts or values, so nothing
+below is legal evidence; legal points go to section 14. **The owner approved this section as written on 2026-12-15. Nothing here is
+built yet;** when each item is built is still to be decided (item 1 below).
+
+**What this design keeps, where Rahkaran is weaker or different on purpose**
+
+* **The fixed engine (HK-H11).** Rahkaran builds pay, Eid, leave, severance and even bank files with a formula language that users
+  write. This design keeps a fixed engine whose legal values are dated parameter sets, whose every rial has an explanation, and which
+  217 golden cases test; formulas written by users would lose all three. Companies define their own pay items within the engine's
+  kinds ("amount given" per day or month on an order, or once in a batch). **Joint recommendation of both sessions; confirmed by the owner 2026-12-15.**
+  If more is wanted, two optional rule kinds would be added rather than a language: a percentage of a named base, and an amount per
+  covered person, each with a minimum and a maximum.
+* Month-level approval stays (all slips or none, locks); Rahkaran's per-person status becomes only a mark (below).
+* The variance review (8.2), with rules a person can explain, stays instead of Rahkaran's AI anomaly check.
+* Segments within a month, two-way recalculation, explanations, month locks, payment in parts with returns, provisions of all three
+  kinds, leave and attendance: Rahkaran as licensed has none of these or less.
+
+**Additions to this design**
+
+| # | Addition | Where | Priority |
+|---|---|---|---|
+| P1 | **Tax group and exemption kinds** on the employee's dated tax status: group (normal, regional discount, exempt zone, other legal exemption) and a list of exemption kinds. Rates and combination rules are values of the salary-tax parameter set, marked S until read. The kinds Rahkaran lists are recorded under D20 as leads only | 4.2, 5.1 | P1 |
+| P2 | **Insurance list kinds:** main, overdue to this year, overdue to earlier years, with one file per overdue month as an option; recalculated earlier months fill the overdue kinds. A **commission rate** (پورسانتاژ) on the contract row. Layouts wait for D7 | 10, 4.4 | P1 |
+| P3 | **Insurance job code** (کد شغل بیمه) on the designation, from the SSO's job list; every row of the insurance list needs one | 4, 10 | P1 |
+| P4 | **Cost spread:** an optional dated split per employee over cost centres or projects with shares; the site stays the default | 4.4, 9.1 | P2 |
+| P5 | **Service in group companies:** per group company, the dates and whether severance was settled at the move. Earlier outside employers are an HR and SSO record only and change no pay (the seniority step and severance count this employer's service). Severance already paid by this employer is carried | 5, 11 | P2 |
+| P6 | **Suspension and return** as order kinds: no pay and no insured days while suspended, the SSO end date on suspension (D6). The End order also sets the SSO end date | 5.3 | P2 |
+| P7 | **Two-step order approval** (HR, then payroll) as a Frappe Workflow on Personnel Order, which a company configures; the order's effects stay at the final submit | 5.3, 13 | P3 |
+| P8 | **Loans:** a cap per loan type, a status chain, the placement of the rounding remainder (first or last instalment); interest only as an optional policy item (its tax treatment is D20) | 6.3 | P3 |
+| P9 | **Bank files from a declarative layout** (fields, order, widths, padding, separator, encoding, date style, header and footer) that a company adds without code, instead of coded exporters | 9.3 | P3 |
+| P10 | A **"checked" or "held" mark** per slip in the variance review; it changes no state | 8.2 | P3 |
+| P11 | A **pay review pivot** over the calculation lines (person, site, cost centre, project, item, month, belongs-to month) | 13 | P3 |
+| P12 | **Eid run options:** increase, decrease or replace a person's Eid days, with a reason. A severance rate above 1 only if D4 allows paying above the law | 11 | P3 |
+| P13 | **Foreign nationals' code** (کد فراگیر) read from rahparvaz party identity (the research plan's HK-X2 defines it once, on Employee too) for the lists | 5.1, 10 | P2 |
+
+**Interfaces with the accounting plan (rahparvaz)**
+
+| # | Agreement | Who builds |
+|---|---|---|
+| I1 | **Locked range** (HK-A25, live since 2026-12-13). Payroll gets no exemption. The Payroll Month shows `rahparvaz.register.lock.why_locked` for its end date and warns when the inputs are approved. Every payroll document that posts (posting, payment, remittance, provision, settlement, and their cancels) gets a reason field used only when the date is locked; if `rahparvaz.register.status.may_change()` and a reason is given, `frappe.flags.register_reason` is set around submit or cancel. The date is never moved. Routine: payroll months are Posted before accounting makes them Permanent | Payroll |
+| I2 | **Year end** (HK-A13, live). rahparvaz adds a hook `rahparvaz_year_end_checks` (each entry called as `check(doc)` with the Year End Closing, returning messages shown under the app's title); payroll adds `year_end_problems(doc)`, which uses the fiscal year's dates and blocks every step, so also the temporary closing, while months of the year are not Posted, the yearly provisions are not posted, or settlements of the year are in draft. A provision forgotten after the temporary closing is handled by undoing the step, not by the changer. Unpaid wages are not a problem, and wages payable is not a year-end clearing account | Both |
+| I3 | **Nature control** (HK-A3, live). `rahparvaz.accounting.nature.contrary_rows(doc)` exists and reads a submitted voucher's rows. rahparvaz adds a per-voucher list, `voucher.flags.rahparvaz_nature_warnings = []`, that collects Warn findings instead of showing them; Block still refuses. Payroll's dry run sets the list and shows its findings as problems. Which accounts have which nature is the company's choice | Both |
+| I4 | **Chart roles** (HK-A11, awaiting approval): wages expense, employer insurance expense, wages payable, net rounding, SSO payable, salary-tax payable, employee advances, employee loans, savings fund payable, and expense and liability for each of Eid, severance and leave pay. Payroll Company Settings offers a default account set built from them | Both |
+| I5 | **Personnel Tafsili:** one mechanism in `rahparvaz.tafsili` (the research plan's HK-D1, roadmap B7), called by the hire step of 5.6; until B7 is decided the step stays a manual offer | Both |
+| I6 | **SSO payable per workshop:** if a company gives its SSO payable account an insurance-workshop layer, the posting builder fills it, as for the person layer | Payroll |
+| I7 | **Statutory exporters:** one convention for both apps (a registry of formats by name and version, the format chosen on the document filed, golden files, the snapshot apart from the writer); each app keeps its own exporters. Payroll writes the convention and the declarative bank layout first; the e-books file follows it | Both |
+| I8 | **Contracting** (HK-N5, no owner yet): the contract row links to a future contract document and copies nothing | Later |
+
+**For the owner**
+
+1. Approved 2026-12-15: the additions P1–P13 and the interfaces I1–I8. Still open: when they are built (with slice 7 or before the
+   first real filing; P1–P3 matter before a real insurance or tax list).
+2. Confirmed 2026-12-15: the fixed engine (HK-H11).
+3. Approved 2026-12-15 as the way forward; obtaining the files is the owner's step. Official file specifications: one request covering the SSO DSKKAR and DSKWOR files, the salary-tax list, the e-commercial-books
+   file, Moadian and the banks' payroll formats (the research plan's question 7). Meanwhile, if the owner agrees, the owner exports
+   one past month's insurance and tax files from Rahkaran on their own system; only the structure is read (field names, types,
+   widths, encoding), the files stay out of every repository and test site, no value is copied, and they are deleted afterwards. The
+   official specification stays the authority.
+4. Approved 2026-12-15: the new legal question D20 and the additions to D4 and D6 (section 14), for the specialists.
 
 ## 16. Risks
 
