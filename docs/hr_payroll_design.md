@@ -1,9 +1,9 @@
 # Iranian HR and payroll — design
 
-Status: 2026-12-15. Slices 0 to 6 are built in the app `iranian_erpnext_hr` and tried on a separate test site with made-up
+Status: 2026-12-15. Slices 0 to 6 and 5b are built in the app `iranian_erpnext_hr` and tried on a separate test site with made-up
 people (3.3, 5.7, 8.5, 9.5, 10.4, 11.4, 12.1, 15.1). Salary slips can be made, approved, recalculated, posted, paid and remitted; the
-lists, settlements, provisions, leave and attendance are built; slice 7 (HR processes) is not. 15.4 proposes additions from the
-comparison with Rahkaran, approved by the owner on 2026-12-15 and not yet built. No parameter set with real values has been entered, and the app is installed on no site with real books. The document replaces the two
+lists, settlements, provisions, leave and attendance are built; slice 7 (HR processes) is not. 15.4 lists additions from the
+comparison with Rahkaran, approved by the owner on 2026-12-15; slice 5b built I1–I3 and P1–P4 of them (15.5), the rest is scheduled there. No parameter set with real values has been entered, and the app is installed on no site with real books. The document replaces the two
 reviews of 2026-10-18 and 2026-10-20, which were only given in chat. Checked against frappe 16.56.0, erpnext 16.55.0 and hrms 16.53.2.
 
 How it is written:
@@ -1521,7 +1521,7 @@ building can start without them. A company cannot go live without them.
 | D15 | Part-time contracts: which allowances are paid by share; minimum wage, raise and seniority step of part-time and hourly contracts (5.4) | Labour law | Go-live, if used |
 | D16 | Apprentices, foreign workers, free zones | Labour law, tax | Only if used |
 | D19 | Yearly leave in hard and harmful jobs (Art. 64); leave of part-time and hourly contracts; the earned share paid by a settlement before the year end; whether work before a shift, and work on a rest day beyond a shift, is overtime (12.1) | Labour law | Leave and attendance |
-| D20 | Salary-tax groups (regional discount, exempt zones, other legal exemptions) and exemption kinds of persons, their rates and which kinds may be combined; the tax treatment of a cheap employer loan. Rahkaran's labels name, as leads to read only: less-developed regions (labelled 50%), science parks, Art. 12 of the production-support law, war veterans, children of martyrs, freed prisoners of war, armed forces, foreign experts (Art. 91), double-tax treaties, the Ministry of Intelligence employment law, combatants, disabled persons (Art. 25 of the disability support law), the family and youth-of-population law (Art. 18) (15.4, P1 and P8) | Tax | Go-live |
+| D20 | Salary-tax groups (regional discount, exempt zones, other legal exemptions) and exemption kinds of persons, their rates and which kinds may be combined; the tax treatment of a cheap employer loan. Rahkaran's labels name, as leads to read only: less-developed regions (labelled 50%), science parks, Art. 12 of the production-support law, war veterans, children of martyrs, freed prisoners of war, armed forces, foreign experts (Art. 91), double-tax treaties, the Ministry of Intelligence employment law, combatants, disabled persons (Art. 25 of the disability support law), the family and youth-of-population law (Art. 18) (15.4, P1 and P8). As built (15.5) the effects are no tax, a percentage reduction or an amount exempt a month; still open: whether two reductions add up or apply one after the other, how a year to date is taxed when reliefs change within it, whether a relief applies to the other-employer rate, and how the list shows what a relief left free | Tax | Go-live |
 
 **Product and organisation**
 
@@ -1551,6 +1551,7 @@ Slices 0 to 5 are the first release: legal pay, accounting, payment and filing f
 | **4 Accounting** — built 2026-12-13; results in 9.5 | Account sets, posting, dry run, payment, advances, remittance, cost and unpaid-wage reports | L | Payroll equals the ledger per site, item and payee; three partial payments; a posting with a wrong account changes nothing |
 | **5 Statutory and settlement** | Insurance and tax lists, exporters (after D7), supplementary lists, settlement for its three purposes, provisions (moved from slice 4), statutory check, group report without training | L | One real month accepted by both authorities; specialist-signed settlement cases; a yearly settlement in bulk; the provision balance equals the recomputed liability |
 | **6 Leave and attendance** — built 2026-12-13; results in 12.1 | Allocation, hourly leave, year end of leave, missions, overtime approval, attendance, device import | L | The proposed summary equals the hand-made one for a pilot month |
+| **5b Filing and accounting completion** (15.4) — I1–I3 and P1–P4 built 2026-12-15; results in 15.5 | Lock reason on payroll postings (I1), salary-tax reliefs (P1), overdue insurance lists and commission (P2), insurance job code (P3), cost spread (P4); then I2, I3, P13 | M | A relief, an overdue list, a job code from the designation and a split cost each tested; a posting into a locked month refused without a reason and accepted with one |
 | **7 HR processes** | Recruitment, onboarding, exit, training, appraisal, discipline, change requests, self-service, rest of the group report | L | One person goes from requisition to exit |
 
 Dependencies: 1 and 2 can run side by side after 0; 3 needs both; 4 and 5 need 3; 6 and 7 need 2 and 3. If the first release starts
@@ -1583,8 +1584,8 @@ come as deduction plans with an opening balance. Every total is compared with th
 At the owner's request, this design was compared with the Hamkaran research session, which studied a live Rahkaran site read-only
 (`docs/hamkaran_gap_analysis.md` on its branch, items HK-H1–H11 and its C/D points). The owner's rule: we learn from Rahkaran and are not
 limited to its modules. What Rahkaran showed is option labels, fields and messages, never formulas, layouts or values, so nothing
-below is legal evidence; legal points go to section 14. **The owner approved this section as written on 2026-12-15. Nothing here is
-built yet;** when each item is built is still to be decided (item 1 below).
+below is legal evidence; legal points go to section 14. **The owner approved this section as written on 2026-12-15.** When each item
+is built is decided in item 1 below; what slice 5b built is in 15.5.
 
 **What this design keeps, where Rahkaran is weaker or different on purpose**
 
@@ -1632,8 +1633,16 @@ built yet;** when each item is built is still to be decided (item 1 below).
 
 **For the owner**
 
-1. Approved 2026-12-15: the additions P1–P13 and the interfaces I1–I8. Still open: when they are built (with slice 7 or before the
-   first real filing; P1–P3 matter before a real insurance or tax list).
+1. Approved 2026-12-15: the additions P1–P13 and the interfaces I1–I8. **When** was left to this design by the owner the same day
+   ("decide which option is better and go with that"), and is decided here:
+   * **Slice 5b, now, before slice 7:** I1, P1, P2, P3 and P4. A real insurance or tax list cannot be filed without P1–P3, a
+     correction in a locked month cannot be posted without I1, and P1 and P4 change the data model, which is cheapest before any
+     real company's data is in. I2 and I3 followed the same day, once rahparvaz had the hook and the warning list (the research
+     session built those first); P13 when its foreign nationals' code exists.
+   * **With slice 7:** P5, P6, P7, P8, P10, P11 and P12. They belong to the HR processes (exit, transfer between group companies,
+     discipline, orders) or wait for D4 and D6, and none blocks a first real month.
+   * **P9** when the first real bank format is in hand (item 3).
+   Slice 7 itself needs no 15.4 item to start.
 2. Confirmed 2026-12-15: the fixed engine (HK-H11).
 3. Approved 2026-12-15 as the way forward; obtaining the files is the owner's step. Official file specifications: one request covering the SSO DSKKAR and DSKWOR files, the salary-tax list, the e-commercial-books
    file, Moadian and the banks' payroll formats (the research plan's question 7). Meanwhile, if the owner agrees, the owner exports
@@ -1641,6 +1650,55 @@ built yet;** when each item is built is still to be decided (item 1 below).
    widths, encoding), the files stay out of every repository and test site, no value is copied, and they are deleted afterwards. The
    official specification stays the authority.
 4. Approved 2026-12-15: the new legal question D20 and the additions to D4 and D6 (section 14), for the specialists.
+
+### 15.5 Slice 5b as built (2026-12-15)
+
+Built in `iranian_erpnext_hr`, tried on the test site; not committed until the owner asks.
+
+* **I1, locked periods.** `posting/vouchers.py` asks rahparvaz (`why_locked`, `may_change`) before it makes, checks or cancels the
+  vouchers of a Payroll Posting, Payment or Remittance; provisions and settlements post through Payroll Posting, so they are
+  covered. Each of the three has a field **Reason for a Locked Period**, shown only when its date is locked (or a reason is already
+  there), with rahparvaz's own text as an orange headline. Somebody who may not change locked periods is refused with the name of
+  the role that may; the changer is refused without a reason and, with one, the vouchers are made on their own date, made Permanent
+  at once by rahparvaz, and the reason is written to the register's trail. The dry run reports the lock as the only problem, since
+  every voucher would fail on it. The Payroll Month shows the lock of its end date until it is Posted, and approving its inputs
+  warns. Without rahparvaz's lock (register off, or no lock) nothing changes.
+* **P1, salary-tax reliefs.** The company defines its **relief kinds** (title, Tax Group or Exemption, an optional list code for
+  D7, the legal basis its advisor confirmed); the system ships none, and Rahkaran's labels stay leads under D20. Each salary-tax
+  parameter set says what each kind does in its period: **No Tax**, **Tax Reduced by a Percentage**, or **Exempt up to an Amount a
+  Month** (a part month gets the same part), and whether it may apply together with others. The employee has dated relief rows,
+  whole Jalali months, one kind not overlapping itself. The engine takes the exempt amount off the taxable pay, then computes the
+  tax by the status (a reduction applies to the other-employer rate too), then applies no tax or the reduction; differences of an
+  earlier month use the reliefs of that month. The calculation refuses, with the names: a kind the parameters do not know; two
+  reliefs together unless both allow it; two reductions together; and, year to date, reliefs that change within the tax year (all
+  three are D20). The tax line's explanation names the reliefs and the amount they left free; the tax list still shows the taxable
+  pay before the exempt amount, since its columns wait for D7.
+* **P2, insurance lists.** A supplementary list shows whether it is **overdue to this year** or **to earlier years** (the month's
+  Jalali year against today's). A contract row has a **commission rate** (پورسانتاژ), copied to its lists. How the SSO applies the
+  rate and codes an overdue list, and one file per overdue month, wait for the official format (D7).
+* **P3, insurance job code.** The designation has a job code; a person without their own is listed with their designation's, and a
+  list row without any code is a problem that stops the list.
+* **P4, cost spread.** The employee has an optional dated **cost split** (cost centre, project, share), whole Jalali months, the
+  shares of each month adding up to 100, cost centres of the employee's company only. Cost rows of the month's posting and the
+  expense of a provision are shared by it (whole rials, the last share takes the rest); an empty project keeps the site's; balance
+  rows carry none. Without a split the site's cost centre applies, as before. The cost-by-site report still groups by site.
+* **I2, year end.** `payroll/year_end.py` is registered under rahparvaz's `rahparvaz_year_end_checks` (rahparvaz 7627fcd). For a
+  company with Iranian payroll it reports, under the app's title, every payroll month of the fiscal year that is not a trial and
+  not yet Posted, every settlement and provision of the year that is a draft or not posted, and each provision kind the company
+  provides for (monthly or yearly) that has no submitted provision in the year's last Jalali month. Unpaid wages are not reported.
+* **I3, nature warnings in the dry run.** The posting's check gives each trial voucher the list `rahparvaz_nature_warnings`, and
+  lists what it collects as "Voucher n, warning: …" with the problems; warnings do not make the check fail or stop the submit,
+  while a Block is still a problem. The real submit shows rahparvaz's warnings as usual.
+* **Tests and check.** New tests: the locked month (refused without the role, without a reason, posted and cancelled with one),
+  each relief effect and combination in the engine, a relief through the employee and the parameter set, the overdue kinds, the
+  job code of the designation, the commission rate, the cost split, the year-end check through rahparvaz's hook (stopped by an
+  unposted month, clear once posted, stopped again by a missing yearly provision) and a nature warning collected by the dry run. Full suite: 215 site tests and 34 without a site pass. In the browser on the test site (port 8003): the
+  HR Manager's employee form shows Tax Reliefs and Cost Split in Persian and refuses a relief that starts mid-month and shares that
+  add up to 90; with a temporary lock to 1405/09/30, the accounts manager saw the headline and the reason field on that month's
+  posting, and a cancel without a reason was refused and changed nothing. The lock and the demo rows were removed afterwards.
+
+**Next:** P13 after the research session's foreign nationals' code (HK-X2); slice 7 with P5–P8 and P10–P12; P9 with the first real
+bank format.
 
 ## 16. Risks
 
