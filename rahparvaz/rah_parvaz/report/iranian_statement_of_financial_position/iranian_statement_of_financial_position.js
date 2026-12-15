@@ -189,7 +189,11 @@ position_settings.formatter = function (value, row, column, data, default_format
 
 const stock_onload = position_settings.onload;
 position_settings.onload = function (report) {
-	stock_onload.call(this, report);
+	// The «صورت‌های مالی» menu opens the Iranian statements, not ERPNext's (statement_switcher.js).
+	const switcher = globalThis.rahparvaz?.statement_switcher;
+	if (switcher) switcher.without_stock_menu(report, () => stock_onload.call(this, report));
+	else stock_onload.call(this, report);
+	switcher?.add(report);
 	if (report._iranian_position_wrapped) return;
 	report._iranian_position_wrapped = true;
 	report._iranian_position_level = position_settings.initial_depth + 1;

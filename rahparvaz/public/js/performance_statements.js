@@ -372,6 +372,7 @@
 			filters: filters(options),
 			onload(report) {
 				use_statement_chart_format(report);
+				globalThis.rahparvaz?.statement_switcher?.add(report);
 				if (!report.get_filter_value("fiscal_year")) set_default_year(report);
 			},
 			formatter,
