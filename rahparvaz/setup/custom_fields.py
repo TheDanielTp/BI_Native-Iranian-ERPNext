@@ -168,16 +168,17 @@ def reporting():
 def nature():
 	"""The nature of an account, its control during the year and its year-end adjustment account (accounting/nature.py)."""
 	from rahparvaz.accounting import nature as n
-	from rahparvaz.financial_reporting.inheritance import OWN_FIELD as CLASSIFICATION_OWN_FIELD
 
 	not_memorandum = "eval:!doc.is_memorandum"
 	return {
 		"Account": [
 			{
+				# After the Tafsili rules section, so ERPNext's account type, tax rate, freeze and balance-must-be fields
+				# stay in the first section instead of falling into this collapsed one.
 				"fieldname": "rahparvaz_nature_section",
 				"label": "Account Nature",
 				"fieldtype": "Section Break",
-				"insert_after": CLASSIFICATION_OWN_FIELD,
+				"insert_after": "tafsili_leaves",
 				"collapsible": 1,
 				"depends_on": not_memorandum,
 			},

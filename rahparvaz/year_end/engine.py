@@ -10,6 +10,7 @@ from frappe import _
 from frappe.model.meta import get_field_precision
 from frappe.utils import flt, getdate
 
+from rahparvaz.memorandum import posting as memorandum_posting
 from rahparvaz.register.lock import year_end_voucher
 from rahparvaz.tafsili import settings
 from rahparvaz.year_end import CHUNK
@@ -298,37 +299,17 @@ def hide_from_party_ledger(voucher_no):
 # The closing clears them and the opening carries them into the next year, in memorandum-only Journal Entries
 # (docs/memorandum_design.md): their rows go to the memorandum ledger, never to the GL.
 
-MEMORANDUM_LEDGER = "Memorandum Ledger Entry"
-
 
 def memorandum_columns():
 	"""The Tafsili columns the memorandum ledger has (it may have fewer than the GL)."""
-	return [column for column in tuple_columns() if frappe.db.has_column(MEMORANDUM_LEDGER, column)]
+	return memorandum_posting.ledger_columns(tuple_columns())
 
 
 def memorandum_balances(company, to_date, only_vouchers=None):
-	"""The live memorandum balances per account and Tafsili tuple up to ``to_date`` (positive = debit)."""
-	columns = memorandum_columns()
-	select = "".join(f", ifnull(`{column}`, '') as `{column}`" for column in columns)
-	group = "".join(f", ifnull(`{column}`, '')" for column in columns)
-	conditions = ["company = %(company)s", "is_cancelled = 0", "posting_date <= %(to_date)s"]
-	values = {"company": company, "to_date": getdate(to_date)}
-	if only_vouchers is not None:
-		if not only_vouchers:
-			return []
-		conditions.append("voucher_no in %(only_vouchers)s")
-		values["only_vouchers"] = tuple(only_vouchers)
-	rows = frappe.db.sql(
-		f"""select account{select}, sum(debit) - sum(credit) as balance from `tab{MEMORANDUM_LEDGER}`
-		where {" and ".join(conditions)}
-		group by account{group}
-		having round(sum(debit) - sum(credit), 6) != 0""",  # nosec B608 - columns from the settings, values bound
-		values,
-		as_dict=True,
-	)
-	for row in rows:
-		row["balance"] = round(flt(row["balance"]), 6)
-	return rows
+	"""The live memorandum balances per account and Tafsili tuple up to ``to_date`` (positive = debit).
+
+	Read through the memorandum package, the only reader of its ledger (memorandum/test_report.py)."""
+	return memorandum_posting.tuple_balances(company, to_date, memorandum_columns(), only_vouchers)
 
 
 def memorandum_rows(balances, reverse=True, drop_layers=()):

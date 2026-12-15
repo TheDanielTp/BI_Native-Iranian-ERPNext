@@ -15,7 +15,7 @@ Nothing in this module reads or writes GL Entry.
 """
 
 import frappe
-from frappe.utils import now
+from frappe.utils import flt, getdate, now
 
 LEDGER = "Memorandum Ledger Entry"
 VOUCHER_TYPE = "Journal Entry"
@@ -157,3 +157,36 @@ def balance(company, account, to_date=None, *, include_opening=True):
 		values,
 	)
 	return row[0][0]
+
+
+def ledger_columns(columns):
+	"""The ones of ``columns`` the ledger has (it may have fewer Tafsili columns than the GL)."""
+	return [column for column in columns if frappe.db.has_column(LEDGER, column)]
+
+
+def tuple_balances(company, to_date, columns, only_vouchers=None):
+	"""The live balances per account and Tafsili tuple up to ``to_date`` (positive = debit), nonzero ones only.
+
+	The year end closes them and carries them into the next year. ``columns`` are ledger columns (``ledger_columns``);
+	``only_vouchers`` limits the rows to those vouchers.
+	"""
+	select = "".join(f", ifnull(`{column}`, '') as `{column}`" for column in columns)
+	group = "".join(f", ifnull(`{column}`, '')" for column in columns)
+	conditions = ["company = %(company)s", "is_cancelled = 0", "posting_date <= %(to_date)s"]
+	values = {"company": company, "to_date": getdate(to_date)}
+	if only_vouchers is not None:
+		if not only_vouchers:
+			return []
+		conditions.append("voucher_no in %(only_vouchers)s")
+		values["only_vouchers"] = tuple(only_vouchers)
+	rows = frappe.db.sql(
+		f"""select account{select}, sum(debit) - sum(credit) as balance from `tab{LEDGER}`
+		where {" and ".join(conditions)}
+		group by account{group}
+		having round(sum(debit) - sum(credit), 6) != 0""",  # nosec B608 - columns from the settings, values bound
+		values,
+		as_dict=True,
+	)
+	for row in rows:
+		row["balance"] = round(flt(row["balance"]), 6)
+	return rows

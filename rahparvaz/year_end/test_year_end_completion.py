@@ -8,6 +8,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, flt
 
 from rahparvaz.localization.calendar import from_jalali
+from rahparvaz.memorandum import posting as memorandum_posting
 from rahparvaz.setup.property_setters import ensure_voucher_types
 from rahparvaz.tests.fixtures import ledger_account, make_company, make_jalali_year
 from rahparvaz.year_end import STEP_OPENING, STEP_PERMANENT, closing
@@ -65,13 +66,7 @@ def _post(day, rows, memorandum=None, submit=True):
 
 
 def _memorandum_balance(account, day):
-	return flt(
-		frappe.db.sql(
-			"""select ifnull(sum(debit - credit), 0) from `tabMemorandum Ledger Entry`
-			where account = %s and is_cancelled = 0 and posting_date <= %s""",
-			(account, day),
-		)[0][0]
-	)
+	return flt(memorandum_posting.balance(COMPANY, account, day))
 
 
 class TestYearEndCompletion(IntegrationTestCase):
