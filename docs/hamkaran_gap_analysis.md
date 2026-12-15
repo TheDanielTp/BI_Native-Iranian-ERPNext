@@ -14,8 +14,8 @@ rename failed on the nature cache hook, fixed in df27861). The browser check of 
 layout) and a fix for the memorandum guard check (the year end reads memorandum balances through `memorandum/posting.py`) went
 live on 2026-12-15 with HK-P2 and HK-P3 (`5eaeb0d`; the audit session's second deploy of that day).
 
-On 2026-12-15 the owner said to start phase 1b. HK-A24 and HK-A10 are built and committed on the branch, not deployed; HK-A11
-waits for the owner's answer to Q10.
+On 2026-12-15 the owner said to start phase 1b. HK-A24 and HK-A10 are built and committed on the branch, not deployed. The same
+day the owner answered Q10: keep ERPNext's own charts on offer for Iran too, for now, to be revised later. HK-A11 is being built.
 
 On 2026-12-15 the owner approved the HR and payroll points agreed with the payroll session, on both sides: this plan's §4.6 and
 §4.6.1, and the payroll design's §15.4. That answers Q7 (one request for every official format, and the sample-export plan with its
@@ -471,8 +471,10 @@ a User Permission case (H-10). The existing reconciliation suites stay green.
       - `create_charts` still takes `custom_chart`, with the field list we rely on;
       - the existing-company copy reads the fields we expect;
       - the two whitelisted methods keep their signatures.
-    - **ERPNext's own charts:** for country Iran, the list offers only our templates, because an ERPNext chart brings back L-19 and
-      the 7% rows. Other countries are unchanged. The alternative, cleaning up after an ERPNext chart, is kept as a fallback.
+    - **ERPNext's own charts:** for country Iran, the list offers our templates first and ERPNext's after them (owner's Q10
+      answer, 2026-12-15: "Keep ERPNext's too for now. We'll later revise this."). Choosing an ERPNext chart runs ERPNext's own
+      flow unchanged, 7% rows and L-19 included; offering only ours, or cleaning up after an ERPNext chart, stays open for that
+      revision. Other countries are unchanged.
     - **Further fallbacks:** a template company with ERPNext's "existing company" option.
   - Templates per activity type are written from the public Audit Organization model. Rahkaran's sample file is not used.
   - **Each account ships with:** root type, account type, category, nature (HK-A3), cash-flow activity (HK-A10), and the memorandum
@@ -497,6 +499,30 @@ a User Permission case (H-10). The existing reconciliation suites stay green.
   - every account carries the template's nature, cash-flow activity, memorandum flag and classification;
   - the Cash mode of payment has the company's cash account;
   - a company created from an existing one has the same chart with all our fields, no 7% rows and no «Expense Claims» ledger.
+- **Refined when building (2026-12-15), first part:**
+  - **Where:** `rahparvaz/accounting/charts/`: the templates as JSON in `templates/`, the loader and its checks in `__init__.py`,
+    the list, preview and creation hooks in `setup.py`.
+  - **Templates:** `base.json` holds what all of them share and is never offered. Four activity templates extend it by account
+    number (`change`, `add`, `remove`): بازرگانی (trading), خدماتی (services), تولیدی (manufacturing), پیمانکاری (contracting).
+    The groups follow the revised Standard 1 statements, non-current before current: 1 non-current assets, 2 current assets,
+    3 equity, 4 non-current liabilities, 5 current liabilities, 6 income, 7 cost of operating revenue, 8 expenses, 9 memorandum
+    (901/902 the accounts, 951/952 their contras). Kols have three digits, Moeins five.
+  - **Values are inherited down the template** as on a real chart. The second pass stores every account's values and its "own"
+    ticks exactly as the account hooks would have stored them, so editing a Kol later behaves as on any other chart.
+  - **Bank:** one Bank-type group (حساب‌های جاری بانکی), because ERPNext's wizard puts its bank account under whichever Bank-type
+    group it finds first.
+  - **Roles** are of four kinds: a Company default field (ERPNext's, and HRMS's payroll payable and employee advance), a row of
+    Cheque Settings, the account of every Expense Claim Type, and a role kept on the account itself (new field «نقش حساب») for
+    what ERPNext has no field for: the year-end accounts, VAT, and the payroll roles of HK-P4. A kept role belongs to one ledger
+    per company. Every template carries every role; a test checks it.
+  - **HRMS's Company hooks run before ours on some sites and after on others** (the order of the installed apps decides it; on
+    rahparvaz.localhost rahparvaz comes before hrms). The design therefore doesn't depend on the order: before ours, HRMS sees
+    ERPNext's flag and skips; after ours, it finds its two accounts set and every Expense Claim Type with its row, and does
+    nothing. ERPNext's and HRMS's country fixtures (salary components) are installed by our step, since the flag stops them;
+    ERPNext's tax seed is not.
+  - **ERPNext's charts for Iran** stay on offer after ours (Q10).
+  - Still to come in HK-A11: the readiness check (C2) and its use for the year-end and payroll roles; the company created from an
+    existing one; the wizard's Jalali fiscal year (C3); the HK-X1 VAT seed; the first-invoice, payment and cheque test.
 
 **HK-T2a Cheque completion (M).**
 - **Design:**
@@ -565,7 +591,8 @@ first real filing. On this plan's side, HK-P2 (year-end hook) and HK-P3 (nature 
 ## 8. Questions for the owner
 
 Answered so far: Q1 (phase 1a, 2026-12-13), Q2 (allowed with the changer role and a reason), Q3 (memorandum rows stay out of the
-legal books and the e-books file), and on 2026-12-15 Q7, Q11 and Q12 (see Progress). For Q11 the two optional rule kinds were not
+legal books and the e-books file), on 2026-12-15 Q7, Q11 and Q12 (see Progress), and Q10 the same day (ERPNext's charts stay on
+offer for now; see HK-A11). For Q11 the two optional rule kinds were not
 asked for; they stay an option if more is wanted later.
 
 1. **Approval:** start phase 1a, phase 1b, or both?
