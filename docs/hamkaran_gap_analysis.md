@@ -15,7 +15,8 @@ layout) and a fix for the memorandum guard check (the year end reads memorandum 
 live on 2026-12-15 with HK-P2 and HK-P3 (`5eaeb0d`; the audit session's second deploy of that day).
 
 On 2026-12-15 the owner said to start phase 1b. HK-A24 and HK-A10 are built and committed on the branch, not deployed. The same
-day the owner answered Q10: keep ERPNext's own charts on offer for Iran too, for now, to be revised later. HK-A11 is being built.
+day the owner answered Q10: keep ERPNext's own charts on offer for Iran too, for now, to be revised later. HK-A11 is built except
+the HK-X1 VAT seed, which waits for Q13.
 
 On 2026-12-15 the owner approved the HR and payroll points agreed with the payroll session, on both sides: this plan's §4.6 and
 §4.6.1, and the payroll design's §15.4. That answers Q7 (one request for every official format, and the sample-export plan with its
@@ -521,8 +522,29 @@ a User Permission case (H-10). The existing reconciliation suites stay green.
     nothing. ERPNext's and HRMS's country fixtures (salary components) are installed by our step, since the flag stops them;
     ERPNext's tax seed is not.
   - **ERPNext's charts for Iran** stay on offer after ours (Q10).
-  - Still to come in HK-A11: the readiness check (C2) and its use for the year-end and payroll roles; the company created from an
-    existing one; the wizard's Jalali fiscal year (C3); the HK-X1 VAT seed; the first-invoice, payment and cheque test.
+- **Refined when building (2026-12-15), second part** (the owner said to continue on this chart structure):
+  - **Readiness (C2):** `accounting/charts/readiness.py` and the report «آمادگی سرفصل حساب‌ها» (Chart Readiness, under data checks
+    beside the Account Classification Review). It works on any chart, from a template or not, and lists with a status: the Company
+    default accounts (the stock ones not needed without perpetual inventory, the operating-cost one not needed without a BOM), the
+    cost center, the Bank-type group, the Cash mode of payment, a fiscal year for today, the income and expense classification, the
+    cash-flow items, the four Cheque Settings accounts, every Expense Claim Type's account and every kept role. Each account is
+    checked for company, ledger, not memorandum, not disabled, and the root type and account type its place needs (the same types
+    ERPNext's Company validation requires). «تعیین حساب» assigns an account to one item through the validation of the document
+    that keeps it (Company, Cheque Settings, Expense Claim Type or the account); a kept role moves from its previous account.
+  - **Roles used:** the Year End Closing takes its three accounts from the kept roles when they are empty (on the form and on
+    save). `readiness.role_accounts(company)` is what payroll reads (HK-P4).
+  - **A company made from an existing one** takes our route when the source company was made from one of our templates or the new
+    company is in Iran. Every account is copied with every field (Tafsili tables and the nature's Tafsili group excepted: each
+    company decides its own), the nature's counter account is remapped, and the source company's default accounts, Cheque
+    Settings rows and Expense Claim Type rows are mapped to the new accounts. Currency follows the new company where the source
+    used its own.
+  - **The wizard's fiscal year (C3):** for Iran, the wizard proposes the current Jalali year (1 Farvardin to the end of Esfand)
+    instead of ERPNext's fixed 23 June, and a changed start ends a Jalali year later instead of 12 Gregorian months later
+    (`public/js/setup_wizard.js`). The year is named by its Jalali years, as ERPNext names by its Gregorian ones: «1405», or
+    «1405-1406» for a year that doesn't start on 1 Farvardin. Cost centers stay ERPNext's (the company's main cost center).
+  - **The first documents:** a test takes a company from the trading template through a sales invoice, a cash payment and a
+    received cheque deposited and collected, with no account repair and no Tafsili layer; the readiness report is clean first.
+  - **Still to come:** the HK-X1 VAT seed, after Q13.
 
 **HK-T2a Cheque completion (M).**
 - **Design:**
@@ -619,3 +641,8 @@ asked for; they stay an option if more is wanted later.
 12. **Shared interfaces (§4.6.1):** approve HK-P2 (a year-end hook that lets the payroll app stop the closing while payroll of the
     year is unposted) and HK-P3 (nature warnings collected in payroll's dry run instead of popups) for this plan's side, and HK-P1
     and the payroll checks of HK-P2 for the payroll session's side?
+13. **VAT seed (HK-X1, the last part of HK-A11):** a new company would get VAT tax categories and Sales, Purchase and Item Tax
+    Templates on its VAT Output and Input accounts, with the rate dated from the start of each year it applies to. Public reports
+    disagree on 1405: the budget bill proposed 12%, later reports say the final law kept 10% (as in 1403 and 1404). Which rate
+    applies from 1 Farvardin 1405, and should the seed cover only the general rate and exempt goods (Article 12), or also the
+    special-rate goods?
