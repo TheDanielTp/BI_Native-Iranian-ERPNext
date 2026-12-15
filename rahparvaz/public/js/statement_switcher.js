@@ -11,6 +11,8 @@
 		POSITION,
 		"Iranian Profit and Loss Statement",
 		"Iranian Statement of Comprehensive Income",
+		"Iranian Statement of Changes in Equity",
+		"Iranian Statement of Cash Flows",
 	];
 	const SHARED = ["company", "finance_book", "cost_center", "project"];
 

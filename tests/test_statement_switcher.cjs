@@ -72,7 +72,7 @@ test("the page's own methods come back after an error", () => {
 	assert.equal(page.add_custom_button_group, Page.prototype.add_custom_button_group);
 });
 
-test("the menu lists the three Iranian statements", () => {
+test("the menu lists the Iranian statements", () => {
 	const { switcher } = load();
 	const page = new Page();
 	switcher.add(report_with(page, {}));
@@ -84,6 +84,8 @@ test("the menu lists the three Iranian statements", () => {
 			"Iranian Statement of Financial Position",
 			"Iranian Profit and Loss Statement",
 			"Iranian Statement of Comprehensive Income",
+			"Iranian Statement of Changes in Equity",
+			"Iranian Statement of Cash Flows",
 		]
 	);
 });
