@@ -484,6 +484,21 @@ You approved both parts in the theme session ("Yes to both, put it live").
   - **Checks:** on 2026-12-14, after you started the container and the bench, the web answered at 09:21 UTC. The standing rollback checks passed except the two known failures (the memorandum guard and `test_document_kinds`).
   - **Error Log:** no new entries since the deploy.
 
+**Deploy of 2026-12-15: your own apps on the desk's apps screen (`31d9bb5` in rahparvaz, `0268cf7` in iranian_erpnext_hr, theme session).** You asked in the theme session: "Add both apps. Do not move any reports. Use حسابداری and منابع انسانی as the names of the apps.", then "Ask the audit session to put both apps live on the main site but they will decide when to do it." Then you answered "Keep منابع انسانی on the payroll test site for now", so iranian_erpnext_hr is still not installed on the main site. Both were fast-forwards: rahparvaz from `main` (`08029f0`, the payroll design doc, had reached `main` just before), and iranian_erpnext_hr's `version-16` from `7f3140a`.
+- **What changed:**
+  - **rahparvaz:** an apps-screen entry «حسابداری» (sequence 3, after ERPNext and Frappe HR), shown to Accounts User, Accounts Manager, Auditor and System Manager. It opens the app's own Workspace and Sidebar «Iranian Accounting», which link the app's statements, Tafsili, voucher register, cheques, memorandum accounts, year end and data checks. A Dock record, a logo, and the themed-logo CSS (`desk_themes.css?v=20261213-2`).
+  - **No reports moved:** the reports stay in ERPNext's Accounts sidebar as before.
+  - **iranian_erpnext_hr:** the same for «منابع انسانی» (sequence 4).
+- **Deploy:**
+  - **Backup:** a backup was taken first, `20261215_094658` (25 MiB, intact), and copied to `development/kept-backups/20261215-before-own-apps/`.
+  - **Build and migrate:** both apps were built. `rahparvaz.localhost` was migrated 06:21–06:41 UTC, exit 0.
+  - **Restart:** the bench was restarted at 06:42 UTC and the cache cleared. The web answered at 06:53 UTC.
+  - **Test sites:** the payroll session migrates `payroll-test.localhost` (both apps), and the research session migrates `hk-test.localhost` once its database login, broken by the container's new address, is restored. You approved that fix there on 2026-12-15.
+- **Verified:**
+  - **Apps list and assets:** the boot's apps list reads ERPNext, Frappe HR, حسابداری, چارچوب. The new logo and CSS are served.
+  - **Error Log:** no new entries.
+  - **In the browser:** the apps screen shows the four icons. «حسابداری» opens `/desk/iranian-accounting` with its Persian sections. The Accounts sidebar still lists the Iranian reports. The console shows no errors.
+
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
 - every money column at `decimal(30,9)`, the closing voucher types and the Account title setting in place, and the register on;
