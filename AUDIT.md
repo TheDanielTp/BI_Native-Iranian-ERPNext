@@ -515,6 +515,13 @@ You approved both parts in the theme session ("Yes to both, put it live").
   - **In the browser:** on a Moein account (11101, Veresk), account type and balance-must-be are in the first section, and the nature fields are inside the collapsed «ماهیت حساب». A first page load right after the restart had one truncated download; the reload was clean.
   - **Error Log:** six entries came in at 07:48–07:50 UTC, during the migrate, from someone using the site. One is the Person Card report opened without a person: Frappe logs every exception a report raises, including its "choose a person" message. The other five are Frappe's own clash when the Voucher Register Entry list settings were saved twice at once. Neither comes from this deploy.
   - **L-23 (new, low):** Person Card logs its "choose a person" message to the Error Log each time it runs without a person. The new «حسابداری» home links straight to it, so this will happen more often. It's the same kind of noise as L-22. A fix would make the report return an empty result with the hint instead of raising.
+  - **One more entry, from my own check:** at 07:04 UTC my browser check of the first deploy opened `/desk/accounts`, which is not a page in Frappe 16. It logged «صفحه accounts یافت نشد», like the «hr» entry of 2026-12-13. The first deploy's Error Log check had run just before that visit.
+
+**L-23 fixed (`3d643f6`, 2026-12-15).** You answered "Yes, fix it" to "Fix the Person Card report so it stops logging errors?".
+- **What changed:** without a person, the report now returns no rows and the hint «شخص را انتخاب کنید: یک حساب تفصیلی یا یک طرف حساب.» as its message, so nothing is raised and nothing is logged. The card function itself still refuses, for any other caller.
+- **Test:** `person_card.test_card` checks that the report returns the hint, no rows and no new Error Log entry.
+- **Deploy:** ruff passed, and the check passed against the new code before the deploy. A fast-forward, then a bench restart at 08:08 UTC with no migrate; the web answered at 08:18 UTC.
+- **In the browser:** Person Card opened from «حسابداری» without a person shows the hint over an empty table. The Error Log stayed at 25 entries.
 
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
@@ -1582,7 +1589,7 @@ These are only the questions the code and data can't answer.
 | L-20 | Low | Schema | On a fresh site the Tafsili layer tables on Account are placed after a field that doesn't exist (hidden, for step 10) |
 | L-21 | Medium | Operations | Every backup deleted those older than 23 hours, and the automatic backups stopped with each container restart (fixed on 2026-12-08 in the local setup) |
 | L-22 | Low | Operations | The Accounts dashboard's bank balance chart logs its "choose a bank account" message to the Error Log on each load for a company without a default bank account (the Fund) |
-| L-23 | Low | Operations | Person Card logs its "choose a person" message to the Error Log each time it runs without a person, since Frappe logs every exception a report raises |
+| L-23 | Low | Operations | Person Card logs its "choose a person" message to the Error Log each time it runs without a person, since Frappe logs every exception a report raises (fixed on 2026-12-15 in `3d643f6`) |
 
 ---
 
