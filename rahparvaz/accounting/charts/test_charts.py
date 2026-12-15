@@ -274,6 +274,246 @@ class TestCompanyFromTemplate(IntegrationTestCase):
 		frappe.clear_messages()
 
 
+class TestReadiness(IntegrationTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		make_company(COMPANY, ABBR, TRADING)
+		cls.accounts = numbered(COMPANY)
+
+	def setUp(self):
+		frappe.db.savepoint("chart_readiness")
+
+	def tearDown(self):
+		frappe.db.rollback(save_point="chart_readiness")
+		frappe.clear_messages()
+
+	def test_a_company_from_a_template_is_ready(self):
+		from rahparvaz.accounting.charts import readiness
+
+		issues = [
+			row["requirement"]
+			for row in readiness.requirements(COMPANY)
+			if row["status"] in (readiness.MISSING, readiness.WRONG)
+		]
+		# The fiscal year is the wizard's, not the chart's.
+		self.assertEqual(set(issues) - {"Fiscal Year"}, set())
+
+	def test_the_report_lists_every_area(self):
+		from rahparvaz.rah_parvaz.report.chart_readiness.chart_readiness import execute
+
+		columns, rows, _message, _chart, summary = execute({"company": COMPANY})
+		self.assertTrue(columns and summary)
+		areas = {row["area"] for row in rows}
+		self.assertTrue(
+			{"Company Default Accounts", "Chart of Accounts", "Cheque Settings", "Account Roles"} <= areas
+		)
+
+	def test_a_stored_role_moves_to_the_account_it_is_given(self):
+		from rahparvaz.accounting.charts import readiness
+
+		readiness.assign_role(COMPANY, "Retained Earnings", self.accounts["30902"])
+		self.assertEqual(readiness.role_accounts(COMPANY)["Retained Earnings"], self.accounts["30902"])
+		self.assertFalse(frappe.db.get_value("Account", self.accounts["30901"], charts.ROLE_FIELD))
+
+	def test_a_company_role_goes_through_erpnexts_validation(self):
+		from rahparvaz.accounting.charts import readiness
+
+		self.assertRaises(
+			frappe.ValidationError,
+			readiness.assign_role,
+			COMPANY,
+			"default_receivable_account",
+			self.accounts["20302"],
+		)
+
+	def test_a_cheque_role_updates_cheque_settings(self):
+		from rahparvaz.accounting.charts import readiness
+
+		readiness.assign_role(COMPANY, "returned_cheques", self.accounts["20405"])
+		rows = {
+			row.role: row.account
+			for row in frappe.get_single("Cheque Settings").accounts
+			if row.company == COMPANY
+		}
+		self.assertEqual(rows["Returned Cheques"], self.accounts["20405"])
+
+	def test_the_year_end_closing_takes_its_accounts_from_the_roles(self):
+		doc = frappe.new_doc("Year End Closing")
+		doc.company = COMPANY
+		doc.set_role_accounts()
+		self.assertEqual(
+			(doc.profit_loss_summary_account, doc.retained_earnings_account, doc.closing_opening_account),
+			(self.accounts["31001"], self.accounts["30901"], self.accounts["31002"]),
+		)
+
+
+class TestFirstDocuments(IntegrationTestCase):
+	"""A company from a template reaches its first invoice, payment and cheque with no account repair (HK-A11, Done when)."""
+
+	def test_first_invoice_payment_and_cheque(self):
+		from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
+		from erpnext.setup.setup_wizard.operations.install_fixtures import create_bank_account
+		from frappe.utils import add_days, nowdate
+
+		from rahparvaz.accounting.charts import readiness
+
+		make_company(COMPANY, ABBR, TRADING)
+		accounts = numbered(COMPANY)
+		frappe.db.savepoint("chart_first_documents")
+		try:
+			self._fiscal_year()
+			# What the wizard's last slide and the first day's master data give: a bank account, a customer, an item.
+			bank = create_bank_account({"company_name": COMPANY, "bank_account": "بانک نخستین"})
+			bank_account = self._bank_account(bank.name)
+			customer = self._customer()
+			item = self._item()
+			issues = [
+				row["requirement"]
+				for row in readiness.requirements(COMPANY)
+				if row["status"] in (readiness.MISSING, readiness.WRONG)
+			]
+			self.assertEqual(issues, [])
+
+			invoice = frappe.get_doc(
+				{
+					"doctype": "Sales Invoice",
+					"company": COMPANY,
+					"customer": customer,
+					"posting_date": nowdate(),
+					"due_date": add_days(nowdate(), 30),
+					"items": [{"item_code": item, "qty": 1, "rate": 1000}],
+				}
+			).insert()
+			invoice.submit()
+			self.assertEqual(invoice.debit_to, accounts["20301"])
+			self.assertEqual(invoice.items[0].income_account, accounts["60101"])
+
+			payment = get_payment_entry("Sales Invoice", invoice.name, party_amount=400)
+			payment.mode_of_payment = "Cash"
+			payment.paid_to = frappe.db.get_value(
+				"Mode of Payment Account", {"parent": "Cash", "company": COMPANY}, "default_account"
+			)
+			payment.paid_amount = payment.received_amount = 400
+			payment.references[0].allocated_amount = 400
+			payment.reference_no = payment.reference_date = None
+			payment.insert()
+			payment.submit()
+			self.assertEqual(payment.paid_to, accounts["20101"])
+
+			cheque = frappe.get_doc(
+				{
+					"doctype": "Cheque",
+					"company": COMPANY,
+					"cheque_type": "Received",
+					"cheque_number": "100001",
+					"amount": 600,
+					"issue_date": nowdate(),
+					"transaction_date": nowdate(),
+					"due_date": add_days(nowdate(), 30),
+					"party_type": "Customer",
+					"party": customer,
+					"own_bank_account": bank_account,
+					"invoices": [
+						{
+							"reference_doctype": "Sales Invoice",
+							"reference_name": invoice.name,
+							"allocated_amount": 600,
+						}
+					],
+				}
+			).insert()
+			cheque.submit()
+			self.assertEqual(frappe.db.get_value("Sales Invoice", invoice.name, "outstanding_amount"), 0)
+			cheque.reload()
+			self.assertEqual(cheque.run_step("deposit", posting_date=nowdate())["status"], "In Collection")
+			self.assertEqual(cheque.run_step("collect")["status"], "Collected")
+			self.assertEqual(self._balance(accounts["20302"]), 0)
+			self.assertEqual(self._balance(accounts["20303"]), 0)
+			self.assertEqual(self._balance(bank.name), 600)
+			self.assertEqual(self._balance(accounts["20101"]), 400)
+			self.assertEqual(self._balance(accounts["60101"]), -1000)
+		finally:
+			frappe.db.rollback(save_point="chart_first_documents")
+
+	def _fiscal_year(self):
+		from erpnext.accounts.utils import FiscalYearError, get_fiscal_year
+		from frappe.utils import add_days, nowdate
+
+		from rahparvaz.localization.calendar import from_jalali, to_jalali
+
+		try:
+			get_fiscal_year(nowdate(), company=COMPANY)
+			return
+		except FiscalYearError:
+			frappe.clear_messages()
+		year = to_jalali(nowdate()).year
+		frappe.get_doc(
+			{
+				"doctype": "Fiscal Year",
+				"year": f"_Test Chart {year}",
+				"year_start_date": from_jalali(year, 1, 1),
+				"year_end_date": add_days(from_jalali(year + 1, 1, 1), -1),
+				"companies": [{"company": COMPANY}],
+			}
+		).insert()
+
+	def _bank_account(self, ledger):
+		if not frappe.db.exists("Bank", "_Test Chart Bank"):
+			frappe.get_doc({"doctype": "Bank", "bank_name": "_Test Chart Bank"}).insert()
+		return (
+			frappe.get_doc(
+				{
+					"doctype": "Bank Account",
+					"account_name": "_Test Chart Current",
+					"bank": "_Test Chart Bank",
+					"account": ledger,
+					"is_company_account": 1,
+					"company": COMPANY,
+				}
+			)
+			.insert()
+			.name
+		)
+
+	def _customer(self):
+		return (
+			frappe.get_doc(
+				{
+					"doctype": "Customer",
+					"customer_name": "_Test Chart Customer",
+					"customer_type": "Company",
+					"customer_group": frappe.db.get_value("Customer Group", {"is_group": 0}, "name"),
+					"territory": frappe.db.get_value("Territory", {"is_group": 0}, "name"),
+				}
+			)
+			.insert()
+			.name
+		)
+
+	def _item(self):
+		return (
+			frappe.get_doc(
+				{
+					"doctype": "Item",
+					"item_code": "_Test Chart Service",
+					"item_group": frappe.db.get_value("Item Group", {"is_group": 0}, "name"),
+					"is_stock_item": 0,
+					"stock_uom": "Nos",
+				}
+			)
+			.insert()
+			.name
+		)
+
+	@staticmethod
+	def _balance(account):
+		return frappe.db.sql(
+			"select ifnull(sum(debit - credit), 0) from `tabGL Entry` where account = %s and is_cancelled = 0",
+			account,
+		)[0][0]
+
+
 class TestOtherCompanies(IntegrationTestCase):
 	def test_every_template_builds_its_chart(self):
 		for index, name in enumerate(charts.template_names("Iran")):
@@ -301,6 +541,100 @@ class TestOtherCompanies(IntegrationTestCase):
 			self.assertTrue(company.default_receivable_account)
 		finally:
 			frappe.db.rollback(save_point="chart_standard")
+
+
+class TestCompanyFromAnExistingOne(IntegrationTestCase):
+	def test_a_copy_keeps_every_field_and_setting(self):
+		from rahparvaz.accounting import nature
+		from rahparvaz.financial_reporting import cash_flow, inheritance
+		from rahparvaz.financial_reporting.classification import NATURE_FIELD
+
+		make_company(COMPANY, ABBR, TRADING)
+		source = numbered(COMPANY)
+		frappe.db.savepoint("chart_copy")
+		try:
+			frappe.db.set_value("Account", source["20101"], nature.COUNTER_FIELD, source["20102"])
+			child = frappe.get_doc(
+				{
+					"doctype": "Company",
+					"company_name": "_Test Rahparvaz Chart Copy",
+					"abbr": "_TRCC",
+					"country": "Iran",
+					"default_currency": "IRR",
+					"create_chart_of_accounts_based_on": "Existing Company",
+					"existing_company": COMPANY,
+				}
+			).insert()
+			copied = numbered(child.name)
+			self.assertEqual(set(copied), set(source))
+			fields = [
+				"is_group",
+				"root_type",
+				"account_type",
+				"account_category",
+				"is_memorandum",
+				NATURE_FIELD,
+				inheritance.OWN_FIELD,
+				nature.NATURE_FIELD,
+				nature.CONTROL_FIELD,
+				nature.OWN_FIELD,
+				cash_flow.ITEM_FIELD,
+				cash_flow.LOOK_THROUGH_FIELD,
+				cash_flow.OWN_FIELD,
+				charts.ROLE_FIELD,
+			]
+
+			def values(account):
+				# An empty Select is stored as "" by an insert and as NULL by set_value.
+				row = frappe.db.get_value("Account", account, fields, as_dict=True)
+				return {field: row[field] if row[field] != "" else None for field in fields}
+
+			for number, name in source.items():
+				with self.subTest(account=number):
+					self.assertEqual(values(copied[number]), values(name))
+			self.assertEqual(
+				frappe.db.get_value("Account", copied["20101"], nature.COUNTER_FIELD), copied["20102"]
+			)
+			for name in (_("Expense Claims"), "Expense Claims", "VAT"):
+				self.assertFalse(
+					frappe.db.exists("Account", {"company": child.name, "account_name": name}), name
+				)
+			self.assertFalse(frappe.db.exists("Sales Taxes and Charges Template", {"company": child.name}))
+			child.reload()
+			self.assertEqual(child.default_receivable_account, copied["20301"])
+			self.assertEqual(child.default_payroll_payable_account, copied["50201"])
+			rows = {
+				row.role: row.account
+				for row in frappe.get_single("Cheque Settings").accounts
+				if row.company == child.name
+			}
+			self.assertEqual(rows.get("Notes Receivable"), copied["20302"])
+			self.assertFalse(frappe.local.flags.ignore_chart_of_accounts)
+		finally:
+			frappe.db.rollback(save_point="chart_copy")
+
+
+class TestWizardYear(IntegrationTestCase):
+	def test_the_jalali_name_of_a_year(self):
+		from rahparvaz.accounting.charts.fiscal_year import jalali_name
+
+		self.assertEqual(jalali_name("2026-03-21", "2027-03-20"), "1405")
+		self.assertEqual(jalali_name("2026-06-22", "2027-06-21"), "1405-1406")
+
+	def test_only_the_wizard_names_an_iranian_year(self):
+		from rahparvaz.accounting.charts.fiscal_year import name_wizard_year
+
+		doc = frappe._dict(year="2026-2027", year_start_date="2026-03-21", year_end_date="2027-03-20")
+		name_wizard_year(doc)
+		self.assertEqual(doc.year, "2026-2027")
+		previous = frappe.flags.in_setup_wizard
+		frappe.flags.in_setup_wizard = True
+		try:
+			name_wizard_year(doc)
+		finally:
+			frappe.flags.in_setup_wizard = previous
+		expected = "1405" if frappe.db.get_default("country") == charts.COUNTRY else "2026-2027"
+		self.assertEqual(doc.year, expected)
 
 
 class TestContract(IntegrationTestCase):

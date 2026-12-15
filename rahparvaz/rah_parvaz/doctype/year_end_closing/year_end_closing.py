@@ -5,9 +5,30 @@ from frappe.model.document import Document
 from rahparvaz.tafsili import settings
 from rahparvaz.year_end import closing
 
+# Field: the account role that fills it.
+ROLE_FIELDS = {
+	"profit_loss_summary_account": "Profit and Loss Summary",
+	"retained_earnings_account": "Retained Earnings",
+	"closing_opening_account": "Closing and Opening",
+}
+
 
 class YearEndClosing(Document):
 	"""One run of the Iranian year-end close for a company and a fiscal year: its settings, the steps it made and their status."""
+
+	def before_validate(self):
+		self.set_role_accounts()
+
+	def set_role_accounts(self):
+		"""Empty accounts come from the chart's account roles (accounting/charts)."""
+		from rahparvaz.accounting.charts.readiness import role_accounts
+
+		if not self.company:
+			return
+		roles = role_accounts(self.company)
+		for fieldname, role in ROLE_FIELDS.items():
+			if not self.get(fieldname) and roles.get(role):
+				self.set(fieldname, roles[role])
 
 	def validate(self):
 		if self.fiscal_year == self.next_fiscal_year:

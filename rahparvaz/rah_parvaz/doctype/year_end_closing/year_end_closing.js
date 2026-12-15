@@ -1,4 +1,20 @@
 frappe.ui.form.on("Year End Closing", {
+	// The three accounts come from the chart's account roles when they are empty (accounting/charts/readiness.py).
+	async company(frm) {
+		if (!frm.doc.company) return;
+		const { message: roles } = await frappe.call({
+			method: "rahparvaz.accounting.charts.readiness.get_role_accounts",
+			args: { company: frm.doc.company },
+		});
+		const fields = {
+			profit_loss_summary_account: "Profit and Loss Summary",
+			retained_earnings_account: "Retained Earnings",
+			closing_opening_account: "Closing and Opening",
+		};
+		for (const [fieldname, role] of Object.entries(fields)) {
+			if (!frm.doc[fieldname] && roles?.[role]) frm.set_value(fieldname, roles[role]);
+		}
+	},
 	refresh(frm) {
 		if (frm.is_new()) return;
 		const run = (step) => async () => {

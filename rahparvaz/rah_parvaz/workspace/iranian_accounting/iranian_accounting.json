@@ -362,7 +362,7 @@
    "hidden": 0,
    "is_query_report": 0,
    "label": "Data Checks",
-   "link_count": 5,
+   "link_count": 6,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -373,6 +373,17 @@
    "label": "Account Classification Review",
    "link_count": 0,
    "link_to": "Account Classification Review",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Chart Readiness",
+   "link_count": 0,
+   "link_to": "Chart Readiness",
    "link_type": "Report",
    "onboard": 0,
    "type": "Link"
@@ -422,7 +433,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-12-15 12:00:00.000000",
+ "modified": "2026-12-15 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Rah Parvaz",
  "name": "Iranian Accounting",

@@ -12,6 +12,12 @@ Nothing of ERPNext's is replaced; the app adds to its flow at three points:
   Expense Claim Types from the template's roles, then lets ERPNext fill what the roles left (``set_default_accounts``,
   ``set_mode_of_payment_account``). The flag is restored in a ``finally``.
 
+**A company made from an existing one** (ERPNext's "Existing Company" option, which a child company always uses) takes the same
+route when the source company was made from one of our templates or the new company is in Iran: ERPNext's own copy keeps only
+nine fields of each account and brings back the 7% rows and the «Expense Claims» account. Ours copies every field of each account,
+remaps the accounts that point at other accounts, and maps the source company's default accounts, Cheque Settings rows and Expense
+Claim Type rows to the new accounts. The Tafsili structure is not copied: each company decides its own.
+
 HRMS's Company hooks may run before or after ours (the order of the installed apps decides it, and it differs between sites).
 Either way they do nothing: before ours they see the flag; after ours they find the payroll payable and employee advance accounts
 set and every Expense Claim Type with its account for the company.
@@ -55,6 +61,9 @@ def get_coa(doctype, parent, is_root=None, chart=None):
 # --- Company hooks --------------------------------------------------------------------------------------------------------------
 
 
+TEMPLATE, COPY = "template", "copy"
+
+
 def uses_template(company):
 	return (
 		charts.is_template(company.chart_of_accounts)
@@ -63,12 +72,22 @@ def uses_template(company):
 	)
 
 
+def uses_copy(company):
+	source = company.existing_company
+	if company.create_chart_of_accounts_based_on != "Existing Company" or not source:
+		return False
+	return company.country == charts.COUNTRY or charts.is_template(
+		frappe.db.get_value("Company", source, "chart_of_accounts")
+	)
+
+
 def flag_template_company(doc, method=None):
-	"""Company ``after_insert``: ERPNext skips its chart for a company made from our template."""
-	if not uses_template(doc) or frappe.local.flags.ignore_chart_of_accounts:
+	"""Company ``after_insert``: ERPNext skips its chart for a company made from our template, or copied our way."""
+	route = TEMPLATE if uses_template(doc) else COPY if uses_copy(doc) else None
+	if not route or frappe.local.flags.ignore_chart_of_accounts:
 		# A caller that asked for no chart at all keeps it so.
 		return
-	doc.flags[STATE_FLAG] = True
+	doc.flags[STATE_FLAG] = route
 	frappe.local.flags.ignore_chart_of_accounts = True
 	# Should the insert fail before our on_update, a rollback still restores the flag.
 	frappe.db.after_rollback.add(_restore_flag)
@@ -80,10 +99,11 @@ def _restore_flag():
 
 def build_template_chart(doc, method=None):
 	"""Company ``on_update``: build the chart of the insert that ``flag_template_company`` flagged."""
-	if not doc.flags.pop(STATE_FLAG, None):
+	route = doc.flags.pop(STATE_FLAG, None)
+	if not route:
 		return
 	try:
-		build(doc)
+		(build if route == TEMPLATE else build_copy)(doc)
 	finally:
 		_restore_flag()
 
@@ -124,6 +144,125 @@ def build(company):
 	if company.default_cash_account:
 		company.set_mode_of_payment_account()
 	_install_fixtures(company)
+
+
+def build_copy(company):
+	"""The chart of ``company.existing_company``, copied with every field, and the source company's account settings."""
+	from erpnext.accounts.doctype.financial_report_template.financial_report_template import (
+		sync_financial_report_templates,
+	)
+
+	source = frappe.get_doc("Company", company.existing_company)
+	sync_financial_report_templates()
+	mapping = copy_chart(company, source)
+	company.create_default_warehouses()
+	_copy_company_accounts(company, source, mapping)
+	_copy_cheque_accounts(company.name, source.name, mapping)
+	_copy_expense_claim_accounts(company.name, source.name, mapping)
+	company.set_default_accounts()
+	if company.default_cash_account:
+		company.set_mode_of_payment_account()
+	_install_fixtures(company)
+
+
+def copy_chart(company, source):
+	"""{source account: new account}: every account of ``source``, parents first, with all its fields; the Tafsili tables and
+	the nature's Tafsili group stay behind (company settings), and accounts named on accounts are remapped."""
+	from frappe.model import no_value_fields, table_fields
+
+	from rahparvaz.accounting import nature
+
+	skip = {
+		"name",
+		"company",
+		"parent_account",
+		"lft",
+		"rgt",
+		"old_parent",
+		nature.GROUP_FIELD,
+		nature.COUNTER_FIELD,
+	}
+	fields = [
+		field.fieldname
+		for field in frappe.get_meta("Account").fields
+		if field.fieldtype not in no_value_fields
+		and field.fieldtype not in table_fields
+		and field.fieldname not in skip
+	]
+	counter = frappe.get_meta("Account").has_field(nature.COUNTER_FIELD)
+	rows = frappe.get_all(
+		"Account",
+		filters={"company": source.name},
+		fields=["name", "parent_account", *([nature.COUNTER_FIELD] if counter else []), *fields],
+		order_by="lft",
+		limit_page_length=0,
+	)
+	mapping = {}
+	previous = frappe.local.flags.ignore_root_company_validation
+	frappe.local.flags.ignore_root_company_validation = True
+	try:
+		for row in rows:
+			values = {field: row[field] for field in fields}
+			if values.get("account_currency") == source.default_currency:
+				values["account_currency"] = company.default_currency
+			doc = frappe.get_doc(
+				{
+					"doctype": "Account",
+					**values,
+					"company": company.name,
+					"parent_account": mapping.get(row.parent_account),
+				}
+			)
+			doc.flags.ignore_permissions = True
+			doc.flags.ignore_mandatory = not row.parent_account
+			doc.insert()
+			mapping[row.name] = doc.name
+	finally:
+		frappe.local.flags.ignore_root_company_validation = previous
+	if counter:
+		for row in rows:
+			if row[nature.COUNTER_FIELD] in mapping:
+				frappe.db.set_value(
+					"Account", mapping[row.name], nature.COUNTER_FIELD, mapping[row[nature.COUNTER_FIELD]]
+				)
+	return mapping
+
+
+def _copy_company_accounts(company, source, mapping):
+	for field in company.meta.get_link_fields():
+		if (
+			field.options == "Account"
+			and source.get(field.fieldname) in mapping
+			and not company.get(field.fieldname)
+		):
+			company.db_set(field.fieldname, mapping[source.get(field.fieldname)])
+
+
+def _copy_cheque_accounts(company, source, mapping):
+	if not frappe.db.exists("DocType", "Cheque Settings"):
+		return
+	rows = [
+		(row.role, mapping[row.account])
+		for row in frappe.get_single("Cheque Settings").accounts
+		if row.company == source and row.account in mapping
+	]
+	_set_cheque_accounts(company, rows)
+
+
+def _copy_expense_claim_accounts(company, source, mapping):
+	if not frappe.db.exists("DocType", "Expense Claim Type"):
+		return
+	for claim_type in frappe.get_all("Expense Claim Type", pluck="name"):
+		account = frappe.db.get_value(
+			"Expense Claim Account", {"parent": claim_type, "company": source}, "default_account"
+		)
+		if account not in mapping or frappe.db.exists(
+			"Expense Claim Account", {"parent": claim_type, "company": company}
+		):
+			continue
+		doc = frappe.get_doc("Expense Claim Type", claim_type)
+		doc.append("accounts", {"company": company, "default_account": mapping[account]})
+		doc.save(ignore_permissions=True)
 
 
 def settings_of(template):

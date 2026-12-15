@@ -40,6 +40,9 @@ app_include_css = [
 	"/assets/rahparvaz/css/zarrin_theme.css?v=20261213-1",
 	"/assets/rahparvaz/css/golab_theme.css?v=20261215-1",
 ]
+# The wizard's first fiscal year for Iran is the Jalali year (accounting/charts/fiscal_year.py).
+setup_wizard_requires = "/assets/rahparvaz/js/setup_wizard.js?v=20261215-1"
+
 app_include_js = [
 	"/assets/rahparvaz/js/tafsili_entry.js?v=20261020-4",
 	"/assets/rahparvaz/js/tafsili_masters.js?v=20261103-1",
@@ -198,6 +201,7 @@ doc_events = {
 		"after_insert": "rahparvaz.accounting.charts.setup.flag_template_company",
 		"on_update": "rahparvaz.accounting.charts.setup.build_template_chart",
 	},
+	"Fiscal Year": {"before_insert": "rahparvaz.accounting.charts.fiscal_year.name_wizard_year"},
 	"Account": {
 		"before_validate": [
 			"rahparvaz.financial_reporting.inheritance.allow_classification_in_child_company",

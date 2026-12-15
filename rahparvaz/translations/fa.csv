@@ -242,6 +242,39 @@ Leave Pay Provision,ذخیره مرخصی استفاده‌نشده
 "Chart template {0} names account {1}, which its base does not have.",الگوی سرفصل حساب‌های {0} به حساب {1} اشاره می‌کند که در الگوی پایه نیست.
 Only a ledger account that carries balances can have the role {0}.,فقط حسابی که مانده می‌گیرد می‌تواند نقش {0} را داشته باشد.
 Account {0} already has the role {1} in this company.,حساب {0} در این شرکت نقش {1} را دارد.
+Chart Readiness,آمادگی سرفصل حساب‌ها
+Area,حوزه
+Requirement,الزام
+Needed For,مورد نیاز برای
+Ready,آماده
+Not Valid,نادرست
+Not Needed,لازم نیست
+Company Default Accounts,حساب‌های پیش‌فرض شرکت
+Expense Claim Types,انواع مطالبات هزینه
+Account Roles,نقش‌های حساب
+Receipts and Payments,دریافت و پرداخت
+Foreign Currency,ارز
+Year End,بستن سال
+VAT,مالیات بر ارزش افزوده
+Bank-Type Group,گروه حساب از نوع بانک
+Cash Mode of Payment,حساب روش پرداخت نقدی
+Income and Expense Classification,طبقه‌بندی حساب‌های درآمد و هزینه
+Cash Flow Items,اقلام جریان نقدی
+Assign Account,تعیین حساب
+Only Items Needing Attention,فقط موارد نیازمند رسیدگی
+The chart is ready.,سرفصل حساب‌ها آماده است.
+Select one item that takes an account.,یک مورد را که حساب می‌گیرد انتخاب کنید.
+The account does not exist.,این حساب وجود ندارد.
+The account belongs to another company.,این حساب متعلق به شرکت دیگری است.
+The account must be a ledger that carries balances.,حساب باید حسابی باشد که مانده می‌گیرد.
+The account is disabled.,این حساب غیرفعال است.
+The account must be of root type {0}.,نوع ریشه حساب باید {0} باشد.
+The account must be of account type {0}.,نوع حساب باید {0} باشد.
+Set the account type Bank on the group that holds the bank accounts.,نوع حساب «بانک» را روی گروهی که حساب‌های بانکی زیر آن است تعیین کنید.
+Set the default cash account and save the company.,حساب پیش‌فرض صندوق را تعیین و شرکت را ذخیره کنید.
+{0} accounts; see the Account Classification Review.,{0} حساب؛ گزارش «بررسی طبقه‌بندی حساب‌ها» را ببینید.
+{0} accounts; see the Cash Flow view of the Account Classification Review.,{0} حساب؛ نمای جریان نقدی گزارش «بررسی طبقه‌بندی حساب‌ها» را ببینید.
+Unknown role {0}.,نقش ناشناخته {0}.
 Discontinued Operation From,عملیات متوقف‌شده از تاریخ
 Comparative Restatement,تجدید ارائه ارقام مقایسه‌ای
 Comparative Restatement Line,ردیف تجدید ارائه ارقام مقایسه‌ای
