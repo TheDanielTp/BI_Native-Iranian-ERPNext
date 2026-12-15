@@ -499,6 +499,23 @@ You approved both parts in the theme session ("Yes to both, put it live").
   - **Error Log:** no new entries.
   - **In the browser:** the apps screen shows the four icons. «حسابداری» opens `/desk/iranian-accounting` with its Persian sections. The Accounts sidebar still lists the Iranian reports. The console shows no errors.
 
+**Second deploy of 2026-12-15: the year-end checks hook, nature warnings for dry runs, and two fixes (`5eaeb0d`, Hamkaran research session).** You approved in the research session: "Yes, build the hook and flag", then "Yes, deploy". The payroll points it serves are the ones you approved there with "Yes, both sides". A fast-forward from `main`: three docs commits on the Rahkaran plan, then three code commits.
+- **What changed:**
+  - **Year-end checks hook (`7627fcd`, HK-P2):** another app (payroll) can register a check that stops every year-end step, for example while that year's payroll is unposted. Its messages show under that app's name. An undo is never stopped. A check that crashes stops the closing, and the crash goes to the Error Log.
+  - **Nature warnings in a dry run (`7627fcd`, HK-P3):** a caller that gives the voucher an empty `rahparvaz_nature_warnings` list gets the account-nature warnings in that list instead of popups. A Block still refuses the voucher.
+  - **Memorandum guard (`fa1eb93`):** the year end reads memorandum balances through the memorandum package. `memorandum.test_memorandum` passes again.
+  - **Account form (`5eaeb0d`):** the collapsed «ماهیت حساب» section had taken in ERPNext's account type, tax rate, freeze, balance-must-be and include-in-gross fields. Phase 1a had placed it after the classification fields. It now follows `include_in_gross`, ERPNext's last field of that section, which every site has.
+- **Deploy:**
+  - **Backup:** `20261215_110503` (25 MiB, intact), copied to `development/kept-backups/20261215-before-hk-hook/`.
+  - **Migrate and restart:** no build was needed (no JS or CSS). `rahparvaz.localhost` was migrated 07:35–07:52 UTC, exit 0. The bench was restarted at 07:52 UTC and the cache cleared. The web answered at 08:02 UTC.
+  - **Test sites:** the payroll session migrated `payroll-test.localhost` (its backup `20261215_105500`), and the field there also follows `include_in_gross`. The research session had already migrated `hk-test.localhost` with this code.
+- **Verified:**
+  - **The research session's tests, on `hk-test`:** 199 site tests pass and ruff is clean. 28 of its 41 check suites pass; the 13 others fail on that test site's missing data, not on the code.
+  - **Standing checks on the main site:** they pass except `test_document_kinds` (the known fiscal-year gap). The memorandum guard passes now.
+  - **In the browser:** on a Moein account (11101, Veresk), account type and balance-must-be are in the first section, and the nature fields are inside the collapsed «ماهیت حساب». A first page load right after the restart had one truncated download; the reload was clean.
+  - **Error Log:** six entries came in at 07:48–07:50 UTC, during the migrate, from someone using the site. One is the Person Card report opened without a person: Frappe logs every exception a report raises, including its "choose a person" message. The other five are Frappe's own clash when the Voucher Register Entry list settings were saved twice at once. Neither comes from this deploy.
+  - **L-23 (new, low):** Person Card logs its "choose a person" message to the Error Log each time it runs without a person. The new «حسابداری» home links straight to it, so this will happen more often. It's the same kind of noise as L-22. A fix would make the report return an empty result with the hint instead of raising.
+
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
 - every money column at `decimal(30,9)`, the closing voucher types and the Account title setting in place, and the register on;
@@ -1565,6 +1582,7 @@ These are only the questions the code and data can't answer.
 | L-20 | Low | Schema | On a fresh site the Tafsili layer tables on Account are placed after a field that doesn't exist (hidden, for step 10) |
 | L-21 | Medium | Operations | Every backup deleted those older than 23 hours, and the automatic backups stopped with each container restart (fixed on 2026-12-08 in the local setup) |
 | L-22 | Low | Operations | The Accounts dashboard's bank balance chart logs its "choose a bank account" message to the Error Log on each load for a company without a default bank account (the Fund) |
+| L-23 | Low | Operations | Person Card logs its "choose a person" message to the Error Log each time it runs without a person, since Frappe logs every exception a report raises |
 
 ---
 
