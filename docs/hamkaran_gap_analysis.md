@@ -1,8 +1,8 @@
 # Rahkaran comparison: gap analysis and phased plan
 
 Status: **v4, 2026-12-13; updated 2026-12-15.** Revised and agreed after an independent review (four rounds). Phase 1a is built and
-live (Progress below); everything else waits for the owner's approval. §4.6 now holds what was agreed with the payroll session on
-2026-12-15.
+live (Progress below). §4.6 holds what was agreed with the payroll session on 2026-12-15, approved by the owner the same day; when
+it is built is still open. Everything else waits for the owner's approval.
 
 ## Progress
 
@@ -12,6 +12,11 @@ rename failed on the nature cache hook, fixed in df27861). The browser check of 
 حساب» section on Account had taken in ERPNext's account type, tax rate, freeze, balance-must-be and include-in-gross fields. The fix
 (the section moves after the Tafsili rules section) and a fix for the memorandum guard check (the year end reads memorandum balances
 through `memorandum/posting.py`) are on the branch, not yet tested or deployed.
+
+On 2026-12-15 the owner approved the HR and payroll points agreed with the payroll session, on both sides: this plan's §4.6 and
+§4.6.1, and the payroll design's §15.4. That answers Q7 (one request for every official format, and the sample-export plan with its
+conditions; obtaining the files is the owner's step), Q11 (the fixed payroll engine) and Q12 (the shared interfaces). When each item
+is built is still open; nothing is built before the owner says when.
 
 | Item | State |
 |---|---|
@@ -175,14 +180,14 @@ items, fixes or owner decisions needed first.
 | HK-U3 | Report filter forms: level builder and drill tabs. | with HK-A1 / HK-A2 | — | — |
 | HK-U4 | Settings as one searchable tree per module. | no action | — | — |
 
-### 4.6 HR and payroll (agreed with the payroll session, 2026-12-15)
+### 4.6 HR and payroll (agreed with the payroll session and approved by the owner, 2026-12-15)
 
 The payroll session owns the HR and payroll design (`docs/hr_payroll_design.md`, app `iranian_erpnext_hr`). On the owner's request
 the two sessions compared plans on 2026-12-15 and agreed what follows. Rahkaran is one reference: where the payroll design is
 stronger (segments within a month, recalculation both ways, month locks, an explanation for every rial, payment in parts,
-provisions, leave and attendance), it stays as it is. Everything below is a **proposal for the owner**; nothing is built without
-the owner's go-ahead. The payroll session records its side in its own design (a proposal section, a new D20, and changes to D4,
-D6 and D7).
+provisions, leave and attendance), it stays as it is. The owner **approved everything below on 2026-12-15**, on both sides; when
+each item is built is still open, and nothing is built before the owner says when. The payroll session's side is §15.4 of its
+design (with a new D20 and additions to D4 and D6).
 
 | ID | Finding (Rahkaran) | Agreed | Pri |
 |---|---|---|---|
@@ -499,6 +504,10 @@ first real filing. On this plan's side, HK-P2 (year-end hook) and HK-P3 (nature 
   risk of deriving ours from theirs.
 
 ## 8. Questions for the owner
+
+Answered so far: Q1 (phase 1a, 2026-12-13), Q2 (allowed with the changer role and a reason), Q3 (memorandum rows stay out of the
+legal books and the e-books file), and on 2026-12-15 Q7, Q11 and Q12 (see Progress). For Q11 the two optional rule kinds were not
+asked for; they stay an option if more is wanted later.
 
 1. **Approval:** start phase 1a, phase 1b, or both?
 2. **Locked range (HK-A25):** refuse postings and amendments into a Permanent range, and into a year once its closing exists, for
