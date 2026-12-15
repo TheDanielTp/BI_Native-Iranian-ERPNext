@@ -2,6 +2,7 @@
 	"name": "سرفصل حساب‌های ایرانی - پیمانکاری",
 	"country": "Iran",
 	"activity": "Contracting",
+	"sequence": 4,
 	"extends": "base",
 	"change": {
 		"60101": {

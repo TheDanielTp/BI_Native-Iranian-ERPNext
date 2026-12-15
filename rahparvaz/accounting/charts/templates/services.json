@@ -2,6 +2,7 @@
 	"name": "سرفصل حساب‌های ایرانی - خدماتی",
 	"country": "Iran",
 	"activity": "Services",
+	"sequence": 2,
 	"extends": "base",
 	"change": {
 		"60101": {"name": "درآمد ارائه خدمات", "roles": ["default_income_account"]},

@@ -2,6 +2,7 @@
 	"name": "سرفصل حساب‌های ایرانی - تولیدی",
 	"country": "Iran",
 	"activity": "Manufacturing",
+	"sequence": 3,
 	"extends": "base",
 	"change": {
 		"20601": {"name": "مواد اولیه", "roles": ["default_inventory_account"]},

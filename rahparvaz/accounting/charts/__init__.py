@@ -114,14 +114,11 @@ def _files():
 
 @request_cache
 def templates():
-	"""{template name: resolved template} of every template offered (not ``abstract``), in file order."""
-	result = {}
-	for fname in _files():
-		data = _read(fname)
-		if data.get("abstract"):
-			continue
-		result[data["name"]] = resolve(data)
-	return result
+	"""{template name: resolved template} of every template offered (not ``abstract``), by ``sequence``: the wizard selects
+	the first one."""
+	offered = [data for data in map(_read, _files()) if not data.get("abstract")]
+	offered.sort(key=lambda data: data.get("sequence", 99))
+	return {data["name"]: resolve(data) for data in offered}
 
 
 def template_names(country=None):

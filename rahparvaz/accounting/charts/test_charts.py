@@ -97,6 +97,8 @@ class TestTemplates(IntegrationTestCase):
 
 		offered = setup.get_charts_for_country("Iran", with_standard=True)
 		self.assertEqual(offered[:4], charts.template_names("Iran"))
+		# The wizard selects the first: the general one.
+		self.assertEqual(offered[0], TRADING)
 		self.assertEqual(offered[4:], erpnext_charts("Iran", True))
 		self.assertEqual(setup.get_charts_for_country("Germany"), erpnext_charts("Germany"))
 
