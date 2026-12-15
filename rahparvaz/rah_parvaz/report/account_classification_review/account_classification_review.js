@@ -7,6 +7,27 @@ const EXPENSE_NATURES = [
 	"Amortisation of Intangible Assets",
 	"Other Expenses",
 ];
+// financial_reporting/cash_flow.py ITEMS, in order.
+const CASH_FLOW_ITEMS = [
+	"Operations",
+	"Income Tax",
+	"Property, Plant and Equipment",
+	"Assets Held for Sale",
+	"Intangible Assets",
+	"Investment Property",
+	"Long-term Investments",
+	"Short-term Investments",
+	"Loans Granted",
+	"Dividends Received",
+	"Interest Received",
+	"Share Capital",
+	"Share Premium",
+	"Treasury Shares",
+	"Borrowings",
+	"Interest Paid",
+	"Lease Liabilities",
+	"Dividends Paid",
+];
 
 frappe.query_reports[CLASSIFICATION_REVIEW] = {
 	filters: [
@@ -42,6 +63,16 @@ frappe.query_reports[CLASSIFICATION_REVIEW] = {
 			default: "Moein",
 		},
 		{
+			// The performance statements' category and nature, or the cash-flow statement's item.
+			fieldname: "classification",
+			label: "طبقه‌بندی",
+			fieldtype: "Select",
+			options: [
+				{ value: "", label: "صورت‌های عملکرد مالی" },
+				{ value: "Cash Flow", label: "صورت جریان‌های نقدی" },
+			],
+		},
+		{
 			fieldname: "only_issues",
 			label: __("Only Accounts Needing Attention"),
 			fieldtype: "Check",
@@ -71,6 +102,9 @@ frappe.query_reports[CLASSIFICATION_REVIEW] = {
 		if (column.fieldname === "expense_nature" && data?.expense_nature) {
 			value = __(data.expense_nature);
 		}
+		if (column.fieldname === "cash_flow_item" && data?.cash_flow_item) {
+			value = __(data.cash_flow_item);
+		}
 		return value;
 	},
 };
@@ -87,7 +121,7 @@ function inherit_classification(report) {
 	if (!accounts.length) return;
 	frappe.call({
 		method: "rahparvaz.rah_parvaz.report.account_classification_review.account_classification_review.inherit_classification",
-		args: { accounts },
+		args: { accounts, classification: report.get_filter_value("classification") },
 		freeze: true,
 		callback: () => report.refresh(),
 	});
@@ -96,24 +130,35 @@ function inherit_classification(report) {
 function assign_classification(report) {
 	const accounts = checked_accounts(report);
 	if (!accounts.length) return;
+	const cash_flow = report.get_filter_value("classification") === "Cash Flow";
 	const dialog = new frappe.ui.Dialog({
 		title: __("Assign Classification"),
-		fields: [
-			{
-				fieldname: "account_category",
-				label: __("Account Category"),
-				fieldtype: "Link",
-				options: "Account Category",
-			},
-			{
-				fieldname: "expense_nature",
-				label: __("Expense Nature"),
-				fieldtype: "Select",
-				options: [{ value: "", label: "" }].concat(
-					EXPENSE_NATURES.map((nature) => ({ value: nature, label: __(nature) }))
-				),
-			},
-		],
+		fields: cash_flow
+			? [
+					{
+						fieldname: "cash_flow_item",
+						label: __("Cash Flow Item"),
+						fieldtype: "Select",
+						reqd: 1,
+						options: CASH_FLOW_ITEMS.map((item) => ({ value: item, label: __(item) })),
+					},
+			  ]
+			: [
+					{
+						fieldname: "account_category",
+						label: __("Account Category"),
+						fieldtype: "Link",
+						options: "Account Category",
+					},
+					{
+						fieldname: "expense_nature",
+						label: __("Expense Nature"),
+						fieldtype: "Select",
+						options: [{ value: "", label: "" }].concat(
+							EXPENSE_NATURES.map((nature) => ({ value: nature, label: __(nature) }))
+						),
+					},
+			  ],
 		primary_action_label: __("Assign"),
 		primary_action(values) {
 			frappe.call({

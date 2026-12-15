@@ -205,11 +205,13 @@ doc_events = {
 			"rahparvaz.financial_reporting.validation.validate_account",
 			"rahparvaz.accounting.nature.apply_inheritance",
 			"rahparvaz.accounting.nature.validate_settings",
+			"rahparvaz.financial_reporting.cash_flow.apply_inheritance",
 		],
 		"on_update": [
 			"rahparvaz.memorandum.accounts.propagate_flag",
 			"rahparvaz.financial_reporting.inheritance.propagate_classification",
 			"rahparvaz.accounting.nature.propagate",
+			"rahparvaz.financial_reporting.cash_flow.propagate",
 		],
 		"before_rename": "rahparvaz.tafsili.account_layers.before_rename_account",
 		"after_rename": "rahparvaz.accounting.nature.clear_cache",

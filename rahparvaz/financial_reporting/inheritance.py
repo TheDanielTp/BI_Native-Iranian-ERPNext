@@ -67,9 +67,9 @@ def allow_classification_in_child_company(doc, method=None):
 	change of the chart.
 
 	ERPNext refuses any change to an account of a child company unless the parent company has
-	an account of the same name, so that group charts stay in step. A classification is not
-	part of the chart's structure, so changing only that skips the check; any other change
-	is still checked.
+	an account of the same name, so that group charts stay in step. A classification (the
+	category and expense nature, or the cash-flow settings) is not part of the chart's
+	structure, so changing only that skips the check; any other change is still checked.
 	"""
 	previous = doc.get_doc_before_save()
 	if previous is None:
@@ -80,7 +80,10 @@ def allow_classification_in_child_company(doc, method=None):
 		if field.fieldtype not in frappe.model.no_value_fields
 		and (doc.get(field.fieldname) or None) != (previous.get(field.fieldname) or None)
 	}
-	only_classification = bool(changed) and changed <= {*CLASSIFICATION_FIELDS, OWN_FIELD}
+	from rahparvaz.financial_reporting import cash_flow
+
+	classification = {*CLASSIFICATION_FIELDS, OWN_FIELD, *cash_flow.INHERITED_FIELDS, cash_flow.OWN_FIELD}
+	only_classification = bool(changed) and changed <= classification
 	if only_classification:
 		doc.flags.ignore_root_company_validation = True
 		doc.flags.rahparvaz_classification_only = True
@@ -152,3 +155,83 @@ def classification_source(account):
 			return name if any(_values(row).values()) else None
 		name = row.parent_account
 	return None
+
+
+# --- Other settings inherited the same way ----------------------------------------------------------------------------------
+# A set of Account fields with its own "own" tick follows the same rule as the classification, independently of it: the
+# cash-flow item (cash_flow.py) is one. A Moein with its own category still follows its Kol's item.
+
+
+def _field_values(source, fields):
+	return {fieldname: source.get(fieldname) or None for fieldname in fields}
+
+
+def _stored(values):
+	"""Values as the database keeps them: an empty check is 0, not NULL."""
+	meta = frappe.get_meta("Account")
+	return {
+		fieldname: value
+		if value is not None
+		else (0 if meta.get_field(fieldname).fieldtype == "Check" else None)
+		for fieldname, value in values.items()
+	}
+
+
+def inherit_fields(doc, fields, own_field):
+	"""Account ``validate``: take the parent's ``fields``, or keep the account's own (``own_field``).
+
+	Values entered on the account become its own; unticking ``own_field`` gives it its parent's again. Memorandum accounts never
+	reach the General Ledger and take none."""
+	if not frappe.get_meta("Account").has_field(own_field):
+		return
+	if doc.get("is_memorandum"):
+		doc.update(dict.fromkeys(fields))
+		doc.set(own_field, 0)
+		return
+	inherited = (
+		_field_values(frappe.db.get_value("Account", doc.parent_account, fields, as_dict=True) or {}, fields)
+		if doc.parent_account
+		else dict.fromkeys(fields)
+	)
+	current = _field_values(doc, fields)
+	previous = None if doc.is_new() else doc.get_doc_before_save()
+	if previous is not None and cint(previous.get(own_field)) and not cint(doc.get(own_field)):
+		doc.update(inherited)
+		return
+	if cint(doc.get(own_field)):
+		return
+	before = _field_values(previous, fields) if previous is not None else dict.fromkeys(fields)
+	if current != before and any(current.values()) and current != inherited:
+		doc.set(own_field, 1)
+		return
+	doc.update(inherited)
+
+
+def propagate_fields(doc, fields, own_field):
+	"""Account ``on_update``: the accounts below a group that follow it take its ``fields``."""
+	if not doc.is_group or doc.get("is_memorandum") or not frappe.get_meta("Account").has_field(own_field):
+		return
+	if not doc.is_new() and not any(
+		doc.has_value_changed(fieldname) for fieldname in (*fields, "parent_account")
+	):
+		return
+	lft, rgt = frappe.db.get_value("Account", doc.name, ["lft", "rgt"])
+	values = {doc.name: _field_values(doc, fields)}
+	changed = 0
+	for row in frappe.get_all(
+		"Account",
+		filters={"company": doc.company, "lft": (">", lft), "rgt": ("<", rgt)},
+		fields=["name", "parent_account", "is_memorandum", own_field, *fields],
+		order_by="lft",
+	):
+		current = _field_values(row, fields)
+		if cint(row.get(own_field)) or cint(row.get("is_memorandum")):
+			values[row.name] = current
+			continue
+		target = values.get(row.parent_account, current)
+		values[row.name] = target
+		if target != current:
+			frappe.db.set_value("Account", row.name, _stored(target), update_modified=False)
+			changed += 1
+	if changed:
+		frappe.clear_document_cache("Account")

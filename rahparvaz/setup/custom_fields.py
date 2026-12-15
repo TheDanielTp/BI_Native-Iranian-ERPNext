@@ -17,6 +17,7 @@ def definitions():
 		memorandum(),
 		reporting(),
 		nature(),
+		cash_flow(),
 		register_lock(),
 		identity(),
 		tafsili_account_tables(),
@@ -251,6 +252,74 @@ def nature():
 
 
 # --- Register locked range ----------------------------------------------------------------------------------------
+
+
+def cash_flow():
+	"""The cash-flow item of an account, its look-through tick, and the item a voucher row can name (cash_flow.py)."""
+	from rahparvaz.accounting import nature as n
+	from rahparvaz.financial_reporting import cash_flow as cf
+
+	options = "\n" + "\n".join(cf.ITEM_NAMES)
+	row_item = {
+		"fieldname": cf.ITEM_FIELD,
+		"label": "Cash Flow Item",
+		"fieldtype": "Select",
+		"options": options,
+		"description": "Empty: the account's own item. Set it when the account cannot tell, such as paying for an asset "
+		"through a supplier's account.",
+	}
+	return {
+		"Account": [
+			{
+				# After the nature section's last field: a section of this app that every site has.
+				"fieldname": "rahparvaz_cash_flow_section",
+				"label": "Cash Flow",
+				"fieldtype": "Section Break",
+				"insert_after": n.OWN_FIELD,
+				"collapsible": 1,
+				"depends_on": "eval:!doc.is_memorandum",
+			},
+			{
+				"fieldname": cf.ITEM_FIELD,
+				"label": "Cash Flow Item",
+				"fieldtype": "Select",
+				"options": options,
+				"insert_after": "rahparvaz_cash_flow_section",
+				"description": (
+					"The line of the cash-flow statement that cash paid or received against this account goes to. "
+					"Set it on a Kol account; its Moein accounts take it. Not needed on cash and bank accounts."
+				),
+			},
+			{
+				"fieldname": cf.LOOK_THROUGH_FIELD,
+				"label": "Look Through for Cash Flow",
+				"fieldtype": "Check",
+				"insert_after": cf.ITEM_FIELD,
+				"description": (
+					"For accounts cash only passes through, such as cheque accounts: cash against a row that names a cheque "
+					"goes to the line of the cheque's first step."
+				),
+			},
+			{
+				"fieldname": "rahparvaz_cash_flow_column",
+				"fieldtype": "Column Break",
+				"insert_after": cf.LOOK_THROUGH_FIELD,
+			},
+			{
+				"fieldname": cf.OWN_FIELD,
+				"label": "Own Cash Flow Settings",
+				"fieldtype": "Check",
+				"insert_after": "rahparvaz_cash_flow_column",
+				"depends_on": "eval:doc.parent_account && !doc.is_memorandum",
+				"description": (
+					"Unticked: the cash-flow settings come from the parent account and follow it. Ticked: they were set on "
+					"this account and stay. Untick to take the parent's again."
+				),
+			},
+		],
+		"Journal Entry Account": [{**row_item, "insert_after": "cheque"}],
+		"Payment Entry": [{**row_item, "insert_after": "cheque"}],
+	}
 
 
 def register_lock():

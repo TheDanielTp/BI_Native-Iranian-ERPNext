@@ -197,6 +197,29 @@ No previous fiscal year exists for this company; the comparative column is not s
 This statement is incomplete,این صورت ناقص است
 Iranian Statement of Comprehensive Income,صورت سود و زیان جامع
 Iranian Statement of Changes in Equity,صورت تغییرات در حقوق مالکانه
+Iranian Statement of Cash Flows,صورت جریان‌های نقدی
+Cash Flow Item,قلم جریان نقدی
+Look Through for Cash Flow,طبقه‌بندی جریان نقدی از روی چک
+Own Cash Flow Settings,تنظیمات جریان نقدی اختصاصی
+No Cash Flow Item,بدون قلم جریان نقدی
+Unknown cash-flow item {0}.,قلم جریان نقدی {0} شناخته نیست.
+Operations,عملیات
+"Property, Plant and Equipment",دارایی‌های ثابت مشهود
+Assets Held for Sale,دارایی‌های نگهداری‌شده برای فروش
+Intangible Assets,دارایی‌های نامشهود
+Investment Property,سرمایه‌گذاری در املاک
+Long-term Investments,سرمایه‌گذاری‌های بلندمدت
+Short-term Investments,سرمایه‌گذاری‌های کوتاه‌مدت
+Loans Granted,تسهیلات اعطایی به دیگران
+Dividends Received,سود سهام دریافتی
+Interest Received,سود سایر سرمایه‌گذاری‌ها و سپرده‌ها
+Share Capital,سرمایه
+Share Premium,صرف سهام
+Treasury Shares,سهام خزانه
+Borrowings,تسهیلات دریافتی
+Interest Paid,سود تسهیلات پرداختی
+Lease Liabilities,بدهی‌های اجاره
+Dividends Paid,سود سهام پرداختی
 Discontinued Operation From,عملیات متوقف‌شده از تاریخ
 Comparative Restatement,تجدید ارائه ارقام مقایسه‌ای
 Comparative Restatement Line,ردیف تجدید ارائه ارقام مقایسه‌ای

@@ -17,7 +17,7 @@
    "hidden": 0,
    "is_query_report": 0,
    "label": "Financial Statements",
-   "link_count": 6,
+   "link_count": 7,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -61,6 +61,17 @@
    "label": "Iranian Statement of Changes in Equity",
    "link_count": 0,
    "link_to": "Iranian Statement of Changes in Equity",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Iranian Statement of Cash Flows",
+   "link_count": 0,
+   "link_to": "Iranian Statement of Cash Flows",
    "link_type": "Report",
    "onboard": 0,
    "type": "Link"

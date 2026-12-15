@@ -6,6 +6,9 @@ where they come from (the account itself or its Kol) and its activity in the per
 Kol level it lists the accounts the Moein accounts take their classification from, so a
 chart is classified with a few entries. Accounts that would be missing from or misplaced in
 a statement come first.
+
+The Cash Flow view does the same for the cash-flow item (financial_reporting/cash_flow.py): every
+account cash can move against, other than cash and bank, or its Kol.
 """
 
 import json
@@ -34,6 +37,9 @@ DISABLED_WITH_POSTINGS = "Disabled With Postings"
 CLASSIFIED = "Classified"
 # Most serious first: the order rows are sorted in.
 STATUSES = (ROOT_MISMATCH, UNCLASSIFIED, FOREIGN_CATEGORY, NO_NATURE, DISABLED_WITH_POSTINGS, CLASSIFIED)
+CASH_FLOW = "Cash Flow"
+NO_CASH_FLOW_ITEM = "No Cash Flow Item"
+CASH_FLOW_STATUSES = (NO_CASH_FLOW_ITEM, CLASSIFIED)
 
 
 def execute(filters=None):
@@ -42,12 +48,17 @@ def execute(filters=None):
 		frappe.throw(_("Company is required."))
 	frappe.get_doc("Company", filters.company).check_permission("read")
 	level = filters.get("level") or MOEIN
-	rows = (kol_rows if level == KOL else review_rows)(
-		filters.company, filters.get("from_date"), filters.get("to_date")
-	)
+	if filters.get("classification") == CASH_FLOW:
+		rows = cash_flow_rows(filters.company, level, filters.get("from_date"), filters.get("to_date"))
+		columns, statuses = cash_flow_columns(level), CASH_FLOW_STATUSES
+	else:
+		rows = (kol_rows if level == KOL else review_rows)(
+			filters.company, filters.get("from_date"), filters.get("to_date")
+		)
+		columns, statuses = get_columns(level), STATUSES
 	if cint(filters.get("only_issues")):
 		rows = [row for row in rows if row["status"] != CLASSIFIED]
-	return get_columns(level), rows, None, None, _summary(rows)
+	return columns, rows, None, None, _summary(rows, statuses)
 
 
 def _status(account, category_roots, iranian, count=0):
@@ -215,8 +226,8 @@ def _movements(company, from_date, to_date):
 	}
 
 
-def _summary(rows):
-	counts = {status: 0 for status in STATUSES}
+def _summary(rows, statuses=STATUSES):
+	counts = {status: 0 for status in statuses}
 	for row in rows:
 		counts[row["status"]] += 1
 	return [
@@ -226,8 +237,116 @@ def _summary(rows):
 			"indicator": "green" if status == CLASSIFIED else ("red" if counts[status] else "green"),
 			"datatype": "Int",
 		}
-		for status in STATUSES
+		for status in statuses
 	]
+
+
+# --- Cash flow --------------------------------------------------------------------------------------------------------------
+
+
+def cash_flow_rows(company, level=MOEIN, from_date=None, to_date=None):
+	"""The accounts cash can move against (not cash or bank), or at the Kol level their Kols, with their cash-flow item."""
+	from rahparvaz.financial_reporting import cash_flow as cf
+
+	movement = _movements(company, from_date, to_date)
+	cash = cf.cash_accounts(company)
+	accounts = {
+		row.name: row
+		for row in frappe.get_all(
+			"Account",
+			filters={"company": company, "is_memorandum": 0},
+			fields=[
+				"name",
+				"account_number",
+				"account_name",
+				"root_type",
+				"parent_account",
+				"is_group",
+				"disabled",
+				"lft",
+				cf.ITEM_FIELD,
+				cf.LOOK_THROUGH_FIELD,
+				cf.OWN_FIELD,
+			],
+			order_by="lft",
+		)
+	}
+	ledgers = [row for row in accounts.values() if not row.is_group and row.name not in cash]
+	children = {}
+	for row in ledgers:
+		children.setdefault(row.parent_account, []).append(row)
+
+	def source(row):
+		# The account the settings are set on: itself if its own, else the nearest parent that is, else the top one.
+		while not cint(row.get(cf.OWN_FIELD)) and row.parent_account in accounts:
+			row = accounts[row.parent_account]
+		return row.name if (row.get(cf.ITEM_FIELD) or cint(row.get(cf.LOOK_THROUGH_FIELD))) else None
+
+	if level == KOL:
+		listed = sorted(
+			(accounts[parent] for parent in children if parent in accounts), key=lambda row: row.lft
+		)
+	else:
+		listed = ledgers
+	rows = []
+	for account in listed:
+		below = children.get(account.name, []) if level == KOL else [account]
+		classified = account.get(cf.ITEM_FIELD) or cint(account.get(cf.LOOK_THROUGH_FIELD))
+		status = CLASSIFIED if classified else NO_CASH_FLOW_ITEM
+		parent = accounts.get(account.parent_account)
+		row = {
+			"status": status,
+			"status_label": _(status),
+			"account": account.name,
+			"account_number": account.account_number,
+			"account_name": account.account_name,
+			"parent_name": parent.account_name if parent else None,
+			"root_type": account.root_type,
+			"cash_flow_item": account.get(cf.ITEM_FIELD),
+			"look_through": cint(account.get(cf.LOOK_THROUGH_FIELD)),
+			"disabled": account.disabled,
+			"postings": sum(movement.get(moein.name, (0, 0))[0] for moein in below),
+			"net_movement": sum(movement.get(moein.name, (0, 0))[1] for moein in below),
+		}
+		if level == KOL:
+			row["moein_accounts"] = len(below)
+			row["own_moein_accounts"] = sum(cint(moein.get(cf.OWN_FIELD)) for moein in below)
+		else:
+			row["classified_on"] = source(account)
+		rows.append(row)
+	order = {status: index for index, status in enumerate(CASH_FLOW_STATUSES)}
+	rows.sort(key=lambda row: (order[row["status"]], -abs(row["net_movement"])))
+	return rows
+
+
+def cash_flow_columns(level=MOEIN):
+	columns = [
+		column
+		for column in get_columns(level)
+		if column["fieldname"] not in ("account_category", "expense_nature", "classified_on")
+	]
+	index = next(i for i, column in enumerate(columns) if column["fieldname"] == "root_type") + 1
+	added = [
+		{"fieldname": "cash_flow_item", "label": _("Cash Flow Item"), "fieldtype": "Data", "width": 220},
+		{
+			"fieldname": "look_through",
+			"label": _("Look Through for Cash Flow"),
+			"fieldtype": "Check",
+			"width": 110,
+		},
+	]
+	if level != KOL:
+		added.append(
+			{
+				"fieldname": "classified_on",
+				"label": _("Classified On"),
+				"fieldtype": "Link",
+				"options": "Account",
+				"width": 220,
+			}
+		)
+	columns[index:index] = added
+	return columns
 
 
 def get_columns(level=MOEIN):
@@ -285,12 +404,16 @@ def get_columns(level=MOEIN):
 
 
 @frappe.whitelist()
-def assign_classification(accounts, account_category=None, expense_nature=None):
-	"""Give the selected accounts a category and/or an expense nature, through Account validation."""
+def assign_classification(accounts, account_category=None, expense_nature=None, cash_flow_item=None):
+	"""Give the selected accounts a category, an expense nature and/or a cash-flow item, through Account validation."""
+	from rahparvaz.financial_reporting import cash_flow as cf
+
 	if isinstance(accounts, str):
 		accounts = json.loads(accounts)
-	if not accounts or not (account_category or expense_nature):
+	if not accounts or not (account_category or expense_nature or cash_flow_item):
 		frappe.throw(_("Select accounts and a category or an expense nature."))
+	if cash_flow_item and cash_flow_item not in cf.ITEM_NAMES:
+		frappe.throw(_("Unknown cash-flow item {0}.").format(cash_flow_item))
 	if expense_nature and expense_nature not in EXPENSE_NATURES:
 		frappe.throw(_("Unknown expense nature {0}.").format(expense_nature))
 	updated = []
@@ -303,14 +426,19 @@ def assign_classification(accounts, account_category=None, expense_nature=None):
 			if account.root_type != "Expense":
 				frappe.throw(_("Account {0} is not an expense account.").format(frappe.bold(name)))
 			account.set(NATURE_FIELD, expense_nature)
+		if cash_flow_item:
+			account.set(cf.ITEM_FIELD, cash_flow_item)
 		account.save()
 		updated.append(name)
 	return {"updated": updated}
 
 
 @frappe.whitelist()
-def inherit_classification(accounts):
-	"""Give the selected accounts their parent's (Kol's) classification again."""
+def inherit_classification(accounts, classification=None):
+	"""Give the selected accounts their parent's (Kol's) classification, or cash-flow settings, again."""
+	from rahparvaz.financial_reporting import cash_flow as cf
+
+	own_field = cf.OWN_FIELD if classification == CASH_FLOW else OWN_FIELD
 	if isinstance(accounts, str):
 		accounts = json.loads(accounts)
 	if not accounts:
@@ -319,9 +447,9 @@ def inherit_classification(accounts):
 	for name in accounts:
 		account = frappe.get_doc("Account", name)
 		account.check_permission("write")
-		if not cint(account.get(OWN_FIELD)):
+		if not cint(account.get(own_field)):
 			continue
-		account.set(OWN_FIELD, 0)
+		account.set(own_field, 0)
 		account.save()
 		updated.append(name)
 	return {"updated": updated}
