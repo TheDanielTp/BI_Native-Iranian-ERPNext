@@ -2,7 +2,7 @@
 
 Status: 2026-12-15. Slices 0 to 6 and 5b are built in the app `iranian_erpnext_hr` and tried on a separate test site with made-up
 people (3.3, 5.7, 8.5, 9.5, 10.4, 11.4, 12.1, 15.1). Salary slips can be made, approved, recalculated, posted, paid and remitted; the
-lists, settlements, provisions, leave and attendance are built; of slice 7 (HR processes) part 7a is built (15.7), the rest is not. 15.4 lists additions from the
+lists, settlements, provisions, leave and attendance are built; of slice 7 (HR processes) parts 7a and 7b are built (15.7, 15.8), the rest is not. 15.4 lists additions from the
 comparison with Rahkaran, approved by the owner on 2026-12-15; slice 5b built I1–I3 and P1–P4 of them (15.5), the rest is scheduled there. No parameter set with real values has been entered, and the app is installed on no site with real books. The document replaces the two
 reviews of 2026-10-18 and 2026-10-20, which were only given in chat. Checked against frappe 16.56.0, erpnext 16.55.0 and hrms 16.53.2.
 
@@ -1434,7 +1434,7 @@ R read, W write, S submit, C cancel, **own** = own records only, **agg** = total
 | Order Run, Job Group Wage | – | – | RW | R | RWSC | – | – | – | R |
 | Personnel Import | – | – | RW | – | RW | – | – | – | – |
 | Opening Balance | – | – | – | RW | RWSC | R | R | – | R |
-| Leave, Hourly Leave, Mission Order, Change Request | RW own | RWS | RWSC | R | R | – | – | – | R |
+| Leave, Hourly Leave, Mission Order, Change Request | RW own | RWS | RWSC | R | R (Change Request: RWS, for a Sheba, 15.8) | – | – | – | R |
 | Disciplinary Record | R own | – | RWSC | – | – | – | – | – | R |
 | Headcount Approval | – | R | RW | – | – | – | – | RWSC (approving company) | R |
 | Parameter Set, Policy, Pay items | – | – | – | R | RWSC | – | – | – | R |
@@ -1552,7 +1552,7 @@ Slices 0 to 5 are the first release: legal pay, accounting, payment and filing f
 | **5 Statutory and settlement** | Insurance and tax lists, exporters (after D7), supplementary lists, settlement for its three purposes, provisions (moved from slice 4), statutory check, group report without training | L | One real month accepted by both authorities; specialist-signed settlement cases; a yearly settlement in bulk; the provision balance equals the recomputed liability |
 | **6 Leave and attendance** — built 2026-12-13; results in 12.1 | Allocation, hourly leave, year end of leave, missions, overtime approval, attendance, device import | L | The proposed summary equals the hand-made one for a pilot month |
 | **5b Filing and accounting completion** (15.4) — I1–I3 and P1–P4 built 2026-12-15; results in 15.5 | Lock reason on payroll postings (I1), salary-tax reliefs (P1), overdue insurance lists and commission (P2), insurance job code (P3), cost spread (P4); then I2, I3, P13 | M | A relief, an overdue list, a job code from the designation and a split cost each tested; a posting into a locked month refused without a reason and accepted with one |
-| **7 HR processes** — order in 15.6; 7a built 2026-12-15, results in 15.7 | Recruitment, onboarding, exit, training, appraisal, discipline, change requests, self-service, rest of the group report | L | One person goes from requisition to exit |
+| **7 HR processes** — order in 15.6; 7a and 7b built 2026-12-15, results in 15.7 and 15.8 | Recruitment, onboarding, exit, training, appraisal, discipline, change requests, self-service, rest of the group report | L | One person goes from requisition to exit |
 
 Dependencies: 1 and 2 can run side by side after 0; 3 needs both; 4 and 5 need 3; 6 and 7 need 2 and 3. If the first release starts
 after Farvardin, leave balances are kept by the opening balance and the monthly summary until slice 6.
@@ -1750,6 +1750,48 @@ Built in `iranian_erpnext_hr`, tried on the test site; not committed until the o
   is required; the Disciplinary Record form and its sidebar link show in Persian; a written warning without the notice day was
   refused with the Persian message and stayed a draft (deleted afterwards). The two settings sit beside the headcount control in
   Payroll Company Settings, which only the Payroll Manager edits; the existing company got Warn and 0.
+
+### 15.8 Slice 7b as built (2026-12-15)
+
+Built in `iranian_erpnext_hr`, tried on the test site; not committed until the owner asks.
+
+* **Employee Change Request.** The employee writes it; submitting it is the decision. It may change the current and permanent
+  address, the postal code (checked by rahparvaz's rules), the mobile number (11 digits beginning with 09) and the Sheba (checked
+  digits), and add a family member or set the last day of one already in the file (found by national code, else by relation and
+  name; exactly one must match). Whether a new member counts for the marriage or child allowance is set by HR on the request
+  (a field the employee cannot write), and the Employee's own checks run when the change is applied (a child's last day at 18,
+  national code, the locks of 8.3). A value equal to the present one, or a request that changes nothing, is refused.
+  * **Approved** by submitting: the employee file changes and the request keeps the values it replaced. **Rejected** with a
+    reason through the Reject button: submitted, nothing changes. Nobody decides their own request.
+  * **A new Sheba** is approved only by a role that may write the Employee's bank fields (13.1: the Payroll Manager), so the
+    Payroll Manager also gets submit on the request. This keeps the protection of the bank fields; HR approves everything else.
+  * An approved request is not cancelled: a new request changes the file again, and the Employee's version history keeps both.
+* **Own requests.** An employee reads and writes their own change requests, hourly leave and missions, in any state, and sees
+  nobody else's; HR and payroll staff see all of them as before. The employee cannot submit any of them.
+* **Self-service page** «حقوق و مرخصی من» at `/desk/self-service` (roles Employee and Employee Self Service): the last twelve
+  payslips with Jalali months and a print link to the Persian payslip, the yearly leave left, leave applications, hourly leave,
+  missions, deduction plans with their balance, and change requests, each with a button for a new one. It reads with the
+  employee's own permissions. It sits in a module of its own, **Self Service**, with a Workspace and a Sidebar "My Pay and
+  Leave" (the page, then the employee's change requests, hourly leave and missions), so an employee sees that sidebar and not the
+  HR staff's. **How an employee gets there** (the owner's choice of 2026-12-15, passed on by the theme session): the one
+  «منابع انسانی» tile on the apps screen is shown to employees too. Its route is `/iranian-hr`, a page of the app that sends HR
+  staff to `/desk/iranian-hr`, employees to `/desk/self-service`, anyone else to `/desk`, and a visitor who is not signed in to
+  the login page and back; the desk opens a route that is not a desk route as it is, so one tile leads two ways. The app's dock
+  rail gains "My Pay and Leave" after "Iranian HR". Employees also see the Iranian HR rail, holding only their own records;
+  the owner accepted that. A Desktop Icon ships in `desktop_icon/` for a site whose desk uses the icon grid; in Apps mode, as
+  on the test site, Frappe imports none.
+* **Tests and check.** New tests: a request with an address, a postal code, a Persian-digit mobile number, a new child and a
+  spouse's last day, approved by the HR User; each refusal; a Sheba refused for the HR User and approved by the Payroll Manager;
+  a rejection; nobody deciding their own request; each employee seeing only their own requests; the page's data. In the browser
+  on the test site (port 8003), a demo employee login (made on the test site for HR-EMP-00180) saw the page in Persian with last
+  month's payslip and the yearly leave left, made a request from it, could not submit it, and the HR User approved it; the
+  employee file got the new address and postal code. The demo login is in the session's scratchpad, not in any repository.
+  The tile was checked over HTTP inside the container (no port was forwarded to Windows after the restart of 2026-12-25): the
+  demo employee is sent to `/desk/self-service`, the HR User to `/desk/iranian-hr`, an accounts user to `/desk` and has no HR
+  tile, and a visitor who is not signed in to the login page and back. The redirect is temporary (302), so a browser does not
+  remember one user's landing for the next. **Not yet seen in a browser:** the tile on the apps screen, the rail with both
+  entries, and the page with the Self Service sidebar; that waits until the container's ports are forwarded again.
+  The full suite passes: 226 site tests and 34 engine tests.
 
 ## 16. Risks
 
