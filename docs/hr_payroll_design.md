@@ -1506,6 +1506,11 @@ clauses are the company's. Built: contract and personnel order.
 **Law and interpretation.** They need a labour-law or tax specialist, or the authority. Each is a policy switch or a file format, so
 building can start without them. A company cannot go live without them.
 
+**The owner, 2026-12-25: these are company settings, not development decisions.** The system is built for the standard, not for one
+company: each company's own advisor answers these questions when it fills in its Payroll Policy, and development does not wait for
+them. Development keeps one duty: where the built code follows a single reading of an open question, it becomes a setting too
+(15.9). The table stays as the list of what a company's advisor answers, and as the questions a setup guide asks.
+
 | # | Question | Who | Needed for |
 |---|---|---|---|
 | D1 | Circular 200/1405/59 (27 Mehr 1405): its exact text, its effective date, the treatment of earlier months of 1405. Reports say the housing, family, child and household allowances are outside salary tax only within the amounts approved by the Cabinet or the Supreme Labour Council (S) | Tax | Go-live |
@@ -1514,7 +1519,7 @@ building can start without them. A company cannot go live without them.
 | D4 | Severance base; days for resignation and death; whether a yearly payment is final or on account; how a part year of service is counted (days ÷ 365 or months ÷ 12); whether Arts. 44 and 45 limit what a termination deducts; whether a group of companies carries service when a person moves between them, and whether a company may pay severance above the law (15.4, P5 and P12) | Labour law, management | Settlement |
 | D5 | Share of the employee's 7% deducted from taxable pay; monthly or year-to-date method; the exemption for a part month, and whether the other brackets follow it | Tax | Go-live |
 | D6 | Insurable items one by one; rounding; part-time floor; two workshops in a month; small-workshop relief in 1405; retroactive pay; maternity days; insured days of hourly contracts; suspension (insured days, the SSO end date; built with no insured days and no leaving date, 15.7) and the overdue list kinds (15.4, P2 and P6) | SSO branch | Go-live, lists |
-| D7 | The official file formats of the insurance list and the tax list | Management, from the SSO and tax office | Export |
+| D7 | The official file formats of the insurance list and the tax list. **The owner, 2026-12-25: not needed now**; the exports wait, and the lists stay viewable and printable | Management, from the SSO and tax office | Export |
 | D8 | Eid base; leave pay base; leave above the carry-forward limit | Labour law | Settlement |
 | D13 | Mission allowance in salary tax | Tax | Go-live, if used |
 | D14 | Consultants without an invoice, and board members who are not employees: insured or not; salary tax as main or other employer, or another withholding | SSO, tax | Go-live, if used |
@@ -1527,9 +1532,9 @@ building can start without them. A company cannot go live without them.
 
 | # | Question | Proposal | Who |
 |---|---|---|---|
-| D12 | Roles and separation of duties | 13.1 | Owner, each company |
-| D17 | First company and first month | A company with one site first, then one with several. Start in Farvardin, the first month of the tax year, after two months in parallel | Owner |
-| D18 | Order of the HR processes of section 12 after payroll | Leave and attendance first | Owner |
+| D12 | Roles and separation of duties | **Closed 2026-12-25:** roles are each company's choice; the system forces none. Table 13.1 is what the app installs as a starting point, and a company changes it in Role Permission Manager. The one rule a migrate re-applied (no write on Employee for the Employee Self Service user type) becomes a site setting (15.9) | Owner |
+| D17 | First company and first month | **Closed 2026-12-25:** not a development question. Which company starts, and when, is each company's rollout; the advice stays: a company with one site first, going live in Farvardin, after two months in parallel (15.2, step 5) | Owner |
+| D18 | Order of the HR processes of section 12 after payroll | **Closed 2026-12-25:** leave and attendance first (slice 6), then slice 7 in the order of 15.6 | Owner |
 
 **Decided by the owner:** D10 (where the module lives): a second app, `iranian_erpnext_hr` (3.4).
 
@@ -1552,7 +1557,7 @@ Slices 0 to 5 are the first release: legal pay, accounting, payment and filing f
 | **5 Statutory and settlement** | Insurance and tax lists, exporters (after D7), supplementary lists, settlement for its three purposes, provisions (moved from slice 4), statutory check, group report without training | L | One real month accepted by both authorities; specialist-signed settlement cases; a yearly settlement in bulk; the provision balance equals the recomputed liability |
 | **6 Leave and attendance** — built 2026-12-13; results in 12.1 | Allocation, hourly leave, year end of leave, missions, overtime approval, attendance, device import | L | The proposed summary equals the hand-made one for a pilot month |
 | **5b Filing and accounting completion** (15.4) — I1–I3 and P1–P4 built 2026-12-15; results in 15.5 | Lock reason on payroll postings (I1), salary-tax reliefs (P1), overdue insurance lists and commission (P2), insurance job code (P3), cost spread (P4); then I2, I3, P13 | M | A relief, an overdue list, a job code from the designation and a split cost each tested; a posting into a locked month refused without a reason and accepted with one |
-| **7 HR processes** — order in 15.6; 7a and 7b built 2026-12-15, results in 15.7 and 15.8 | Recruitment, onboarding, exit, training, appraisal, discipline, change requests, self-service, rest of the group report | L | One person goes from requisition to exit |
+| **7 HR processes** — order in 15.6; 7a and 7b built 2026-12-15, results in 15.7 and 15.8; settings for single readings (15.9) next, before 7c | Recruitment, onboarding, exit, training, appraisal, discipline, change requests, self-service, rest of the group report | L | One person goes from requisition to exit |
 
 Dependencies: 1 and 2 can run side by side after 0; 3 needs both; 4 and 5 need 3; 6 and 7 need 2 and 3. If the first release starts
 after Farvardin, leave balances are kept by the opening balance and the monthly summary until slice 6.
@@ -1792,6 +1797,56 @@ Built in `iranian_erpnext_hr`, tried on the test site; not committed until the o
   remember one user's landing for the next. **Not yet seen in a browser:** the tile on the apps screen, the rail with both
   entries, and the page with the Self Service sidebar; that waits until the container's ports are forwarded again.
   The full suite passes: 226 site tests and 34 engine tests.
+
+### 15.9 Single readings become settings (decided 2026-12-25)
+
+The owner chose that no company is held to one reading of an open question. Where the built code follows one reading, it becomes a
+setting of the Payroll Policy (or of the site, for a permission), with today's behaviour as one option and no default. Refusals stay
+refusals: a case the system refuses forces no reading. Built 2026-12-25 as its own part before 7c (as built below the table).
+
+| # | Where | Built today | The other reading(s) | With |
+|---|---|---|---|---|
+| R1 | Esfand of 29 days paid as 30, in a part month (7.3) | Each paid day counts 30/29 for the fixed wage and shifts | Only a whole month is paid as 30; a part month pays its days as they are | D3 |
+| R2 | ~~Part month "by 30 days" (7.3)~~ | Dropped on a closer look: paying 31/30 of a monthly allowance in a whole month is not a reading of "by 30 days"; the switch itself defines it | – | – |
+| R3 | A monthly item inside a daily base (7.3) | ÷ 30 when the policy counts 30 days, otherwise ÷ the days of the month | Always ÷ 30 | D2, D3 |
+| R4 | Missing hours (کسر کار) (7.3) | An unpaid fraction of a day of the fixed wage; monthly allowances stay | Allowances reduced in the same share | D3 |
+| R5 | Tax brackets "by days" in a month of hire or exit (7.3) | All limits scaled by employed days | Only the exemption scaled; or scaled by paid days | D5 |
+| R6 | An amount given once (7.3) | Follows the insurance status of the person's last day in the month | Status on the day it is paid | D6 |
+| R7 | Insurable pay without an insured day (7.3) | Not insured, with a note on the slip | Refused until insured days are entered | D6 |
+| R8 | Overpaid month (8.5) | One deduction plan of the overpaid net pay; insurance and tax corrected in that month's own lists | The gross amount deducted, insurance and tax corrected through the current slip | D6 |
+| R9 | Termination settlement (11.4) | Deducts the whole open balance of loans and advances; Arts. 44 and 45 not applied | Deduction held to the Art. 44/45 limits, the rest stays receivable | D4 |
+| R10 | Suspension (15.7) | No insured days and no leaving date with the SSO | The leaving date reported at the start of the suspension | D6 |
+| R11 | Salary-tax reduction (15.5) | A reduction applies to the other-employer rate too | Main-employer brackets only | D20 |
+| R12 | Self-service write on Employee (12, 13.1) | Every migrate takes the Employee Self Service user type's write on Employee away | A site setting: locked at install, a site may switch it back on, and migrate keeps the setting. A permission is per site, so it is a site setting, not a company one | D12 |
+
+A settlement with an insurable item is refused today (11.4); that refusal stays until insurance on settlements is built.
+
+**As built (2026-12-25).** On a closer look two readings of the list were not open: R2 (above), and the insured days of an Esfand
+paid as 30, which follow the calendar (29), so R1 keeps only the part month. The others are questions of the Payroll Policy, each
+without a default, required at submit like the rest; where a question only matters in some cases it has "Not Used", and the
+calculation stops if such a case comes:
+
+| # | Question on the policy | Answers (the first is what the system did before) |
+|---|---|---|
+| R1 | An Esfand of 29 Days Paid as 30, in a Part Month | Each Paid Day Counts 30/29 · Only a Whole Month Is Paid as 30 · Not Used |
+| R3 | A Monthly Item in a Daily Base Is Divided By | As Monthly Allowances in a Part Month · 30 · The Days of the Month |
+| R4 | Missing Hours Reduce | The Wage Only · The Wage and Monthly Items (in the share the missing hours take of the paid days) · Not Used |
+| R5 | Scaled in a Month of Hire or Exit; Scaled By (both used only when the brackets go by days) | All Brackets · Only the Exemption (the brackets above it keep their monthly width; refused with a year to date, whose stored months cannot say it) · Not Used; Employed Days · Paid Days · Not Used |
+| R6 | An Amount Given Once, When the Insurance Status Changes in the Month | Follows the Status on the Last Day · Is Refused |
+| R7 | Insurable Pay without an Insured Day | Not Insured, with a Note · Refused |
+| R8 | An Overpaid Earlier Month | Net Pay Recovered by a Deduction Plan · Refused, Settled by Hand (the recalculation lists the person as a problem) |
+| R9 | Loans and Advances at a Termination | The Whole Balance Is Deducted · Not Deducted by the Settlement (the last slip still takes what its limits allow) |
+| R10 | A Suspension in the Insurance List | No Leaving Date · The Last Day before It as the Leaving Date |
+| R11 | A Tax Reduction and the Other-Employer Rate | Applies to It Too · Main-Employer Brackets Only · Not Used |
+| R12 | Iranian HR Settings (one per site): Self-Service Users Edit Their Own Employee Record | Off by default, as before. On gives the user type its write on Employee back, at both permission levels as HRMS had it, and a migration keeps it |
+
+R6, R7 and R8 offer a refusal as the other answer: the other readings (a status on the day paid, insurance in another month, a
+gross recovery corrected through the current slip) need facts or lists the system does not have yet, and a refusal holds no
+company to the present reading. The engine's snapshot records every answer, and an older snapshot reads back with the answers
+the system used then; a patch gives the policies that existed before these answers (the first of each row), since their months
+were calculated that way. A month earlier than a policy change keeps the answers of its own policy when it is recalculated.
+Tests: worked cases for each answer the engine uses (paid and refused), a relief on the other-employer rate, a termination that
+leaves the loan, a suspension's leaving date, an overpaid month refused, and the site setting.
 
 ## 16. Risks
 
