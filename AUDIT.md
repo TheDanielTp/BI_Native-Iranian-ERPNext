@@ -613,6 +613,10 @@ You approved both parts in the theme session ("Yes to both, put it live").
   - Error Log at 14; no console errors.
 - **What it adds to accounting:** its year-end check joins the closing through `rahparvaz_year_end_checks`. It refuses to cancel the Journal Entries that payroll posts. Its daily jobs sync contract terms and send reminders; the main site has no outgoing mail account.
 
+**HR deploy of 2026-12-25: self-service page fixes (`iranian_erpnext_hr` `c193d6d`, theme and payroll sessions).** This was the first HR change on the main site after the install. In the payroll session you answered "Commit and deploy" for the theme session's two fixes to the self-service page: the loans table's header is now Persian («نوع کسور»), and the intro line gets an inset.
+- **Deploy:** two lines of `self_service/page/self_service/self_service.js`. The payroll session committed them on `hr-dev` and fast-forwarded the shared checkout from `36debd9` to `c193d6d`, which is clean. I reviewed the diff and cleared the main site's cache at 16:29 UTC; no build, migrate or restart was needed.
+- **Check:** the page script the main site serves has both changes. Error Log at 14.
+
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
 - every money column at `decimal(30,9)`, the closing voucher types and the Account title setting in place, and the register on;
