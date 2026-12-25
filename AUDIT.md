@@ -597,6 +597,22 @@ You approved both parts in the theme session ("Yes to both, put it live").
 - **Deploy:** a fast-forward from `503489b`, report scripts only. All 26 JavaScript tests pass. A clear-cache at 16:06 UTC; no build, migrate or restart.
 - **Check:** opened from the desk with no year in the address, both statements take 1404-1405 صندوق, and each runs once on that year: equity 11 rows, cash flow 12. Error Log at 14; no console errors.
 
+**Site change of 2026-12-25: the Iranian HR app (`iranian_erpnext_hr`, «منابع انسانی») installed on the main site.** You wrote in the theme session: "Install the HR app on rahparvaz site." That replaced the earlier "Keep منابع انسانی on the payroll test site for now."
+- **Before the install:** the app's only checkout, `apps/iranian_erpnext_hr`, held the payroll session's uncommitted slice 7b. Every site on the bench runs that checkout, so I held the install.
+  - You approved the 7b commit in the payroll session ("Yes, commit both"), so the checkout is clean on `version-16` at `36debd9`.
+  - The payroll session now develops in a worktree outside `apps/` (`development/hr-worktree`, branch `hr-dev`). It tests on `payroll-test.localhost` through `PYTHONPATH`. The shared checkout moves only by fast-forward, with your approval, as `rahparvaz` does.
+- **Install:** backup `20261225_193901`, kept in `development/kept-backups/20261225-before-hr-install/`.
+  - `install-app` from 16:09 to 16:10 UTC, exit 0; `bench build --app iranian_erpnext_hr`, exit 0.
+  - Restart at 16:13 UTC; the web answered at 16:22.
+  - The app's `after_install` added 3 roles, 64 Custom DocPerms, 37 Custom Fields and 8 Custom Roles. The Custom Roles close Frappe HR's pay reports to all but the Administrator.
+  - A self-service user can't write their own Employee record, as on `payroll-test`.
+  - The main site has one Employee and no salary slips, so no existing HR data was touched.
+- **Checks:**
+  - The apps screen shows ERPNext, Frappe HR, حسابداری, منابع انسانی and چارچوب.
+  - «منابع انسانی» goes through `/iranian-hr` to `/desk/iranian-hr`, with its sections کارگزینی, کارکرد و مرخصی, حقوق و دستمزد, بیمه و مالیات and the payroll settings. The top bar adds «حقوق و مرخصی من».
+  - Error Log at 14; no console errors.
+- **What it adds to accounting:** its year-end check joins the closing through `rahparvaz_year_end_checks`. It refuses to cancel the Journal Entries that payroll posts. Its daily jobs sync contract terms and send reminders; the main site has no outgoing mail account.
+
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
 - every money column at `decimal(30,9)`, the closing voucher types and the Account title setting in place, and the register on;
