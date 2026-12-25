@@ -617,6 +617,20 @@ You approved both parts in the theme session ("Yes to both, put it live").
 - **Deploy:** two lines of `self_service/page/self_service/self_service.js`. The payroll session committed them on `hr-dev` and fast-forwarded the shared checkout from `36debd9` to `c193d6d`, which is clean. I reviewed the diff and cleared the main site's cache at 16:29 UTC; no build, migrate or restart was needed.
 - **Check:** the page script the main site serves has both changes. Error Log at 14.
 
+**HR deploy of 2026-12-25: payroll's single readings become settings (`iranian_erpnext_hr` `c9257ee`, design 15.9, payroll session).** In the payroll session you were asked "Send c9257ee to the audit session to deploy on the main site?", and answered "Yes, deploy it". This was the first HR deploy sent to me before the shared checkout moved.
+- **What changed:**
+  - Payroll Policy gets eleven questions on how the engine treats single readings: Esfand in a part month, the daily divisor, shortfall, status changes, no insured days, suspension, part-month tax brackets and days, overpayment, a second employer's reduction, and debts at termination. The engine, settlement, recalculation and insurance list read the answers.
+  - A new single DocType «Iranian HR Settings» (System Manager only) with one tick, off by default: whether self-service users edit their own Employee record. `protect_self_service` follows it; off keeps today's protection.
+  - A patch fills existing policies with the answers that match how they were calculated. The main site has no Payroll Policy, so it changed nothing.
+- **Deploy:** I reviewed the patch, the setting and the permission change. Backup `20261225_223243`, kept in `development/kept-backups/20261225-before-hr-c9257ee/`. The shared checkout was fast-forwarded from `c193d6d` to `c9257ee`, clean.
+  - Migrate from 19:03 to 19:19 UTC, exit 0; the patch ran.
+  - Restart at 19:19 UTC; the web answered at 19:27. No build was needed.
+- **Checks:**
+  - The eleven fields are on Payroll Policy, with Persian labels.
+  - «تنظیمات منابع انسانی» opens with the tick off. It shows «ذخیره نشد» because the single has never been saved; I didn't save it.
+  - The self-service user type and its Custom DocPerm still give no write on Employee. No console errors.
+- **Found (L-24, HR app):** seven Error Log entries at 19:00 UTC, before this deploy, from the deployed `c193d6d`. They came from opening a new Personnel Order for Veresk on the main site: each search of its Salary Component field calls `personnel_order.order_items`, which raises «… سیاست حقوق و دستمزد ثبت‌شده ندارد» because Veresk has no submitted policy. Frappe logs every exception a link search raises, as with L-23. No document was saved. Passed to the payroll session. The Error Log now holds 21 entries.
+
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
 - every money column at `decimal(30,9)`, the closing voucher types and the Account title setting in place, and the register on;
