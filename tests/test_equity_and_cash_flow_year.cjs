@@ -1,5 +1,6 @@
 // The equity and cash-flow statements keep a link's year, like the other Iranian statements:
-// their company filter defers to performance_statements.company_changed.
+// their company filter defers to performance_statements.company_changed, and the generic year
+// script leaves their year to them.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -24,6 +25,9 @@ for (const name of ["iranian_statement_of_changes_in_equity", "iranian_statement
   vm.createContext(context);
   vm.runInContext(source, context);
   const settings = Object.values(context.frappe.query_reports)[0];
+  // Marked as an Iranian statement, so that report_fiscal_year.js doesn't fill today's year before
+  // the load asks for the company's latest ended one.
+  assert.equal(settings.rahparvaz_statement, true, name);
   const company = settings.filters.find((df) => df.fieldname === "company");
   const report = { name };
   company.on_change(report);

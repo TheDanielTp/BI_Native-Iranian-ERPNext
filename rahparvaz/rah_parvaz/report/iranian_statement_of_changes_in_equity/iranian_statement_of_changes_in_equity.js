@@ -1,6 +1,9 @@
 // صورت تغییرات در حقوق مالکانه: amounts in the Iranian style of the other statements
 // (public/js/performance_statements.js): negatives in parentheses, zero as a dash, Persian digits.
 frappe.query_reports["Iranian Statement of Changes in Equity"] = {
+	// Chooses its own year, like the other Iranian statements: report_fiscal_year.js leaves it alone, and the load fills the
+	// company's latest ended year (performance_statements.js).
+	rahparvaz_statement: true,
 	filters: [
 		{
 			fieldname: "company",
