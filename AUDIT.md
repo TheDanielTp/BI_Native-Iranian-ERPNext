@@ -593,6 +593,10 @@ You approved both parts in the theme session ("Yes to both, put it live").
   - Error Log at 14 before and after; the console is clean.
 - **Found:** the two new statements open on 1405-1406, the current year, which has no entries yet. The P&L, SoFP and SCI open on 1404-1405, the last year with books, since `b86f9cb`. Passed to the research session.
 
+**Second deploy of 2026-12-25: the equity and cash-flow statements open on the latest ended year (`75836f6`, research session).** This fixes the finding above. A general script, `report_fiscal_year.js`, fills today's year into every report with a year filter. It skips reports marked `rahparvaz_statement`, and the two new statements lacked that mark. Both now carry it, like the other Iranian statements. You answered "Deploy the fix" here.
+- **Deploy:** a fast-forward from `503489b`, report scripts only. All 26 JavaScript tests pass. A clear-cache at 16:06 UTC; no build, migrate or restart.
+- **Check:** opened from the desk with no year in the address, both statements take 1404-1405 صندوق, and each runs once on that year: equity 11 rows, cash flow 12. Error Log at 14; no console errors.
+
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
 - every money column at `decimal(30,9)`, the closing voucher types and the Account title setting in place, and the register on;
