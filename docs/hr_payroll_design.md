@@ -1557,7 +1557,7 @@ Slices 0 to 5 are the first release: legal pay, accounting, payment and filing f
 | **5 Statutory and settlement** | Insurance and tax lists, exporters (after D7), supplementary lists, settlement for its three purposes, provisions (moved from slice 4), statutory check, group report without training | L | One real month accepted by both authorities; specialist-signed settlement cases; a yearly settlement in bulk; the provision balance equals the recomputed liability |
 | **6 Leave and attendance** — built 2026-12-13; results in 12.1 | Allocation, hourly leave, year end of leave, missions, overtime approval, attendance, device import | L | The proposed summary equals the hand-made one for a pilot month |
 | **5b Filing and accounting completion** (15.4) — I1–I3 and P1–P4 built 2026-12-15; results in 15.5 | Lock reason on payroll postings (I1), salary-tax reliefs (P1), overdue insurance lists and commission (P2), insurance job code (P3), cost spread (P4); then I2, I3, P13 | M | A relief, an overdue list, a job code from the designation and a split cost each tested; a posting into a locked month refused without a reason and accepted with one |
-| **7 HR processes** — order in 15.6; 7a and 7b built 2026-12-15, results in 15.7 and 15.8; settings for single readings (15.9) next, before 7c | Recruitment, onboarding, exit, training, appraisal, discipline, change requests, self-service, rest of the group report | L | One person goes from requisition to exit |
+| **7 HR processes** — order in 15.6; 7a and 7b built 2026-12-15, results in 15.7 and 15.8; settings for single readings (15.9) built 2026-12-25; 7c built 2026-12-26 (15.10); 7d next | Recruitment, onboarding, exit, training, appraisal, discipline, change requests, self-service, rest of the group report | L | One person goes from requisition to exit |
 
 Dependencies: 1 and 2 can run side by side after 0; 3 needs both; 4 and 5 need 3; 6 and 7 need 2 and 3. If the first release starts
 after Farvardin, leave balances are kept by the opening balance and the monthly summary until slice 6.
@@ -1937,3 +1937,35 @@ Checked in the source on 2026-12-08. They are checked again at each update (15.3
 * SSO law Art. 28 and Direct Tax Law Arts. 86, 91: [wikihoghoogh, Art. 28](https://wikihoghoogh.net/wiki/ماده_۲۸_قانون_تامین_اجتماعی_مصوب_۱۳۵۴), [hesabdanan, Art. 86](https://hesabdanan.com/library/terms-and-conditions/direct-taxes-law/book3/season3/matter86/), [wikihoghoogh, Art. 91](https://wikihoghoogh.net/wiki/ماده_91_قانون_مالیات_های_مستقیم)
 * 1405 insurable-wage limits: [eghtesadnews](https://www.eghtesadnews.com/بخش-اخبار-سایر-رسانه-ها-61/782911-)
 * Insurance list regulation: [ekhtebar](https://www.ekhtebar.ir/آئین-نامه-طرز-تنظیم-صورت-مزد-و-حقوق-و-مو/)
+
+### 15.10 Slice 7c, loans, as built (2026-12-26)
+
+Built in `iranian_erpnext_hr`, tried on the test site; not committed until the owner asks. Everything is a rule of the company's own
+Payroll Deduction Type (kind Loan) and off by default, so a type and a plan that existed before work as they did.
+
+* **Number of instalments and the remainder (P8).** A loan is entered with its total and a number of instalments; the amount of a
+  month is worked out from what is still owed when the plan begins. The type may round instalments down to a number of rials. What
+  rounding leaves over is added to the first or the last instalment: the type says which (the last by default), a single loan may
+  choose otherwise. Before, 100,000,000 over twelve months could only be entered as 8,333,333, and a thirteenth instalment of 4
+  rials followed. "First" is the first instalment that is due, not the first month: a pause moves it. What does not fit into the
+  pay is carried as before, and the remainder is taken once. A plan entered with an amount and no number is not changed.
+* **Limit per type (P8).** The highest amount a person may owe with all approved loans of the type together, the loans not paid yet
+  included, less what is repaid. A loan above it is refused unless a reason is entered, which stays on the loan for whoever
+  approves it. A type with a limit needs a total on each loan. The limit is checked when a loan is saved and when it is
+  submitted; lowering it later changes no loan that exists.
+* **Status.** Requested → (Rejected) → Waiting for Payment → Being Deducted → Repaid; Ended when the last month passed with
+  something still owed or without a total; Cancelled. It is shown and filtered in the list and on the self-service page. The system sets it: approving
+  a month or a settlement, or taking one back, and each night for plans that ended. Whoever may submit a plan may reject it, with a reason; it stays a
+  draft, cannot be submitted as it is, and saving it again asks once more.
+* **Deducted only after the loan is paid.** A choice of the type. An approved loan then waits for the day it was paid (Loan Paid On,
+  not in the future) and is deducted from that month at the earliest; a day in a month that is already approved is refused. A loan
+  that was never paid is not recovered by a termination settlement. A plan keeps what its type said when it was approved, so
+  switching the choice on stops no loan that is being deducted. Plans made by a recalculation never wait and have no limit.
+* **Repaired on the way.** The self-service page always showed an empty loan balance (it read a field that is not stored). An
+  Until Month entered after submitting was not stretched to the whole month, so that month was not deducted at all.
+* The Personnel Import's plan sheet has the new columns (number of instalments, remainder, day of payment, reason).
+
+**Not built, on purpose.** Interest (P8 leaves it as an optional policy item; its tax treatment is D20). The voucher that pays a
+loan to the employee: Payroll Payment pays wages, advances and settlements, so a loan's payment is still entered as a journal entry
+on the Employee Loans account, and its day on the loan; a payment kind Loan that does both is a possible next step. A request for a
+loan by the employee on the self-service page.
