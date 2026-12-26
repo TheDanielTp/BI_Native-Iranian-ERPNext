@@ -65,6 +65,13 @@ def _post(day, rows, voucher_type="Journal Entry"):
 	return entry.name
 
 
+def _equity_category(name):
+	if not frappe.db.exists("Account Category", name):
+		frappe.get_doc(
+			{"doctype": "Account Category", "account_category_name": name, "root_type": "Equity"}
+		).insert()
+
+
 def _figures(run):
 	"""{(fiscal year, row key): {component: exact amount}} of the rows shown, without zeros."""
 	return {
@@ -243,6 +250,35 @@ class TestStatementOfChangesInEquity(IntegrationTestCase):
 		self.assertIn(equity.UNCLASSIFIED, run.columns)
 		self.assertEqual(_figures(run)[(CURRENT, equity.OTHER)], {equity.UNCLASSIFIED: 70})
 		self.assertTrue(any("_Test EQ Loose Equity" in warning for warning in run.warnings))
+
+	def test_erpnexts_share_capital_is_capital(self):
+		_equity_category(equity.ERPNEXT_CAPITAL)
+		shares = _account("_Test EQ ERPNext Capital", "Equity", equity.ERPNEXT_CAPITAL)
+		_post(from_jalali(1468, 8, 1), [(self.cash, 70), (shares, -70)])
+		_post(from_jalali(1468, 8, 2), [(self.retained, 20), (shares, -20)])
+		run = self.build()
+		self.assertNotIn(equity.ERPNEXT_CAPITAL, run.columns)
+		# With the issue of 500 on our own category: one capital column, and both increases on the capital increase row.
+		self.assertEqual(_figures(run)[(CURRENT, equity.ISSUE)], {equity.CAPITAL: 590, equity.RETAINED: -20})
+
+	def test_erpnexts_reserves_keep_a_persian_column_and_a_warning(self):
+		from rahparvaz.rah_parvaz.report.iranian_statement_of_changes_in_equity.iranian_statement_of_changes_in_equity import (
+			get_columns,
+		)
+
+		_equity_category(equity.ERPNEXT_RESERVES)
+		mixed = _account("_Test EQ ERPNext Reserves", "Equity", equity.ERPNEXT_RESERVES)
+		self.assertNotIn(equity.ERPNEXT_RESERVES, self.build().columns)
+		_post(from_jalali(1468, 8, 1), [(self.retained, 40), (mixed, -40)])
+		run = self.build()
+		self.assertEqual(
+			_figures(run)[(CURRENT, equity.TRANSFERS)],
+			{equity.RETAINED: -70, equity.LEGAL_RESERVE: 30, equity.ERPNEXT_RESERVES: 40},
+		)
+		labels = [column["label"] for column in get_columns(run)]
+		self.assertIn(equity.ERPNEXT_RESERVES_LABEL, labels)
+		self.assertNotIn(equity.ERPNEXT_RESERVES, labels)
+		self.assertTrue(any("_Test EQ ERPNext Reserves" in warning for warning in run.warnings))
 
 	def test_each_closing_is_the_sum_of_its_rounded_rows(self):
 		# In thousands most amounts here round to 0 or 1: the closing must still be its rows' sum, not a separate rounding.

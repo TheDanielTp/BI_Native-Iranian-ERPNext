@@ -2,7 +2,7 @@
 
 from frappe.utils import escape_html
 
-from rahparvaz.financial_reporting.equity import PROFIT, UNCLASSIFIED, UNCLASSIFIED_LABEL, build
+from rahparvaz.financial_reporting.equity import COMPONENT_LABELS, PROFIT, build
 from rahparvaz.financial_reporting.statements import FOOTER, UNIT_LABELS, period_heading
 
 
@@ -17,7 +17,7 @@ def get_columns(run):
 		columns.append(
 			{
 				"fieldname": f"component_{index}",
-				"label": UNCLASSIFIED_LABEL if component == UNCLASSIFIED else component,
+				"label": COMPONENT_LABELS.get(component, component),
 				"fieldtype": "Float",
 				"precision": 0,
 				"width": 150,

@@ -5,7 +5,9 @@ Columns are the equity components, rows the year's movements:
 
 * **Components** are the Equity account categories: capital, capital increase in progress, share premium, treasury shares, legal
   reserve, other reserves and retained earnings, and each other-comprehensive-income category (revaluation surplus and the rest).
-  An equity account without one goes to an "unclassified" column, and the statement says so.
+  An equity account without one goes to an "unclassified" column, and the statement says so. Of ERPNext's own two equity
+  categories, Share Capital is capital; Reserves and Surplus holds several components at once, so it keeps a column of its own
+  and the statement names its accounts.
 * **Balances** follow the Statement of Financial Position: a closing document (اختتامیه) counts from the company's next opening
   document on, the documents that close income and expense never count, and memorandum accounts never reach the ledger. The
   retained-earnings column adds every year's income and expense, so a closed and an unclosed year show the same figures.
@@ -37,6 +39,11 @@ LEGAL_RESERVE, OTHER_RESERVES, RETAINED = "اندوخته قانونی", "سای
 LEADING = (CAPITAL, CAPITAL_IN_PROGRESS, PREMIUM, TREASURY, LEGAL_RESERVE, OTHER_RESERVES)
 UNCLASSIFIED = "unclassified"
 UNCLASSIFIED_LABEL = "اقلام طبقه‌بندی‌نشده"
+# ERPNext's own equity categories, which its charts and many companies use. The second mixes share premium, the reserves and
+# retained earnings, which Standard 1 shows apart.
+ERPNEXT_CAPITAL, ERPNEXT_RESERVES = "Share Capital", "Reserves and Surplus"
+ERPNEXT_RESERVES_LABEL = "اندوخته‌ها و سود انباشته (تفکیک‌نشده)"
+COMPONENT_LABELS = {UNCLASSIFIED: UNCLASSIFIED_LABEL, ERPNEXT_RESERVES: ERPNEXT_RESERVES_LABEL}
 # Credits to these from outside equity are shareholders' resources: a capital issue.
 ISSUE_COMPONENTS = (CAPITAL, CAPITAL_IN_PROGRESS, PREMIUM)
 
@@ -100,9 +107,12 @@ def component_order(found):
 
 def equity_components(company):
 	"""{account: component} of the company's equity ledger accounts."""
-	categories = set(frappe.get_all("Account Category", filters={"root_type": "Equity"}, pluck="name"))
+	categories = {
+		name: CAPITAL if name == ERPNEXT_CAPITAL else name
+		for name in frappe.get_all("Account Category", filters={"root_type": "Equity"}, pluck="name")
+	}
 	return {
-		row.name: row.account_category if row.account_category in categories else UNCLASSIFIED
+		row.name: categories.get(row.account_category, UNCLASSIFIED)
 		for row in frappe.get_all(
 			"Account",
 			filters={"company": company, "root_type": "Equity", "is_group": 0},
@@ -489,6 +499,14 @@ def _present(run):
 
 def _warnings(run):
 	warnings = []
+	mixed = [account for account, component in run.components.items() if component == ERPNEXT_RESERVES]
+	if ERPNEXT_RESERVES in run.columns and mixed:
+		warnings.append(
+			"دسته‌بندی این حساب‌ها صرف سهام، اندوخته‌ها و سود انباشته را با هم دارد و در ستون «{0}» آمده‌اند؛ برای نمایش جداگانه، "
+			"«دسته‌بندی حساب» هر یک را در فرم همان حساب تعیین کنید: {1}".format(
+				ERPNEXT_RESERVES_LABEL, "، ".join(mixed[:10])
+			)
+		)
 	accounts = [account for account, component in run.components.items() if component == UNCLASSIFIED]
 	if UNCLASSIFIED in run.columns and accounts:
 		warnings.append(
