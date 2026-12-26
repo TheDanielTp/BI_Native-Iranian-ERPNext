@@ -1285,7 +1285,7 @@ HRMS has usable documents for most of this. The column "added" is what the Irani
 | Missions | Expense Claim for the costs | **Mission Order** (حکم مأموریت): place, distance or overnight, dates, days, approver. Feeds mission days |
 | Recruitment | Job Requisition, Opening, Applicant, Interview, Offer | The requisition is checked against the headcount approval; Persian forms |
 | Onboarding and exit | Onboarding and Separation templates | Tasks for SSO registration within 15 days, medical check, guarantees, goods; the SSO notice at exit |
-| Employment guarantees (cheque or promissory note) | — | Recorded on the contract; a cheque uses the Cheque document, a note the memorandum (انتظامی) accounts |
+| Employment guarantees (cheque or promissory note) | — | **Employment Guarantee**, linked to the contract; both kinds go to the memorandum (انتظامی) accounts (15.11) |
 | Training | Training Program, Event, Result | Hours per person for the group report |
 | Appraisal | Appraisal Cycle, Template, Goal | Persian templates; the result can fill an order run or an item batch, never change pay by itself |
 | Discipline | Employee Grievance for complaints | **Disciplinary Record**: warning, decision, documents. Art. 27 dismissals need earlier written warnings |
@@ -1489,7 +1489,7 @@ R read, W write, S submit, C cancel, **own** = own records only, **agg** = total
 | Leave balance | Jalali year: earned, taken, hourly, carried, balance |
 | Contracts and dates (built) | Ending contracts, probation and child eligibility; people without an order, a contract or an insurance or tax status; people who have left and are still active; contract rows without clearance |
 | Benefits without a batch | 6.2 |
-| **Group headcount and cost** (built in slice 5 without training) | Per company and period: people by education × contract kind × staff category × site; average number; base, overtime and other cost per person and month, for full time, labour supply, and part time and consultants; training minutes per person; compared with the headcount approval |
+| **Group headcount and cost** (built in slice 5; training added in slice 7d) | Per company and period: people by education × contract kind × staff category × site; average number; base, overtime and other cost per person and month, for full time, labour supply, and part time and consultants; training minutes per person; compared with the headcount approval |
 
 "Other cost" in the group report is everything except base wage and overtime. Labour-supply cost is the movement of the accounts named
 in 4.1.
@@ -1557,7 +1557,7 @@ Slices 0 to 5 are the first release: legal pay, accounting, payment and filing f
 | **5 Statutory and settlement** | Insurance and tax lists, exporters (after D7), supplementary lists, settlement for its three purposes, provisions (moved from slice 4), statutory check, group report without training | L | One real month accepted by both authorities; specialist-signed settlement cases; a yearly settlement in bulk; the provision balance equals the recomputed liability |
 | **6 Leave and attendance** — built 2026-12-13; results in 12.1 | Allocation, hourly leave, year end of leave, missions, overtime approval, attendance, device import | L | The proposed summary equals the hand-made one for a pilot month |
 | **5b Filing and accounting completion** (15.4) — I1–I3 and P1–P4 built 2026-12-15; results in 15.5 | Lock reason on payroll postings (I1), salary-tax reliefs (P1), overdue insurance lists and commission (P2), insurance job code (P3), cost spread (P4); then I2, I3, P13 | M | A relief, an overdue list, a job code from the designation and a split cost each tested; a posting into a locked month refused without a reason and accepted with one |
-| **7 HR processes** — order in 15.6; 7a and 7b built 2026-12-15, results in 15.7 and 15.8; settings for single readings (15.9) built 2026-12-25; 7c built 2026-12-26 (15.10); 7d next | Recruitment, onboarding, exit, training, appraisal, discipline, change requests, self-service, rest of the group report | L | One person goes from requisition to exit |
+| **7 HR processes** — order in 15.6; 7a and 7b built 2026-12-15, results in 15.7 and 15.8; settings for single readings (15.9) built 2026-12-25; 7c built 2026-12-26 (15.10); 7d built 2026-12-26 (15.11); 7e next | Recruitment, onboarding, exit, training, appraisal, discipline, change requests, self-service, rest of the group report | L | One person goes from requisition to exit |
 
 Dependencies: 1 and 2 can run side by side after 0; 3 needs both; 4 and 5 need 3; 6 and 7 need 2 and 3. If the first release starts
 after Farvardin, leave balances are kept by the opening balance and the monthly summary until slice 6.
@@ -1848,6 +1848,84 @@ were calculated that way. A month earlier than a policy change keeps the answers
 Tests: worked cases for each answer the engine uses (paid and refused), a relief on the other-employer rate, a termination that
 leaves the loan, a suspension's leaving date, an overpaid month refused, and the site setting.
 
+### 15.10 Slice 7c, loans, as built (2026-12-26)
+
+Built in `iranian_erpnext_hr`, live since 2026-12-26. Everything is a rule of the company's own
+Payroll Deduction Type (kind Loan) and off by default, so a type and a plan that existed before work as they did.
+
+* **Number of instalments and the remainder (P8).** A loan is entered with its total and a number of instalments; the amount of a
+  month is worked out from what is still owed when the plan begins. The type may round instalments down to a number of rials. What
+  rounding leaves over is added to the first or the last instalment: the type says which (the last by default), a single loan may
+  choose otherwise. Before, 100,000,000 over twelve months could only be entered as 8,333,333, and a thirteenth instalment of 4
+  rials followed. "First" is the first instalment that is due, not the first month: a pause moves it. What does not fit into the
+  pay is carried as before, and the remainder is taken once. A plan entered with an amount and no number is not changed.
+* **Limit per type (P8).** The highest amount a person may owe with all approved loans of the type together, the loans not paid yet
+  included, less what is repaid. A loan above it is refused unless a reason is entered, which stays on the loan for whoever
+  approves it. A type with a limit needs a total on each loan. The limit is checked when a loan is saved and when it is
+  submitted; lowering it later changes no loan that exists.
+* **Status.** Requested → (Rejected) → Waiting for Payment → Being Deducted → Repaid; Ended when the last month passed with
+  something still owed or without a total; Cancelled. It is shown and filtered in the list and on the self-service page. The system sets it: approving
+  a month or a settlement, or taking one back, and each night for plans that ended. Whoever may submit a plan may reject it, with a reason; it stays a
+  draft, cannot be submitted as it is, and saving it again asks once more.
+* **Deducted only after the loan is paid.** A choice of the type. An approved loan then waits for the day it was paid (Loan Paid On,
+  not in the future) and is deducted from that month at the earliest; a day in a month that is already approved is refused. A loan
+  that was never paid is not recovered by a termination settlement. A plan keeps what its type said when it was approved, so
+  switching the choice on stops no loan that is being deducted. Plans made by a recalculation never wait and have no limit.
+* **Repaired on the way.** The self-service page always showed an empty loan balance (it read a field that is not stored). An
+  Until Month entered after submitting was not stretched to the whole month, so that month was not deducted at all.
+* The Personnel Import's plan sheet has the new columns (number of instalments, remainder, day of payment, reason).
+
+**Not built, on purpose.** Interest (P8 leaves it as an optional policy item; its tax treatment is D20). The voucher that pays a
+loan to the employee: Payroll Payment pays wages, advances and settlements, so a loan's payment is still entered as a journal entry
+on the Employee Loans account, and its day on the loan; a payment kind Loan that does both is a possible next step. A request for a
+loan by the employee on the self-service page.
+
+### 15.11 Slice 7d, hiring, onboarding, training and appraisal, as built (2026-12-26)
+
+Built in `iranian_erpnext_hr`, tried on the test site; not committed until the owner asks. HRMS keeps its documents; this connects
+them to the headcount, the contract, the orders, the settlement and the group report. Every control is off by default.
+
+* **Job Requisition and headcount (R21).** The requisition has a work site, kind of contract and staff category. When it becomes
+  *Open & Approved*, its open places are compared with the latest Headcount Approval, as strictly as the company's headcount control
+  says (Off, Warn, Refuse). Counted are the people who still have a place on the expected day and the open places of all other
+  approved requisitions, so two requisitions cannot both take the last place. A contract that only runs out before that day still
+  counts, since it may be renewed; one that was ended does not. Asking (Pending) is always possible.
+* **From requisition to contract.** A new contract finds its requisition through the Job Offer of the employee (offer, applicant,
+  opening), or HR chooses it. The contract that takes the last place sets the requisition to *Filled*; cancelling it opens it again.
+  A renewal fills nothing. The check of the contract itself (5.5) is unchanged.
+* **Onboarding and exit.** *Add the Usual Tasks* on the HRMS templates writes a list that the company changes: among them the
+  registration with the SSO with 15 days, whose text says that the source is of 2016 and must be checked. Buttons lead from the onboarding to
+  the contract and from a submitted End order to the Employee Separation. A company setting checks the exit tasks before a
+  termination is settled (Off, Warn, Refuse); a list from an earlier employment does not count. HRMS lets only a system manager
+  submit an Employee Separation; the HR Manager gets that right, unless the site has set its own permissions for it.
+* **Employment Guarantee**, a document of its own, linked to the contract: cheque, promissory note or other, number, amount, who gave it, received on,
+  then given back or collected. **Differs from section 12** in two points. It is not a table of the contract, because a guarantee outlives renewals.
+  And a cheque does not use the Cheque document, which would book it as money receivable; `cheque_design.md` leaves guarantees to the
+  memorandum accounts too. If the company names a pair of memorandum accounts, accounting makes a draft voucher from the guarantee,
+  and the opposite one when it is given back or collected. Settling a termination lists what is still held.
+* **Training.** Hours of a person come from the Training Result, else from the new *Hours of Training* of the event for everybody
+  present; start and end times are not used, since they include nights. Events without hours are named above the report and not counted. The
+  group report shows training minutes per person in the period (R22).
+* **Appraisal.** An **Appraisal Scale** of the company says what a final score brings: a percentage and an amount. A yearly raise run
+  adds the percentage to each person's wage raise (not to the seniority base or other items, and not to a wage from the job group table, which the row then notes); an item
+  batch lists the amounts. Both show the appraisal and its score per row and stay drafts that a person changes and submits. Only
+  submitted appraisals count.
+* **Service in group companies (P5).** Dated rows in the personnel file: company, days without pay, whether severance was settled at
+  the move, document. The new policy question *Service in Other Companies of the Group* (Not Counted, or Counted unless Severance
+  Was Settled) decides whether the severance of a termination, and the severance provision, counts them; Eid, leave and seniority do
+  not. Policies from before get *Not Counted*, which is what they did. Which answer is right is D4, for each company's advisor. The Personnel
+  Import has a sheet for the rows.
+* **Repaired on the way.** Somebody who left and was hired again had the severance of a second termination counted from the first
+  contract, so the first employment and the time away were counted too (in a trial 792 days, where 62 were worked since the return).
+  It now counts from the last hiring; the time before belongs to its own settlement. The Eid months of a year likewise leave out the
+  time away, the yearly settlements for everybody include somebody who came back, and the reason of the end is that of the
+  employment being settled. All of these now read the Hire and End orders instead of the one leaving date of the employee, which
+  after a new hiring is still that of the time before.
+
+**Not built, on purpose.** Persian texts for appraisal templates (each company's own). A request for training, and a cost of
+training. Taking the service rows by itself from another company's employee record in the same site: the person is entered by hand,
+since only the document of the move says whether severance was settled.
+
 ## 16. Risks
 
 | Risk | Answer |
@@ -1937,35 +2015,3 @@ Checked in the source on 2026-12-08. They are checked again at each update (15.3
 * SSO law Art. 28 and Direct Tax Law Arts. 86, 91: [wikihoghoogh, Art. 28](https://wikihoghoogh.net/wiki/ماده_۲۸_قانون_تامین_اجتماعی_مصوب_۱۳۵۴), [hesabdanan, Art. 86](https://hesabdanan.com/library/terms-and-conditions/direct-taxes-law/book3/season3/matter86/), [wikihoghoogh, Art. 91](https://wikihoghoogh.net/wiki/ماده_91_قانون_مالیات_های_مستقیم)
 * 1405 insurable-wage limits: [eghtesadnews](https://www.eghtesadnews.com/بخش-اخبار-سایر-رسانه-ها-61/782911-)
 * Insurance list regulation: [ekhtebar](https://www.ekhtebar.ir/آئین-نامه-طرز-تنظیم-صورت-مزد-و-حقوق-و-مو/)
-
-### 15.10 Slice 7c, loans, as built (2026-12-26)
-
-Built in `iranian_erpnext_hr`, tried on the test site; not committed until the owner asks. Everything is a rule of the company's own
-Payroll Deduction Type (kind Loan) and off by default, so a type and a plan that existed before work as they did.
-
-* **Number of instalments and the remainder (P8).** A loan is entered with its total and a number of instalments; the amount of a
-  month is worked out from what is still owed when the plan begins. The type may round instalments down to a number of rials. What
-  rounding leaves over is added to the first or the last instalment: the type says which (the last by default), a single loan may
-  choose otherwise. Before, 100,000,000 over twelve months could only be entered as 8,333,333, and a thirteenth instalment of 4
-  rials followed. "First" is the first instalment that is due, not the first month: a pause moves it. What does not fit into the
-  pay is carried as before, and the remainder is taken once. A plan entered with an amount and no number is not changed.
-* **Limit per type (P8).** The highest amount a person may owe with all approved loans of the type together, the loans not paid yet
-  included, less what is repaid. A loan above it is refused unless a reason is entered, which stays on the loan for whoever
-  approves it. A type with a limit needs a total on each loan. The limit is checked when a loan is saved and when it is
-  submitted; lowering it later changes no loan that exists.
-* **Status.** Requested → (Rejected) → Waiting for Payment → Being Deducted → Repaid; Ended when the last month passed with
-  something still owed or without a total; Cancelled. It is shown and filtered in the list and on the self-service page. The system sets it: approving
-  a month or a settlement, or taking one back, and each night for plans that ended. Whoever may submit a plan may reject it, with a reason; it stays a
-  draft, cannot be submitted as it is, and saving it again asks once more.
-* **Deducted only after the loan is paid.** A choice of the type. An approved loan then waits for the day it was paid (Loan Paid On,
-  not in the future) and is deducted from that month at the earliest; a day in a month that is already approved is refused. A loan
-  that was never paid is not recovered by a termination settlement. A plan keeps what its type said when it was approved, so
-  switching the choice on stops no loan that is being deducted. Plans made by a recalculation never wait and have no limit.
-* **Repaired on the way.** The self-service page always showed an empty loan balance (it read a field that is not stored). An
-  Until Month entered after submitting was not stretched to the whole month, so that month was not deducted at all.
-* The Personnel Import's plan sheet has the new columns (number of instalments, remainder, day of payment, reason).
-
-**Not built, on purpose.** Interest (P8 leaves it as an optional policy item; its tax treatment is D20). The voucher that pays a
-loan to the employee: Payroll Payment pays wages, advances and settlements, so a loan's payment is still entered as a journal entry
-on the Employee Loans account, and its day on the loan; a payment kind Loan that does both is a possible next step. A request for a
-loan by the employee on the self-service page.
