@@ -1,23 +1,25 @@
-"""The vouchers of a cheque's life: a Payment Entry for the first step, one Journal Entry for every later one.
+"""The vouchers of a cheque's life: a Payment Entry for the first step, one Journal Entry for every later one that moves it to
+another account.
 
 Every row names the cheque, so the ordinary Tafsili engine derives the cheque's account (and its person) where the account has
 the layer; a company that leaves the cheque out of its layers is unaffected. Nothing here creates a Tafsili account.
 """
+
+from typing import NamedTuple
 
 import frappe
 from frappe import _
 from frappe.utils import flt, nowdate
 
 from rahparvaz.cheque import (
+	ENDORSED,
+	HOLDING_ROLES,
 	IN_COLLECTION,
-	IN_HAND,
-	ISSUED_STATUS,
-	NOTES_IN_COLLECTION,
-	NOTES_PAYABLE,
-	NOTES_RECEIVABLE,
+	LONG_TERM,
+	LONG_TERM_HOLDING_ROLES,
 	RECEIVED,
-	RETURNED,
-	RETURNED_CHEQUES,
+	STEPS,
+	WRITTEN_OFF_CHEQUES,
 )
 
 
@@ -30,20 +32,20 @@ def role_account(company, role, required=True):
 	return account
 
 
+def account_for(company, status, term=None):
+	"""The account that holds a cheque of the company in this status and term, from Cheque Settings."""
+	roles = (LONG_TERM_HOLDING_ROLES if term == LONG_TERM else {}).get(status) or HOLDING_ROLES.get(status)
+	if not roles:
+		frappe.throw(_("A cheque that is {0} is not held in any account.").format(_(status)))
+	for role in roles:
+		account = role_account(company, role, required=role == roles[-1])
+		if account:
+			return account
+
+
 def holding_account(cheque):
-	"""The account that holds the cheque in its present status."""
-	company = cheque.company
-	if cheque.status == IN_HAND:
-		return role_account(company, NOTES_RECEIVABLE)
-	if cheque.status == IN_COLLECTION:
-		return role_account(company, NOTES_IN_COLLECTION)
-	if cheque.status == RETURNED:
-		return role_account(company, RETURNED_CHEQUES, required=False) or role_account(
-			company, NOTES_RECEIVABLE
-		)
-	if cheque.status == ISSUED_STATUS:
-		return role_account(company, NOTES_PAYABLE)
-	frappe.throw(_("A cheque that is {0} is not held in any account.").format(_(cheque.status)))
+	"""The account the cheque is in now: the one its last step put it in, whatever Cheque Settings says since."""
+	return cheque.get("held_in") or account_for(cheque.company, cheque.status, cheque.get("term"))
 
 
 def party_account(party_type, party, company):
@@ -55,12 +57,12 @@ def party_account(party_type, party, company):
 	return account
 
 
-def bank_ledger_account(cheque):
-	if not cheque.own_bank_account:
+def bank_ledger_account(bank_account):
+	if not bank_account:
 		frappe.throw(_("Choose the company bank account of this cheque."))
-	account = frappe.db.get_value("Bank Account", cheque.own_bank_account, "account")
+	account = frappe.db.get_value("Bank Account", bank_account, "account")
 	if not account:
-		frappe.throw(_("Bank Account {0} has no ledger account.").format(cheque.own_bank_account))
+		frappe.throw(_("Bank Account {0} has no ledger account.").format(bank_account))
 	return account
 
 
@@ -87,45 +89,72 @@ def settled_invoices(cheque):
 		fields=["reference_doctype", "reference_name", "allocated_amount"],
 		order_by="idx",
 	)
+	return _submitted((row.reference_doctype, row.reference_name, row.allocated_amount) for row in rows)
+
+
+def invoices_paid_by_endorsing(cheque):
+	"""[(doctype, name, amount)] of the supplier's invoices that the endorsement was reconciled with since."""
+	voucher = frappe.get_all(
+		"Cheque History",
+		filters={"parent": cheque.name, "parenttype": "Cheque", "to_status": ENDORSED, "undone": 0},
+		fields=["voucher_no"],
+		order_by="idx desc",
+		limit=1,
+	)
+	if not voucher:
+		return []
+	rows = frappe.get_all(
+		"Journal Entry Account",
+		filters={
+			"parent": voucher[0].voucher_no,
+			"parenttype": "Journal Entry",
+			"party_type": "Supplier",
+			"party": cheque.endorsed_to,
+			"reference_type": "Purchase Invoice",
+		},
+		fields=["reference_type", "reference_name", "debit"],
+		order_by="idx",
+	)
+	return _submitted((row.reference_type, row.reference_name, row.debit) for row in rows)
+
+
+def _submitted(references):
 	return [
-		(row.reference_doctype, row.reference_name, flt(row.allocated_amount))
-		for row in rows
-		if row.reference_doctype in ("Sales Invoice", "Purchase Invoice")
-		and flt(row.allocated_amount) > 0
-		and frappe.db.get_value(row.reference_doctype, row.reference_name, "docstatus") == 1
+		(doctype, name, flt(amount))
+		for doctype, name, amount in references
+		if doctype in ("Sales Invoice", "Purchase Invoice")
+		and flt(amount) > 0
+		and frappe.db.get_value(doctype, name, "docstatus") == 1
 	]
 
 
-def party_rows(cheque, debit):
-	"""The party's rows when the cheque goes back to the drawer or comes back from the supplier.
+class Row(NamedTuple):
+	"""One side of a step's voucher, before it is known whether it is debited or credited."""
 
-	The part the cheque settled reopens those invoices (the rows reference them); the rest is on account. Each row is
-	(account, debit, credit, party_type, party, bank_account, reference_type, reference_name).
-	"""
-	account = party_account(cheque.party_type, cheque.party, cheque.company)
+	account: str
+	amount: float
+	party_type: str | None = None
+	party: str | None = None
+	bank_account: str | None = None
+	reference_type: str | None = None
+	reference_name: str | None = None
+
+
+def party_rows(cheque, party_type, party, invoices):
+	"""The party's rows when a cheque they settled something with comes back: the part that settled invoices reopens them (the
+	rows reference them), the rest is on account."""
+	account = party_account(party_type, party, cheque.company)
 	left = flt(cheque.amount)
-	parts = []
-	for doctype, name, allocated in settled_invoices(cheque):
-		amount = min(allocated, left)
+	rows = []
+	for doctype, name, settled in invoices:
+		amount = min(settled, left)
 		if amount <= 0:
 			break
-		parts.append((amount, doctype, name))
+		rows.append(Row(account, amount, party_type, party, None, doctype, name))
 		left = round(left - amount, 6)
 	if left > 0:
-		parts.append((left, None, None))
-	return [
-		(
-			account,
-			amount if debit else 0,
-			0 if debit else amount,
-			cheque.party_type,
-			cheque.party,
-			None,
-			doctype,
-			name,
-		)
-		for amount, doctype, name in parts
-	]
+		rows.append(Row(account, left, party_type, party))
+	return rows
 
 
 # --- The first step: a Payment Entry ---------------------------------------------------------------------------------
@@ -134,7 +163,7 @@ def party_rows(cheque, debit):
 def open_voucher(cheque):
 	"""Receive or issue the cheque as a Payment Entry (settling its invoices); returns the voucher."""
 	received = cheque.cheque_type == RECEIVED
-	notes = role_account(cheque.company, NOTES_RECEIVABLE if received else NOTES_PAYABLE)
+	notes = holding_account(cheque)
 	account = party_account(cheque.party_type, cheque.party, cheque.company)
 	require_company_currency(cheque.company, (notes, account))
 	payment = frappe.new_doc("Payment Entry")
@@ -174,80 +203,41 @@ def open_voucher(cheque):
 # --- Later steps: a Journal Entry -------------------------------------------------------------------------------------
 
 
-def step_rows(cheque, step, party=None):
-	"""[(account, debit, credit, party_type, party, bank_account[, reference_type, reference_name])] of a step."""
+def leaving_rows(cheque):
+	"""Where the cheque is before the step."""
+	if cheque.status == ENDORSED:
+		return party_rows(cheque, "Supplier", cheque.endorsed_to, invoices_paid_by_endorsing(cheque))
+	bank = cheque.own_bank_account if cheque.status == IN_COLLECTION else None
+	return [Row(holding_account(cheque), flt(cheque.amount), bank_account=bank)]
+
+
+def arriving_rows(cheque, step, after):
+	"""Where the step takes it: another account that holds cheques, or out of them. ``after`` is the cheque's state once the
+	step is done."""
 	amount = flt(cheque.amount)
-	held = (
-		holding_account(cheque)
-		if step not in ("clear", "return_issued")
-		else role_account(cheque.company, NOTES_PAYABLE)
-	)
-	if step == "deposit":
-		return [
-			(
-				role_account(cheque.company, NOTES_IN_COLLECTION),
-				amount,
-				0,
-				None,
-				None,
-				cheque.own_bank_account,
-			),
-			(held, 0, amount, None, None, None),
-		]
-	if step == "collect":
-		return [
-			(bank_ledger_account(cheque), amount, 0, None, None, cheque.own_bank_account),
-			(
-				role_account(cheque.company, NOTES_IN_COLLECTION),
-				0,
-				amount,
-				None,
-				None,
-				cheque.own_bank_account,
-			),
-		]
-	if step == "bounce":
-		return [
-			(
-				role_account(cheque.company, RETURNED_CHEQUES, required=False)
-				or role_account(cheque.company, NOTES_RECEIVABLE),
-				amount,
-				0,
-				None,
-				None,
-				None,
-			),
-			(
-				role_account(cheque.company, NOTES_IN_COLLECTION),
-				0,
-				amount,
-				None,
-				None,
-				cheque.own_bank_account,
-			),
-		]
+	if after.held_in:
+		bank = after.own_bank_account if after.status == IN_COLLECTION else None
+		return [Row(after.held_in, amount, bank_account=bank)]
+	if step in ("collect", "clear"):
+		return [Row(bank_ledger_account(after.own_bank_account), amount, bank_account=after.own_bank_account)]
 	if step == "endorse":
-		if not party:
-			frappe.throw(_("Choose the supplier the cheque is endorsed to."))
-		return [
-			(party_account("Supplier", party, cheque.company), amount, 0, "Supplier", party, None),
-			(held, 0, amount, None, None, None),
-		]
-	if step == "give_back":
-		return [*party_rows(cheque, debit=True), (held, 0, amount, None, None, None)]
-	if step == "clear":
-		return [
-			(held, amount, 0, None, None, None),
-			(bank_ledger_account(cheque), 0, amount, None, None, cheque.own_bank_account),
-		]
-	if step == "return_issued":
-		return [(held, amount, 0, None, None, None), *party_rows(cheque, debit=False)]
+		account = party_account("Supplier", after.endorsed_to, cheque.company)
+		return [Row(account, amount, "Supplier", after.endorsed_to)]
+	if step in ("give_back", "return_issued"):
+		return party_rows(cheque, cheque.party_type, cheque.party, settled_invoices(cheque))
+	if step == "write_off":
+		return [Row(role_account(cheque.company, WRITTEN_OFF_CHEQUES), amount)]
 	frappe.throw(_("Unknown step {0}.").format(step))
 
 
-def step_voucher(cheque, step, posting_date=None, party=None, note=None):
-	rows = step_rows(cheque, step, party)
-	require_company_currency(cheque.company, {row[0] for row in rows})
+def step_voucher(cheque, step, after, posting_date=None, note=None):
+	"""The Journal Entry of a step, or None when the cheque stays in the account it is in."""
+	if after.held_in and cheque.status != ENDORSED and after.held_in == holding_account(cheque):
+		return None
+	leaving, arriving = leaving_rows(cheque), arriving_rows(cheque, step, after)
+	# A received cheque is an asset, an issued one a liability: it leaves on the other side.
+	debits, credits = (arriving, leaving) if cheque.cheque_type == RECEIVED else (leaving, arriving)
+	require_company_currency(cheque.company, {row.account for row in (*debits, *credits)})
 	journal = frappe.new_doc("Journal Entry")
 	journal.update(
 		{
@@ -256,25 +246,24 @@ def step_voucher(cheque, step, posting_date=None, party=None, note=None):
 			"posting_date": posting_date or nowdate(),
 			"cheque_no": cheque.cheque_number,
 			"cheque_date": cheque.due_date,
-			"user_remark": note
-			or _("Cheque {0}: {1}").format(cheque.cheque_number, _(step.replace("_", " ").title())),
+			"user_remark": note or _("Cheque {0}: {1}").format(cheque.cheque_number, _(STEPS[step].label)),
 		}
 	)
-	for account, debit, credit, party_type, row_party, bank_account, *reference in rows:
-		journal.append(
-			"accounts",
-			{
-				"account": account,
-				"debit_in_account_currency": debit,
-				"credit_in_account_currency": credit,
-				"party_type": party_type,
-				"party": row_party,
-				"bank_account": bank_account,
-				"cheque": cheque.name,
-				"reference_type": reference[0] if reference else None,
-				"reference_name": reference[1] if reference else None,
-			},
-		)
+	for side, rows in (("debit", debits), ("credit", credits)):
+		for row in rows:
+			journal.append(
+				"accounts",
+				{
+					"account": row.account,
+					f"{side}_in_account_currency": row.amount,
+					"party_type": row.party_type,
+					"party": row.party,
+					"bank_account": row.bank_account,
+					"cheque": cheque.name,
+					"reference_type": row.reference_type,
+					"reference_name": row.reference_name,
+				},
+			)
 	journal.insert()
 	journal.submit()
 	return journal

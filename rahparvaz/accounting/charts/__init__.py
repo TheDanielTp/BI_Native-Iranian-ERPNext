@@ -63,6 +63,11 @@ CHEQUE_ROLES = {
 	"notes_in_collection": "Notes In Collection",
 	"returned_cheques": "Returned Cheques",
 	"notes_payable": "Notes Payable",
+	"cheques_in_legal_action": "Cheques in Legal Action",
+	"written_off_cheques": "Written-Off Cheques",
+	"long_term_notes_receivable": "Long-Term Notes Receivable",
+	"long_term_notes_in_collection": "Long-Term Notes In Collection",
+	"long_term_notes_payable": "Long-Term Notes Payable",
 }
 EXPENSE_CLAIM_ROLE = "expense_claim"
 STORED_ROLES = (

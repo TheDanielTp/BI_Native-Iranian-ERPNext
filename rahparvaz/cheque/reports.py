@@ -2,6 +2,8 @@
 
 Only submitted cheques count. A received cheque is *expected* money while it is in hand or in collection (a returned one is
 not: it must be deposited again or settled another way); an issued cheque is money *owed* while it is issued and not cleared.
+The money is expected on the agreement date when the parties agreed on one, otherwise on the due date. A cheque held as a
+guarantee is neither expected nor overdue.
 """
 
 import frappe
@@ -12,15 +14,20 @@ from rahparvaz.cheque import (
 	COLLECTED,
 	ENDORSED,
 	GIVEN_BACK,
+	GUARANTEE,
 	IN_COLLECTION,
 	IN_HAND,
+	IN_LEGAL_ACTION,
 	ISSUED_STATUS,
 	OVERDUE_STATUSES,
 	RECEIVED,
+	WRITTEN_OFF,
+	expected_date,
 )
 from rahparvaz.utils.permissions import and_match_condition
 
 EXPECTED_IN = (IN_HAND, IN_COLLECTION)
+EXPECTED_ON = "ifnull(agreement_date, due_date)"
 
 
 def _company(filters):
@@ -31,10 +38,10 @@ def _company(filters):
 
 
 def cheques(filters, statuses=None):
-	"""The submitted cheques that match the filters, as dicts, oldest due date first."""
+	"""The submitted cheques that match the filters, as dicts, by the day their money is expected."""
 	_company(filters)
 	conditions, values = ["docstatus = 1", "company = %(company)s"], {"company": filters.company}
-	for key in ("cheque_type", "party_type", "party", "status", "own_bank_account"):
+	for key in ("cheque_type", "party_type", "party", "status", "own_bank_account", "term", "nature"):
 		if filters.get(key):
 			conditions.append(f"`{key}` = %({key})s")
 			values[key] = filters[key]
@@ -42,14 +49,15 @@ def cheques(filters, statuses=None):
 		conditions.append("status in %(statuses)s")
 		values["statuses"] = tuple(statuses)
 	if filters.get("from_date"):
-		conditions.append("due_date >= %(from_date)s")
+		conditions.append(f"{EXPECTED_ON} >= %(from_date)s")
 		values["from_date"] = filters.from_date
 	if filters.get("to_date"):
-		conditions.append("due_date <= %(to_date)s")
+		conditions.append(f"{EXPECTED_ON} <= %(to_date)s")
 		values["to_date"] = filters.to_date
 	return frappe.db.sql(
 		f"""select name, cheque_type, cheque_number, sayad_id, party_type, party, party_name, bank_name, branch, amount, issue_date,
-		due_date, status, own_bank_account from `tabCheque` where {" and ".join(conditions)}{and_match_condition("Cheque")} order by due_date, name""",  # nosec B608 - fixed text, values bound
+		due_date, agreement_date, {EXPECTED_ON} as expected_on, status, term, nature, held_in, endorsed_to, own_bank_account
+		from `tabCheque` where {" and ".join(conditions)}{and_match_condition("Cheque")} order by expected_on, name""",  # nosec B608 - fixed text, values bound
 		values,
 		as_dict=True,
 	)
@@ -62,8 +70,12 @@ def statement(filters):
 	as_on = getdate(filters.get("as_on") or nowdate())
 	rows = cheques(filters, [filters.status] if filters.get("status") else None)
 	for row in rows:
-		row["days_to_due"] = (getdate(row.due_date) - as_on).days
-		row["overdue"] = int(row.status in OVERDUE_STATUSES[row.cheque_type] and row["days_to_due"] < 0)
+		row["days_to_due"] = (getdate(row.expected_on) - as_on).days
+		row["overdue"] = int(
+			row.status in OVERDUE_STATUSES[row.cheque_type]
+			and row.nature != GUARANTEE
+			and row["days_to_due"] < 0
+		)
 	return statement_columns(), rows
 
 
@@ -76,10 +88,20 @@ def statement_columns():
 		{"fieldname": "party_name", "label": _("Party"), "fieldtype": "Data", "width": 180},
 		{"fieldname": "bank_name", "label": _("Bank"), "fieldtype": "Data", "width": 110},
 		{"fieldname": "due_date", "label": _("Due Date"), "fieldtype": "Date", "width": 100},
+		{"fieldname": "agreement_date", "label": _("Agreement Date"), "fieldtype": "Date", "width": 100},
 		{"fieldname": "days_to_due", "label": _("Days to Due"), "fieldtype": "Int", "width": 90},
 		{"fieldname": "amount", "label": _("Amount"), "fieldtype": "Currency", "width": 130},
 		{"fieldname": "status", "label": _("Status"), "fieldtype": "Data", "width": 110},
 		{"fieldname": "overdue", "label": _("Overdue"), "fieldtype": "Check", "width": 70},
+		{"fieldname": "term", "label": _("Cheque Term"), "fieldtype": "Data", "width": 90},
+		{"fieldname": "nature", "label": _("Cheque Nature"), "fieldtype": "Data", "width": 90},
+		{
+			"fieldname": "held_in",
+			"label": _("Held In Account"),
+			"fieldtype": "Link",
+			"options": "Account",
+			"width": 180,
+		},
 	]
 
 
@@ -108,9 +130,9 @@ def bucket_start(day, size):
 
 
 def forecast(filters):
-	"""Money expected from received cheques and owed on issued ones, by due date bucket, with a running balance.
+	"""Money expected from received cheques and owed on issued ones, by date bucket, with a running balance.
 
-	Cheques already overdue (due before ``from_date``) and still open form their own first row.
+	Cheques already overdue (expected before ``from_date``) and still open form their own first row.
 	"""
 	size = filters.get("bucket") or "Week"
 	start = getdate(filters.get("from_date") or nowdate())
@@ -120,7 +142,9 @@ def forecast(filters):
 	)
 	buckets = {}
 	for row in rows:
-		key = None if getdate(row.due_date) < start else bucket_start(row.due_date, size)
+		if row.nature == GUARANTEE:
+			continue
+		key = None if getdate(row.expected_on) < start else bucket_start(row.expected_on, size)
 		bucket = buckets.setdefault(key, {"inflow": 0.0, "outflow": 0.0, "count": 0})
 		bucket["inflow" if row.cheque_type == RECEIVED else "outflow"] += flt(row.amount)
 		bucket["count"] += 1
@@ -159,6 +183,8 @@ COLORS = {
 	IN_COLLECTION: "#f5a623",
 	COLLECTED: "#29cd42",
 	"Returned": "#ff5858",
+	IN_LEGAL_ACTION: "#b52a2a",
+	WRITTEN_OFF: "#525252",
 	ENDORSED: "#7575ff",
 	GIVEN_BACK: "#8d99a6",
 	ISSUED_STATUS: "#2490ef",
@@ -168,22 +194,27 @@ COLORS = {
 
 @frappe.whitelist()
 def calendar_events(start, end, filters=None):
-	"""The cheques falling due between two dates, for the calendar view (open ones coloured by status)."""
+	"""The cheques whose money is expected between two dates, for the calendar view, coloured by status."""
 	filters = frappe.parse_json(filters) if isinstance(filters, str) else (filters or [])
 	if not frappe.has_permission("Cheque", "read"):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
-	events = frappe.get_list(
-		"Cheque",
-		fields=["name", "title", "due_date", "status", "amount", "cheque_type"],
-		filters=[*filters, ["docstatus", "=", 1], ["due_date", "between", [start, end]]],
-		limit_page_length=0,
-	)
+	events = []
+	for dates in (
+		[["agreement_date", "between", [start, end]]],
+		[["agreement_date", "is", "not set"], ["due_date", "between", [start, end]]],
+	):
+		events += frappe.get_list(
+			"Cheque",
+			fields=["name", "title", "due_date", "agreement_date", "status", "amount", "cheque_type"],
+			filters=[*filters, ["docstatus", "=", 1], *dates],
+			limit_page_length=0,
+		)
 	return [
 		{
 			"name": event.name,
 			"title": f"{event.title} · {event.amount:,.0f}",
-			"start": event.due_date,
-			"end": event.due_date,
+			"start": expected_date(event),
+			"end": expected_date(event),
 			"allDay": 1,
 			"color": COLORS.get(event.status, "#8d99a6"),
 		}

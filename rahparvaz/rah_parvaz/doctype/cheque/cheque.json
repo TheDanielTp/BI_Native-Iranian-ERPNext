@@ -8,6 +8,12 @@
   "status",
   "opening_balance",
   "title",
+  "column_break_state",
+  "term",
+  "nature",
+  "held_in",
+  "endorsed_to",
+  "legal_route",
   "section_instrument",
   "cheque_number",
   "sayad_id",
@@ -16,6 +22,7 @@
   "issue_date",
   "transaction_date",
   "due_date",
+  "agreement_date",
   "bank_name",
   "branch",
   "drawer_account_number",
@@ -58,7 +65,7 @@
    "fieldname": "status",
    "fieldtype": "Select",
    "label": "Status",
-   "options": "In Hand\nIn Collection\nCollected\nReturned\nEndorsed\nGiven Back\nIssued\nCleared\nCancelled",
+   "options": "In Hand\nIn Collection\nCollected\nReturned\nIn Legal Action\nWritten Off\nEndorsed\nGiven Back\nIssued\nCleared\nCancelled",
    "read_only_depends_on": "eval:!doc.opening_balance || doc.docstatus > 0",
    "in_standard_filter": 1,
    "in_list_view": 1,
@@ -78,6 +85,56 @@
    "label": "Title",
    "read_only": 1,
    "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_state",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "term",
+   "fieldtype": "Select",
+   "label": "Cheque Term",
+   "options": "\nShort-Term\nLong-Term",
+   "no_copy": 1,
+   "in_standard_filter": 1,
+   "description": "Long-term: the money is expected more than twelve months after the reporting date. Left empty, it is decided from the dates on submit."
+  },
+  {
+   "fieldname": "nature",
+   "fieldtype": "Select",
+   "label": "Cheque Nature",
+   "options": "Normal\nGuarantee",
+   "default": "Normal",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "A guarantee cheque is kept as security: it is not expected money."
+  },
+  {
+   "fieldname": "held_in",
+   "fieldtype": "Link",
+   "label": "Held In Account",
+   "options": "Account",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "held_in"
+  },
+  {
+   "fieldname": "endorsed_to",
+   "fieldtype": "Link",
+   "label": "Endorsed To",
+   "options": "Supplier",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "endorsed_to"
+  },
+  {
+   "fieldname": "legal_route",
+   "fieldtype": "Select",
+   "label": "Legal Route",
+   "options": "\nCourt Execution Writ\nCivil Claim\nCriminal Complaint\nRegistry Office Enforcement",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "legal_route"
   },
   {
    "fieldname": "section_instrument",
@@ -130,6 +187,13 @@
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1
+  },
+  {
+   "fieldname": "agreement_date",
+   "fieldtype": "Date",
+   "label": "Agreement Date",
+   "no_copy": 1,
+   "description": "The day the parties agreed to cash the cheque, when it is not the due date. The reports then expect the money on this day."
   },
   {
    "fieldname": "bank_name",

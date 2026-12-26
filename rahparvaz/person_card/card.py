@@ -9,13 +9,13 @@ import frappe
 from frappe import _
 from frappe.utils import flt, getdate, nowdate
 
+from rahparvaz.cheque import ALL_OPEN_STATUSES, expected_date, is_open
 from rahparvaz.party_identity import PARTIES
 from rahparvaz.tafsili import settings
 from rahparvaz.tafsili.leaves import leaf_labels
 from rahparvaz.utils.permissions import and_match_condition
 
 ID_FIELDS = ("ir_national_code", "ir_legal_id")
-OPEN_CHEQUE = ("In Hand", "In Collection", "Returned", "Issued")
 
 
 def roles_of(company, leaf=None, party_type=None, party=None):
@@ -169,19 +169,21 @@ def cheque_rows(company, parties, as_on):
 				"party_type": doctype,
 				"party": party,
 				"docstatus": 1,
-				"status": ["in", OPEN_CHEQUE],
+				"status": ["in", ALL_OPEN_STATUSES],
 				"transaction_date": ["<=", getdate(as_on)],
 			},
-			fields=["name", "cheque_type", "cheque_number", "due_date", "amount", "status"],
+			fields=["name", "cheque_type", "cheque_number", "due_date", "agreement_date", "amount", "status"],
 			order_by="due_date",
 		):
+			if not is_open(cheque.cheque_type, cheque.status):
+				continue  # an issued cheque that came back is closed; a received one is not
 			received = cheque.cheque_type == "Received"
 			rows.append(
 				{
 					"section": _("Open Cheques"),
 					"reference_doctype": "Cheque",
 					"reference": cheque.name,
-					"date": cheque.due_date,
+					"date": expected_date(cheque),
 					"debit": flt(cheque.amount) if received else 0,
 					"credit": 0 if received else flt(cheque.amount),
 					"balance": flt(cheque.amount) * (1 if received else -1),

@@ -807,7 +807,6 @@ Cleared by Bank,پاس شده توسط بانک
 Returned Unpaid,برگشت بدون پرداخت
 Step,مرحله
 Undo Last Step,برگرداندن آخرین مرحله
-Cancel the voucher of the last step and put the cheque back?,سند آخرین مرحله باطل شود و چک به وضعیت قبل برگردد؟
 Endorsed To,خرج شده به
 {0} posted,{0} ثبت شد
 The Sayad ID must be exactly sixteen digits.,شناسه صیاد باید دقیقاً شانزده رقم باشد.
@@ -887,6 +886,56 @@ The sheet is complete.,جدول کامل است.
 Register the cheques,ثبت چک‌ها
 Every opening cheque is on its account for its full amount.,همهٔ چک‌های اول دوره با مبلغ کامل در حساب خود هستند.
 Open cheques that differ from the ledger,چک‌های اول دوره‌ای که با دفتر نمی‌خوانند
+The agreement date cannot be before the issue date.,تاریخ توافق نمی‌تواند پیش از تاریخ صدور باشد.
+This cheque is held as a guarantee. Change its nature to Normal before cashing it.,این چک تضمینی است. پیش از وصول، ماهیت آن را به «عادی» تغییر دهید.
+Both dates are the same as before.,هر دو تاریخ همان تاریخ‌های قبلی‌اند.
+"This step cannot be dated before the cheque's last voucher, {0}.",تاریخ این مرحله نمی‌تواند پیش از آخرین سند چک ({0}) باشد.
+{0}: from {1} to {2},{0}: از {1} به {2}
+{0} removed: {1},{0} حذف شد: {1}
+{0} is not a cheque term (Short-Term or Long-Term).,{0} مدت چک نیست (کوتاه‌مدت یا بلندمدت).
+Agreement Date,تاریخ توافق
+Cheque Term,مدت چک
+Cheque Nature,ماهیت چک
+Held In Account,حساب نگهدارنده
+{0} long-term cheques are expected within twelve months after the year end: move them to current from the Cheque Statement.,وصول یا پرداخت {0} چک بلندمدت تا دوازده ماه پس از پایان سال انتظار می‌رود: از گزارش «صورت چک‌ها» آن‌ها را به جاری منتقل کنید.
+{0} cheques due after more than twelve months are shown as current.,{0} چک با سررسید بیش از دوازده ماه، جاری نشان داده می‌شود.
+"Undo the last step? Its voucher, if it has one, is cancelled and the cheque goes back.",آخرین مرحله برگردانده شود؟ اگر سند داشته باشد باطل می‌شود و چک به وضعیت قبل برمی‌گردد.
+Done; no voucher was needed.,انجام شد؛ به سند نیازی نبود.
+The cheque becomes {0}.,چک «{0}» می‌شود.
+Post Voucher,ثبت سند
+Legal Route,مسیر اقدام حقوقی
+{0} is not a legal route.,{0} مسیر اقدام حقوقی نیست.
+Move Long-Term Cheques to Current,انتقال چک‌های بلندمدت به جاری
+No long-term cheque is expected within twelve months after {0}.,هیچ چک بلندمدتی نیست که تا دوازده ماه پس از {0} انتظار وصول یا پرداختش برود.
+Moved on {0}: undo that step first,در {0} جابه‌جا شده است: ابتدا آن مرحله را برگردانید
+"These cheques are expected within twelve months after {0}, so they are current on that date. Each one gets a voucher dated {0}.",وصول یا پرداخت این چک‌ها تا دوازده ماه پس از {0} انتظار می‌رود، پس در آن تاریخ جاری‌اند. برای هر چک یک سند به تاریخ {0} ثبت می‌شود.
+Move {0} cheques,انتقال {0} چک
+{0} cheques moved to current,{0} چک به جاری منتقل شد
+In Legal Action,در اقدام حقوقی
+Written Off,سوخت‌شده
+"Long-term: the money is expected more than twelve months after the reporting date. Left empty, it is decided from the dates on submit.",بلندمدت: وجه چک بیش از دوازده ماه پس از تاریخ گزارشگری وصول یا پرداخت می‌شود. اگر خالی بماند، هنگام ثبت نهایی از روی تاریخ‌ها تعیین می‌شود.
+Short-Term,کوتاه‌مدت
+Long-Term,بلندمدت
+A guarantee cheque is kept as security: it is not expected money.,چک تضمینی وثیقه است و جزو وجوه مورد انتظار نیست.
+Guarantee,تضمینی
+Court Execution Writ,اجراییه دادگاه
+Civil Claim,دعوای حقوقی
+Criminal Complaint,شکایت کیفری
+Registry Office Enforcement,اجرای ثبت
+"The day the parties agreed to cash the cheque, when it is not the due date. The reports then expect the money on this day.",روزی که طرفین برای وصول چک توافق کرده‌اند، اگر با سررسید فرق دارد. گزارش‌ها وجه چک را در این روز انتظار دارند.
+Take Back from Bank,پس گرفتن از بانک
+Bounced and Returned by Supplier,برگشت چک خرج‌شده از تأمین‌کننده
+Take Legal Action,اقدام حقوقی
+Write Off as Lost,سوخت کردن
+Change Term,تغییر مدت
+Change Dates,تغییر تاریخ‌ها
+Change Nature,تغییر ماهیت
+Values Before the Step,مقادیر پیش از مرحله
+Cheques in Legal Action,چک‌های در اقدام حقوقی
+Written-Off Cheques,چک‌های سوخت‌شده
+Long-Term Notes Receivable,اسناد دریافتنی بلندمدت
+Long-Term Notes In Collection,اسناد بلندمدت در جریان وصول
+Long-Term Notes Payable,اسناد پرداختنی بلندمدت
 In the Ledger,در دفتر
 No Tafsili account,بدون تفصیلی
 Voucher Register,دفتر شمارهٔ اسناد

@@ -29,7 +29,9 @@ class ChequeSettings(Document):
 					)
 				)
 			expected = ROLE_ACCOUNT_TYPES[row.role]
-			if values.root_type != expected:
+			if values.root_type not in expected:
 				frappe.throw(
-					_("Row {0}: {1} must be an {2} account.").format(row.idx, _(row.role), _(expected))
+					_("Row {0}: {1} must be an {2} account.").format(
+						row.idx, _(row.role), " / ".join(_(root) for root in expected)
+					)
 				)

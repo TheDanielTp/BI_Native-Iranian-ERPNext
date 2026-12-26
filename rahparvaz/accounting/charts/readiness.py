@@ -233,7 +233,7 @@ def _chart_rows(company, doc):
 def _cheque_rows(company):
 	if not frappe.db.exists("DocType", "Cheque Settings"):
 		return []
-	from rahparvaz.cheque import ROLE_ACCOUNT_TYPES
+	from rahparvaz.cheque import OPTIONAL_ROLES, ROLE_ACCOUNT_TYPES, terms
 
 	present = {
 		row.role: row.account
@@ -243,13 +243,18 @@ def _cheque_rows(company):
 	rows = []
 	for key, role in charts.CHEQUE_ROLES.items():
 		account = present.get(role)
-		roots = (ROLE_ACCOUNT_TYPES[role],)
+		roots = ROLE_ACCOUNT_TYPES[role]
 		note = account_problem(company, account, roots) if account else None
+		missing = NOT_NEEDED if role in OPTIONAL_ROLES else MISSING
+		if not account and role in terms.STARTING_ROLES:
+			count = terms.count_after_a_year(company, terms.STARTING_ROLES[role])
+			if count:
+				note = _("{0} cheques due after more than twelve months are shown as current.").format(count)
 		rows.append(
 			_row(
 				CHEQUE_AREA,
 				role,
-				(WRONG if note else OK) if account else MISSING,
+				(WRONG if note else OK) if account else missing,
 				account,
 				"Cheques",
 				key,

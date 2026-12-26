@@ -20,7 +20,7 @@
    "fieldname": "role",
    "fieldtype": "Select",
    "label": "Role",
-   "options": "Notes Receivable\nNotes In Collection\nReturned Cheques\nNotes Payable",
+   "options": "Notes Receivable\nNotes In Collection\nReturned Cheques\nNotes Payable\nCheques in Legal Action\nWritten-Off Cheques\nLong-Term Notes Receivable\nLong-Term Notes In Collection\nLong-Term Notes Payable",
    "in_list_view": 1,
    "reqd": 1
   },

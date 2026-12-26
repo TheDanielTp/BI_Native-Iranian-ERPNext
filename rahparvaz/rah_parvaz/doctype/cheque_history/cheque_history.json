@@ -4,12 +4,14 @@
  "engine": "InnoDB",
  "field_order": [
   "moved_on",
+  "step",
   "from_status",
   "to_status",
   "voucher_type",
   "voucher_no",
   "previous_bank_account",
   "note",
+  "previous_values",
   "moved_by",
   "undone"
  ],
@@ -18,22 +20,34 @@
    "fieldname": "moved_on",
    "fieldtype": "Datetime",
    "label": "Date and Time",
+   "read_only": 1,
    "in_list_view": 1,
-   "read_only": 1
+   "columns": 3
+  },
+  {
+   "fieldname": "step",
+   "fieldtype": "Select",
+   "label": "Step",
+   "options": "\nHand to Bank\nTake Back from Bank\nCollected\nBounced\nEndorse\nBounced and Returned by Supplier\nGive Back to Drawer\nTake Legal Action\nWrite Off as Lost\nCleared by Bank\nReturned Unpaid\nChange Term\nChange Dates\nChange Nature",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2
   },
   {
    "fieldname": "from_status",
-   "fieldtype": "Data",
+   "fieldtype": "Select",
    "label": "From",
-   "in_list_view": 1,
-   "read_only": 1
+   "read_only": 1,
+   "options": "\nIn Hand\nIn Collection\nCollected\nReturned\nIn Legal Action\nWritten Off\nEndorsed\nGiven Back\nIssued\nCleared\nCancelled"
   },
   {
    "fieldname": "to_status",
-   "fieldtype": "Data",
+   "fieldtype": "Select",
    "label": "To",
+   "read_only": 1,
+   "options": "\nIn Hand\nIn Collection\nCollected\nReturned\nIn Legal Action\nWritten Off\nEndorsed\nGiven Back\nIssued\nCleared\nCancelled",
    "in_list_view": 1,
-   "read_only": 1
+   "columns": 2
   },
   {
    "fieldname": "voucher_type",
@@ -47,8 +61,9 @@
    "fieldtype": "Dynamic Link",
    "label": "Voucher",
    "options": "voucher_type",
+   "read_only": 1,
    "in_list_view": 1,
-   "read_only": 1
+   "columns": 2
   },
   {
    "fieldname": "previous_bank_account",
@@ -62,7 +77,16 @@
    "fieldname": "note",
    "fieldtype": "Small Text",
    "label": "Note",
-   "read_only": 1
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "previous_values",
+   "fieldtype": "Small Text",
+   "label": "Values Before the Step",
+   "read_only": 1,
+   "hidden": 1
   },
   {
    "fieldname": "moved_by",

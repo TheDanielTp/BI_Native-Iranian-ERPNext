@@ -11,7 +11,20 @@ import frappe
 from frappe import _
 from frappe.utils import flt, getdate
 
-from rahparvaz.cheque import FIRST_STATUS, IN_COLLECTION, IN_HAND, ISSUED, ISSUED_STATUS, RECEIVED, RETURNED
+from rahparvaz.cheque import (
+	ALL_OPEN_STATUSES,
+	FIRST_STATUS,
+	IN_COLLECTION,
+	IN_HAND,
+	IN_LEGAL_ACTION,
+	ISSUED,
+	ISSUED_STATUS,
+	LONG_TERM,
+	RECEIVED,
+	RETURNED,
+	SHORT_TERM,
+	is_open,
+)
 from rahparvaz.tafsili import numbering, settings
 from rahparvaz.tafsili.opening import _party_by_title, _text
 from rahparvaz.tafsili.text import normalize_text
@@ -23,6 +36,8 @@ HEADERS = {
 	"amount": ("amount", "مبلغ"),
 	"issue_date": ("issue date", "تاریخ صدور"),
 	"due_date": ("due date", "تاریخ سررسید", "سررسید"),
+	"agreement_date": ("agreement date", "تاریخ توافق"),
+	"term": ("cheque term", "مدت", "مدت چک"),
 	"bank_name": ("bank", "بانک"),
 	"branch": ("branch", "شعبه"),
 	"drawer_account_number": ("drawer account number", "شماره حساب"),
@@ -34,15 +49,31 @@ HEADERS = {
 	"remarks": ("remarks", "توضیحات"),
 }
 TYPES = {"received": RECEIVED, "دریافتنی": RECEIVED, "issued": ISSUED, "پرداختنی": ISSUED, "صادر شده": ISSUED}
+# A cell is matched normalized (no half-space), so these texts are kept normalized too.
 STATUSES = {
-	"in hand": IN_HAND,
-	"نزد صندوق": IN_HAND,
-	"in collection": IN_COLLECTION,
-	"در جریان وصول": IN_COLLECTION,
-	"returned": RETURNED,
-	"برگشت‌خورده": RETURNED,
-	"issued": ISSUED_STATUS,
-	"صادر شده": ISSUED_STATUS,
+	normalize_text(text): status
+	for text, status in {
+		"in hand": IN_HAND,
+		"نزد صندوق": IN_HAND,
+		"in collection": IN_COLLECTION,
+		"در جریان وصول": IN_COLLECTION,
+		"returned": RETURNED,
+		"برگشت‌خورده": RETURNED,
+		"in legal action": IN_LEGAL_ACTION,
+		"در اقدام حقوقی": IN_LEGAL_ACTION,
+		"issued": ISSUED_STATUS,
+		"صادر شده": ISSUED_STATUS,
+	}.items()
+}
+TERMS = {
+	normalize_text(text): term
+	for text, term in {
+		"short-term": SHORT_TERM,
+		"کوتاه‌مدت": SHORT_TERM,
+		"long-term": LONG_TERM,
+		"بلندمدت": LONG_TERM,
+		"بلند مدت": LONG_TERM,
+	}.items()
 }
 
 
@@ -128,11 +159,12 @@ def prepare(company, rows):
 			continue
 		try:
 			cheque = _row(company, cells)
-			if cheque.get("_leaf") in used:
+			leaf = cheque["_leaf"]
+			if leaf and leaf in used:
 				frappe.throw(
 					_("Tafsili account {0} is on another row of the sheet.").format(cells.get("tafsili"))
 				)
-			used.add(cheque.get("_leaf"))
+			used.add(leaf)
 			cheques.append({"row": number, **cheque})
 		except (frappe.ValidationError, ValueError) as error:
 			frappe.clear_last_message()
@@ -153,6 +185,11 @@ def _row(company, cells):
 	)
 	if not status:
 		frappe.throw(_("{0} is not a status an opening cheque can have.").format(_text(cells.get("status"))))
+	term = TERMS.get(normalize_text(_text(cells.get("term")))) if _text(cells.get("term")) else SHORT_TERM
+	if not term:
+		frappe.throw(
+			_("{0} is not a cheque term (Short-Term or Long-Term).").format(_text(cells.get("term")))
+		)
 	party_type = _text(cells.get("party_type")) or ("Customer" if cheque_type == RECEIVED else "Supplier")
 	party = _text(cells.get("party"))
 	if not party:
@@ -189,6 +226,8 @@ def _row(company, cells):
 			"amount": amount,
 			"issue_date": issued or due,
 			"due_date": due,
+			"agreement_date": parse_date(cells.get("agreement_date")),
+			"term": term,
 			"transaction_date": issued or due,
 			"bank_name": _text(cells.get("bank_name")),
 			"branch": _text(cells.get("branch")),
@@ -260,11 +299,13 @@ def reconcile(company, as_on=None):
 			"company": company,
 			"opening_balance": 1,
 			"docstatus": 1,
-			"status": ["in", [IN_HAND, IN_COLLECTION, RETURNED, ISSUED_STATUS]],
+			"status": ["in", ALL_OPEN_STATUSES],
 		},
 		fields=["name", "status", "amount", "cheque_type"],
 		order_by="due_date, name",
 	):
+		if not is_open(cheque.cheque_type, cheque.status):
+			continue
 		doc = frappe.get_doc("Cheque", cheque.name)
 		leaf = frappe.db.get_value(
 			"Tafsili Leaf Reference",

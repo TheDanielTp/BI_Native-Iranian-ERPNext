@@ -271,6 +271,11 @@ class TestCompanyFromTemplate(IntegrationTestCase):
 				"Notes In Collection": self.accounts["20303"],
 				"Returned Cheques": self.accounts["20304"],
 				"Notes Payable": self.accounts["50102"],
+				"Cheques in Legal Action": self.accounts["20308"],
+				"Written-Off Cheques": self.accounts["80302"],
+				"Long-Term Notes Receivable": self.accounts["10601"],
+				"Long-Term Notes In Collection": self.accounts["10605"],
+				"Long-Term Notes Payable": self.accounts["40101"],
 			},
 		)
 		if frappe.db.exists("DocType", "Expense Claim Type"):
@@ -476,6 +481,73 @@ class TestFirstDocuments(IntegrationTestCase):
 			self.assertEqual(self._balance(accounts["50204"]), -100)
 		finally:
 			frappe.db.rollback(save_point="chart_first_documents")
+
+	def test_a_long_term_cheque_is_non_current_until_it_is_moved(self):
+		"""HK-T2a: the Statement of Financial Position shows it under the non-current assets or liabilities."""
+		from erpnext.accounts.utils import get_fiscal_year
+		from frappe.utils import add_months, nowdate
+
+		from rahparvaz.financial_reporting import cash_flow
+		from rahparvaz.rah_parvaz.report.iranian_statement_of_financial_position import (
+			iranian_statement_of_financial_position as report,
+		)
+
+		make_company(COMPANY, ABBR, TRADING)
+		accounts = numbered(COMPANY)
+		frappe.db.savepoint("chart_long_cheque")
+		try:
+			self._fiscal_year()
+			year = get_fiscal_year(nowdate(), company=COMPANY)[0]
+			customer = self._customer()
+
+			def statement():
+				rows = report.execute(
+					{
+						"company": COMPANY,
+						"filter_based_on": "Fiscal Year",
+						"from_fiscal_year": year,
+						"to_fiscal_year": year,
+						"periodicity": "Yearly",
+						"accumulated_values": 1,
+						"include_default_book_entries": 1,
+					}
+				)
+				key = next(c["fieldname"] for c in rows[0] if c.get("fieldtype") == "Currency")
+				return {row["account_code"]: row.get(key) for row in rows[1] if row.get("statement_account")}
+
+			cheque = frappe.get_doc(
+				{
+					"doctype": "Cheque",
+					"company": COMPANY,
+					"cheque_type": "Received",
+					"cheque_number": "100002",
+					"amount": 900,
+					"issue_date": nowdate(),
+					"transaction_date": nowdate(),
+					"due_date": add_months(nowdate(), 18),
+					"party_type": "Customer",
+					"party": customer,
+				}
+			).insert()
+			cheque.submit()
+			self.assertEqual(cheque.term, "Long-Term")
+			shown = statement()
+			self.assertEqual((shown.get("1"), shown.get("106"), shown.get("10601")), (900, 900, 900))
+			self.assertEqual(
+				shown.get("2"), -900, "the current assets hold only the customer's settled account"
+			)
+			cheque.run_step("change_term")
+			shown = statement()
+			self.assertFalse(shown.get("1"))
+			self.assertEqual((shown.get("2") or 0, shown.get("20302")), (0, 900))
+			# Its cash goes to the line of the cheque's first step, whichever cheque account it leaves.
+			classifier = cash_flow.Classifier(COMPANY)
+			for number in ("10601", "10605", "20308"):
+				self.assertEqual(
+					classifier.item(accounts[number], cheque=cheque.name), cash_flow.OPERATIONS, number
+				)
+		finally:
+			frappe.db.rollback(save_point="chart_long_cheque")
 
 	def test_vat_follows_the_party_and_the_item(self):
 		from frappe.utils import add_days, nowdate

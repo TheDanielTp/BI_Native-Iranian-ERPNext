@@ -192,6 +192,11 @@ after_install = "rahparvaz.setup.install.after_install"
 # 	"Event": "frappe.desk.doctype.event.event.has_permission",
 # }
 
+# Year-end checks
+# ---------------
+# Before every step of a Year End Closing, ours and other apps' (year_end/closing.py ``hooked_problems``)
+rahparvaz_year_end_checks = ["rahparvaz.cheque.terms.year_end_problems"]
+
 # Document Events
 # ---------------
 # Hook on document methods and events

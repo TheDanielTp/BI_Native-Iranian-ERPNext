@@ -94,10 +94,11 @@
 					"number": "106",
 					"name": "دریافتنی‌های بلندمدت",
 					"children": [
-						{"number": "10601", "name": "حساب‌ها و اسناد دریافتنی تجاری بلندمدت"},
+						{"number": "10601", "name": "حساب‌ها و اسناد دریافتنی تجاری بلندمدت", "look_through": true, "roles": ["long_term_notes_receivable"]},
 						{"number": "10602", "name": "وام کارکنان - بلندمدت"},
 						{"number": "10603", "name": "تسهیلات اعطایی به دیگران - بلندمدت", "cash_flow": "Loans Granted"},
-						{"number": "10604", "name": "ودایع و سپرده‌های بلندمدت"}
+						{"number": "10604", "name": "ودایع و سپرده‌های بلندمدت"},
+						{"number": "10605", "name": "اسناد بلندمدت در جریان وصول", "look_through": true, "roles": ["long_term_notes_in_collection"]}
 					]
 				},
 				{
@@ -155,7 +156,8 @@
 						{"number": "20302", "name": "اسناد دریافتنی تجاری", "look_through": true, "roles": ["notes_receivable"]},
 						{"number": "20303", "name": "اسناد در جریان وصول", "look_through": true, "roles": ["notes_in_collection"]},
 						{"number": "20304", "name": "چک‌های برگشتی", "look_through": true, "roles": ["returned_cheques"]},
-						{"number": "20305", "name": "کاهش ارزش دریافتنی‌های تجاری", "nature": "Credit"}
+						{"number": "20305", "name": "کاهش ارزش دریافتنی‌های تجاری", "nature": "Credit"},
+						{"number": "20308", "name": "چک‌های در اقدام حقوقی", "look_through": true, "roles": ["cheques_in_legal_action"]}
 					]
 				},
 				{
@@ -312,7 +314,7 @@
 					"number": "401",
 					"name": "پرداختنی‌های بلندمدت",
 					"children": [
-						{"number": "40101", "name": "حساب‌ها و اسناد پرداختنی تجاری بلندمدت"},
+						{"number": "40101", "name": "حساب‌ها و اسناد پرداختنی تجاری بلندمدت", "look_through": true, "roles": ["long_term_notes_payable"]},
 						{"number": "40102", "name": "سایر پرداختنی‌های بلندمدت"}
 					]
 				},
@@ -638,7 +640,10 @@
 					"number": "803",
 					"name": "زیان کاهش ارزش دریافتنی‌ها",
 					"category": "زیان کاهش ارزش دریافتنی‌ها",
-					"children": [{"number": "80301", "name": "هزینه کاهش ارزش دریافتنی‌ها"}]
+					"children": [
+						{"number": "80301", "name": "هزینه کاهش ارزش دریافتنی‌ها"},
+						{"number": "80302", "name": "سوخت چک‌ها و اسناد دریافتنی", "roles": ["written_off_cheques"]}
+					]
 				},
 				{
 					"number": "804",
