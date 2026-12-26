@@ -196,6 +196,11 @@ vouchers, I3 statement, cash forecast, calendar, I4 the print with the amount in
 proposals of B3 (they wait for T2), D2/D3, C1 to C3 (chart template, account roles, company wizard), phases E to K and
 tracks T1 to T3.
 
+**Update (2026-12-26).** Live since: **C1 to C3** (HK-A11 of `hamkaran_gap_analysis.md`, 2026-12-25; the wizard offers no Tafsili
+groups), the voucher register of **T1** with its locked range (HK-A25), the year-end tool of **H2** with its completion (HK-A3,
+HK-A13), and parts of phase **J**: contrary-nature balances (J1), the person card and the Iranian cash-flow statement (J2), the legal books
+(J3). `hamkaran_gap_analysis.md` keeps the status of every HK item.
+
 Sizes are relative: S about one working session, M two to three, L four to six, XL more. Every slice ends
 with its own tests (SQL cross-checks, the native-flow matrix, the existing reconciliation suites, and for the
 completion rules the 68-case model in `tafsili_completion_model.py`) and a commit; no slice leaves the suite

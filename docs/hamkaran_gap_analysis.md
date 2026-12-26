@@ -1,8 +1,9 @@
 # Rahkaran comparison: gap analysis and phased plan
 
-Status: **v4, 2026-12-13; updated 2026-12-15.** Revised and agreed after an independent review (four rounds). Phase 1a is built and
-live (Progress below). §4.6 holds what was agreed with the payroll session on 2026-12-15, approved by the owner the same day; when
-it is built is still open. Everything else waits for the owner's approval.
+Status: **v4, 2026-12-13; reviewed against the live site 2026-12-26.** Revised and agreed after an independent review (four rounds).
+Phase 1 is built and live, except the electronic commercial books file, which waits for the official specification (Progress and
+the review below). §4.6 holds what was agreed with the payroll session on 2026-12-15, approved by the owner the same day; the
+payroll session is building its side. Phases 2 and 3 wait for the owner's approval.
 
 ## Progress
 
@@ -14,14 +15,15 @@ rename failed on the nature cache hook, fixed in df27861). The browser check of 
 layout) and a fix for the memorandum guard check (the year end reads memorandum balances through `memorandum/posting.py`) went
 live on 2026-12-15 with HK-P2 and HK-P3 (`5eaeb0d`; the audit session's second deploy of that day).
 
-On 2026-12-15 the owner said to start phase 1b. HK-A24 and HK-A10 are built and committed on the branch, not deployed. The same
-day the owner answered Q10: keep ERPNext's own charts on offer for Iran too, for now, to be revised later. HK-A11 is built, with the
-HK-X1 VAT seed after the owner's Q13 answer (10% from 1 Farvardin 1405).
+On 2026-12-15 the owner said to start phase 1b, and the same day answered Q10 (keep ERPNext's own charts on offer for Iran too, for
+now, to be revised later) and Q13 (10% from 1 Farvardin 1405). HK-A24, HK-A10 and HK-A11 with the HK-X1 VAT seed went live on
+2026-12-25 (`503489b`). The audit session's check found that both new statements opened on the current, empty year; fixed and live
+the same day (`75836f6`).
 
 On 2026-12-15 the owner approved the HR and payroll points agreed with the payroll session, on both sides: this plan's §4.6 and
 §4.6.1, and the payroll design's §15.4. That answers Q7 (one request for every official format, and the sample-export plan with its
-conditions; obtaining the files is the owner's step), Q11 (the fixed payroll engine) and Q12 (the shared interfaces). When each item
-is built is still open; nothing is built before the owner says when.
+conditions; obtaining the files is the owner's step), Q11 (the fixed payroll engine) and Q12 (the shared interfaces). The payroll
+session's order of work is in its design (§15.4 to §15.6).
 
 | Item | State |
 |---|---|
@@ -31,8 +33,38 @@ is built is still open; nothing is built before the owner says when.
 | HK-A7 legal-books run | Owner Q3 (2026-12-13): memorandum rows stay out. Built on the same branch:<br>• the submittable **Legal Books Run**: locked vouchers only, in register order, summed per Kol per day or per voucher, with entry and page numbers that continue the year's previous run;<br>• the prints **Legal Journal** and **Legal General Ledger**, with page carry-forward (each Kol on its own pages);<br>• the audit workbook (journal and trial balance), for an audit such as social security's.<br>The electronic commercial books file waits for the official specification (Q7). Tests: `legal_books.test_legal_books`. Live since 2026-12-13. |
 | HK-P2 year-end checks hook | The owner said on 2026-12-15 to build it now. Built on the branch: other apps list `check(doc)` paths under `rahparvaz_year_end_checks` in their hooks; each gets the Year End Closing and returns problem texts, shown under the app's title, which stop every step but never an undo. A check that cannot run is itself a problem. Tests: three in `year_end.test_year_end_completion`. Live since 2026-12-15. |
 | HK-P3 nature warnings in a dry run | Built with HK-P2: a voucher given an empty list in `flags.rahparvaz_nature_warnings` before submit or cancel collects its Warn rows there as (account, leaf, nature, balance, message) instead of a popup; a Block still refuses, and the list then holds the voucher's warned rows. Tests: three in `accounting.test_nature`. Live since 2026-12-15. |
-| HK-A24 statement of changes in equity | Phase 1b. Committed on the branch, not deployed: seven Equity categories in the shipped list; the report «صورت تغییرات در حقوق مالکانه» (columns by component, rows placed by voucher, restatement of the comparative year, closing as the sum of rounded rows). Tests: nine in `financial_reporting.test_equity`. A capital increase from retained earnings or reserves sits on the capital increase row, as on the model statement. |
-| HK-A10 cash-flow statement | Phase 1b. Committed on the branch with both statements in the «صورت‌های مالی» menu, not deployed: the cash-flow item and look-through tick on Account (Kol → Moein), the item on Journal Entry rows and Payment Entry, the report «صورت جریان‌های نقدی», and the Cash Flow view of the Account Classification Review. Tests: nine in `financial_reporting.test_cash_flow`. On hk-test all 217 site tests pass; the 41 check suites give the same 28 passes as before, the 13 others failing on that site's missing data. Still to check once deployed: on an imported chart, tagging the Kols leaves the unclassified line at zero (it needs real books). |
+| HK-A24 statement of changes in equity | Phase 1b. Live since 2026-12-25: seven Equity categories in the shipped list; the report «صورت تغییرات در حقوق مالکانه» (columns by component, rows placed by voucher, restatement of the comparative year, closing as the sum of rounded rows). Tests: nine in `financial_reporting.test_equity`. A capital increase from retained earnings or reserves sits on the capital increase row, as on the model statement. |
+| HK-A10 cash-flow statement | Phase 1b. Live since 2026-12-25, with both statements in the «صورت‌های مالی» menu: the cash-flow item and look-through tick on Account (Kol → Moein), the item on Journal Entry rows and Payment Entry, the report «صورت جریان‌های نقدی», and the Cash Flow view of the Account Classification Review. Tests: nine in `financial_reporting.test_cash_flow`. On hk-test all 217 site tests pass; the 41 check suites give the same 28 passes as before, the 13 others failing on that site's missing data. Still to check: on an imported chart, tagging the Kols leaves the unclassified line at zero (no company's accounts are tagged yet). |
+| HK-A11 chart templates, account roles, wizard | Phase 1b. Live since 2026-12-25: four activity templates in ERPNext's wizard and Company form, the account roles, the Chart Readiness report, a company from an existing one, the wizard's Jalali year, and the payroll roles of HK-P4. Tests: `accounting.charts.test_charts` (36, with the VAT seed). The setup wizard itself has not been run in a browser. |
+| HK-X1 VAT seed | The seed part, with HK-A11. Live since 2026-12-25, for new companies only. The invoice-level part stays in phase 2 with roadmap E. |
+
+### Review of 2026-12-26, against the live site
+
+| Part | Built and live | Open |
+|---|---|---|
+| Phase 1a | HK-A25, HK-A3, HK-A13, HK-A7's books run, prints and audit workbook; HK-P2, HK-P3 | HK-A7's electronic books file (official specification, Q7) |
+| Phase 1b | HK-A24, HK-A10, HK-A11, HK-X1's seed | — |
+| Phase 2 | nothing | all of it, starting with HK-T2a, the only P1 item left on this plan's side |
+| Phase 3 | nothing | all of it |
+| HR and payroll (payroll session) | HK-H1, H2, H12, H4 and HK-P1 (slice 5b); H7's suspension and return (7a); H6 (7c); its checks for HK-P2 and HK-P3 | H9 (7d); H5, H7's two-step approval, H10, H13 (7e); H8 and HK-P6 (first real bank format); H3 (needs HK-X2); H14; HK-P4's offer, which could start now that HK-A11 is live; HK-P5 (HK-D1); HK-P7 (HK-N5) |
+
+What the review found:
+
+1. **Live, but not set up.** No company has set an account nature, a cash-flow item or a kept role; no legal-books run exists, and
+   our year-end tool has closed no real year yet (the closings there are came with the imports). Until accounts get their items, the cash-flow statement puts every movement on its unclassified
+   line; three imported companies have no account of type Cash or Bank, so theirs is empty, and says so. Setting these up is
+   each company's configuration, on its accounts, the Account Classification Review and Chart Readiness.
+2. **Fault: ERPNext's own equity categories on the statement of changes in equity.** An account in ERPNext's «Share Capital» is
+   treated as a company's own category, not as «سرمایه»: the column title stays English, its place is wrong, and a capital increase
+   on it lands on "other changes". «Reserves and Surplus» also shows in English. Totals are right.
+3. **Lock date of older permanent years.** Years made permanent before phase 1a have no stored permanent-through date. All of them
+   have their closing voucher, so the closing-exists rule locks them today; cancelling a closing would leave that year open to
+   new postings. A patch should store the date.
+4. **The VAT seed reaches new companies only.** An existing company has no way to get it except by hand, and ERPNext's old 7%
+   templates are still there, some on accounts or companies that no longer exist.
+5. **Roadmap status.** `tafsili_roadmap.md` still listed C1 to C3 as not started; corrected with this review.
+6. **What holds up phase 2:** HK-A1 (and HK-A2, HK-A14) wait for AUDIT step 14; HK-A4 for H-18 (Q8); HK-A9 for Q5; HK-T9 for Q4,
+   and HK-D4 for HK-T9 and M-16(b); HK-D1 for Q6; HK-X3 for Q7. Nothing holds up HK-T2a, A5, A6, A18, T1, T10, T3, T4, T5, T6, T8, X2, D2 and I1.
 
 ## 1. Scope and method
 
@@ -71,15 +103,16 @@ decisions (D1–D18).
 - **Tafsili:** layered Tafsili with several groups per layer, connections to masters, derivation at posting, a correction document
   and health checks. Rahkaran has one slot per Tafsili type and a flat "which types this Moein takes" rule.
 - **Statements:** the Statement of Financial Position, P&L by function and by nature, comprehensive income, EPS and restatement are
-  built. Rahkaran ships an empty statement-template list. Two of Standard 1's basic statements are still missing: **changes in equity
-  and the Iranian cash-flow statement**.
+  built. Rahkaran ships an empty statement-template list. Two of Standard 1's basic statements were still missing when this was
+  written: **changes in equity and the Iranian cash-flow statement** (live since 2026-12-25).
 - **Gapless register:** official and daily numbers at posting; Temporary → Permanent (by date range) → Final.
 - **Memorandum:** accounts on their own ledger.
 - **Books:** the Iranian ledger already shows one Tafsili across all Moeins and the account × Tafsili intersection. The trial
   balance has a Tafsili level with a remainder row.
 - **Payroll design:** month locks, retroactive recalculation, explainability, payment in parts, provisions.
 
-**Where Rahkaran is ahead, or where it showed us a gap of our own:**
+**Where Rahkaran is ahead, or where it showed us a gap of our own** (as found on 2026-12-13; points 1, 3 and 4, and the books of point 2,
+are built since):
 1. **Controls before go-live**:
    - **posting into a locked range** (our Permanent range, or after the closing) is still open to any user;
    - account **nature control** (warn or block, per Moein or per Moein × Tafsili) and its year-end adjustment;
@@ -445,7 +478,7 @@ a User Permission case (H-10). The existing reconciliation suites stay green.
     nothing of ERPNext's is wrapped at runtime:
     - **List and preview:** two `override_whitelisted_methods` entries. `get_charts_for_country` returns our templates for Iran;
       `get_coa` shows our tree for our names and ERPNext's otherwise.
-    - **Creation, step 1:** our Company `before_insert` hook sets ERPNext's own `ignore_chart_of_accounts` flag when the chosen chart
+    - **Creation, step 1:** our Company `after_insert` hook sets ERPNext's own `ignore_chart_of_accounts` flag when the chosen chart
       is ours, keeping its previous value. ERPNext then creates no chart, no warehouses, no «Iran Tax» rows, no «VAT» account and no
       default accounts. HRMS creates no «Expense Claims» ledger and no HR defaults. The cost center and departments are still
       created.
