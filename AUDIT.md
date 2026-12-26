@@ -654,6 +654,11 @@ You approved both parts in the theme session ("Yes to both, put it live").
   - «حقوق و مرخصی من» opens. Error Log at 21, no console errors, live updates connected. Nothing was saved.
 - **Found in review (L-25, HR app):** `reject()` saves the plan, so it runs the loan-limit and disabled-type checks first. A request that has since gone over the limit can't be rejected until someone enters a reason for exceeding it. The payroll session confirmed it on `payroll-test` and has a fix waiting for your approval.
 
+**HR deploy of 2026-12-26: L-25 fixed (`iranian_erpnext_hr` `7adcfbd`, payroll session).** In the payroll session you answered "Commit and deploy" to "Commit the reject fix and deploy it on the main site?".
+- **What changed:** `reject()` reloads the saved request, checks the submit permission, and saves only the status and the reason, without the plan's own checks. A loan request can be rejected when it has gone over the limit or its type was disabled. Edits typed in the form but not saved are not kept. One new test covers these cases.
+- **Deploy:** a fast-forward of the shared checkout from `c021773` to `7adcfbd`, clean. Python only: no migrate, no build and no data change, so no backup was taken. Restart at 12:35 UTC, then a clear-cache; the web answered at 12:42.
+- **Check on the main site:** the Payroll Deduction Plan list opens, live updates are connected, and the Error Log is at 21. There are no loans there, so the button itself was not tried. The payroll session ran the loan tests on `payroll-test` (18 passed), but not the full suite, and did not try the button in the browser after this change.
+
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
 - every money column at `decimal(30,9)`, the closing voucher types and the Account title setting in place, and the register on;
@@ -1722,7 +1727,7 @@ These are only the questions the code and data can't answer.
 | L-22 | Low | Operations | The Accounts dashboard's bank balance chart logs its "choose a bank account" message to the Error Log on each load for a company without a default bank account (the Fund) |
 | L-23 | Low | Operations | Person Card logs its "choose a person" message to the Error Log each time it runs without a person, since Frappe logs every exception a report raises (fixed on 2026-12-15 in `3d643f6`) |
 | L-24 | Low | Operations | HR app: the pay-item search of a Personnel Order logs an error each time when the company has no submitted Payroll Policy (fixed on 2026-12-26 in `iranian_erpnext_hr` `8fb9efd`) |
-| L-25 | Low | Operations | HR app: a loan request that has gone over the limit, or whose type was disabled, can't be rejected with the «رد» button (open; fix written, waiting for approval) |
+| L-25 | Low | Operations | HR app: a loan request that has gone over the limit, or whose type was disabled, can't be rejected with the «رد» button (fixed on 2026-12-26 in `iranian_erpnext_hr` `7adcfbd`) |
 
 ---
 
