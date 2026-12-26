@@ -19,7 +19,8 @@ rules; patches, migrations, installs and the setup wizard are. The year-end tool
 rules in their own posting path (``memorandum/journal_entry.py``), because their rows never reach the GL hook.
 
 The permanent-through date only moves forward when vouchers are made permanent. It moves back only by the changer with a reason
-(``move_lock_back``), written to the counter's trail.
+(``move_lock_back``), written to the counter's trail. A year whose vouchers became Permanent another way (the backfill numbers a
+closed year as Permanent; years made permanent before this date was kept) gets its date from ``fill_missing_locks``.
 """
 
 from contextlib import contextmanager
@@ -103,6 +104,46 @@ def advance_lock(company, fiscal_year, up_to_date):
 	frappe.db.set_value(COUNTER, counter, LOCK_FIELD, up_to, update_modified=False)
 	_trail(counter, _("permanent through {0}").format(up_to))
 	return up_to
+
+
+def permanent_range_end(company, fiscal_year):
+	"""The date the year is permanent up to, read from its vouchers, or None when none is Permanent or Final.
+
+	A closed year (it has a closing document) with nothing Temporary is permanent to its last day, whatever days are empty. Any
+	other year is permanent up to its last Permanent voucher: later days were not made permanent."""
+	year = {"company": company, "fiscal_year": fiscal_year}
+	last = frappe.db.get_value(
+		ENTRY,
+		{**year, "status": ("in", ("Permanent", "Final"))},
+		"posting_date",
+		order_by="posting_date desc",
+	)
+	if not last:
+		return None
+	start, end = frappe.db.get_value("Fiscal Year", fiscal_year, ["year_start_date", "year_end_date"])
+	if frappe.db.exists(ENTRY, {**year, "status": "Temporary", "state": "Live"}):
+		return getdate(last)
+	closed = frappe.db.sql(
+		"""select name from `tabGL Entry` where company = %s and is_cancelled = 0 and posting_date between %s and %s
+		and (voucher_type = 'Period Closing Voucher' or voucher_subtype in ('Account Closing Entry', 'Closing Entry')) limit 1""",
+		(company, start, end),
+	)
+	return getdate(end) if closed else getdate(last)
+
+
+def fill_missing_locks(company=None):
+	"""Store the permanent-through date of every year that has Permanent vouchers and never had one.
+
+	A year whose date was moved back to nothing keeps it so: its counter has a trail. Returns {(company, fiscal year): date}."""
+	filters = {LOCK_FIELD: ("is", "not set"), TRAIL_FIELD: ("is", "not set")}
+	if company:
+		filters["company"] = company
+	filled = {}
+	for row in frappe.get_all(COUNTER, filters=filters, fields=["company", "fiscal_year"]):
+		date = permanent_range_end(row.company, row.fiscal_year)
+		if date:
+			filled[(row.company, row.fiscal_year)] = advance_lock(row.company, row.fiscal_year, date)
+	return filled
 
 
 @frappe.whitelist()

@@ -9,6 +9,7 @@ from frappe.utils import add_days
 
 from rahparvaz.localization.calendar import from_jalali
 from rahparvaz.register import lock
+from rahparvaz.register.backfill import backfill
 from rahparvaz.register.status import make_permanent
 from rahparvaz.setup.property_setters import ensure_voucher_types
 from rahparvaz.tests.fixtures import ledger_account, make_company, make_jalali_year
@@ -182,3 +183,82 @@ class TestClosedYearRule(IntegrationTestCase):
 			draft = _entry(from_jalali(1469, 11, 2), voucher_type=voucher_type, submit=False)
 			with self.assertRaises(frappe.ValidationError):
 				lock.submit_with_reason("Journal Entry", draft.name, "manual")
+
+
+class TestMissingLocks(IntegrationTestCase):
+	"""Years that became permanent without a stored date: numbered as closed by the backfill, or before the date was kept."""
+
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		ensure_voucher_types()
+		frappe.db.set_single_value("Voucher Register Settings", "enabled", 1)
+		make_company(COMPANY, ABBR)
+		if not frappe.db.exists("Fiscal Year", YEAR):
+			make_jalali_year(YEAR, 1469, [COMPANY])
+
+	def setUp(self):
+		frappe.db.savepoint("missing_locks")
+		self.counter = {"company": COMPANY, "fiscal_year": YEAR}
+		# The company's vouchers of this class only: an earlier class may have left its own in the year.
+		frappe.db.delete("Voucher Register Entry", self.counter)
+		# Reasons are kept per request by voucher name, and a rolled-back test's names are given again.
+		frappe.local.rahparvaz_locked_postings = {}
+		self.clear()
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		frappe.db.rollback(save_point="missing_locks")
+
+	def clear(self):
+		"""As before the date was kept: no date, no trail."""
+		frappe.db.set_value(
+			"Voucher Register Counter", self.counter, {lock.LOCK_FIELD: None, lock.TRAIL_FIELD: None}
+		)
+
+	def permanent(self, *vouchers):
+		for voucher in vouchers:
+			frappe.db.set_value("Voucher Register Entry", {"voucher_no": voucher.name}, "status", "Permanent")
+
+	def test_a_closed_year_is_locked_to_its_last_day_even_without_its_closing(self):
+		entry = _entry(from_jalali(1469, 3, 1))
+		closing = _entry(YEAR_END, voucher_type="Closing Entry")
+		self.permanent(entry, closing)
+		self.clear()
+		self.assertEqual(lock.fill_missing_locks(COMPANY), {(COMPANY, YEAR): YEAR_END})
+		self.assertIn(
+			str(YEAR_END), frappe.db.get_value("Voucher Register Counter", self.counter, lock.TRAIL_FIELD)
+		)
+		frappe.flags.register_reason = "the year is reopened"
+		try:
+			closing.reload().cancel()
+		finally:
+			frappe.flags.register_reason = None
+		self.assertFalse(lock.closing_exists(COMPANY, YEAR))
+		self.assertRaises(frappe.ValidationError, _entry, from_jalali(1469, 11, 1))
+
+	def test_a_running_year_is_locked_to_its_last_permanent_voucher(self):
+		first, second = _entry(from_jalali(1469, 3, 1)), _entry(from_jalali(1469, 6, 1))
+		self.assertEqual(lock.fill_missing_locks(COMPANY), {}, "nothing is permanent yet")
+		self.permanent(first)
+		self.assertEqual(lock.fill_missing_locks(COMPANY), {(COMPANY, YEAR): from_jalali(1469, 3, 1)})
+		self.clear()
+		self.permanent(second)
+		self.assertEqual(lock.fill_missing_locks(COMPANY), {(COMPANY, YEAR): from_jalali(1469, 6, 1)})
+		self.assertEqual(_entry(from_jalali(1469, 7, 1)).docstatus, 1)
+
+	def test_a_date_that_exists_or_was_moved_back_stays(self):
+		self.permanent(_entry(from_jalali(1469, 3, 1)))
+		lock.advance_lock(COMPANY, YEAR, from_jalali(1469, 4, 1))
+		self.assertEqual(lock.fill_missing_locks(COMPANY), {})
+		self.assertEqual(lock.lock_date(COMPANY, YEAR), from_jalali(1469, 4, 1))
+		lock.move_lock_back(COMPANY, YEAR, None, "the quarter is corrected")
+		self.assertEqual(lock.fill_missing_locks(COMPANY), {})
+		self.assertIsNone(lock.lock_date(COMPANY, YEAR))
+
+	def test_the_backfill_locks_a_year_it_numbers_as_closed(self):
+		frappe.db.set_single_value("Voucher Register Settings", "enabled", 0)
+		_entry(from_jalali(1469, 3, 1))
+		_entry(YEAR_END, voucher_type="Account Closing Entry")
+		backfill(COMPANY)
+		self.assertEqual(lock.lock_date(COMPANY, YEAR), YEAR_END)

@@ -1,6 +1,7 @@
 """Numbering the vouchers that already posted: once per company and fiscal year, in (posting date, creation, name) order.
 
-A fiscal year with a submitted Period Closing Voucher is Permanent, the others Temporary. Nothing is written to the vouchers; a
+A fiscal year with a closing document is Permanent, and locked like any permanent range (``lock.fill_missing_locks``); the others
+are Temporary. Nothing is written to the vouchers; a
 company that already has some entries continues from its counters, so the run can be repeated. The fiscal year of each posting
 date comes from ERPNext's own lookup, so a company with its own fiscal years (the fund's July year) is numbered by them. A
 voucher is any document with GL rows or memorandum ledger rows (a memorandum-only Journal Entry has only the latter).
@@ -14,6 +15,7 @@ from frappe.utils import now_datetime
 
 from rahparvaz.register import PERMANENT, TEMPORARY
 from rahparvaz.register.core import COUNTER, ENTRY, latest_committed, ledger_rows
+from rahparvaz.register.lock import fill_missing_locks
 
 
 def backfill(company=None):
@@ -109,6 +111,8 @@ def _number_company(company):
 		params,
 	)
 	_references(company)
+	# A year numbered as Permanent is a locked range like one made permanent by hand.
+	fill_missing_locks(company)
 	return {"numbered": numbered, "without_fiscal_year": missing}
 
 
