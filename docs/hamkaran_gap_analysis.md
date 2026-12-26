@@ -56,13 +56,13 @@ What the review found:
    each company's configuration, on its accounts, the Account Classification Review and Chart Readiness.
 2. **Fault: ERPNext's own equity categories on the statement of changes in equity.** An account in ERPNext's «Share Capital» was
    treated as a company's own category, not as «سرمایه»: the column title stayed English, its place was wrong, and a capital
-   increase on it landed on "other changes". Totals were right. **Fixed the same day on the branch:** Share Capital is capital.
+   increase on it landed on "other changes". Totals were right. **Fixed and live the same day:** Share Capital is capital.
    «Reserves and Surplus» mixes share premium, the reserves and retained earnings, so it keeps one column with a Persian title,
    and the statement names its accounts, whose category the company sets on the account.
 3. **Lock date of older permanent years.** Years made permanent before phase 1a had no stored permanent-through date, and the
    register's backfill still numbered a closed year as Permanent without one. All of them have their closing voucher, so the
-   closing-exists rule locked them; cancelling a closing would have left that year open to new postings. **Fixed the same day on
-   the branch:** `register.lock.fill_missing_locks` stores the date from the year's own vouchers (a closed year with nothing
+   closing-exists rule locked them; cancelling a closing would have left that year open to new postings. **Fixed and live the
+   same day:** `register.lock.fill_missing_locks` stores the date from the year's own vouchers (a closed year with nothing
    Temporary: its last day; otherwise its last Permanent voucher), called by the backfill and by a patch for the years that
    exist. A date moved back on purpose stays.
 4. **The VAT seed reaches new companies only.** An existing company has no way to get it except by hand, and ERPNext's old 7%
