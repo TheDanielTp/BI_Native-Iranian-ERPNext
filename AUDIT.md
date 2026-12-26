@@ -659,6 +659,16 @@ You approved both parts in the theme session ("Yes to both, put it live").
 - **Deploy:** a fast-forward of the shared checkout from `c021773` to `7adcfbd`, clean. Python only: no migrate, no build and no data change, so no backup was taken. Restart at 12:35 UTC, then a clear-cache; the web answered at 12:42.
 - **Check on the main site:** the Payroll Deduction Plan list opens, live updates are connected, and the Error Log is at 21. There are no loans there, so the button itself was not tried. The payroll session ran the loan tests on `payroll-test` (18 passed), but not the full suite, and did not try the button in the browser after this change.
 
+**Deploy of 2026-12-26: equity categories and lock dates (`1692f2e`, research session).** In the research session you answered "Yes, deploy them" to "Shall I ask the audit session to deploy the two fixes?".
+- **What changed:**
+  - `e264b15`: the equity statement treats ERPNext's category Share Capital as «سرمایه». Reserves and Surplus keeps one column with a Persian title, and a note names its accounts.
+  - `66d1ea4`: every permanent year has a stored lock date. Before, a year made permanent before the date existed was locked only by its closing voucher, so cancelling the closing opened it. The register's backfill now stores the date as well.
+- **Deploy:** backup `20261226_164123`, kept in `development/kept-backups/20261226-before-lock-dates/`. A fast-forward of `refactor/live` and `main` from `d8e847e` to `1692f2e`.
+  - The patch `v1_1.store_permanent_through_dates` ran alone with `run-patch` at 13:12 UTC, exit 0, after a dry run gave exactly the eight expected years. There is no schema change, so no migrate; no build.
+  - Restart at 13:13 UTC; the web answered at 13:22.
+- **Data:** eight counters have a date and a trail line: Veresk 1398-1399 to 1404-1405, and the Fund's «1403-1404 صندوق» (2025-06-21). The other nine are empty, as before. The table checksums of register entries, GL entries, journal entries and closing vouchers were the same before and after the patch.
+- **Checks:** the equity statement of Veresk (1404-1405), the Fund (both years) and Falagh (1404-1405) has the same figures as before, to the rial. Only Veresk's column titles, column order and note changed. The page opens, live updates are connected, and the Error Log is at 21. The lock itself was not tried on the main site; the tests cover it.
+
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
 - every money column at `decimal(30,9)`, the closing voucher types and the Account title setting in place, and the register on;
