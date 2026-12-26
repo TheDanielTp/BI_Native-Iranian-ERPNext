@@ -637,6 +637,23 @@ You approved both parts in the theme session ("Yes to both, put it live").
 - **Check on the main site:** a new, unsaved Personnel Order for Veresk's one employee shows the note once. Three searches of its Salary Component field returned 200, and the Error Log stayed at 21. The order was discarded: 0 Personnel Orders.
 - **Earlier the same day:** the containers had restarted at about 09:35 UTC without ERPNext running. I started it when you answered "Start it"; the web answered at 09:56. Live updates failed at first, because a Jupyter kernel on Windows held ports 9000 to 9004 and VS Code had forwarded 9000 to another local port. They work since the forwarded port was set back to 9000.
 
+**HR deploy of 2026-12-26: loans (`iranian_erpnext_hr` `c021773`, slice 7c, design 15.10, payroll session).** In the payroll session you answered "Yes, deploy it" to "Send 7c to the audit session to deploy on the main site?".
+- **What changed:**
+  - Payroll Deduction Type gets four loan rules, all off by default: the most a person may owe, deduction only after the loan is paid, instalment rounding, and which instalment takes the remainder.
+  - Payroll Deduction Plan gets a status, a number of instalments, the day the loan was paid, and reasons for a rejection or for exceeding the limit. A «رد» button rejects a request.
+  - The status follows salary slips and settlements, and a new daily job, `inputs.plans.refresh_ended`, marks plans that ended.
+  - A termination no longer recovers a loan that was never paid out.
+  - Two older bugs are fixed: the empty loan balance on the self-service page, and an Until Month edited after submit.
+- **Deploy:** backup `20261226_151119`, kept in `development/kept-backups/20261226-before-hr-c021773/`. The shared checkout was fast-forwarded from `8fb9efd` to `c021773`, clean.
+  - Migrate from 11:42 to 11:57 UTC, exit 0. The patch ran and had nothing to change: the main site has no plans, types, policies or slips.
+  - Restart at 11:57 UTC; the web answered at 12:05. No build was needed.
+- **Checks:**
+  - The eight plan fields and the four type fields exist, and the daily job is registered.
+  - The plan list opens with its status column and filter, and the seven statuses are in Persian.
+  - An unsaved deduction type shows «وام‌ها» only for the kind Loan.
+  - «حقوق و مرخصی من» opens. Error Log at 21, no console errors, live updates connected. Nothing was saved.
+- **Found in review (L-25, HR app):** `reject()` saves the plan, so it runs the loan-limit and disabled-type checks first. A request that has since gone over the limit can't be rejected until someone enters a reason for exceeding it. The payroll session confirmed it on `payroll-test` and has a fix waiting for your approval.
+
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
 - every money column at `decimal(30,9)`, the closing voucher types and the Account title setting in place, and the register on;
@@ -1705,6 +1722,7 @@ These are only the questions the code and data can't answer.
 | L-22 | Low | Operations | The Accounts dashboard's bank balance chart logs its "choose a bank account" message to the Error Log on each load for a company without a default bank account (the Fund) |
 | L-23 | Low | Operations | Person Card logs its "choose a person" message to the Error Log each time it runs without a person, since Frappe logs every exception a report raises (fixed on 2026-12-15 in `3d643f6`) |
 | L-24 | Low | Operations | HR app: the pay-item search of a Personnel Order logs an error each time when the company has no submitted Payroll Policy (fixed on 2026-12-26 in `iranian_erpnext_hr` `8fb9efd`) |
+| L-25 | Low | Operations | HR app: a loan request that has gone over the limit, or whose type was disabled, can't be rejected with the «رد» button (open; fix written, waiting for approval) |
 
 ---
 
