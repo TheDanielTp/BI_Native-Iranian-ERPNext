@@ -631,6 +631,12 @@ You approved both parts in the theme session ("Yes to both, put it live").
   - The self-service user type and its Custom DocPerm still give no write on Employee. No console errors.
 - **Found (L-24, HR app):** seven Error Log entries at 19:00 UTC, before this deploy, from the deployed `c193d6d`. They came from opening a new Personnel Order for Veresk on the main site: each search of its Salary Component field calls `personnel_order.order_items`, which raises «… سیاست حقوق و دستمزد ثبت‌شده ندارد» because Veresk has no submitted policy. Frappe logs every exception a link search raises, as with L-23. No document was saved. Passed to the payroll session. The Error Log now holds 21 entries.
 
+**HR deploy of 2026-12-26: L-24 fixed (`iranian_erpnext_hr` `8fb9efd`, payroll session).** In the payroll session you answered "Commit and deploy" to "Commit the fix and send it to the audit session to deploy on the main site?".
+- **What changed:** the pay-item search of a Personnel Order returns an empty list when the company has no submitted Payroll Policy, instead of raising an error that Frappe logs. The draft form shows the reason in an orange note, to users who can create orders, and not on End or Suspension. Everything else that needs a policy still stops with the same message. One new test checks that the search logs nothing.
+- **Deploy:** a fast-forward of the shared checkout from `c9257ee` to `8fb9efd`, clean. No migrate, no build and no data change, so no backup was taken. Restart at 10:04 UTC, then a clear-cache; the web answered at 10:12.
+- **Check on the main site:** a new, unsaved Personnel Order for Veresk's one employee shows the note once. Three searches of its Salary Component field returned 200, and the Error Log stayed at 21. The order was discarded: 0 Personnel Orders.
+- **Earlier the same day:** the containers had restarted at about 09:35 UTC without ERPNext running. I started it when you answered "Start it"; the web answered at 09:56. Live updates failed at first, because a Jupyter kernel on Windows held ports 9000 to 9004 and VS Code had forwarded 9000 to another local port. They work since the forwarded port was set back to 9000.
+
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
 - every money column at `decimal(30,9)`, the closing voucher types and the Account title setting in place, and the register on;
@@ -1698,6 +1704,7 @@ These are only the questions the code and data can't answer.
 | L-21 | Medium | Operations | Every backup deleted those older than 23 hours, and the automatic backups stopped with each container restart (fixed on 2026-12-08 in the local setup) |
 | L-22 | Low | Operations | The Accounts dashboard's bank balance chart logs its "choose a bank account" message to the Error Log on each load for a company without a default bank account (the Fund) |
 | L-23 | Low | Operations | Person Card logs its "choose a person" message to the Error Log each time it runs without a person, since Frappe logs every exception a report raises (fixed on 2026-12-15 in `3d643f6`) |
+| L-24 | Low | Operations | HR app: the pay-item search of a Personnel Order logs an error each time when the company has no submitted Payroll Policy (fixed on 2026-12-26 in `iranian_erpnext_hr` `8fb9efd`) |
 
 ---
 
