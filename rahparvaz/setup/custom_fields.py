@@ -18,6 +18,7 @@ def definitions():
 		reporting(),
 		nature(),
 		cash_flow(),
+		standard_descriptions(),
 		account_role(),
 		register_lock(),
 		identity(),
@@ -323,6 +324,35 @@ def cash_flow():
 	}
 
 
+def standard_descriptions():
+	"""The ready texts for the description of an account's voucher rows (voucher_entry/descriptions.py)."""
+	from rahparvaz.financial_reporting import cash_flow as cf
+	from rahparvaz.voucher_entry import descriptions
+
+	return {
+		"Account": [
+			{
+				"fieldname": "rahparvaz_standard_descriptions_section",
+				"label": "Standard Descriptions",
+				"fieldtype": "Section Break",
+				"insert_after": cf.OWN_FIELD,
+				"collapsible": 1,
+			},
+			{
+				"fieldname": descriptions.FIELD,
+				"label": "Standard Descriptions",
+				"fieldtype": "Table",
+				"options": descriptions.CHILD,
+				"insert_after": "rahparvaz_standard_descriptions_section",
+				"description": (
+					"Offered as the description of a voucher row on this account is typed. The descriptions of a group are "
+					"offered on every account below it."
+				),
+			},
+		],
+	}
+
+
 def account_role():
 	"""What an account is for, where ERPNext has no Company field for it: the year-end, VAT and payroll accounts
 	(accounting/charts)."""
@@ -556,7 +586,10 @@ def cheque():
 
 
 def accounting_import():
-	"""Where an imported voucher came from: its batch, the source keys and numbers (the importers look vouchers up by them)."""
+	"""Where an imported voucher came from: its batch, the source keys and numbers (the importers look vouchers up by them).
+
+	A copy of an imported voucher is a new voucher, so none of them is copied; the fingerprint is unique besides.
+	"""
 	return {
 		"Accounting Import Batch": [
 			{
@@ -583,6 +616,7 @@ def accounting_import():
 				"options": "Accounting Import Batch",
 				"insert_after": "accounting_import_section",
 				"read_only": 1,
+				"no_copy": 1,
 				"in_standard_filter": 1,
 			},
 			{
@@ -591,6 +625,7 @@ def accounting_import():
 				"fieldtype": "Data",
 				"insert_after": "accounting_import_batch",
 				"read_only": 1,
+				"no_copy": 1,
 			},
 			{
 				"fieldname": "accounting_import_fingerprint",
@@ -598,6 +633,7 @@ def accounting_import():
 				"fieldtype": "Data",
 				"insert_after": "accounting_import_source_key",
 				"read_only": 1,
+				"no_copy": 1,
 				"hidden": 1,
 				"unique": 1,
 			},
@@ -607,6 +643,7 @@ def accounting_import():
 				"fieldtype": "Data",
 				"insert_after": "accounting_import_fingerprint",
 				"read_only": 1,
+				"no_copy": 1,
 				"in_standard_filter": 1,
 			},
 			{
@@ -615,6 +652,7 @@ def accounting_import():
 				"fieldtype": "Data",
 				"insert_after": "accounting_import_voucher_number",
 				"read_only": 1,
+				"no_copy": 1,
 				"in_standard_filter": 1,
 			},
 			{
@@ -623,6 +661,7 @@ def accounting_import():
 				"fieldtype": "Data",
 				"insert_after": "accounting_import_fiscal_year",
 				"read_only": 1,
+				"no_copy": 1,
 			},
 		],
 		"Journal Entry Account": [
@@ -632,6 +671,7 @@ def accounting_import():
 				"fieldtype": "Data",
 				"insert_after": "user_remark",
 				"read_only": 1,
+				"no_copy": 1,
 			},
 		],
 	}

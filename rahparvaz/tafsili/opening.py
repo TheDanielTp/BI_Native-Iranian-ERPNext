@@ -16,59 +16,9 @@ import frappe
 from frappe import _
 from frappe.utils import flt, getdate
 
-from rahparvaz.tafsili import completion, settings
-from rahparvaz.tafsili import layers as rules
-from rahparvaz.tafsili.text import normalize_digits, normalize_text
+from rahparvaz.tafsili import settings, sheet
 
 CHUNK = 90
-HEADERS = {
-	"account": ("account", "حساب", "کد حساب", "account code", "کد"),
-	"party_type": ("party type", "نوع طرف حساب", "نوع طرف‌حساب"),
-	"party": ("party", "طرف حساب", "طرف‌حساب"),
-	"cost_center": ("cost center", "مرکز هزینه"),
-	"debit": ("debit", "بدهکار", "بدهکار"),
-	"credit": ("credit", "بستانکار"),
-	"remarks": ("remarks", "توضیحات", "شرح"),
-}
-
-
-def _columns(header):
-	"""{field: index} from the header row; Tafsili columns are 'Tafsili 1'..N (or 'تفصیلی ۱')."""
-	mapping = {}
-	for index, name in enumerate(header or []):
-		key = normalize_text(_text(name))
-		for field, names in HEADERS.items():
-			if key in {normalize_text(item) for item in names} and field not in mapping:
-				mapping[field] = index
-		for layer in range(1, settings.HARD_MAX_LAYERS + 1):
-			if key in (f"tafsili {layer}", f"تفصیلی {layer}"):
-				mapping[f"tafsili_{layer}"] = index
-	missing = [field for field in ("account", "debit", "credit") if field not in mapping]
-	if missing:
-		frappe.throw(
-			_("The sheet needs the columns {0}.").format(
-				", ".join(_(HEADERS[field][0].title()) for field in missing)
-			)
-		)
-	return mapping
-
-
-def _text(value):
-	if value is None:
-		return ""
-	if isinstance(value, float) and value.is_integer():
-		value = int(value)
-	return normalize_digits(str(value)).strip()
-
-
-def _amount(value):
-	text = _text(value).replace(",", "").replace("٬", "")
-	if not text:
-		return 0.0
-	try:
-		return flt(text)
-	except Exception:
-		raise ValueError(_("{0} is not a number.").format(text)) from None
 
 
 def template_rows():
@@ -77,154 +27,25 @@ def template_rows():
 	return [["Account", *layers, "Party Type", "Party", "Cost Center", "Debit", "Credit", "Remarks"]]
 
 
-def resolve_account(company, text):
-	"""The ledger account a code or a name stands for in this company."""
-	text = _text(text)
-	if not text:
-		frappe.throw(_("The account is empty."))
-	for filters in ({"account_number": text}, {"name": text}, {"account_name": text}):
-		found = frappe.get_all(
-			"Account",
-			filters={"company": company, **filters},
-			fields=[
-				"name",
-				"is_group",
-				"is_memorandum",
-				"report_type",
-				"account_type",
-				"disabled",
-				"account_currency",
-			],
-			limit_page_length=2,
-		)
-		if len(found) == 1:
-			account = found[0]
-			if account.is_group:
-				frappe.throw(_("{0} is a group: post to a ledger account.").format(text))
-			if account.is_memorandum:
-				frappe.throw(
-					_("{0} is a memorandum account: it has its own opening in the memorandum ledger.").format(
-						text
-					)
-				)
-			if account.disabled:
-				frappe.throw(_("{0} is disabled.").format(text))
-			# The sheet's amounts are in the company's currency; an account in another currency needs its own amount and
-			# rate, which the sheet does not have.
-			company_currency = frappe.get_cached_value("Company", company, "default_currency")
-			if account.account_currency and account.account_currency != company_currency:
-				frappe.throw(
-					_(
-						"{0} is in {1}: enter the opening balance of a foreign-currency account by hand, with its exchange rate."
-					).format(text, account.account_currency)
-				)
-			if account.report_type != "Balance Sheet":
-				frappe.throw(
-					_(
-						"{0} is an income or expense account: an opening entry carries balance-sheet accounts only."
-					).format(text)
-				)
-			return account
-		if len(found) > 1:
-			frappe.throw(_("{0} matches more than one account.").format(text))
-	frappe.throw(_("Account {0} does not exist in company {1}.").format(text, company))
-
-
 def prepare(company, rows):
 	"""Check every row. Returns {"lines": [...], "errors": [{row, message}], "debit", "credit"} (nothing is written)."""
-	if not rows:
-		frappe.throw(_("The sheet is empty."))
-	mapping = _columns(rows[0])
-	lines, errors = [], []
-	for number, row in enumerate(rows[1:], start=2):
-		cells = {field: (row[index] if index < len(row) else None) for field, index in mapping.items()}
-		if not any(_text(value) for value in cells.values()):
-			continue
-		try:
-			lines.append({"row": number, **_line(company, cells)})
-		except (frappe.ValidationError, ValueError) as error:
-			frappe.clear_last_message()
-			errors.append({"row": number, "message": str(error)})
-	debit = round(sum(line["debit"] for line in lines), 6)
-	credit = round(sum(line["credit"] for line in lines), 6)
-	return {"lines": lines, "errors": errors, "debit": debit, "credit": credit}
+	return sheet.read_rows(rows, lambda cells: _line(company, cells))
 
 
 def _line(company, cells):
-	account = resolve_account(company, cells.get("account"))
-	debit, credit = _amount(cells.get("debit")), _amount(cells.get("credit"))
-	if (debit > 0) == (credit > 0):
-		frappe.throw(_("Exactly one of debit and credit must be filled, with a positive amount."))
-	if debit < 0 or credit < 0:
-		frappe.throw(_("Amounts must be positive."))
-	explicit = {}
-	for layer in range(1, settings.max_layers() + 1):
-		text = _text(cells.get(f"tafsili_{layer}"))
-		if not text:
-			continue
-		if layer not in rules.get_layers(account.name):
-			frappe.throw(
-				_("Account {0} has no Tafsili layer {1}, but the sheet names {2}.").format(
-					account.name, layer, text
-				)
-			)
-		leaf = rules.resolve_leaf(account.name, layer, text)
-		if not leaf:
-			frappe.throw(
-				_("{0} is not a Tafsili account that layer {1} of {2} takes (or it is ambiguous).").format(
-					text, layer, account.name
-				)
-			)
-		explicit[layer] = leaf
-	party_type, party = _text(cells.get("party_type")), _text(cells.get("party"))
-	if account.account_type in ("Receivable", "Payable") and not party:
-		frappe.throw(_("{0} needs a party.").format(account.name))
-	if party and not party_type:
-		party_type = (
-			"Customer"
-			if account.account_type == "Receivable"
-			else "Supplier"
-			if account.account_type == "Payable"
-			else ""
-		)
-	if party and (not party_type or not frappe.db.exists(party_type, party)):
-		party = _party_by_title(party_type, party)
-	cost_center = _text(cells.get("cost_center")) or None
-	result = completion.complete_row(
-		company,
-		account.name,
-		explicit,
-		{"party_type": party_type or None, "party": party or None, "cost_center": cost_center},
-		completion.STAGE_A,
-	)
-	if result.problem:
-		frappe.throw(result.problem.message)
-	return {
-		"account": account.name,
-		"party_type": party_type or None,
-		"party": party or None,
-		"cost_center": cost_center,
-		"debit": debit,
-		"credit": credit,
-		"values": result.values,
-		"typed": explicit,
-		"filled": sorted(result.filled),
-		"remarks": _text(cells.get("remarks")) or None,
-	}
-
-
-def _party_by_title(party_type, text):
-	if not party_type or not frappe.db.exists("DocType", party_type):
-		frappe.throw(_("{0} is not a party type.").format(party_type or _("The party type")))
-	title_field = {"Customer": "customer_name", "Supplier": "supplier_name", "Employee": "employee_name"}.get(
-		party_type, "name"
-	)
-	found = frappe.get_all(party_type, filters={title_field: text}, pluck="name", limit_page_length=2)
-	if len(found) != 1:
+	account = sheet.resolve_account(company, cells.get("account"))
+	text = sheet.cell_text(cells.get("account"))
+	if account.is_memorandum:
 		frappe.throw(
-			_("Party {0} {1} does not exist (or matches more than one).").format(_(party_type), text)
+			_("{0} is a memorandum account: it has its own opening in the memorandum ledger.").format(text)
 		)
-	return found[0]
+	if account.report_type != "Balance Sheet":
+		frappe.throw(
+			_(
+				"{0} is an income or expense account: an opening entry carries balance-sheet accounts only."
+			).format(text)
+		)
+	return sheet.posting(company, account, cells)
 
 
 def temporary_account(company):
@@ -308,6 +129,7 @@ def _post(company, lines, posting_date, temp_account):
 			"party_type": line["party_type"],
 			"party": line["party"],
 			"cost_center": line["cost_center"],
+			"project": line["project"],
 			"debit_in_account_currency": line["debit"],
 			"credit_in_account_currency": line["credit"],
 			"user_remark": line["remarks"],

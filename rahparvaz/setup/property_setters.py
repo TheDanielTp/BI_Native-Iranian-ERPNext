@@ -3,6 +3,7 @@
 - Journal Entry ``voucher_type``: the two closing types (``accounting.document_kinds``);
 - Journal Entry ``accounts`` not mandatory: an entry may be the memorandum section alone (its controller keeps the real
   rule, at least one of the two tables has rows);
+- Journal Entry Account ``user_remark``: the row's description is a column of the voucher (``voucher_entry``);
 - User ``desk_theme``: the app's desk themes (``localization.desk_theme``);
 - Account title: the account name without the company abbreviation, shown in links (the name keeps the abbreviation, which
   keeps accounts of different companies apart).
@@ -22,6 +23,9 @@ def ensure():
 		changed.add("Journal Entry")
 	for doctype, fieldname, prop, value, property_type in (
 		("Journal Entry", "accounts", "reqd", 0, "Check"),
+		("Journal Entry Account", "user_remark", "in_list_view", 1, "Check"),
+		("Journal Entry Account", "user_remark", "columns", 3, "Int"),
+		("Journal Entry Account", "user_remark", "label", "Remark", "Data"),
 		("User", "desk_theme", "options", "\n".join(desk_theme_options()), "Text"),
 		("Account", None, "title_field", "account_name", "Data"),
 		("Account", None, "show_title_field_in_link", 1, "Check"),

@@ -42,8 +42,10 @@
    "length": 30
   },
   {
+   "columns": 3,
    "fieldname": "remark",
    "fieldtype": "Small Text",
+   "in_list_view": 1,
    "label": "Remark"
   },
   {
@@ -83,6 +85,7 @@
    "fieldtype": "Data",
    "hidden": 1,
    "label": "Source Voucher Line Key",
+   "no_copy": 1,
    "read_only": 1
   },
   {

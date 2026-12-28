@@ -26,7 +26,7 @@ from rahparvaz.cheque import (
 	is_open,
 )
 from rahparvaz.tafsili import numbering, settings
-from rahparvaz.tafsili.opening import _party_by_title, _text
+from rahparvaz.tafsili.sheet import cell_text, party_by_title
 from rahparvaz.tafsili.text import normalize_text
 
 HEADERS = {
@@ -80,7 +80,7 @@ TERMS = {
 def _columns(header):
 	mapping = {}
 	for index, name in enumerate(header or []):
-		key = normalize_text(_text(name))
+		key = normalize_text(cell_text(name))
 		for field, names in HEADERS.items():
 			if key in {normalize_text(item) for item in names} and field not in mapping:
 				mapping[field] = index
@@ -100,7 +100,7 @@ def parse_date(value):
 	"""A date cell: an Excel date, an ISO text, or a Jalali text such as 1405/08/28 (Persian digits accepted)."""
 	if hasattr(value, "year") and hasattr(value, "month"):
 		return getdate(value)
-	text = _text(value)
+	text = cell_text(value)
 	if not text:
 		return None
 	parts = [part for part in text.replace("-", "/").replace(".", "/").split("/") if part]
@@ -122,7 +122,7 @@ def parse_date(value):
 
 def _leaf_by_code(company, text):
 	"""The Tafsili account a ``group/code`` names, and its group; the group must take cheques."""
-	group_code, _slash, code = _text(text).partition("/")
+	group_code, _slash, code = cell_text(text).partition("/")
 	group = frappe.db.get_value(
 		"Tafsili Group", {"company": company, "group_code": group_code.strip(), "disabled": 0}, "name"
 	)
@@ -155,7 +155,7 @@ def prepare(company, rows):
 	cheques, errors, used = [], [], set()
 	for number, row in enumerate(rows[1:], start=2):
 		cells = {field: (row[index] if index < len(row) else None) for field, index in mapping.items()}
-		if not any(_text(value) for value in cells.values()):
+		if not any(cell_text(value) for value in cells.values()):
 			continue
 		try:
 			cheque = _row(company, cells)
@@ -173,46 +173,54 @@ def prepare(company, rows):
 
 
 def _row(company, cells):
-	cheque_type = TYPES.get(normalize_text(_text(cells.get("cheque_type"))))
+	cheque_type = TYPES.get(normalize_text(cell_text(cells.get("cheque_type"))))
 	if not cheque_type:
 		frappe.throw(
-			_("{0} is not a cheque type (Received or Issued).").format(_text(cells.get("cheque_type")))
+			_("{0} is not a cheque type (Received or Issued).").format(cell_text(cells.get("cheque_type")))
 		)
 	status = (
-		STATUSES.get(normalize_text(_text(cells.get("status"))))
-		if _text(cells.get("status"))
+		STATUSES.get(normalize_text(cell_text(cells.get("status"))))
+		if cell_text(cells.get("status"))
 		else FIRST_STATUS[cheque_type]
 	)
 	if not status:
-		frappe.throw(_("{0} is not a status an opening cheque can have.").format(_text(cells.get("status"))))
-	term = TERMS.get(normalize_text(_text(cells.get("term")))) if _text(cells.get("term")) else SHORT_TERM
+		frappe.throw(
+			_("{0} is not a status an opening cheque can have.").format(cell_text(cells.get("status")))
+		)
+	term = (
+		TERMS.get(normalize_text(cell_text(cells.get("term"))))
+		if cell_text(cells.get("term"))
+		else SHORT_TERM
+	)
 	if not term:
 		frappe.throw(
-			_("{0} is not a cheque term (Short-Term or Long-Term).").format(_text(cells.get("term")))
+			_("{0} is not a cheque term (Short-Term or Long-Term).").format(cell_text(cells.get("term")))
 		)
-	party_type = _text(cells.get("party_type")) or ("Customer" if cheque_type == RECEIVED else "Supplier")
-	party = _text(cells.get("party"))
+	party_type = cell_text(cells.get("party_type")) or ("Customer" if cheque_type == RECEIVED else "Supplier")
+	party = cell_text(cells.get("party"))
 	if not party:
 		frappe.throw(_("The cheque needs a party."))
 	if not (frappe.db.exists("DocType", party_type) and frappe.db.exists(party_type, party)):
-		party = _party_by_title(party_type, party)
+		party = party_by_title(party_type, party)
 	amount, due, issued = (
-		flt(_text(cells.get("amount")).replace(",", "")),
+		flt(cell_text(cells.get("amount")).replace(",", "")),
 		parse_date(cells.get("due_date")),
 		parse_date(cells.get("issue_date")),
 	)
 	if not due:
 		frappe.throw(_("The cheque needs a due date."))
-	own = _text(cells.get("own_bank_account")) or None
+	own = cell_text(cells.get("own_bank_account")) or None
 	if own and not frappe.db.exists("Bank Account", own):
 		own = frappe.db.get_value(
 			"Bank Account", {"account_name": own, "company": company, "is_company_account": 1}, "name"
 		)
 		if not own:
 			frappe.throw(
-				_("{0} is not a bank account of {1}.").format(_text(cells.get("own_bank_account")), company)
+				_("{0} is not a bank account of {1}.").format(
+					cell_text(cells.get("own_bank_account")), company
+				)
 			)
-	leaf = _leaf_by_code(company, cells["tafsili"]) if _text(cells.get("tafsili")) else None
+	leaf = _leaf_by_code(company, cells["tafsili"]) if cell_text(cells.get("tafsili")) else None
 	return {
 		"_leaf": leaf,
 		"doc": {
@@ -221,21 +229,21 @@ def _row(company, cells):
 			"cheque_type": cheque_type,
 			"opening_balance": 1,
 			"status": status,
-			"cheque_number": _text(cells.get("cheque_number")),
-			"sayad_id": _text(cells.get("sayad_id")),
+			"cheque_number": cell_text(cells.get("cheque_number")),
+			"sayad_id": cell_text(cells.get("sayad_id")),
 			"amount": amount,
 			"issue_date": issued or due,
 			"due_date": due,
 			"agreement_date": parse_date(cells.get("agreement_date")),
 			"term": term,
 			"transaction_date": issued or due,
-			"bank_name": _text(cells.get("bank_name")),
-			"branch": _text(cells.get("branch")),
-			"drawer_account_number": _text(cells.get("drawer_account_number")),
+			"bank_name": cell_text(cells.get("bank_name")),
+			"branch": cell_text(cells.get("branch")),
+			"drawer_account_number": cell_text(cells.get("drawer_account_number")),
 			"party_type": party_type,
 			"party": party,
 			"own_bank_account": own,
-			"remarks": _text(cells.get("remarks")) or None,
+			"remarks": cell_text(cells.get("remarks")) or None,
 		},
 	}
 

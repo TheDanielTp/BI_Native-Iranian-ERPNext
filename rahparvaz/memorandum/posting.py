@@ -159,6 +159,34 @@ def balance(company, account, to_date=None, *, include_opening=True):
 	return row[0][0]
 
 
+def matched_sums(matches):
+	"""(select expressions, values): debit minus credit for each of ``matches``, {column: value} with columns from the code. An
+	empty one takes every row."""
+	sums, values = [], {}
+	for number, match in enumerate(matches):
+		conditions = []
+		for column, value in match.items():
+			conditions.append(f"`{column}` = %({column}_{number})s")
+			values[f"{column}_{number}"] = value
+		sums.append(
+			f"coalesce(sum(case when {' and '.join(conditions) or '1 = 1'} then debit - credit end), 0)"
+		)
+	return ", ".join(sums), values
+
+
+def matched_balances(account, to_date, matches, without=None):
+	"""The balance of a memorandum account up to ``to_date`` for each of ``matches`` (``matched_sums``), leaving out the rows of
+	the Journal Entry ``without``."""
+	sums, values = matched_sums(matches)
+	row = frappe.db.sql(
+		f"""select {sums} from `tab{LEDGER}`
+		where account = %(account)s and is_cancelled = 0 and posting_date <= %(to_date)s
+		and not (voucher_type = '{VOUCHER_TYPE}' and voucher_no = %(without)s)""",  # nosec B608 - values bound
+		{**values, "account": account, "to_date": getdate(to_date), "without": without or ""},
+	)
+	return [flt(value) for value in row[0]]
+
+
 def ledger_columns(columns):
 	"""The ones of ``columns`` the ledger has (it may have fewer Tafsili columns than the GL)."""
 	return [column for column in columns if frappe.db.has_column(LEDGER, column)]

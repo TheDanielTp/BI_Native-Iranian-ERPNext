@@ -169,11 +169,13 @@ def build_copy(company):
 
 
 def copy_chart(company, source):
-	"""{source account: new account}: every account of ``source``, parents first, with all its fields; the Tafsili tables and
-	the nature's Tafsili group stay behind (company settings), and accounts named on accounts are remapped."""
+	"""{source account: new account}: every account of ``source``, parents first, with all its fields and its standard
+	descriptions; the Tafsili tables and the nature's Tafsili group stay behind (company settings), and accounts named on accounts
+	are remapped."""
 	from frappe.model import no_value_fields, table_fields
 
 	from rahparvaz.accounting import nature
+	from rahparvaz.voucher_entry import descriptions
 
 	skip = {
 		"name",
@@ -228,6 +230,7 @@ def copy_chart(company, source):
 				frappe.db.set_value(
 					"Account", mapping[row.name], nature.COUNTER_FIELD, mapping[row[nature.COUNTER_FIELD]]
 				)
+	descriptions.copy_to(mapping)
 	return mapping
 
 

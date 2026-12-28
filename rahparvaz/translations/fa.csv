@@ -1131,7 +1131,6 @@ Fiscal year {0} of {1} is closed (Final) in the voucher register: a System Manag
 Fiscal Year Closed,سال مالی بسته
 The Tafsili columns for {0} layers are being created in the background.,ستون‌های تفصیلی برای {0} سطح در پس‌زمینه ساخته می‌شوند.
 Only users with the role {0} can change Tafsili accounts in bulk.,فقط کاربرانی با نقش {0} می‌توانند حساب‌های تفصیلی را به‌صورت گروهی تغییر دهند.
-"{0} is in {1}: enter the opening balance of a foreign-currency account by hand, with its exchange rate.",{0} به ارز {1} است: ماندهٔ افتتاحیهٔ حساب ارزی را دستی و با نرخ تبدیل آن وارد کنید.
 "{0} {1} of {2} now carries {3}, not {4}; the correction cannot be reversed without undoing a later change first.",{0} {1} از {2} اکنون {3} دارد، نه {4}؛ برگرداندن اصلاحیه بدون لغو تغییر بعدی ممکن نیست.
 "Row {0}: no live ledger row of {1} {2} carries {3} any more (changed again, or the voucher was cancelled); the correction cannot be reversed without undoing that first.",ردیف {0}: هیچ ردیف زندهٔ دفتر {1} {2} دیگر {3} را ندارد (دوباره تغییر کرده یا سند باطل شده است)؛ برگرداندن اصلاحیه بدون لغو آن ممکن نیست.
 """{0}"" does not match any field. Map it in the Preview step, otherwise it will be ignored.",«{0}» با هیچ فیلدی مطابقت ندارد. آن را در مرحله پیش‌نمایش نگاشت کنید، وگرنه نادیده گرفته می‌شود.
@@ -8439,3 +8438,50 @@ Iranian Accounting,حسابداری
 Memorandum Accounts,حساب‌های انتظامی
 Year End and Reporting,پایان سال و گزارشگری
 Data Checks,کنترل داده‌ها
+The debit and the credit are already equal.,جمع بدهکار و بستانکار برابر است.
+Tick only the row that takes the balancing amount.,فقط ردیفی را علامت بزنید که مبلغ ترازکننده در آن می‌نشیند.
+Row {0} is on a foreign-currency account: enter its amount by hand.,حساب ردیف {0} ارزی است؛ مبلغ آن را دستی وارد کنید.
+The other rows are already equal: row {0} needs no amount.,بقیهٔ ردیف‌ها با هم برابرند؛ ردیف {0} مبلغی لازم ندارد.
+Row {0}: debit {1},ردیف {0}: بدهکار {1}
+Row {0}: credit {1},ردیف {0}: بستانکار {1}
+Tick the rows to swap first.,ابتدا ردیف‌هایی را که باید جابه‌جا شوند علامت بزنید.
+Contrary to the account's nature,خلاف ماهیت حساب
+Account Balance from {0} to {1},ماندهٔ حساب از {0} تا {1}
+Account Balance on {0},ماندهٔ حساب در {0}
+Without This Voucher,بدون این سند
+This Voucher,این سند
+With This Voucher,با این سند
+Keep the Amounts,مبلغ‌ها هم کپی شوند
+Swap Debit and Credit,جابه‌جایی بدهکار و بستانکار
+Copy Voucher,کپی سند
+Date of the New Voucher,تاریخ سند جدید
+This voucher has no rows.,این سند ردیفی ندارد.
+Rows from Another Voucher,ردیف‌ها از سند دیگر
+Add Rows,افزودن ردیف‌ها
+Tick at least one row.,دست‌کم یک ردیف را علامت بزنید.
+{0} rows have a problem. Correct them in the file and choose it again.,{0} ردیف ایراد دارد. آن‌ها را در فایل اصلاح و فایل را دوباره انتخاب کنید.
+Row in the File,ردیف در فایل
+The file has no rows.,فایل ردیفی ندارد.
+Rows from Excel,ردیف‌ها از اکسل
+"One row of the file is one row of the voucher: the account's code, its Tafsili accounts, the party, the debit or the credit, and the description. The file is checked first and is not kept.",هر ردیف فایل یک ردیف سند است: کد حساب، تفصیلی‌های آن، طرف حساب، بدهکار یا بستانکار و شرح. فایل ابتدا بررسی می‌شود و نگهداری نمی‌شود.
+Choose a file without problems first.,ابتدا فایلی بدون ایراد انتخاب کنید.
+Download an Empty File,دریافت فایل خالی
+Fill the balancing amount,پر کردن مبلغ ترازکننده
+Fill Balancing Amount,تراز کردن
+From Another Voucher,از سند دیگر
+From Excel,از اکسل
+Download to Excel,دریافت در اکسل
+The file is too large.,فایل بیش از اندازه بزرگ است.
+The file cannot be read. Choose an Excel file (.xlsx).,فایل خوانده نمی‌شود. یک فایل اکسل (xlsx) انتخاب کنید.
+Voucher Rows,ردیف‌های سند
+Account {0} does not belong to company {1}.,حساب {0} متعلق به شرکت {1} نیست.
+All of these together,همهٔ این‌ها با هم
+{0} is a voucher of another company.,{0} سند شرکت دیگری است.
+"{0} is a memorandum account: its rows have no party, cost center or project.",{0} حساب انتظامی است؛ ردیف‌های آن طرف حساب، مرکز هزینه و پروژه ندارند.
+"{0} is in {1}: enter a row on a foreign-currency account by hand, with its exchange rate.",{0} به ارز {1} است؛ ردیف حساب ارزی را دستی و با نرخ ارز آن وارد کنید.
+{0} {1} does not exist (or matches more than one).,{0} {1} وجود ندارد (یا با بیش از یکی مطابقت دارد).
+Standard Descriptions,شرح‌های استاندارد
+Offered as the description of a voucher row on this account is typed. The descriptions of a group are offered on every account below it.,هنگام نوشتن شرح ردیف سند برای این حساب پیشنهاد می‌شوند. شرح‌های یک حساب گروه برای همهٔ حساب‌های زیر آن پیشنهاد می‌شوند.
+Account Standard Description,شرح استاندارد حساب
+Row Description,شرح ردیف
+Choose File,انتخاب فایل

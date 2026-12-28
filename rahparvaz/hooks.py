@@ -96,7 +96,11 @@ doctype_js = {
 		"public/js/account_classification.js",
 		"public/js/account_nature.js",
 	],
-	"Journal Entry": ["public/js/tafsili_journal_entry.js", "public/js/memorandum_journal_entry.js"],
+	"Journal Entry": [
+		"public/js/tafsili_journal_entry.js",
+		"public/js/memorandum_journal_entry.js",
+		"public/js/voucher_entry.js",
+	],
 	"Sales Invoice": "public/js/tafsili_sales_invoice.js",
 	"Purchase Invoice": "public/js/tafsili_purchase_invoice.js",
 	"Payment Entry": "public/js/tafsili_payment_entry.js",
@@ -232,6 +236,7 @@ doc_events = {
 		"on_trash": "rahparvaz.accounting.nature.clear_cache",
 	},
 	"Journal Entry": {
+		"before_insert": "rahparvaz.voucher_entry.copying.drop_copied_fingerprint",
 		"validate": [
 			"rahparvaz.accounting.document_kinds.validate_closing_type",
 			"rahparvaz.tafsili.stages.complete_voucher",
