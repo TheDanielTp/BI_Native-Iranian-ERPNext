@@ -3,7 +3,7 @@
 Status: **v4, 2026-12-13; reviewed against the live site 2026-12-26.** Revised and agreed after an independent review (four rounds).
 Phase 1 is built and live, except the electronic commercial books file, which waits for the official specification (Progress and
 the review below). §4.6 holds what was agreed with the payroll session on 2026-12-15, approved by the owner the same day; the
-payroll session is building its side. The owner started phase 2 on 2026-12-26 with HK-T2a, which is built and waits for its deploy.
+payroll session is building its side. The owner started phase 2 on 2026-12-26 with HK-T2a, live since 2026-12-28.
 Phase 3 waits for the owner's approval.
 
 ## Progress
@@ -38,7 +38,7 @@ session's order of work is in its design (§15.4 to §15.6).
 | HK-A10 cash-flow statement | Phase 1b. Live since 2026-12-25, with both statements in the «صورت‌های مالی» menu: the cash-flow item and look-through tick on Account (Kol → Moein), the item on Journal Entry rows and Payment Entry, the report «صورت جریان‌های نقدی», and the Cash Flow view of the Account Classification Review. Tests: nine in `financial_reporting.test_cash_flow`. On hk-test all 217 site tests pass; the 41 check suites give the same 28 passes as before, the 13 others failing on that site's missing data. Still to check: on an imported chart, tagging the Kols leaves the unclassified line at zero (no company's accounts are tagged yet). |
 | HK-A11 chart templates, account roles, wizard | Phase 1b. Live since 2026-12-25: four activity templates in ERPNext's wizard and Company form, the account roles, the Chart Readiness report, a company from an existing one, the wizard's Jalali year, and the payroll roles of HK-P4. Tests: `accounting.charts.test_charts` (36, with the VAT seed). The setup wizard itself has not been run in a browser. |
 | HK-X1 VAT seed | The seed part, with HK-A11. Live since 2026-12-25, for new companies only. The invoice-level part stays in phase 2 with roadmap E. |
-| HK-T2a cheque completion | Phase 2, started by the owner on 2026-12-26. Built on the branch, not deployed (new fields: it needs a migrate, with the patch `fill_cheque_details`):<br>• legal action with its route, write-off, taking a cheque back from the bank, an endorsed cheque that bounced;<br>• the agreement date, used wherever the due date decided something;<br>• the term, with long-term accounts that are non-current, and the move to current at the reporting date (Cheque Statement, and a year-end check);<br>• the nature (normal or guarantee);<br>• two steps that post nothing;<br>• undo restores exactly what a step changed.<br>Design and choices: `cheque_design.md` section 5. Tests: `cheque.test_lifecycle` (35) and one in `accounting.charts.test_charts`, on the Statement of Financial Position itself. Checked in the browser in Persian. |
+| HK-T2a cheque completion | Phase 2, started by the owner on 2026-12-26. Live since 2026-12-28 (`1f4da28`; the patch `fill_cheque_details` filled the two cheques there, and the books did not change). No step has been posted on the live site yet, and no company there has named the new accounts:<br>• legal action with its route, write-off, taking a cheque back from the bank, an endorsed cheque that bounced;<br>• the agreement date, used wherever the due date decided something;<br>• the term, with long-term accounts that are non-current, and the move to current at the reporting date (Cheque Statement, and a year-end check);<br>• the nature (normal or guarantee);<br>• two steps that post nothing;<br>• undo restores exactly what a step changed.<br>Design and choices: `cheque_design.md` section 5. Tests: `cheque.test_lifecycle` (35) and one in `accounting.charts.test_charts`, on the Statement of Financial Position itself. Checked in the browser in Persian. |
 
 Faults of the cheque module found while building HK-T2a, all fixed with it: a cancelled cheque could not be amended; the open-cheque
 sheet refused «برگشت‌خورده», and a second cheque when it had no Tafsili column; a step trusted the form's copy of the cheque, with
@@ -51,7 +51,7 @@ cheque that had come back as open.
 |---|---|---|
 | Phase 1a | HK-A25, HK-A3, HK-A13, HK-A7's books run, prints and audit workbook; HK-P2, HK-P3 | HK-A7's electronic books file (official specification, Q7) |
 | Phase 1b | HK-A24, HK-A10, HK-A11, HK-X1's seed | — |
-| Phase 2 | nothing | all of it, starting with HK-T2a, the only P1 item left on this plan's side (built the same day, see Progress) |
+| Phase 2 | HK-T2a, since 2026-12-28 (nothing on the day of the review) | the rest, none of it P1 |
 | Phase 3 | nothing | all of it |
 | HR and payroll (payroll session) | HK-H1, H2, H12, H4 and HK-P1 (slice 5b); H7's suspension and return (7a); H6 (7c); its checks for HK-P2 and HK-P3 | H9 (7d); H5, H7's two-step approval, H10, H13 (7e); H8 and HK-P6 (first real bank format); H3 (needs HK-X2); H14; HK-P4's offer, which could start now that HK-A11 is live; HK-P5 (HK-D1); HK-P7 (HK-N5) |
 
@@ -76,7 +76,7 @@ What the review found:
    templates are still there, some on accounts or companies that no longer exist.
 5. **Roadmap status.** `tafsili_roadmap.md` still listed C1 to C3 as not started; corrected with this review.
 6. **What holds up phase 2:** HK-A1 (and HK-A2, HK-A14) wait for AUDIT step 14; HK-A4 for H-18 (Q8); HK-A9 for Q5; HK-T9 for Q4,
-   and HK-D4 for HK-T9 and M-16(b); HK-D1 for Q6; HK-X3 for Q7. Nothing holds up HK-T2a, A5, A6, A18, T1, T10, T3, T4, T5, T6, T8, X2, D2 and I1.
+   and HK-D4 for HK-T9 and M-16(b); HK-D1 for Q6; HK-X3 for Q7. Nothing holds up A5, A6, A18, T1, T10, T3, T4, T5, T6, T8, X2, D2 and I1.
 
 ## 1. Scope and method
 
@@ -195,7 +195,7 @@ items, fixes or owner decisions needed first.
 | ID | Finding (Rahkaran) | We have | Action | Roadmap | Pri | Size | Depends |
 |---|---|---|---|---|---|---|---|
 | HK-T1 | **Receipt/payment reasons** (بابت) tagged with cash-flow activity and operation; a standard set seeded. | None. | **add**: seeded in our own words from the cash-flow captions; on Payment Entry, JE bank/cash rows and Cheque; overrides HK-A10's account classification per row: a reason carries a cash-flow line and fills the per-row field, which stays editable | I-rest | P2 | M | HK-A10 |
-| HK-T2a | **Cheque lifecycle completion.** | In hand, in collection, collected, returned, endorsed, given back, issued, cleared, cancelled; every step posts one voucher; four role accounts. | **improve** (see §5); first item of phase 2; **built 2026-12-26** | I-core | P1 | M | — |
+| HK-T2a | **Cheque lifecycle completion.** | In hand, in collection, collected, returned, endorsed, given back, issued, cleared, cancelled; every step posts one voucher; four role accounts. | **improve** (see §5); first item of phase 2; **live 2026-12-28** | I-core | P1 | M | — |
 | HK-T3 | **Guarantee instruments**: promissory notes (received and issued, note books with a ceiling), guarantee cheques and notes, bank guarantees with fees and margin. | None. ERPNext has a Bank Guarantee doctype that posts nothing. | **add**: guarantees post to the memorandum ledger, never the GL, until claimed. Bank Guarantee is reused (memorandum on submit, margin and fees to the GL). A second first-step route beside the Payment Entry. | I-rest | P2 | M | HK-T10 |
 | HK-T4 | **Cheque books**: series, first and last leaf, blank leaves. | None. | **add** | I-rest | P2 | S | — |
 | HK-T5 | **Petty cash** per custodian with statements and settlement. | None. HRMS has Employee Advance and Expense Claim. | **evaluate HRMS first**; build only the gaps (custodian who isn't an employee, ceiling) | I-rest / F | P2 | M | — |
@@ -635,7 +635,7 @@ The dependency order holds:
 - HK-A10's tags for existing charts are part of HK-A10.
 
 **Phase 2: value, controls and treasury**, in this order:
-1. HK-T2a cheque completion (M): priority P1, first in phase 2. It needs nothing from 1b. Built 2026-12-26.
+1. HK-T2a cheque completion (M): priority P1, first in phase 2. It needs nothing from 1b. Built 2026-12-26, live 2026-12-28.
 2. HK-A1 level-ordered report (+ HK-A14), after AUDIT step 14.
 3. HK-A2 drill screen and HK-A18 entry aids.
 4. HK-A5 reviewer status; HK-A4 monthly periods after the H-18 fix.
