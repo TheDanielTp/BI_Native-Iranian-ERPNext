@@ -249,7 +249,7 @@ ledger, and each must keep the native-flow matrix green.
 |---|---|---|
 | T1 Voucher register | gapless number per company and fiscal year over all voucher types, daily number, reference (عطف) number, renumbering (مرتب‌سازی), status موقت / دائم / قطعی that gates edits and the correction document, سند print. ERPNext names are calendar-year series and the fund company runs July to June. Start its design now | XL |
 | T2 Party identity | validated national code (check digit), legal id, economic code, registration and postal code on customer, supplier, employee, shareholder; completeness report before filing; duplicate hints; Persian text normalisation (shared with A5) | M |
-| T3 Fast voucher entry | key map for the Journal Entry grid, auto-balance, account typed by code, copy row, benchmark in rows per minute against the old system | L |
+| T3 Fast voucher entry | key map for the Journal Entry grid, auto-balance, account typed by code, copy row, benchmark in rows per minute against the old system. Built 2026-12-28 as HK-A18 (`voucher_entry_design.md`): auto-balance (F8), duplicated rows that keep their amounts, the balance panel, standard descriptions, copying, Excel. Open: account by code, the key map, the benchmark | L |
 
 ### Phase D — Payment Entry and bank flows (L), the next item you named
 
