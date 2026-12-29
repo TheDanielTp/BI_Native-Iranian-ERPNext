@@ -146,11 +146,12 @@ had reviewed go back to Temporary. Back to Temporary drops the reviews.
 
 **The screen.** «بررسی اسناد», in the menu under the voucher register: the open documents of a company in the order of their
 numbers on one side (filters: fiscal year, status, dates, voucher type, who issued it, number), the one in hand on the other with
-its ledger and memorandum rows, Tafsili accounts, party, foreign amounts, attachments and trail. "Mark as Reviewed" opens the next one
-that waits; several can be ticked and moved together, and the ones that cannot be moved are named with the reason. What was moved
-stays in the list, marked, until the list is refreshed. A user sees only the voucher types and vouchers they may read. The
-voucher's own form has the same two actions, the register report has the reviewer as a filter and a column, and the printed
-document has the reviewer's name above the signature.
+its ledger and memorandum rows, Tafsili accounts, party, foreign amounts, attachments and trail. It opens on the fiscal year that
+covers today; when nothing is found there, the year is left out and the documents of every year are shown. A year the user chose
+stays. "Mark as Reviewed" opens the next one that waits; several can be ticked and moved together, and the ones that cannot be
+moved are named with the reason. What was moved stays in the list, marked, until the list is refreshed. A user sees only the
+voucher types and vouchers they may read. The voucher's own form has the same two actions, the register report has the reviewer as
+a filter and a column, and the printed document has the reviewer's name above the signature.
 
 Not built: a report of how many documents each person issued and reviewed (a step of HK-A2's drill screens, if wanted), and a
 message to the person who issued a voucher when its review is taken back.

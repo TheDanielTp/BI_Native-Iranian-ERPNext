@@ -98,7 +98,8 @@ rahparvaz.voucher_review.Screen = class {
 		return values;
 	}
 
-	// The fiscal year of the company that covers today; none is chosen for a company without one.
+	// The fiscal year of the company that covers today; none is chosen for a company without one, and ``load`` leaves it out
+	// again when nothing is found in it.
 	async follow_company() {
 		const company = this.filters.company.get_value();
 		const year =
@@ -111,8 +112,14 @@ rahparvaz.voucher_review.Screen = class {
 				})
 				.catch(() => null));
 		if (company !== this.filters.company.get_value()) return;
+		await this.set_year((year && year[0]) || "");
+		this.suggested_year = this.filters.fiscal_year.get_value();
+	}
+
+	// Set the year without loading the list for it.
+	async set_year(year) {
 		this.ready = false;
-		await this.filters.fiscal_year.set_value((year && year[0]) || "");
+		await this.filters.fiscal_year.set_value(year);
 		this.ready = true;
 	}
 
@@ -133,6 +140,13 @@ rahparvaz.voucher_review.Screen = class {
 			...(after ? { after } : {}),
 		});
 		if (turn !== this.turn) return;
+		// Nothing in the year the screen chose itself: earlier years may still have documents. A year the user chose stays.
+		const suggested = this.suggested_year;
+		this.suggested_year = null;
+		if (!answer.count && suggested && suggested === values.fiscal_year) {
+			await this.set_year("");
+			return this.load();
+		}
 		this.answer = answer;
 		if (after) {
 			this.rows.push(...answer.rows);
