@@ -678,6 +678,15 @@ You approved both parts in the theme session ("Yes to both, put it live").
 - **Checks:** the two cheques, their list and the Cheque Statement open with the new details and steps. The sidebar has «استخدام و توسعه کارکنان». Employment Guarantee, Appraisal Scale, Job Requisition, Payroll Company Settings, Training Event and the employee's form show the new fields in Persian, unsaved. «حقوق و مرخصی من» opens. No cheque step was posted on the main site.
 - **Error Log:** 14, and nothing new. It was 21 before: it keeps 14 days, and seven older entries expired.
 
+**Deploy of 2026-12-29: voucher entry aids (`rahparvaz` `af7f223`, HK-A18, research session).** You answered "Yes, deploy it" in that session; I read the answer there.
+- **What is new on the Journal Entry form:** a button that fills the balancing amount, a panel with the row's account balance, a «شرح» column with ready texts kept on the account, «کپی سند», and a menu that adds rows from another voucher or from Excel. The aids fill the form only; saving checks the voucher as before.
+- **Faults it fixes:** an imported voucher could not be amended or duplicated (its unique import mark was copied), a duplicated row of an unbalanced voucher got a debit and a credit, and an Excel import lost Persian digits.
+- **Review:** no blocking findings. There is no patch and no existing data changes; the balance queries bind every value from the browser.
+- **Deploy:** backup `20261229_104105` with files, kept in `development/kept-backups/20261229-before-voucher-aids/`. Fast-forward `5a7f9af` to `af7f223`; `docs/hr_payroll_design.md`, uncommitted in the checkout, was left alone. Migrate 07:13 to 07:32 UTC, exit 0. Restart at 07:33; the web answered at 07:42. No build was needed.
+- **Data:** one new child table (Account Standard Description), two Custom Fields on Account, `no_copy` on the import fields, three Property Setters for the row description. The table checksums of GL entries, journal entries and their rows, payment entries, register entries, memorandum entries and accounts are the same as before.
+- **Checks, nothing saved:** the button balanced a two-row voucher; the panel's balance of account 60208 equals the ledger's sum; a submitted imported voucher offers «کپی سند», and the copy has all 14 rows with their texts and no import mark; an account shows «شرح‌های استاندارد». Console clean, live updates connected, Error Log at 14 with nothing new.
+- **To do by hand:** the Administrator login has its own saved column layout for the voucher table, so «شرح» does not show there until it is added with the table's gear. On a narrow screen the balance panel runs past the edge of the form (sent to the research session).
+
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
 - every money column at `decimal(30,9)`, the closing voucher types and the Account title setting in place, and the register on;
