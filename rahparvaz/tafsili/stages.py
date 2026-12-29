@@ -434,14 +434,13 @@ def complete_voucher(doc, method=None):
 		if not layers and not explicit:
 			posting.store({}, [])
 			continue
-		context = dict(posting.context)
-		cost_center = context.get("cost_center")
-		if cost_center and completion.has_active_allocation(
-			doc.company, doc.get("posting_date"), cost_center
-		):
-			context["will_split"] = True  # the allocation splits the row later; stage C derives each part
 		result = completion.complete_row(
-			doc.company, posting.account, explicit, context, completion.STAGE_A, posting.auto
+			doc.company,
+			posting.account,
+			explicit,
+			_stage_a_context(doc, posting),
+			completion.STAGE_A,
+			posting.auto,
 		)
 		if result.problem:
 			refusals.refuse(
@@ -461,6 +460,15 @@ def _row_signature(posting):
 	return posting.account, tuple(sorted((key, value or None) for key, value in posting.context.items()))
 
 
+def _stage_a_context(doc, posting):
+	"""The row's context, marked when a Cost Center Allocation splits the row later: stage C then derives each part."""
+	context = dict(posting.context)
+	cost_center = context.get("cost_center")
+	if cost_center and completion.has_active_allocation(doc.company, doc.get("posting_date"), cost_center):
+		context["will_split"] = True
+	return context
+
+
 def _columns(prefix):
 	return [f"{prefix}tafsili_{number}" for number in range(1, settings.max_layers() + 1)] + [
 		f"{prefix}tafsili_auto"
@@ -474,9 +482,8 @@ def complete_after_submit(doc, method=None):
 	account) and then reposts the ledger from the rows' stored Tafsili. A row whose account or context changed gets its
 	automatic cells recomputed, and a typed cell it now contradicts is refused. Every other row is left alone, so a
 	save that changes nothing of the kind (payment reconciliation, a title) never fails on history that today's rules
-	would not accept. The columns are not editable after submit, so the recomputed values are written straight to the
-	database and the in-memory row, which keeps Frappe's update-after-submit check (it compares with the database)
-	satisfied; a typed change made by hand still fails that check, by design.
+	would not accept. A row moved to another account keeps no leaf the new account does not take: it described the
+	account the row left.
 	"""
 	before = doc.get_doc_before_save()
 	if before is None:
@@ -489,17 +496,14 @@ def complete_after_submit(doc, method=None):
 			or key not in previous
 			or previous[key] == _row_signature(posting)
 			or not posting.has_columns()
-			or not rules.get_layers(posting.account)
 		):
 			continue
-		result = completion.complete_row(
-			doc.company,
-			posting.account,
-			posting.values(),
-			dict(posting.context),
-			completion.STAGE_A,
-			posting.auto,
-		)
+		moved = previous[key][0] != posting.account
+		if not rules.get_layers(posting.account):
+			if moved:
+				_store_after_submit(posting, {}, [])
+			continue
+		result = _complete_after_submit(doc, posting, moved)
 		if result.problem and result.problem.code not in ROW_CONTEXT_PROBLEMS:
 			continue  # history that today's rules would not accept is not this edit's business
 		if result.problem:
@@ -512,13 +516,40 @@ def complete_after_submit(doc, method=None):
 				layer=result.problem.layer,
 				code=result.problem.code,
 			)
-		columns = _columns(posting.prefix)
-		old = {column: posting.target.get(column) for column in columns}
-		posting.store(result.values, result.filled)
-		changed = {
-			column: posting.target.get(column)
-			for column in columns
-			if (posting.target.get(column) or None) != (old[column] or None)
-		}
-		if changed:
-			frappe.db.set_value(posting.target.doctype, posting.target.name, changed, update_modified=False)
+		_store_after_submit(posting, result.values, result.filled)
+
+
+def _complete_after_submit(doc, posting, moved):
+	"""The recomputed cells. A row moved to another account loses the typed leaves the new account does not take."""
+	values = posting.values()
+	while True:
+		result = completion.complete_row(
+			doc.company,
+			posting.account,
+			dict(values),
+			_stage_a_context(doc, posting),
+			completion.STAGE_A,
+			posting.auto,
+		)
+		problem = result.problem
+		stale = moved and problem and problem.code in (completion.NOT_ALLOWED, completion.NO_LAYER)
+		if not stale or not values.pop(problem.layer, None):
+			return result
+
+
+def _store_after_submit(posting, values, filled):
+	"""Write the cells of a submitted row to the row and straight to the database.
+
+	The columns are not editable after submit. Writing them to both keeps Frappe's update-after-submit check, which
+	compares with the database, satisfied; a change typed by hand still fails that check, by design.
+	"""
+	columns = _columns(posting.prefix)
+	old = {column: posting.target.get(column) for column in columns}
+	posting.store(values, filled)
+	changed = {
+		column: posting.target.get(column)
+		for column in columns
+		if (posting.target.get(column) or None) != (old[column] or None)
+	}
+	if changed:
+		frappe.db.set_value(posting.target.doctype, posting.target.name, changed, update_modified=False)
