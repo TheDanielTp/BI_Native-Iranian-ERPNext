@@ -51,6 +51,9 @@ cheque that had come back as open.
 Fault found while building HK-A5, fixed with it: reversing a Tafsili correction changed permanent and final vouchers without asking
 the register, and without a line in their trail.
 
+Found then too, and fixed right after it: the «سند حسابداری» print left out a voucher's memorandum rows, so a voucher with nothing else
+printed an empty table and zero in words.
+
 Faults found while building HK-A18, fixed with it: an imported voucher could not be amended or duplicated (its unique import mark was
 copied along), and a duplicated row of an unbalanced voucher got both a debit and a credit.
 

@@ -16,7 +16,7 @@ from frappe.utils import cint, get_fullname, getdate, now_datetime
 from rahparvaz.memorandum import posting as memorandum
 from rahparvaz.register import LIVE, OPEN, REVIEWED, TEMPORARY
 from rahparvaz.register.core import ENTRY, enabled, latest_committed
-from rahparvaz.register.printing import document_rows, with_tafsili_labels
+from rahparvaz.register.printing import document_rows
 from rahparvaz.register.status import NO_REVIEW, _where, may_review, review_policy, reviewer_role, trail_line
 
 PAGE_ROWS = 50
@@ -274,13 +274,12 @@ def document(entry):
 	frappe.has_permission(row.voucher_type, "read", row.voucher_no, throw=True)
 	voucher = _vouchers([row])[(row.voucher_type, row.voucher_no)]
 	ledger = document_rows(row.voucher_type, row.voucher_no)
-	memorandum_rows = memorandum.voucher_rows(row.voucher_type, row.voucher_no)
 	shown = _shown(row, voucher)
 	shown.update(
 		rows=ledger["rows"],
 		debit=ledger["debit"],
 		credit=ledger["credit"],
-		memorandum_rows=with_tafsili_labels(memorandum_rows),
+		memorandum_rows=ledger["memorandum_rows"],
 		currency=frappe.get_cached_value("Company", row.company, "default_currency"),
 		attachments=frappe.get_all(
 			"File",

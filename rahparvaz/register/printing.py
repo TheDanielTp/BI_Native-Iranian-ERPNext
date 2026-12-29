@@ -1,17 +1,20 @@
 """The data of the accounting document print (سند حسابداری): the ledger rows of a numbered voucher with account codes, Tafsili codes
-and titles, party, cost center and the totals."""
+and titles, party, cost center and the totals, and beside them its memorandum rows (انتظامی) with their own totals."""
 
 import frappe
 
+from rahparvaz.memorandum import posting as memorandum
 from rahparvaz.tafsili import settings
 from rahparvaz.tafsili.leaves import leaf_labels
 
 
 def document_rows(voucher_type, voucher_no):
-	"""{"rows": [...], "debit": total, "credit": total} for the voucher's own ledger rows, in posting order.
+	"""{"rows": [...], "debit": total, "credit": total} for the voucher's own ledger rows, in posting order, and the same three
+	named ``memorandum_...`` for its memorandum rows, which are outside the general ledger and never in its totals.
 
 	A cancelled voucher (باطل) prints the rows it posted. ERPNext's cancellation marks them cancelled and adds reversing
 	rows remarked "On cancellation of <voucher>" (or keeps both live, with the immutable ledger); those are left out.
+	Its memorandum rows are only flagged, so there is nothing to leave out of them.
 	"""
 	frappe.has_permission(voucher_type, "read", voucher_no, throw=True)
 	columns = settings.layer_fieldnames()
@@ -24,11 +27,19 @@ def document_rows(voucher_type, voucher_no):
 		(voucher_type, voucher_no),
 		as_dict=True,
 	)
+	memorandum_rows = memorandum.voucher_rows(voucher_type, voucher_no)
 	return {
 		"rows": with_tafsili_labels(rows),
-		"debit": round(sum(row.debit for row in rows), 6),
-		"credit": round(sum(row.credit for row in rows), 6),
+		"debit": _total(rows, "debit"),
+		"credit": _total(rows, "credit"),
+		"memorandum_rows": with_tafsili_labels(memorandum_rows),
+		"memorandum_debit": _total(memorandum_rows, "debit"),
+		"memorandum_credit": _total(memorandum_rows, "credit"),
 	}
+
+
+def _total(rows, side):
+	return round(sum(row[side] for row in rows), 6)
 
 
 def with_tafsili_labels(rows):

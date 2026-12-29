@@ -67,6 +67,8 @@ reference number (a setting), never as the register number.
 * The journal and ledger reports show the register number beside the voucher name (a column the report extension adds).
 * **Print format** "سند حسابداری": header with number, daily number, reference, date, description, rows with Kol / Moein / Tafsili
   codes and titles, debit/credit totals, three signature lines. Uses the Persian words helper for the total.
+  Memorandum rows have their own table under the ledger rows, titled «حساب‌های انتظامی», with their own totals; the amount in words
+  is the ledger's total, or theirs when the voucher has no ledger rows.
 
 ## 4. Edge cases decided
 
