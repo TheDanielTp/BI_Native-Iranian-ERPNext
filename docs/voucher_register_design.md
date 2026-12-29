@@ -114,7 +114,7 @@ report and print against the ledger.
 
 ## 7. The review (HK-A5)
 
-Built 2026-12-29 (`register/review.py`, the page `voucher-review`). A second person goes through the posted documents before they
+Built and live 2026-12-29 (`register/review.py`, the page `voucher-review`). A second person goes through the posted documents before they
 become permanent. *Reviewed* (بررسی‌شده) sits between Temporary and Permanent.
 
 **What a review means.** It covers what the reviewer saw, so nothing that would change it goes through while it stands:
