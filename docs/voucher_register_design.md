@@ -68,7 +68,8 @@ reference number (a setting), never as the register number.
 * **Print format** "سند حسابداری": header with number, daily number, reference, date, description, rows with Kol / Moein / Tafsili
   codes and titles, debit/credit totals, three signature lines. Uses the Persian words helper for the total.
   Memorandum rows have their own table under the ledger rows, titled «حساب‌های انتظامی», with their own totals; the amount in words
-  is the ledger's total, or theirs when the voucher has no ledger rows.
+  is the ledger's total, or theirs when the voucher has no ledger rows. The description is the voucher's own (شرح سند), as on the
+  review screen: ERPNext does not copy a journal entry's to its ledger rows. The header leaves the line out when there is none.
 
 ## 4. Edge cases decided
 

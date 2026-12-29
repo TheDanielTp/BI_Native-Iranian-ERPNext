@@ -1,5 +1,5 @@
-"""The data of the accounting document print (سند حسابداری): the ledger rows of a numbered voucher with account codes, Tafsili codes
-and titles, party, cost center and the totals, and beside them its memorandum rows (انتظامی) with their own totals."""
+"""The data of the accounting document print (سند حسابداری): the description of a numbered voucher, its ledger rows with account codes,
+Tafsili codes and titles, party, cost center and the totals, and its memorandum rows (انتظامی) with their own totals."""
 
 import frappe
 
@@ -7,10 +7,14 @@ from rahparvaz.memorandum import posting as memorandum
 from rahparvaz.tafsili import settings
 from rahparvaz.tafsili.leaves import leaf_labels
 
+# Where a voucher keeps its description, in the order they are tried.
+DESCRIPTION_FIELDS = ("user_remark", "remarks", "remark")
+
 
 def document_rows(voucher_type, voucher_no):
-	"""{"rows": [...], "debit": total, "credit": total} for the voucher's own ledger rows, in posting order, and the same three
-	named ``memorandum_...`` for its memorandum rows, which are outside the general ledger and never in its totals.
+	"""{"rows": [...], "debit": total, "credit": total} for the voucher's own ledger rows, in posting order, the same three
+	named ``memorandum_...`` for its memorandum rows, which are outside the general ledger and never in its totals, and the
+	voucher's ``description``.
 
 	A cancelled voucher (باطل) prints the rows it posted. ERPNext's cancellation marks them cancelled and adds reversing
 	rows remarked "On cancellation of <voucher>" (or keeps both live, with the immutable ledger); those are left out.
@@ -28,7 +32,10 @@ def document_rows(voucher_type, voucher_no):
 		as_dict=True,
 	)
 	memorandum_rows = memorandum.voucher_rows(voucher_type, voucher_no)
+	texts = description_fields(voucher_type)
+	voucher = frappe.db.get_value(voucher_type, voucher_no, texts, as_dict=True) if texts else None
 	return {
+		"description": description_of(voucher or {}),
 		"rows": with_tafsili_labels(rows),
 		"debit": _total(rows, "debit"),
 		"credit": _total(rows, "credit"),
@@ -40,6 +47,18 @@ def document_rows(voucher_type, voucher_no):
 
 def _total(rows, side):
 	return round(sum(row[side] for row in rows), 6)
+
+
+def description_fields(voucher_type):
+	"""The fields of a voucher type that may hold its description (``description_of``)."""
+	meta = frappe.get_meta(voucher_type)
+	return [field for field in DESCRIPTION_FIELDS if meta.has_field(field)]
+
+
+def description_of(voucher):
+	"""A voucher's own description: the first of its ``description_fields`` that is filled."""
+	texts = ((voucher.get(field) or "").strip() for field in DESCRIPTION_FIELDS)
+	return next(filter(None, texts), "")
 
 
 def with_tafsili_labels(rows):

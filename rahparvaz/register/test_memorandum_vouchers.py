@@ -65,7 +65,7 @@ class MemorandumCompany(RegisterCompany):
 			.name
 		)
 
-	def memorandum_entry(self, date=None, ledger_amount=0, **guarantee):
+	def memorandum_entry(self, date=None, ledger_amount=0, description=None, **guarantee):
 		"""A submitted voucher with two memorandum rows, and two ledger rows of ``ledger_amount`` if one is given. ``guarantee``
 		holds more fields of the first memorandum row."""
 		entry = frappe.get_doc(
@@ -73,6 +73,7 @@ class MemorandumCompany(RegisterCompany):
 				"doctype": "Journal Entry",
 				"company": COMPANY,
 				"posting_date": date or self.date,
+				"user_remark": description,
 				"memorandum_accounts": [
 					{"account": self.guarantees, "debit": 5, **guarantee},
 					{"account": self.guarantors, "credit": 5},
@@ -122,12 +123,16 @@ def texts(row):
 class TestMemorandumPrint(MemorandumCompany):
 	"""The accounting document print (سند حسابداری) shows the memorandum rows in their own table, outside the ledger totals."""
 
-	def printed(self, voucher):
-		"""What the print of a voucher shows, in Persian: its tables of rows as (title, rows, total row), and the amounts in words."""
+	def page(self, voucher):
+		"""The print of a voucher, in Persian."""
 		template = json.loads(PRINT_FORMAT.read_text(encoding="utf-8"))["html"]
 		entry = frappe.get_doc(ENTRY, core.entry_of("Journal Entry", voucher.name).name)
 		with patch.object(frappe.local, "lang", "fa"):
-			page = BeautifulSoup(frappe.render_template(template, {"doc": entry}), "html.parser")
+			return BeautifulSoup(frappe.render_template(template, {"doc": entry}), "html.parser")
+
+	def printed(self, voucher):
+		"""What its print shows: the tables of rows as (title, rows, total row), and the amounts in words."""
+		page = self.page(voucher)
 		tables = []
 		for table in page.select("table.rows"):
 			*title, _labels = [texts(row) for row in table.select("thead tr")]
@@ -184,3 +189,15 @@ class TestMemorandumPrint(MemorandumCompany):
 		leaf = leaf_labels([leaves["n"]])[leaves["n"]]
 		label = f"{to_persian(leaf.code)} - {leaf.title}"
 		self.assertEqual(tables, [(MEMORANDUM, *self.rows(self.guarantees, self.guarantors, 5, label))])
+
+	def test_its_description(self):
+		"""The voucher's own description is in the header, as it was typed; without one, the header has no line for it."""
+		for ledger_amount in (70, 0):
+			with self.subTest(ledger_amount=ledger_amount):
+				entry = self.memorandum_entry(
+					ledger_amount=ledger_amount, description="ضمانت‌نامه & سفته\nقرارداد ۱۲"
+				)
+				(label, text) = self.page(entry).select(".head tr")[-1].find_all("td")
+				self.assertEqual(label.get_text(), "شرح سند")
+				self.assertEqual(text.get_text(), "ضمانت‌نامه & سفته\nقرارداد ۱۲")
+		self.assertEqual(len(self.page(self.memorandum_entry()).select(".head tr")), 2)

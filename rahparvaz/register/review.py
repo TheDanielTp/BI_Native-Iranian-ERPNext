@@ -16,12 +16,10 @@ from frappe.utils import cint, get_fullname, getdate, now_datetime
 from rahparvaz.memorandum import posting as memorandum
 from rahparvaz.register import LIVE, OPEN, REVIEWED, TEMPORARY
 from rahparvaz.register.core import ENTRY, enabled, latest_committed
-from rahparvaz.register.printing import document_rows
+from rahparvaz.register.printing import description_fields, description_of, document_rows
 from rahparvaz.register.status import NO_REVIEW, _where, may_review, review_policy, reviewer_role, trail_line
 
 PAGE_ROWS = 50
-# Where a voucher keeps its description, in the order they are tried.
-DESCRIPTION_FIELDS = ("user_remark", "remarks", "remark")
 _ENTRY_FIELDS = (
 	"name",
 	"company",
@@ -148,14 +146,12 @@ def _vouchers(rows):
 	for voucher_type, vouchers in names.items():
 		if not frappe.has_permission(voucher_type, "read"):
 			continue
-		meta = frappe.get_meta(voucher_type)
-		texts = [field for field in DESCRIPTION_FIELDS if meta.has_field(field)]
+		texts = description_fields(voucher_type)
 		for voucher in frappe.get_list(
 			voucher_type, filters={"name": ("in", vouchers)}, fields=["name", "owner", *texts], limit=0
 		):
-			description = next((voucher[field] for field in texts if voucher[field]), "")
 			found[(voucher_type, voucher.name)] = frappe._dict(
-				owner=voucher.owner, description=(description or "").strip()
+				owner=voucher.owner, description=description_of(voucher)
 			)
 	return found
 

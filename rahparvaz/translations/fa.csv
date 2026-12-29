@@ -1015,6 +1015,7 @@ update after submit,ویرایش پس از ثبت نهایی
 cancel,لغو
 Accounting Document,سند حسابداری
 Print Accounting Document,چاپ سند حسابداری
+Voucher Description,شرح سند
 Account Number,کد حساب
 Prepared by,تنظیم‌کننده
 Reviewed by,رسیدگی‌کننده
