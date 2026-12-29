@@ -50,9 +50,10 @@ function render_tie_out(frm) {
 						return `<tr><td>${frappe.utils.escape_html(
 							account
 						)}</td><td>${layer}</td><td>${frappe.utils.escape_html(
-							leaf
+							texts[leaf] || leaf
 						)}</td><td>${format_currency(debit)}</td><td>${format_currency(
 							credit
+	const texts = (frm.doc.__onload && frm.doc.__onload.leaf_texts) || {};
 						)}</td></tr>`;
 					})
 					.join("") +

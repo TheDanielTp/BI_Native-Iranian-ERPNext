@@ -3,10 +3,15 @@ from frappe import _
 from frappe.model.document import Document
 
 from rahparvaz.tafsili import correction
+from rahparvaz.tafsili.leaves import leaf_texts
 
 
 class TafsiliCorrection(Document):
 	"""Replace, merge or move a Tafsili account on posted vouchers, with a preview, an approval role and a tie-out."""
+
+	def onload(self):
+		# The tie-out keeps the names of the two accounts; a person reads their code and title.
+		self.set_onload("leaf_texts", leaf_texts([self.from_leaf, self.to_leaf]))
 
 	def validate(self):
 		correction.check_header(self)

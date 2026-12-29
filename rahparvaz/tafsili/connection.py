@@ -13,6 +13,7 @@ from frappe import _
 from frappe.utils import cint
 
 from rahparvaz.tafsili import registry, safety
+from rahparvaz.tafsili.leaves import leaf_text
 from rahparvaz.tafsili.text import normalize_text
 
 NONE, NEW, EXISTING = "none", "new", "existing"
@@ -264,7 +265,7 @@ def apply_connection(doctype, name, choices):
 			if existing:
 				frappe.throw(
 					_("{0} {1} is already connected to Tafsili account {2} in this group.").format(
-						_(doctype), name, existing
+						_(doctype), name, leaf_text(existing)
 					)
 				)
 			frappe.has_permission("Tafsili Leaf", "create", throw=True)
@@ -382,7 +383,7 @@ def link_master(leaf, doctype, name):
 	if other and other != leaf:
 		frappe.throw(
 			_("{0} {1} is already connected to Tafsili account {2} in this group.").format(
-				_(doctype), name, other
+				_(doctype), name, leaf_text(other)
 			)
 		)
 	return link_leaf(leaf, doctype, name, confirmed=True)
@@ -503,7 +504,13 @@ def master_before_rename(doc, method=None, old=None, new=None, merge=False):
 			frappe.throw(
 				_(
 					"{0} and {1} cannot be merged: they have different Tafsili accounts ({2} and {3}) in group {4}. Merge the Tafsili accounts first."
-				).format(old, new, ref.parent, survivor.parent, ref.tafsili_group)
+				).format(
+					old,
+					new,
+					leaf_text(ref.parent),
+					leaf_text(survivor.parent),
+					frappe.db.get_value("Tafsili Group", ref.tafsili_group, "group_title"),
+				)
 			)
 		frappe.db.delete("Tafsili Leaf Reference", {"name": ref.name})  # the same leaf twice: keep one
 

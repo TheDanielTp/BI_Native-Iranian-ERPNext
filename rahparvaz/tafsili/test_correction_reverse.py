@@ -75,6 +75,26 @@ class TestCorrectionReversal(IntegrationTestCase):
 		self.assertEqual([row[1] for row in _ledger(voucher.name, self.w.asset)], [self.w.wrong])
 		self.assertEqual(voucher_cells(voucher.name, self.w.asset), [self.w.wrong])
 
+	def test_a_person_reads_codes_and_titles(self):
+		voucher = self.w.journal(self.w.wrong, 25)
+		correction = self.applied()
+		wrong, right = "9631/1 - wrong person", "9631/2 - right person"
+		shown = frappe.get_doc("Tafsili Correction", correction.name)
+		shown.run_method("onload")
+		self.assertEqual(shown.get_onload("leaf_texts"), {self.w.wrong: wrong, self.w.right: right})
+		comment = frappe.db.get_value("Comment", {"reference_name": voucher.name}, "content")
+		self.assertIn(f"{wrong} replaced by {right}", comment)
+		frappe.db.set_value(
+			"Journal Entry Account",
+			{"parent": voucher.name, "account": self.w.asset},
+			"tafsili_1",
+			self.w.other,
+		)
+		with self.assertRaisesRegex(
+			frappe.ValidationError, f"now carries 9631/3 - another person, not {right}"
+		):
+			correction.cancel()
+
 	def test_a_cancelled_voucher_stops_the_reversal(self):
 		voucher = self.w.journal(self.w.wrong, 30)
 		correction = self.applied()

@@ -27,6 +27,18 @@ def leaf_labels(names):
 	return labels
 
 
+def leaf_texts(names):
+	"""{leaf name: "group/leaf - title"}, how a message names Tafsili accounts: many have a random name nobody knows.
+	A name without an account stays as it is."""
+	names = {name for name in names if name}
+	labels = leaf_labels(names)
+	return {name: f"{labels[name].code} - {labels[name].title}" if name in labels else name for name in names}
+
+
+def leaf_text(name):
+	return leaf_texts([name]).get(name, name)
+
+
 # SQL fragments for reports that join the leaf and group tables themselves.
 CODE_SQL = "concat(grp.group_code, '/', leaf.leaf_code)"
 ORDER_SQL = "grp.group_code, leaf.code_number"

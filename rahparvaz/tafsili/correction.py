@@ -15,6 +15,7 @@ from frappe.utils import cint, flt, getdate
 
 from rahparvaz.tafsili import completion, settings
 from rahparvaz.tafsili import layers as rules
+from rahparvaz.tafsili.leaves import leaf_text
 
 MAX_LINES = 5000
 GL, MEMORANDUM = "GL Entry", "Memorandum Ledger Entry"
@@ -221,7 +222,7 @@ def party_note(doc, line, row):
 	)
 	if expected and expected != doc.to_leaf:
 		return _("{0} {1} is connected to Tafsili account {2}, not to the new one.").format(
-			_(row["party_type"]), row["party"], expected
+			_(row["party_type"]), row["party"], leaf_text(expected)
 		)
 	return None
 
@@ -294,7 +295,7 @@ def before_submit(doc):
 		if not current or current.is_cancelled or current.get(column) != line.old_leaf:
 			frappe.throw(
 				_("Row {0}: the ledger row {1} no longer carries Tafsili account {2}; preview again.").format(
-					line.idx, line.ledger_row, line.old_leaf
+					line.idx, line.ledger_row, leaf_text(line.old_leaf)
 				)
 			)
 
@@ -347,7 +348,7 @@ def apply(doc):
 			key[0],
 			key[1],
 			_("Tafsili account {0} replaced by {1} (correction {2}: {3})").format(
-				doc.from_leaf, doc.to_leaf, doc.name, doc.reason
+				leaf_text(doc.from_leaf), leaf_text(doc.to_leaf), doc.name, doc.reason
 			),
 		)
 		status.note_correction(key[0], key[1], _("Tafsili correction {0}: {1}").format(doc.name, doc.reason))
@@ -371,7 +372,13 @@ def reverse(doc):
 			frappe.throw(
 				_(
 					"{0} {1} of {2} now carries {3}, not {4}; the correction cannot be reversed without undoing a later change first."
-				).format(_(change["doctype"]), change["name"], change["parent"], current, change["new"])
+				).format(
+					_(change["doctype"]),
+					change["name"],
+					change["parent"],
+					leaf_text(current) if current else _("(none)"),
+					leaf_text(change["new"]),
+				)
 			)
 	vouchers = {}
 	for line in lines:
@@ -393,7 +400,9 @@ def reverse(doc):
 			doc,
 			voucher_type,
 			voucher_no,
-			_("Correction {0} reversed: Tafsili account {1} restored").format(doc.name, doc.from_leaf),
+			_("Correction {0} reversed: Tafsili account {1} restored").format(
+				doc.name, leaf_text(doc.from_leaf)
+			),
 		)
 	if doc.correction_type == "Merge" and doc.merge_state:
 		unmerge_leaves(doc, json.loads(doc.merge_state))
@@ -437,7 +446,7 @@ def _live_rows(lines):
 			frappe.throw(
 				_(
 					"Row {0}: no live ledger row of {1} {2} carries {3} any more (changed again, or the voucher was cancelled); the correction cannot be reversed without undoing that first."
-				).format(line.idx, _(line.voucher_type), line.voucher_no, line.new_leaf)
+				).format(line.idx, _(line.voucher_type), line.voucher_no, leaf_text(line.new_leaf))
 			)
 		claimed.add(name)
 		targets[line.name] = name

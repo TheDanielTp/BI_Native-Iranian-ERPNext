@@ -4,6 +4,7 @@ from frappe.model.document import Document
 from frappe.utils import cint
 
 from rahparvaz.tafsili import numbering
+from rahparvaz.tafsili.leaves import leaf_text
 from rahparvaz.tafsili.registry import master_info
 from rahparvaz.tafsili.text import title_key
 from rahparvaz.tafsili.utils import clean_code
@@ -163,7 +164,7 @@ class TafsiliLeaf(Document):
 			if other:
 				frappe.throw(
 					_("Row {0}: {1} {2} already belongs to the Tafsili account {3}.").format(
-						row.idx, row.reference_doctype, row.reference_name, other
+						row.idx, _(row.reference_doctype), row.reference_name, leaf_text(other)
 					)
 				)
 

@@ -13,6 +13,7 @@ from frappe.utils import cint, flt
 
 from rahparvaz.tafsili import layers as rules
 from rahparvaz.tafsili import settings
+from rahparvaz.tafsili.leaves import leaf_text, leaf_texts
 from rahparvaz.tafsili.registry import master_info
 
 LIMIT = 100
@@ -128,7 +129,7 @@ def postings_outside_rules(company, filters):
 							WARNING,
 							_(
 								"Tafsili account {0} is not allowed in layer {1} any more ({2} postings)."
-							).format(leaf, number, count),
+							).format(leaf_text(leaf), number, count),
 							account=account,
 							object_type="Tafsili Leaf",
 							object=leaf,
@@ -166,7 +167,7 @@ def party_vs_leaf(company, filters):
 				]
 				if not connected:
 					continue
-				for party_type, party, expected, actual, count, amount in frappe.db.sql(
+				found = frappe.db.sql(
 					f"""select gl.party_type, gl.party, ref.parent, gl.`{column}`, count(*), sum(gl.debit - gl.credit)
 					from `tabGL Entry` gl
 					inner join `tabTafsili Leaf Reference` ref on ref.tafsili_group = %(group)s
@@ -182,13 +183,15 @@ def party_vs_leaf(company, filters):
 						"types": tuple(connected),
 						**dates,
 					},
-				):
+				)
+				texts = leaf_texts(leaf for row in found for leaf in row[2:4])
+				for party_type, party, expected, actual, count, amount in found:
 					rows.append(
 						_row(
 							WARNING,
 							_(
 								"{0} {1} is connected to Tafsili account {2} but {3} postings carry {4}."
-							).format(_(party_type), party, expected, count, actual),
+							).format(_(party_type), party, texts[expected], count, texts[actual]),
 							account=account,
 							object_type=party_type,
 							object=party,
@@ -325,18 +328,20 @@ def master_state(company, filters):
 	for (doctype,) in pairs:
 		if not frappe.get_meta(doctype).has_field("disabled"):
 			continue
-		for leaf, master, leaf_disabled, master_disabled in frappe.db.sql(
+		found = frappe.db.sql(
 			f"""select leaf.name, ref.reference_name, leaf.disabled, m.disabled from `tabTafsili Leaf Reference` ref
 			inner join `tabTafsili Leaf` leaf on leaf.name = ref.parent
 			inner join `tab{doctype}` m on m.name = ref.reference_name
 			where leaf.company = %s and ref.reference_doctype = %s and leaf.disabled != m.disabled limit {LIMIT}""",  # nosec B608
 			(company, doctype),
-		):
+		)
+		texts = leaf_texts(row[0] for row in found)
+		for leaf, master, leaf_disabled, master_disabled in found:
 			rows.append(
 				_row(
 					INFO,
 					_("Tafsili account {0} is {1} but {2} {3} is {4}.").format(
-						leaf,
+						texts[leaf],
 						_("disabled") if leaf_disabled else _("enabled"),
 						_(doctype),
 						master,
@@ -371,19 +376,21 @@ def contrary_balances(company, filters):
 			column = f"tafsili_{number}"
 			if not frappe.db.has_column("GL Entry", column):
 				continue
-			for leaf, balance in frappe.db.sql(
+			found = frappe.db.sql(
 				f"""select gl.`{column}`, sum(gl.debit - gl.credit) bal from `tabGL Entry` gl
 				where gl.company = %(company)s and gl.account = %(account)s and gl.is_cancelled = 0
 					and gl.`{column}` is not null and gl.`{column}` != '' {clause}
 				group by gl.`{column}` having sum(gl.debit - gl.credit) {"< -" + str(tolerance(company)) if debit_nature else "> " + str(tolerance(company))}
 				order by abs(sum(gl.debit - gl.credit)) desc limit {LIMIT}""",  # nosec B608
 				{"company": company, "account": account, **dates},
-			):
+			)
+			texts = leaf_texts(row[0] for row in found)
+			for leaf, balance in found:
 				rows.append(
 					_row(
 						INFO,
 						_("Tafsili account {0} has a {1} balance on a {2} account.").format(
-							leaf,
+							texts[leaf],
 							_("credit") if debit_nature else _("debit"),
 							_("debit-nature") if debit_nature else _("credit-nature"),
 						),
@@ -413,17 +420,19 @@ def dormant_with_balance(company, filters):
 			column = f"tafsili_{number}"
 			if not frappe.db.has_column("GL Entry", column):
 				continue
-			for leaf, balance in frappe.db.sql(
+			found = frappe.db.sql(
 				f"""select gl.`{column}`, sum(gl.debit - gl.credit) from `tabGL Entry` gl
 				inner join `tabTafsili Leaf` leaf on leaf.name = gl.`{column}` and leaf.disabled = 1
 				where gl.company = %(company)s and gl.account = %(account)s and gl.is_cancelled = 0 {clause}
 				group by gl.`{column}` having abs(sum(gl.debit - gl.credit)) >= {tolerance(company)} limit {LIMIT}""",  # nosec B608
 				{"company": company, "account": account, **dates},
-			):
+			)
+			texts = leaf_texts(row[0] for row in found)
+			for leaf, balance in found:
 				rows.append(
 					_row(
 						INFO,
-						_("Disabled Tafsili account {0} still has a balance.").format(leaf),
+						_("Disabled Tafsili account {0} still has a balance.").format(texts[leaf]),
 						account=account,
 						object_type="Tafsili Leaf",
 						object=leaf,
@@ -464,7 +473,7 @@ def unbalanced_cancellations(company, filters):
 		column = f"tafsili_{number}"
 		if not frappe.db.has_column("GL Entry", column):
 			continue
-		for voucher_type, voucher_no, account, leaf, difference in frappe.db.sql(
+		found = frappe.db.sql(
 			f"""select gl.voucher_type, gl.voucher_no, gl.account, gl.`{column}`, sum(gl.debit - gl.credit)
 			from `tabGL Entry` gl
 			where gl.company = %(company)s and gl.is_cancelled = 1 {clause}
@@ -473,7 +482,9 @@ def unbalanced_cancellations(company, filters):
 			group by gl.voucher_type, gl.voucher_no, gl.account, gl.`{column}`
 			having abs(sum(gl.debit - gl.credit)) >= {tolerance(company)} limit {LIMIT}""",  # nosec B608
 			{"company": company, **dates},
-		):
+		)
+		texts = leaf_texts(row[3] for row in found)
+		for voucher_type, voucher_no, account, leaf, difference in found:
 			if not leaf or not rules.get_layers(account):
 				continue  # the empty side of a lost value is the same finding; a layer the account lacks is not ours
 			total = frappe.db.sql(
@@ -487,7 +498,7 @@ def unbalanced_cancellations(company, filters):
 					ERROR,
 					_(
 						"{0} {1} is cancelled but its rows do not cancel on Tafsili account {2} (layer {3})."
-					).format(_(voucher_type), voucher_no, leaf or _("(none)"), number),
+					).format(_(voucher_type), voucher_no, texts[leaf], number),
 					account=account,
 					object_type=voucher_type,
 					object=voucher_no,

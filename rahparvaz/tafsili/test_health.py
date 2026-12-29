@@ -10,6 +10,7 @@ from frappe.utils import nowdate
 from rahparvaz.memorandum.test_memorandum import _isolated
 from rahparvaz.tafsili import health
 from rahparvaz.tafsili import layers as rules
+from rahparvaz.tafsili.leaves import leaf_text
 from rahparvaz.tafsili.sample_data import COMPANY
 from rahparvaz.tafsili.test_layers import _group, _leaf, _plain_account, _set_layers
 from rahparvaz.tafsili.test_stages import _gl, _party_account, _persons
@@ -67,6 +68,10 @@ def run_checks():
 	_unchecked(receivable, party_type="Customer", party=customer, tafsili_1=leaves["loose"])
 	mismatches = _found("party_vs_leaf")
 	assert any(f["object"] == customer and f["count"] == 1 for f in mismatches), mismatches
+	named = [leaf_text(leaves["customer"]), leaf_text(leaves["loose"])]
+	assert all(" - " in text and text in str(mismatches) for text in named), (
+		"accounts are named by code and title"
+	)
 	_unchecked(receivable, party_type="Customer", party=customer, tafsili_1=leaves["customer"])
 	assert len(_found("party_vs_leaf")) == len(mismatches), "a posting that agrees is not reported"
 

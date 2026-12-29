@@ -22,6 +22,7 @@ from frappe import _
 from frappe.utils import cint
 
 from rahparvaz.tafsili import settings
+from rahparvaz.tafsili.leaves import leaf_text
 
 ALL = "All Leaves"
 ONLY = "Only Selected"
@@ -226,14 +227,14 @@ def check_values(company, account, values, layers=None):
 		if not identity:
 			return _("Tafsili account {0} does not exist.").format(leaf)
 		if identity.company != company:
-			return _("Tafsili account {0} belongs to another company.").format(leaf)
+			return _("Tafsili account {0} belongs to another company.").format(leaf_text(leaf))
 		if identity.group_disabled:
-			return _("The Tafsili group of Tafsili account {0} is disabled.").format(leaf)
+			return _("The Tafsili group of Tafsili account {0} is disabled.").format(leaf_text(leaf))
 		if identity.disabled:
-			return _("Tafsili account {0} is disabled.").format(leaf)
+			return _("Tafsili account {0} is disabled.").format(leaf_text(leaf))
 		if not layer.allows(identity.tafsili_group, leaf):
 			return _("Tafsili account {0} is not allowed in layer {1} of account {2}.").format(
-				leaf, number, account
+				leaf_text(leaf), number, account
 			)
 	return None
 

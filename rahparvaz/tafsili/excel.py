@@ -11,6 +11,7 @@ from frappe import _
 from frappe.utils import cint
 
 from rahparvaz.tafsili import connection, numbering, safety
+from rahparvaz.tafsili.leaves import leaf_text
 from rahparvaz.tafsili.text import normalize_digits, normalize_text
 
 HEADERS = ["Group Code", "Leaf Code", "Title", "Disabled", "Connected Masters"]
@@ -193,7 +194,9 @@ def _import_row(company, groups, cells):
 			)
 			if other and other != leaf.name:
 				frappe.throw(
-					_("{0} is already connected to Tafsili account {1} in this group.").format(token, other)
+					_("{0} is already connected to Tafsili account {1} in this group.").format(
+						token, leaf_text(other)
+					)
 				)
 			leaf.append("references", {"reference_doctype": doctype, "reference_name": name})
 			changed.append(token)
