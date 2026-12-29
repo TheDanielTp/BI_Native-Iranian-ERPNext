@@ -184,6 +184,13 @@ frappe.provide("rahparvaz.tafsili");
 		dialog.show();
 	};
 
+	// A new master with its first values. Frappe drops the fields that are not copied, among them the name of a cost
+	// center, a customer or a supplier, so the values are set again on the new record or its quick-entry dialog.
+	const new_master = (doctype, values) =>
+		frappe.new_doc(doctype, { ...values }, (target) =>
+			target.set_values ? target.set_values(values) : Object.assign(target, values)
+		);
+
 	// --- Leaf to master ---------------------------------------------------------------------------------------
 
 	T.leaf_dialog = async (leaf_doc) => {
@@ -275,7 +282,7 @@ frappe.provide("rahparvaz.tafsili");
 							doctype: values.doctype,
 						};
 						dialog.hide();
-						frappe.new_doc(values.doctype, result.values);
+						new_master(values.doctype, result.values);
 						return;
 					}
 				}

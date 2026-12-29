@@ -228,13 +228,18 @@ def run_leaf_side_check():
 			{"master_doctype": "Supplier"},
 			{"master_doctype": "Employee"},
 			{"master_doctype": "Cost Center"},
+			{"master_doctype": "Bank Account"},
 			{"master_doctype": "Project", "voucher_behavior": "Off"},
 		],
 	)
 	leaf = _leaf(COMPANY, group.name, "1", "Zz Conn Leaf Customer")
-	assert connection.master_options(leaf.name) == ["Customer", "Supplier", "Employee", "Cost Center"], (
-		"an Off row is not offered"
-	)
+	assert connection.master_options(leaf.name) == [
+		"Customer",
+		"Supplier",
+		"Employee",
+		"Cost Center",
+		"Bank Account",
+	], "an Off row is not offered"
 	# A customer needs only a name and a type: created at once, connected, the title is the leaf's.
 	made = connection.create_master(leaf.name, "Customer", customer_type="Individual")
 	assert made["status"] == "created"
@@ -250,14 +255,21 @@ def run_leaf_side_check():
 	assert form["status"] == "needs_form" and form["values"]["first_name"] == "Zz Conn Leaf Customer"
 	assert form["missing"], form
 	assert frappe.db.count("Employee") == before
-	# A cost center needs a parent: its form opens, with the company.
+	# A cost center goes under the company's root until somebody moves it.
 	center = connection.create_master(leaf.name, "Cost Center")
-	assert center["status"] == "needs_form" and center["values"].get("company") == COMPANY, center
+	assert center["status"] == "created", center
+	parent, is_group = frappe.db.get_value("Cost Center", center["name"], ["parent_cost_center", "is_group"])
+	assert not is_group and not frappe.db.get_value("Cost Center", parent, "parent_cost_center")
+	# A bank account builds its name on its bank: the form opens, as an account of the company.
+	bank = connection.create_master(leaf.name, "Bank Account")
+	assert bank["status"] == "needs_form" and bank["missing"] == ["bank"], bank
+	assert bank["values"]["is_company_account"] == 1 and "TypeError" not in bank["message"], bank
 	_expect_error(lambda: connection.create_master(leaf.name, "Warehouse"), "not set up")
 	# Linking an existing master: refused when it is connected to another leaf of the group, idempotent for this one.
 	other_leaf = _leaf(COMPANY, group.name, "2", "other")
 	_expect_error(
-		lambda: connection.link_master(other_leaf.name, "Customer", customer.name), "already connected"
+		lambda: connection.link_master(other_leaf.name, "Customer", customer.name),
+		"already connected to Tafsili account 9708/1 - Zz Conn Leaf Customer",
 	)
 	assert connection.link_master(leaf.name, "Customer", customer.name) is None
 	extra = _customer("Zz Conn Extra")

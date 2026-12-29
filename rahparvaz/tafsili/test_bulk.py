@@ -146,7 +146,11 @@ def run_create_masters_check():
 		COMPANY,
 		"9801",
 		"bulk masters",
-		masters=[{"master_doctype": "Customer"}, {"master_doctype": "Employee"}],
+		masters=[
+			{"master_doctype": "Customer"},
+			{"master_doctype": "Employee"},
+			{"master_doctype": "Cost Center"},
+		],
 	)
 	leaves = [_leaf(COMPANY, group.name, str(index + 1), f"{PREFIX}leaf {index}").name for index in range(4)]
 	run_name = bulk.start_create_masters(COMPANY, "Customer", group.name)
@@ -154,6 +158,9 @@ def run_create_masters_check():
 	run = frappe.get_doc("Tafsili Bulk Run", run_name)
 	assert run.done == 4 and run.status == "Completed", run.as_dict()
 	assert all(frappe.db.exists("Customer", {"customer_name": f"{PREFIX}leaf {index}"}) for index in range(4))
+	centers = bulk.start_create_masters(COMPANY, "Cost Center", group.name)
+	bulk.run(centers)
+	assert frappe.db.get_value("Tafsili Bulk Run", centers, ["done", "status"]) == (4, "Completed")
 	# Employees need their own form: nothing is made, each account is listed with the reason.
 	employees = bulk.start_create_masters(COMPANY, "Employee", group.name)
 	bulk.run(employees)

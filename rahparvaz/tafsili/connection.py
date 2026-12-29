@@ -332,15 +332,21 @@ def master_options(leaf):
 
 
 def master_values(doctype, title, company, customer_type=None):
-	"""The fields a master gets from a leaf's title (and company), before anything else is asked."""
+	"""The fields a master gets from a leaf's title (and company), before anything else is asked. It also gets what makes
+	it connectable, or the leaf could not be linked to it."""
 	info = registry.master_info(doctype)
-	values = {info["title_field"]: title}
+	values = {
+		field: value for field, value in info["eligible"].items() if not isinstance(value, (list, tuple))
+	}
+	values[info["title_field"]] = title
 	if info["company_field"]:
 		values[info["company_field"]] = company
 	if doctype in RECIPE_TYPES and customer_type:
 		values[RECIPE_TYPES[doctype][1]] = customer_type
 	if doctype == "Employee":
 		values["first_name"] = title
+	for field, find in (info.get("prefill") or {}).items():
+		values[field] = find(company)
 	return values
 
 
@@ -358,18 +364,37 @@ def create_master(leaf, doctype, customer_type=None):
 		return {"status": "needs_form", "values": values, "missing": [], "reason": "permission"}
 	master = frappe.new_doc(doctype)
 	master.update(values)
-	master, error = safety.run_in_savepoint("create_master", lambda: master.insert() or master)
+	empty = [
+		field.fieldname for field in master.meta.get("fields", {"reqd": 1}) if not master.get(field.fieldname)
+	]
+
+	def insert():
+		try:
+			return master.insert()
+		except TypeError as error:
+			# A master may build its name on a mandatory field before Frappe checks that it is there (Bank Account does).
+			if not empty:
+				raise
+			raise frappe.MandatoryError(f"{doctype}: {', '.join(empty)}") from error
+
+	made, error = safety.run_in_savepoint("create_master", insert)
 	if error is None:
-		doc.append("references", {"reference_doctype": doctype, "reference_name": master.name})
+		doc.append("references", {"reference_doctype": doctype, "reference_name": made.name})
 		doc.save()
-		return {"status": "created", "name": master.name}
+		return {"status": "created", "name": made.name}
 	# Whatever the master refused (a missing mandatory field, a parent to choose): its own form is the place to answer.
 	missing = (
 		[name for name in str(error).split(": ")[-1].split(", ") if name]
 		if isinstance(error, frappe.MandatoryError)
 		else []
 	)
-	return {"status": "needs_form", "values": values, "missing": missing, "message": str(error)}
+	message = str(error)
+	if missing:
+		fields = [master.meta.get_field(name) for name in missing]
+		message = _("Needs the master's own form for: {0}").format(
+			", ".join(_(field.label, context=doctype) for field in fields if field)
+		)
+	return {"status": "needs_form", "values": values, "missing": missing, "message": message}
 
 
 def link_master(leaf, doctype, name):

@@ -45,7 +45,7 @@ setup_wizard_requires = "/assets/rahparvaz/js/setup_wizard.js?v=20261215-1"
 
 app_include_js = [
 	"/assets/rahparvaz/js/tafsili_entry.js?v=20261020-4",
-	"/assets/rahparvaz/js/tafsili_masters.js?v=20261103-1",
+	"/assets/rahparvaz/js/tafsili_masters.js?v=20261228-1",
 	"/assets/rahparvaz/js/ledger_navigation.js",
 	"/assets/rahparvaz/js/statement_filters.js?v=20261213-1",
 	"/assets/rahparvaz/js/statement_switcher.js?v=20261215-2",
