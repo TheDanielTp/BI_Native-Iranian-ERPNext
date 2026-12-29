@@ -8485,3 +8485,6 @@ Offered as the description of a voucher row on this account is typed. The descri
 Account Standard Description,شرح استاندارد حساب
 Row Description,شرح ردیف
 Choose File,انتخاب فایل
+The check {0} could not run; see the Error Log.,بررسی {0} انجام نشد؛ گزارش خطا را ببینید.
+"Set when the operations of this cost center (and those under it) are classified as discontinued. Statements ending on or after this date present their results as discontinued operations, for every period shown (Iranian Accounting Standard 31).",تاریخی را وارد کنید که عملیات این مرکز هزینه (و مراکز زیر آن) متوقف‌شده طبقه‌بندی شده است. صورت‌هایی که در این تاریخ یا پس از آن پایان می‌یابند، نتایج آن را در همهٔ دوره‌های نمایش‌داده‌شده به‌عنوان عملیات متوقف‌شده ارائه می‌کنند (استاندارد حسابداری ۳۱).
+Needs the master's own form for: {0},برای این موارد به فرم خودِ اصل نیاز دارد: {0}
