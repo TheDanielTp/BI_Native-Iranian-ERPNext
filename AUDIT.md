@@ -707,6 +707,13 @@ You approved both parts in the theme session ("Yes to both, put it live").
 - **Checks, nothing saved or reviewed:** checksums of GL entries, journal entries and their rows, payment entries, memorandum entries, accounts and Tafsili accounts are the same, and so are the number, status and trail of all 13,983 register entries. The screen lists the open vouchers of every company (Fund 3,380, agency 4,701, Falagh 656, Pars 406, Veresk 34) and opens one with its rows and Tafsili. The voucher form, the printed document and the settings work in Persian. No new console errors, live updates connected, Error Log at 14 with nothing new.
 - **Rollback:** back to `a5bca97` and a restart, only while no voucher is Reviewed: the old code does not know that status.
 
+**Deploy of 2026-12-29: review screen and accounting document print (`rahparvaz` `2d95627`).** You approved it in the research session: "Yes, deploy both", and "Include it" for the description line (both checked there).
+- **What changed:** the review screen shows earlier years when the current one has nothing waiting (it opened empty for the Fund, Falagh and Pars). The printed accounting document (سند حسابداری) has a table of its own for memorandum rows, with their totals; a voucher with only such rows printed an empty table before. A line at the top shows the voucher's description.
+- **Tests (research session, on `hk-test`):** 351 site tests and 46 form tests pass; its older suites give 28 of 41, as before.
+- **Deploy:** backup `20261229_140015`, kept in `development/kept-backups/20261229-before-review-print-fixes/`. Fast-forward `994af7d` to `2d95627`. No migrate: no DocType, field or patch changed, so only the print format was loaded, with `frappe.reload_doc`, the import a migrate runs. Its layout was compared with the file. Restart at 10:34 UTC; the web answered at 10:43.
+- **Checks, nothing saved or reviewed:** the review screen opens for the Fund with 3,380 vouchers. Printed on screen: a voucher with both kinds of rows and one with memorandum rows only. One voucher of every type, live and cancelled, prints. Checksums, register entries and the Error Log are the same as before.
+- **Rollback:** `994af7d`, load the same print format again, restart.
+
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
 - every money column at `decimal(30,9)`, the closing voucher types and the Account title setting in place, and the register on;
