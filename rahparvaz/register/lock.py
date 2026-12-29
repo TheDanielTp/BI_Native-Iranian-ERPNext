@@ -280,14 +280,16 @@ def lock_info(company, posting_date):
 
 @frappe.whitelist()
 def submit_with_reason(doctype, name, reason):
-	"""The changer submits a voucher dated in a locked range: the reason goes to the register's trail."""
+	"""The changer submits a voucher dated in a locked range, or outside the posting sources of its accounts: the reason goes to
+	the register's trail."""
 	frappe.has_permission(doctype, "submit", name, throw=True)
 	if not (reason or "").strip():
 		frappe.throw(_("Give the reason."))
 	frappe.flags.register_reason = reason
 	try:
 		doc = frappe.get_doc(doctype, name)
-		doc.submit()
+		# Not submit(): a Journal Entry of more than 100 rows would go to a background job, which doesn't have the reason.
+		doc._submit()
 	finally:
 		frappe.flags.register_reason = None
 	return doc.docstatus

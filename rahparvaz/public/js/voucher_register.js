@@ -1,10 +1,12 @@
 // The voucher register on every voucher's form: its document number and status, the review and taking it back
-// (register/review.py), the changer's reasoned cancel, and for a draft dated in a locked range (register/lock.py) the
-// changer's reasoned submit.
+// (register/review.py), the changer's reasoned cancel, and for a draft dated in a locked range (register/lock.py) or outside
+// the posting sources of its accounts (accounting/posting_sources.py) the changer's reasoned submit.
+frappe.provide("rahparvaz.register");
+
 $(document).on("form-refresh", async (_event, frm) => {
 	if (!frm || !frm.doc || frm.is_new()) return;
 	if (frm.doc.docstatus === 0) {
-		locked_range(frm);
+		draft_notices(frm);
 		return;
 	}
 	if (["Voucher Register Entry", "Voucher Register Counter"].includes(frm.doctype)) return;
@@ -87,36 +89,57 @@ function review_buttons(frm, info) {
 	);
 }
 
-async function locked_range(frm) {
+// Why a draft would be refused when it is submitted, before anyone tries.
+async function draft_notices(frm) {
 	if (!frm.meta.is_submittable || !frm.doc.company || !frm.doc.posting_date) return;
-	let why = null;
-	try {
-		why = await frappe.xcall("rahparvaz.register.lock.lock_info", {
+	const { doctype, name } = frm.doc;
+	const ask = (method, args) => frappe.xcall(method, args).catch(() => null);
+	const [locked, sources] = await Promise.all([
+		ask("rahparvaz.register.lock.lock_info", {
 			company: frm.doc.company,
 			posting_date: frm.doc.posting_date,
-		});
-	} catch (error) {
-		return;
-	}
-	if (!why) return;
-	frm.dashboard.add_comment(why, "orange", true);
+		}),
+		doctype === "Journal Entry"
+			? ask("rahparvaz.accounting.posting_sources.draft_info", { name })
+			: null,
+	]);
+	// The form has moved on to another document meanwhile.
+	if (frm.doc.name !== name) return;
+	if (locked) frm.dashboard.add_comment(frappe.utils.escape_html(locked), "orange", true);
+	if (sources)
+		frm.dashboard.add_comment(
+			sources.map(frappe.utils.escape_html).join("<br>"),
+			"orange",
+			true
+		);
+	if (!locked && !sources) return;
 	frm.add_custom_button(
 		__("Submit with a Reason"),
-		() => {
-			frappe.prompt(
-				{ fieldname: "reason", fieldtype: "Small Text", label: __("Reason"), reqd: 1 },
-				async ({ reason }) => {
-					await frappe.xcall("rahparvaz.register.lock.submit_with_reason", {
-						doctype: frm.doctype,
-						name: frm.doc.name,
-						reason,
-					});
-					frm.reload_doc();
-				},
-				__("This voucher is dated in a locked period"),
-				__("Submit")
-			);
-		},
+		() => rahparvaz.register.submit_with_reason({ doctype, name }),
 		__("Register")
 	);
 }
+
+// Also the button of the refusal itself (accounting/posting_sources.py).
+rahparvaz.register.submit_with_reason = ({ doctype, name }) => {
+	frappe.hide_msgprint();
+	const frm = window.cur_frm;
+	const open = frm && frm.doctype === doctype && frm.doc.name === name;
+	if (open && frm.is_dirty()) {
+		frappe.msgprint(__("Save the voucher first."));
+		return;
+	}
+	frappe.prompt(
+		{ fieldname: "reason", fieldtype: "Small Text", label: __("Reason"), reqd: 1 },
+		async ({ reason }) => {
+			await frappe.xcall("rahparvaz.register.lock.submit_with_reason", {
+				doctype,
+				name,
+				reason,
+			});
+			if (open) frm.reload_doc();
+		},
+		__("Submit with a Reason"),
+		__("Submit")
+	);
+};

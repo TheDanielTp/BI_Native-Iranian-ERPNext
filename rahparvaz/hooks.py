@@ -95,6 +95,7 @@ doctype_js = {
 		"public/js/memorandum_account.js",
 		"public/js/account_classification.js",
 		"public/js/account_nature.js",
+		"public/js/account_posting_sources.js",
 	],
 	"Journal Entry": [
 		"public/js/tafsili_journal_entry.js",
@@ -223,6 +224,7 @@ doc_events = {
 			"rahparvaz.accounting.nature.apply_inheritance",
 			"rahparvaz.accounting.nature.validate_settings",
 			"rahparvaz.financial_reporting.cash_flow.apply_inheritance",
+			"rahparvaz.accounting.posting_sources.apply_inheritance",
 			"rahparvaz.accounting.charts.validate_account_role",
 		],
 		"on_update": [
@@ -230,6 +232,7 @@ doc_events = {
 			"rahparvaz.financial_reporting.inheritance.propagate_classification",
 			"rahparvaz.accounting.nature.propagate",
 			"rahparvaz.financial_reporting.cash_flow.propagate",
+			"rahparvaz.accounting.posting_sources.propagate",
 		],
 		"before_rename": "rahparvaz.tafsili.account_layers.before_rename_account",
 		"after_rename": "rahparvaz.accounting.nature.clear_cache",
@@ -295,8 +298,10 @@ doc_events = {
 	"*": {
 		"before_cancel": "rahparvaz.register.status.before_cancel",
 		"before_update_after_submit": "rahparvaz.register.status.before_update_after_submit",
-		# Account nature (accounting/nature.py): checked once the voucher's ledger rows exist; a cancel only warns.
+		# Posting sources (accounting/posting_sources.py) and account nature (accounting/nature.py): checked once the voucher's
+		# ledger rows exist; a cancel only warns about the nature.
 		"on_submit": [
+			"rahparvaz.accounting.posting_sources.check_voucher",
 			"rahparvaz.accounting.nature.check_voucher",
 			"rahparvaz.register.lock.mark_locked_postings",
 		],

@@ -335,7 +335,12 @@ frappe.provide("rahparvaz.voucher_entry");
 		const title = answer.from_date
 			? __("Account Balance from {0} to {1}", [date(answer.from_date), date(answer.date)])
 			: __("Account Balance on {0}", [date(answer.date)]);
-		return `${panel_heading(false, title)}
+		const only_from = answer.only_from
+			? `<div class="small mt-1" style="color: var(--text-on-orange);">${escape(
+					__("This account takes postings only from: {0}", [answer.only_from])
+			  )}</div>`
+			: "";
+		return `${panel_heading(false, title)}${only_from}
 			<div style="overflow-x: auto;">
 				<table class="table table-bordered small mt-1 mb-0" style="white-space: nowrap;">
 					<thead><tr>

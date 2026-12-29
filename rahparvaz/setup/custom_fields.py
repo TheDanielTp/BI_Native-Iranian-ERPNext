@@ -18,6 +18,7 @@ def definitions():
 		reporting(),
 		nature(),
 		cash_flow(),
+		posting_sources(),
 		standard_descriptions(),
 		account_role(),
 		register_lock(),
@@ -324,9 +325,63 @@ def cash_flow():
 	}
 
 
+def posting_sources():
+	"""Which parts of the system may post to an account (accounting/posting_sources.py)."""
+	from rahparvaz.accounting import posting_sources as ps
+	from rahparvaz.financial_reporting import cash_flow as cf
+
+	restricted = f"eval:doc.{ps.RESTRICT_FIELD}"
+	ticks = [
+		{
+			"fieldname": ps.SOURCE_FIELDS[source],
+			"label": ps.LABELS[source],
+			"fieldtype": "Check",
+			"depends_on": restricted,
+		}
+		for source in ps.SOURCES
+	]
+	half = len(ticks) // 2
+	fields = [
+		{
+			"fieldname": "rahparvaz_sources_section",
+			"label": "Posting Sources",
+			"fieldtype": "Section Break",
+			"collapsible": 1,
+			"depends_on": "eval:!doc.is_memorandum",
+		},
+		{
+			"fieldname": ps.RESTRICT_FIELD,
+			"label": "Take Postings Only from Ticked Sources",
+			"fieldtype": "Check",
+			"description": (
+				"Unticked: any voucher may post to this account. Ticked: only the sources ticked here may. Openings, closings "
+				"and entries the system makes by itself always may. Set it on a Kol account; its Moein accounts take it."
+			),
+		},
+		*ticks[:half],
+		{"fieldname": "rahparvaz_sources_column", "fieldtype": "Column Break"},
+		*ticks[half:],
+		{
+			"fieldname": ps.OWN_FIELD,
+			"label": "Own Posting Sources",
+			"fieldtype": "Check",
+			"depends_on": "eval:doc.parent_account && !doc.is_memorandum",
+			"description": (
+				"Unticked: the posting sources come from the parent account and follow it. Ticked: they were set on this "
+				"account and stay. Untick to take the parent's again."
+			),
+		},
+	]
+	previous = cf.OWN_FIELD
+	for field in fields:
+		field["insert_after"] = previous
+		previous = field["fieldname"]
+	return {"Account": fields}
+
+
 def standard_descriptions():
 	"""The ready texts for the description of an account's voucher rows (voucher_entry/descriptions.py)."""
-	from rahparvaz.financial_reporting import cash_flow as cf
+	from rahparvaz.accounting import posting_sources as ps
 	from rahparvaz.voucher_entry import descriptions
 
 	return {
@@ -335,7 +390,7 @@ def standard_descriptions():
 				"fieldname": "rahparvaz_standard_descriptions_section",
 				"label": "Standard Descriptions",
 				"fieldtype": "Section Break",
-				"insert_after": cf.OWN_FIELD,
+				"insert_after": ps.OWN_FIELD,
 				"collapsible": 1,
 			},
 			{

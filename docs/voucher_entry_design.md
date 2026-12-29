@@ -33,7 +33,8 @@ The row's description («شرح») is now a column of both tables. A person who 
    voucher, a draft and a submitted one. Income and expense accounts count from the start of the fiscal year. Memorandum accounts
    are read from the memorandum ledger. It shows only to people who may read the ledger.
 5. **A balance against the account's nature is marked in the panel**, on the line where the nature is controlled. It is a sign,
-   not a rule: HK-A3's check decides when the voucher is submitted.
+   not a rule: HK-A3's check decides when the voucher is submitted. The same goes for an account that takes nothing entered by
+   hand: the panel names what it takes (HK-A6, `docs/posting_sources_design.md`).
 6. **Standard descriptions are suggestions**, kept on accounts so that each company has its own. A group's texts reach every
    account below it. A company made from another company's chart gets them too.
 7. **A copy keeps descriptions, Tafsili accounts, parties, cost centers and projects.** It leaves out what ties the original to

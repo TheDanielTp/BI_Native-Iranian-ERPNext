@@ -6616,7 +6616,6 @@ Use Submit with a Reason on the voucher.,از «ثبت با ذکر دلیل» ر
 Locked Period,دوره قفل‌شده
 posted into a locked period: {0},ثبت در دوره قفل‌شده: {0}
 Submit with a Reason,ثبت با ذکر دلیل
-This voucher is dated in a locked period,تاریخ این سند در دوره قفل‌شده است
 Make the Year Final After the Opening,قطعی کردن سال پس از افتتاحیه
 "Ticked: once the next year is opened, every document of the closed year is made permanent and the year final in the voucher register, so nothing more is posted into it. Reversing the closing reopens it (a System Manager only).",با تیک: پس از افتتاحیه سال بعد، همه اسناد سال بسته‌شده دائم و سال در دفتر ثبت اسناد قطعی می‌شود تا دیگر سندی در آن ثبت نشود. برگشت اختتامیه آن را دوباره باز می‌کند (فقط مدیر سیستم).
 Year Made Final by This Closing,سال با همین اختتامیه قطعی شده است
@@ -8533,3 +8532,31 @@ The check {0} could not run; see the Error Log.,بررسی {0} انجام نشد
 "Set when the operations of this cost center (and those under it) are classified as discontinued. Statements ending on or after this date present their results as discontinued operations, for every period shown (Iranian Accounting Standard 31).",تاریخی را وارد کنید که عملیات این مرکز هزینه (و مراکز زیر آن) متوقف‌شده طبقه‌بندی شده است. صورت‌هایی که در این تاریخ یا پس از آن پایان می‌یابند، نتایج آن را در همهٔ دوره‌های نمایش‌داده‌شده به‌عنوان عملیات متوقف‌شده ارائه می‌کنند (استاندارد حسابداری ۳۱).
 Needs the master's own form for: {0},برای این موارد به فرم خودِ اصل نیاز دارد: {0}
 You do not have permission to create {0} records.,شما اجازهٔ ایجاد «{0}» را ندارید.
+Posting Sources,منابع مجاز ثبت
+Take Postings Only from Ticked Sources,ثبت فقط از منابع انتخاب‌شده
+"Unticked: any voucher may post to this account. Ticked: only the sources ticked here may. Openings, closings and entries the system makes by itself always may. Set it on a Kol account; its Moein accounts take it.",بدون تیک: هر سندی می‌تواند در این حساب ثبت شود. با تیک: فقط اسناد منابعی که اینجا انتخاب شده‌اند ثبت می‌شوند. اسناد افتتاحیه و اختتامیه و سندهایی که سیستم خودش می‌سازد همیشه ثبت می‌شوند. آن را روی حساب کل تعیین کنید؛ حساب‌های معین آن را می‌گیرند.
+Vouchers Entered by Hand,اسناد دستی
+"Receipts, Payments and Cheques",دریافت، پرداخت و چک
+Sales Documents,اسناد فروش
+Purchase Documents,اسناد خرید
+Stock Documents,اسناد انبار
+Fixed Asset Documents,اسناد دارایی ثابت
+Payroll and Personnel Documents,اسناد حقوق و کارکنان
+Other Documents,اسناد دیگر
+"Openings, Closings and System Entries",افتتاحیه، اختتامیه و سندهای سیستمی
+Imported Vouchers,اسناد واردشده
+Own Posting Sources,منابع مجاز ثبت اختصاصی
+Unticked: the posting sources come from the parent account and follow it. Ticked: they were set on this account and stay. Untick to take the parent's again.,بدون تیک: منابع مجاز ثبت از حساب بالادست گرفته می‌شود و از آن پیروی می‌کند. با تیک: روی همین حساب تعیین شده و ثابت می‌ماند. برای گرفتن دوباره تنظیمات حساب بالادست، تیک را بردارید.
+{0}: {1} is not a posting source ({2}).,{0}: «{1}» منبع ثبت نیست ({2}).
+Account {0} takes postings only from: {1}.,در حساب {0} فقط این منابع ثبت می‌کنند: {1}.
+This voucher counts as: {0}.,منبع این سند: {0}.
+"Only {0} can post it anyway, with a reason.",فقط {0} می‌تواند با ذکر دلیل آن را ثبت کند.
+posted outside the posting sources of {0} ({1}): {2},ثبت خارج از منابع مجاز {0} ({1}): {2}
+This account takes postings only from: {0},در این حساب فقط این منابع ثبت می‌کنند: {0}
+Save the voucher first.,ابتدا سند را ذخیره کنید.
+Account Posting Sources,منابع ثبت حساب‌ها
+Choose the company and the period.,شرکت و دوره را انتخاب کنید.
+Outside the Sources,خارج از منابع مجاز
+All sources,همه منابع
+Takes Postings From,منابع مجاز
+Posting Source,منبع ثبت

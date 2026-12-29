@@ -12,18 +12,19 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, getdate, nowdate
 
-from rahparvaz.accounting import nature
+from rahparvaz.accounting import nature, posting_sources
 from rahparvaz.memorandum import posting as memorandum_ledger
 from rahparvaz.tafsili import settings
 from rahparvaz.tafsili.leaves import leaf_labels
 
 
 def row_balances(company, account, posting_date=None, voucher=None, party_type=None, party=None, leaves=None):
-	"""{"date", "from_date", "lines": [{"title", "match", "balance", "nature"}]}.
+	"""{"date", "from_date", "only_from", "lines": [{"title", "match", "balance", "nature"}]}.
 
 	``match`` holds the row fields that narrow the line down (none for the account itself): the form adds to the line's balance
 	the rows of the voucher that have the same values. ``leaves`` is {layer: Tafsili account}. ``nature`` is given on the line
-	that the account's nature is about, so that a balance on the wrong side can be marked.
+	that the account's nature is about, so that a balance on the wrong side can be marked. ``only_from`` names the posting sources
+	of an account that takes no voucher entered by hand.
 	"""
 	info = frappe.get_cached_value(
 		"Account",
@@ -73,7 +74,14 @@ def row_balances(company, account, posting_date=None, voucher=None, party_type=N
 		line["nature"] = None
 	if not memorandum:
 		_add_nature(account, leaves, lines)
-	return {"date": date, "from_date": from_date, "lines": lines}
+	return {"date": date, "from_date": from_date, "only_from": _only_from(account), "lines": lines}
+
+
+def _only_from(account):
+	allowed = posting_sources.restrictions([account]).get(account)
+	if allowed is None or posting_sources.MANUAL in allowed:
+		return None
+	return posting_sources.sources_text(allowed)
 
 
 def _ledger_balances(account, date, from_date, voucher, matches):
