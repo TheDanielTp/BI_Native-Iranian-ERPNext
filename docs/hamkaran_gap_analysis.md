@@ -3,7 +3,7 @@
 Status: **v4, 2026-12-13; reviewed against the live site 2026-12-26.** Revised and agreed after an independent review (four rounds).
 Phase 1 is built and live, except the electronic commercial books file, which waits for the official specification (Progress and
 the review below). §4.6 holds what was agreed with the payroll session on 2026-12-15, approved by the owner the same day; the
-payroll session is building its side. The owner started phase 2 on 2026-12-26 with HK-T2a, live since 2026-12-28; HK-A18 is built.
+payroll session is building its side. The owner started phase 2 on 2026-12-26 with HK-T2a, live since 2026-12-28; HK-A18 is live since 2026-12-29.
 Phase 3 waits for the owner's approval.
 
 ## Progress
@@ -39,7 +39,7 @@ session's order of work is in its design (§15.4 to §15.6).
 | HK-A11 chart templates, account roles, wizard | Phase 1b. Live since 2026-12-25: four activity templates in ERPNext's wizard and Company form, the account roles, the Chart Readiness report, a company from an existing one, the wizard's Jalali year, and the payroll roles of HK-P4. Tests: `accounting.charts.test_charts` (36, with the VAT seed). The setup wizard itself has not been run in a browser. |
 | HK-X1 VAT seed | The seed part, with HK-A11. Live since 2026-12-25, for new companies only. The invoice-level part stays in phase 2 with roadmap E. |
 | HK-T2a cheque completion | Phase 2, started by the owner on 2026-12-26. Live since 2026-12-28 (`1f4da28`; the patch `fill_cheque_details` filled the two cheques there, and the books did not change). No step has been posted on the live site yet, and no company there has named the new accounts:<br>• legal action with its route, write-off, taking a cheque back from the bank, an endorsed cheque that bounced;<br>• the agreement date, used wherever the due date decided something;<br>• the term, with long-term accounts that are non-current, and the move to current at the reporting date (Cheque Statement, and a year-end check);<br>• the nature (normal or guarantee);<br>• two steps that post nothing;<br>• undo restores exactly what a step changed.<br>Design and choices: `cheque_design.md` section 5. Tests: `cheque.test_lifecycle` (35) and one in `accounting.charts.test_charts`, on the Statement of Financial Position itself. Checked in the browser in Persian. |
-| HK-A18 voucher entry aids | Phase 2, started by the owner on 2026-12-28 and built the same day on branch `claude/awesome-kowalevski-3c00ac`; **not live yet**:<br>• the balancing amount (button, F8);<br>• the balance panel of the row in hand, with its party and Tafsili accounts;<br>• standard descriptions on accounts, offered as a row's description is typed;<br>• copying a voucher with its descriptions, rows from another voucher, swapping debit and credit;<br>• rows from Excel, checked before they are added, and to Excel.<br>The aids only fill the form. Design and choices: `voucher_entry_design.md`. Tests: `voucher_entry.test_voucher_entry` and `tests/test_voucher_entry.cjs`. Checked in the browser in Persian. The deploy needs a migrate. |
+| HK-A18 voucher entry aids | Phase 2, started by the owner on 2026-12-28. Live since 2026-12-29 (`af7f223`; the books did not change):<br>• the balancing amount (button, F8);<br>• the balance panel of the row in hand, with its party and Tafsili accounts;<br>• standard descriptions on accounts, offered as a row's description is typed;<br>• copying a voucher with its descriptions, rows from another voucher, swapping debit and credit;<br>• rows from Excel, checked before they are added, and to Excel.<br>The aids only fill the form. Design and choices: `voucher_entry_design.md`. Tests: `voucher_entry.test_voucher_entry` and `tests/test_voucher_entry.cjs`. Checked in the browser in Persian. No company has written standard descriptions yet. |
 
 Faults of the cheque module found while building HK-T2a, all fixed with it: a cancelled cheque could not be amended; the open-cheque
 sheet refused «برگشت‌خورده», and a second cheque when it had no Tafsili column; a step trusted the form's copy of the cheque, with
@@ -55,7 +55,7 @@ copied along), and a duplicated row of an unbalanced voucher got both a debit an
 |---|---|---|
 | Phase 1a | HK-A25, HK-A3, HK-A13, HK-A7's books run, prints and audit workbook; HK-P2, HK-P3 | HK-A7's electronic books file (official specification, Q7) |
 | Phase 1b | HK-A24, HK-A10, HK-A11, HK-X1's seed | — |
-| Phase 2 | HK-T2a, since 2026-12-28 (nothing on the day of the review) | HK-A18, built and not live; the rest, none of it P1 |
+| Phase 2 | HK-T2a, since 2026-12-28, and HK-A18, since 2026-12-29 (nothing on the day of the review) | the rest, none of it P1 |
 | Phase 3 | nothing | all of it |
 | HR and payroll (payroll session) | HK-H1, H2, H12, H4 and HK-P1 (slice 5b); H7's suspension and return (7a); H6 (7c); its checks for HK-P2 and HK-P3 | H9 (7d); H5, H7's two-step approval, H10, H13 (7e); H8 and HK-P6 (first real bank format); H3 (needs HK-X2); H14; HK-P4's offer, which could start now that HK-A11 is live; HK-P5 (HK-D1); HK-P7 (HK-N5) |
 
@@ -641,7 +641,7 @@ The dependency order holds:
 **Phase 2: value, controls and treasury**, in this order:
 1. HK-T2a cheque completion (M): priority P1, first in phase 2. It needs nothing from 1b. Built 2026-12-26, live 2026-12-28.
 2. HK-A1 level-ordered report (+ HK-A14), after AUDIT step 14.
-3. HK-A2 drill screen and HK-A18 entry aids (HK-A18 built 2026-12-28, before HK-A1, which waits).
+3. HK-A2 drill screen and HK-A18 entry aids (HK-A18 live 2026-12-29, before HK-A1, which waits).
 4. HK-A5 reviewer status; HK-A4 monthly periods after the H-18 fix.
 5. HK-A6 posting sources; HK-A9 aging.
 6. HK-T1 reasons; HK-T10 role mapping; HK-T3 guarantee instruments; HK-T4 cheque books; HK-T5 petty cash; HK-T6 unidentified deposits;

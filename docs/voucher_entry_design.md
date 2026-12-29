@@ -1,6 +1,6 @@
 # Voucher entry aids (HK-A18)
 
-Built 2026-12-28, the owner's go-ahead of the same day. Part of roadmap track T3 (fast voucher entry). Code: `rahparvaz/voucher_entry/`
+Built 2026-12-28, the owner's go-ahead of the same day; live since 2026-12-29. Part of roadmap track T3 (fast voucher entry). Code: `rahparvaz/voucher_entry/`
 (server), `public/js/voucher_entry.js` (form), `tafsili/sheet.py` (the Excel parser shared with the opening balances).
 
 One rule holds for all of them: **an aid only fills the form.** No server call here saves anything, and what an aid filled is
