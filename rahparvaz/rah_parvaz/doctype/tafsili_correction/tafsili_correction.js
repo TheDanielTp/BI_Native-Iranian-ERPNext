@@ -4,17 +4,28 @@ frappe.ui.form.on("Tafsili Correction", {
 		frm.set_query("from_leaf", leaf_query);
 		frm.set_query("to_leaf", () => ({ filters: { company: frm.doc.company, disabled: 0 } }));
 	},
+	// An account of another company goes. One that fits stays: an account's own Merge, Move and Replace buttons open this
+	// form with the account filled in, and the company field may report its value after that.
 	company(frm) {
-		frm.set_value({ from_leaf: null, to_leaf: null });
+		["from_leaf", "to_leaf"].forEach(async (field) => {
+			const leaf = frm.doc[field];
+			if (!leaf) return;
+			const { message } = await frappe.db.get_value("Tafsili Leaf", leaf, "company");
+			if (frm.doc[field] === leaf && (message || {}).company !== frm.doc.company)
+				frm.set_value(field, null);
+		});
 	},
 	refresh(frm) {
+		frm.preview_hint?.remove(); // the first save refreshes the form twice
 		if (frm.doc.docstatus === 0 && !frm.is_new()) {
-			frm.add_custom_button(__("Preview postings"), async () => {
-				await frm.save();
-				await frm.call("build_preview");
-				frm.reload_doc();
+			frm.add_custom_button(__("Preview postings"), () => {
+				if (!frm.is_dirty()) return preview(frm);
+				// Not awaited: Frappe's save never settles when a mandatory field is empty, and the button would spin.
+				frm.save("Save", (r) => {
+					if (!r.exc) preview(frm);
+				});
 			});
-			frm.dashboard.set_headline(
+			frm.preview_hint = frm.dashboard.set_headline(
 				frm.doc.line_count
 					? __(
 							"{0} postings listed, {1} blocked. Untick the ones to leave alone, then submit.",
@@ -27,6 +38,11 @@ frappe.ui.form.on("Tafsili Correction", {
 	},
 });
 
+async function preview(frm) {
+	await frm.call({ doc: frm.doc, method: "build_preview", freeze: true });
+	frm.reload_doc();
+}
+
 // The tie-out: for every account and layer, what each Tafsili account carried before and after.
 function render_tie_out(frm) {
 	if (!frm.doc.tie_out) return;
@@ -37,6 +53,7 @@ function render_tie_out(frm) {
 		return;
 	}
 	const rows = (figures) => Object.entries(figures || {});
+	const texts = (frm.doc.__onload && frm.doc.__onload.leaf_texts) || {};
 	const table = (title, figures) =>
 		figures && Object.keys(figures).length
 			? `<h6>${title}</h6><table class="table table-bordered table-sm"><thead><tr><th>${__(
@@ -53,7 +70,6 @@ function render_tie_out(frm) {
 							texts[leaf] || leaf
 						)}</td><td>${format_currency(debit)}</td><td>${format_currency(
 							credit
-	const texts = (frm.doc.__onload && frm.doc.__onload.leaf_texts) || {};
 						)}</td></tr>`;
 					})
 					.join("") +
