@@ -687,6 +687,17 @@ You approved both parts in the theme session ("Yes to both, put it live").
 - **Checks, nothing saved:** the button balanced a two-row voucher; the panel's balance of account 60208 equals the ledger's sum; a submitted imported voucher offers «کپی سند», and the copy has all 14 rows with their texts and no import mark; an account shows «شرح‌های استاندارد». Console clean, live updates connected, Error Log at 14 with nothing new.
 - **To do by hand:** the Administrator login has its own saved column layout for the voucher table, so «شرح» does not show there until it is added with the table's gear. On a narrow screen the balance panel runs past the edge of the form (sent to the research session).
 
+**Deploy of 2026-12-29: Tafsili fixes T-8 and T-10 to T-22 (`rahparvaz` `160c236`).** You asked for the fixes with "Fix all 11" and answered "Yes, put them live" to "Put the Tafsili fixes live once the short recheck passes?" in this session.
+- **What was wrong and is fixed:**
+  - Correction form: the preview did nothing on a saved, unchanged form (T-16); an account's Merge, Move and Replace buttons sometimes lost the account (T-19); the hint showed twice (T-20).
+  - Masters made from an account: cost centers were never made (T-10), a bank account showed a TypeError (T-11), forms opened without the name (T-15), a person without the right got no message (T-21), an asset's reason was empty (T-22).
+  - A submitted row moved to a cost center with an allocation was refused (T-12). A row moved to an account that does not take its Tafsili account kept it (T-13), a typed one too.
+  - Search in small groups missed short words once the site had 20,000 accounts (T-14). Messages, the tie-out and the health check showed random names (T-17). Three texts had no Persian (T-8). T-18 was already fixed by the cheque completion.
+- **Tests:** the Tafsili verification session found the defects, retested all of them on its own site, and ran a short recheck of the final version: 16 of 16 suites and the screens. Here: 49 of 49 checks and 38 form tests. One unit test fails with and without this change (`test_first_invoice_payment_and_cheque`, a fiscal year left in a cache); the research session has the fix on its branch.
+- **Deploy:** backup `20261229_120514`, kept in `development/kept-backups/20261229-before-tafsili-fixes/`. Fast-forward `72ff6e6` to `160c236`. No migrate and no build: no schema or patch file changed. Restart at 08:48 UTC; the web answered at 08:57.
+- **Checks, nothing saved:** the table checksums of GL entries, journal entries and their rows, payment entries, register entries, memorandum entries, accounts and Tafsili accounts are the same as before. Replace on an agency bank account opens the correction with the account filled in. Every company has a root cost center for new ones. The agency's health check gives 105 findings, none with a random name. Live updates connected, Error Log at 14 with nothing new.
+- **Open:** gap G-F1, corrections while ERPNext's immutable ledger is on, needs its own plan.
+
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
 - every money column at `decimal(30,9)`, the closing voucher types and the Account title setting in place, and the register on;
