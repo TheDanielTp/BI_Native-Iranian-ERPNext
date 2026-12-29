@@ -620,6 +620,8 @@ class TestFirstDocuments(IntegrationTestCase):
 		except FiscalYearError:
 			frappe.clear_messages()
 		year = to_jalali(nowdate()).year
+		# The test's rollback takes the year back, but not ERPNext's cached list of years: the next test would find it there.
+		self.addCleanup(frappe.cache.delete_value, "fiscal_years")
 		frappe.get_doc(
 			{
 				"doctype": "Fiscal Year",
