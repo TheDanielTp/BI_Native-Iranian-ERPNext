@@ -2,6 +2,7 @@
 
 import frappe
 from frappe import _
+from frappe.utils import get_fullname
 
 from rahparvaz.register.core import ENTRY
 
@@ -18,6 +19,7 @@ def register(filters):
 		("voucher_type", "e.voucher_type"),
 		("status", "e.status"),
 		("state", "e.state"),
+		("reviewed_by", "e.reviewed_by"),
 	):
 		if filters.get(key):
 			conditions.append(f"{column} = %({key})s")
@@ -33,7 +35,7 @@ def register(filters):
 			values[key] = filters[key]
 	rows = frappe.db.sql(
 		f"""select e.fiscal_year, e.register_number, e.daily_number, e.posting_date, e.voucher_type, e.voucher_no, e.status, e.state,
-		e.reference_number, e.reference_voucher_type, e.reference_voucher_no,
+		e.reviewed_by, e.reference_number, e.reference_voucher_type, e.reference_voucher_no,
 		(select ifnull(sum(gl.debit), 0) from `tabGL Entry` gl where gl.voucher_type = e.voucher_type and gl.voucher_no = e.voucher_no
 			and gl.is_cancelled = 0) as total
 		from `tab{ENTRY}` e where {" and ".join(conditions)} order by e.fiscal_year, e.register_number limit %(limit)s""",  # nosec B608
@@ -45,7 +47,9 @@ def register(filters):
 		frappe.msgprint(
 			_("Only the first {0} documents are shown: narrow the filters.").format(LIMIT), alert=True
 		)
+	reviewers = {user: get_fullname(user) for user in {row.reviewed_by for row in rows} if user}
 	for row in rows:
+		row["reviewed_by"] = reviewers.get(row["reviewed_by"])
 		row["state_label"] = _(row["state"])
 		row["status_label"] = _(row["status"])
 		row["total"] = row["total"] if row["state"] == "Live" else 0
@@ -82,6 +86,7 @@ def columns():
 		{"fieldname": "total", "label": _("Total"), "fieldtype": "Currency", "width": 130},
 		{"fieldname": "status_label", "label": _("Status"), "fieldtype": "Data", "width": 90},
 		{"fieldname": "state", "label": _("State"), "fieldtype": "Data", "width": 80},
+		{"fieldname": "reviewed_by", "label": _("Reviewed By"), "fieldtype": "Data", "width": 130},
 		{"fieldname": "reference_number", "label": _("Reference Number"), "fieldtype": "Int", "width": 90},
 		{
 			"fieldname": "reference_voucher_no",

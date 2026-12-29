@@ -84,10 +84,13 @@ frappe.ui.form.on("Voucher Register Settings", {
 						{
 							fieldname: "to_status",
 							fieldtype: "Select",
-							options: ["Temporary", "Permanent"],
+							options: ["Temporary", "Reviewed", "Permanent"],
 							label: __("To"),
 							reqd: 1,
 							default: "Permanent",
+							description: __(
+								"Reviewed: as they were before they became permanent. The ones that nobody had reviewed become temporary."
+							),
 						},
 						{ fieldname: "from_number", fieldtype: "Int", label: __("From Number") },
 						{ fieldname: "to_number", fieldtype: "Int", label: __("To Number") },

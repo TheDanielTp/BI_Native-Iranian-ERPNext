@@ -28,7 +28,13 @@ frappe.query_reports["Voucher Register"] = {
 			fieldname: "status",
 			label: __("Status"),
 			fieldtype: "Select",
-			options: ["", "Temporary", "Permanent", "Final"],
+			options: ["", "Temporary", "Reviewed", "Permanent", "Final"],
+		},
+		{
+			fieldname: "reviewed_by",
+			label: __("Reviewed By"),
+			fieldtype: "Link",
+			options: "User",
 		},
 		{
 			fieldname: "state",

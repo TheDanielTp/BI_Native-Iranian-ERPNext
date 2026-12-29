@@ -5,7 +5,7 @@ from contextlib import contextmanager
 import frappe
 from frappe.utils import cint, now_datetime
 
-from rahparvaz.register import CANCELLED, LIVE, REFERENCE_FIELDS, TEMPORARY
+from rahparvaz.register import CANCELLED, LIVE, REFERENCE_FIELDS, REVIEWED, TEMPORARY
 
 ENTRY = "Voucher Register Entry"
 COUNTER = "Voucher Register Counter"
@@ -177,17 +177,27 @@ def entry_of(voucher_type, voucher_no):
 
 
 def number_voucher(company, voucher_type, voucher_no, posting_date):
-	"""Give a voucher its register entry when it first posts. Returns the new entry, or None when it has one already."""
+	"""Give a voucher its register entry when it first posts. Returns the new entry, or None when it has one already.
+
+	Ledger rows written for a voucher that was reviewed (ERPNext revalued its items, or added a landed cost) end its review: the
+	reviewer has not seen them."""
 	if not voucher_type or not voucher_no or not enabled():
 		return None
-	if frappe.db.exists(ENTRY, {"voucher_type": voucher_type, "voucher_no": voucher_no}):
+	known = frappe.db.get_value(
+		ENTRY, {"voucher_type": voucher_type, "voucher_no": voucher_no}, ["name", "status", "state"]
+	)
+	if known:
+		if known[1:] == (REVIEWED, LIVE):
+			from rahparvaz.register.review import lapse
+
+			lapse(known[0])
 		return None
 	return assign(company, voucher_type, voucher_no, posting_date)
 
 
 def on_gl_entry(doc, method=None):
 	"""A voucher is numbered when its first GL Entry is inserted: the one place every posting voucher passes, whoever wrote it.
-	A repost, a cancellation's mirror rows and every later row of the same voucher find the entry and change nothing.
+	A repost, a cancellation's mirror rows and every later row of the same voucher find the entry and keep it.
 	A memorandum-only Journal Entry has no GL rows; the memorandum posting numbers it."""
 	number_voucher(doc.company, doc.voucher_type, doc.voucher_no, doc.posting_date)
 

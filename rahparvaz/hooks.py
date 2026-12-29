@@ -49,7 +49,7 @@ app_include_js = [
 	"/assets/rahparvaz/js/ledger_navigation.js",
 	"/assets/rahparvaz/js/statement_filters.js?v=20261213-1",
 	"/assets/rahparvaz/js/statement_switcher.js?v=20261215-2",
-	"/assets/rahparvaz/js/voucher_register.js?v=20261213-1",
+	"/assets/rahparvaz/js/voucher_register.js?v=20261229-1",
 	"/assets/rahparvaz/js/persian_digits.js?v=20261117-1",
 	"/assets/rahparvaz/js/report_tables.js?v=20261008-2",
 	"/assets/rahparvaz/js/table_rows.js?v=20261215-1",

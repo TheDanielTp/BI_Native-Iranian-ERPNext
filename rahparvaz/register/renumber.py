@@ -1,4 +1,6 @@
-"""Renumbering (مرتب‌سازی اسناد): put the temporary documents of a fiscal year in the order of their posting date.
+"""Renumbering (مرتب‌سازی اسناد): put the temporary documents of a fiscal year in the order of their posting date. A reviewed
+document is still open and is renumbered with them, keeping its review: were it left out, one review would hold the numbers of
+every document before it.
 
 Back-dated vouchers are numbered when they are posted, so after a period the numbers no longer follow the dates. Renumbering
 re-assigns the **same set of numbers** to the temporary documents in (posting date, creation, voucher) order, so no gap can be
@@ -11,6 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
+from rahparvaz.register import LOCKED, OPEN
 from rahparvaz.register.core import ENTRY
 from rahparvaz.register.status import _trail, changer_role, may_change
 
@@ -18,18 +21,18 @@ PREVIEW_ROWS = 50
 
 
 def _tail(company, fiscal_year):
-	"""The temporary entries above the last non-temporary number: [(entry, number, posting_date, voucher_type, voucher_no, created)]."""
+	"""The open entries above the last permanent number: [(entry, number, posting_date, voucher_type, voucher_no, created)]."""
 	frappe.get_doc("Company", company).check_permission("read")
 	highest = frappe.db.sql(
-		f"select ifnull(max(register_number), 0) from `tab{ENTRY}` where company = %s and fiscal_year = %s and status != 'Temporary'",  # nosec B608
-		(company, fiscal_year),
+		f"select ifnull(max(register_number), 0) from `tab{ENTRY}` where company = %s and fiscal_year = %s and status in %s",  # nosec B608
+		(company, fiscal_year, LOCKED),
 	)[0][0]
 	return frappe.db.sql(
 		f"""select e.name, e.register_number, e.posting_date, e.voucher_type, e.voucher_no,
 		ifnull((select min(gl.creation) from `tabGL Entry` gl where gl.voucher_type = e.voucher_type and gl.voucher_no = e.voucher_no), e.numbered_on)
-		from `tab{ENTRY}` e where e.company = %s and e.fiscal_year = %s and e.status = 'Temporary' and e.register_number > %s
+		from `tab{ENTRY}` e where e.company = %s and e.fiscal_year = %s and e.status in %s and e.register_number > %s
 		order by e.register_number""",  # nosec B608
-		(company, fiscal_year, highest),
+		(company, fiscal_year, OPEN, highest),
 	)
 
 

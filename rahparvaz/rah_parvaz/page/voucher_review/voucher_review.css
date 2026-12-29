@@ -1,0 +1,130 @@
+/* Two panes: the documents, and the one in hand. Each scrolls by itself; on a narrow screen they stack. */
+.voucher-review {
+	display: grid;
+	grid-template-columns: minmax(280px, 1fr) minmax(0, 2.6fr);
+	gap: var(--margin-md);
+	padding: var(--padding-md);
+}
+.voucher-review > div {
+	background: var(--card-bg);
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md);
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	height: calc(100vh - 215px);
+	min-height: 380px;
+}
+.voucher-review .vr-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 12px;
+	border-bottom: 1px solid var(--border-color);
+}
+.voucher-review .vr-bar label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	flex: 1;
+}
+.voucher-review input[type="checkbox"] {
+	margin: 0;
+	flex: none;
+}
+.voucher-review .vr-scroll {
+	overflow: auto;
+	flex: 1;
+}
+.voucher-review .vr-card {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	column-gap: 10px;
+	padding: 9px 12px;
+	border-bottom: 1px solid var(--border-color);
+	border-inline-start: 3px solid transparent;
+	cursor: pointer;
+}
+.voucher-review .vr-card:hover {
+	background: var(--highlight-color);
+}
+.voucher-review .vr-card[aria-selected="true"] {
+	background: var(--highlight-color);
+	border-inline-start-color: var(--primary);
+}
+.voucher-review .vr-card:focus-visible {
+	outline: 2px solid var(--primary);
+	outline-offset: -2px;
+}
+.voucher-review .vr-card input {
+	margin-top: 4px;
+}
+.voucher-review .vr-line {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.voucher-review .vr-gap {
+	margin-inline-start: 12px;
+}
+.voucher-review .vr-wide {
+	grid-column: 2 / -1;
+}
+.voucher-review .vr-last {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+.voucher-review .vr-end {
+	text-align: end;
+	white-space: nowrap;
+}
+.voucher-review .vr-facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 20px;
+}
+.voucher-review .vr-body {
+	padding: 12px;
+}
+.voucher-review .vr-body section {
+	margin-bottom: var(--margin-md);
+}
+.voucher-review .vr-table {
+	overflow-x: auto;
+}
+.voucher-review .vr-table table {
+	margin-bottom: 0;
+}
+.voucher-review .vr-table td {
+	vertical-align: top;
+}
+.voucher-review .vr-amount {
+	text-align: end;
+	white-space: nowrap;
+}
+.voucher-review .vr-empty {
+	margin: auto;
+	padding: var(--padding-lg);
+	text-align: center;
+	color: var(--text-muted);
+}
+.voucher-review .vr-comment {
+	flex: 1;
+	min-width: 160px;
+}
+@media (max-width: 991px) {
+	.voucher-review {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.voucher-review > div {
+		height: auto;
+		min-height: 0;
+	}
+	.voucher-review .vr-list .vr-scroll {
+		max-height: 45vh;
+	}
+}

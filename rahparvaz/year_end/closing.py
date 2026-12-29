@@ -416,9 +416,11 @@ def open_next_year(doc):
 	if doc.status != PERMANENT_CLOSED:
 		frappe.throw(_("Close the permanent accounts first."))
 	problems = before_problems(doc)
+	_start, end, opening = year_dates(doc)
+	if cint(doc.get("make_year_final")) and (problem := _review_problem(doc, end)):
+		problems = [*problems, problem]
 	if problems:
 		frappe.throw("<br>".join(problems))
-	_start, end, opening = year_dates(doc)
 	closed = engine.ledger_balances(
 		doc.company,
 		end,
@@ -635,8 +637,18 @@ def _open_memorandum(doc, end, opening):
 	_record(doc, STEP_OPENING, made)
 
 
+def _review_problem(doc, end):
+	"""A company that requires the review has the year's documents reviewed, the closing's own among them, before the year is
+	made final."""
+	from rahparvaz.register.core import enabled
+	from rahparvaz.register.status import review_problem
+
+	return review_problem(doc.company, doc.fiscal_year, end) if enabled() else None
+
+
 def _make_year_final(doc, end):
 	"""Every document of the closed year permanent, then the year final: nothing more is posted into it."""
+	from rahparvaz.register import OPEN
 	from rahparvaz.register.core import enabled
 	from rahparvaz.register.status import make_final, make_permanent
 
@@ -644,7 +656,7 @@ def _make_year_final(doc, end):
 		return
 	if frappe.db.count(
 		"Voucher Register Entry",
-		{"company": doc.company, "fiscal_year": doc.fiscal_year, "status": "Temporary"},
+		{"company": doc.company, "fiscal_year": doc.fiscal_year, "status": ("in", OPEN)},
 	):
 		make_permanent(doc.company, doc.fiscal_year, end)
 	make_final(doc.company, doc.fiscal_year)

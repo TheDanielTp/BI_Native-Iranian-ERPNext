@@ -13,8 +13,8 @@ from rahparvaz.register.core import ENTRY
 from rahparvaz.register.test_register_guards import COMPANY, RegisterCompany
 
 
-class TestMemorandumOnlyVouchers(RegisterCompany):
-	"""M-10: a memorandum-only Journal Entry is numbered, and follows the period rules a GL posting follows."""
+class MemorandumCompany(RegisterCompany):
+	"""The register's company with two memorandum accounts."""
 
 	@classmethod
 	def setUpClass(cls):
@@ -66,6 +66,10 @@ class TestMemorandumOnlyVouchers(RegisterCompany):
 		entry.insert()
 		entry.submit()
 		return entry
+
+
+class TestMemorandumOnlyVouchers(MemorandumCompany):
+	"""M-10: a memorandum-only Journal Entry is numbered, and follows the period rules a GL posting follows."""
 
 	def test_it_is_numbered_on_submit(self):
 		entry = self.memorandum_entry()

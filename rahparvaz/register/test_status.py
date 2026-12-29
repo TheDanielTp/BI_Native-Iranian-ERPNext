@@ -119,7 +119,7 @@ def run_final_and_reopen_check():
 	first = _invoice(w, posting_date=add_days(today, -4))
 	second = _invoice(w, posting_date=today)
 	year = _year(first)
-	_expect_error(lambda: status.make_final(COMPANY, year), "still temporary")
+	_expect_error(lambda: status.make_final(COMPANY, year), "not permanent yet")
 	status.make_permanent(COMPANY, year, today)
 	assert status.make_final(COMPANY, year) == 2
 	assert [status.status_of("Sales Invoice", doc.name) for doc in (first, second)] == ["Final", "Final"]

@@ -6,8 +6,9 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, getdate
 
+from rahparvaz.register import LOCKED, OPEN
+
 ENTRY = "Voucher Register Entry"
-LOCKED = ("Permanent", "Final")
 DAY, VOUCHER = "Day", "Voucher"
 
 
@@ -19,20 +20,20 @@ def check_period(doc):
 		frappe.throw(_("From Date cannot be after To Date."))
 	if from_date < getdate(start) or to_date > getdate(end):
 		frappe.throw(_("The period must fall inside fiscal year {0}.").format(doc.fiscal_year))
-	temporary = frappe.db.count(
+	still_open = frappe.db.count(
 		ENTRY,
 		{
 			"company": doc.company,
 			"fiscal_year": doc.fiscal_year,
 			"state": "Live",
-			"status": "Temporary",
+			"status": ("in", OPEN),
 			"posting_date": ("between", [from_date, to_date]),
 		},
 	)
-	if temporary:
+	if still_open:
 		frappe.throw(
-			_("{0} documents of the period are still temporary: make the period permanent first.").format(
-				temporary
+			_("{0} documents of the period are not permanent yet: make the period permanent first.").format(
+				still_open
 			),
 			title=_("Legal Books"),
 		)

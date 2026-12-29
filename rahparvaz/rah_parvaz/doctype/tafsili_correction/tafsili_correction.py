@@ -40,6 +40,8 @@ class TafsiliCorrection(Document):
 					correction.correction_role()
 				)
 			)
+		correction.refuse_locked_vouchers(self)
 
 	def on_cancel(self):
 		correction.reverse(self)
+		correction.note_reversal(self)

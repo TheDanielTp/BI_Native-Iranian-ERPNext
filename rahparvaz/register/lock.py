@@ -29,6 +29,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate, now_datetime
 
+from rahparvaz.register import LIVE, LOCKED, OPEN, PERMANENT
 from rahparvaz.register.core import COUNTER, ENTRY, enabled, fiscal_year_of
 
 LOCK_FIELD = "permanent_through"
@@ -109,19 +110,19 @@ def advance_lock(company, fiscal_year, up_to_date):
 def permanent_range_end(company, fiscal_year):
 	"""The date the year is permanent up to, read from its vouchers, or None when none is Permanent or Final.
 
-	A closed year (it has a closing document) with nothing Temporary is permanent to its last day, whatever days are empty. Any
+	A closed year (it has a closing document) with nothing open is permanent to its last day, whatever days are empty. Any
 	other year is permanent up to its last Permanent voucher: later days were not made permanent."""
 	year = {"company": company, "fiscal_year": fiscal_year}
 	last = frappe.db.get_value(
 		ENTRY,
-		{**year, "status": ("in", ("Permanent", "Final"))},
+		{**year, "status": ("in", LOCKED)},
 		"posting_date",
 		order_by="posting_date desc",
 	)
 	if not last:
 		return None
 	start, end = frappe.db.get_value("Fiscal Year", fiscal_year, ["year_start_date", "year_end_date"])
-	if frappe.db.exists(ENTRY, {**year, "status": "Temporary", "state": "Live"}):
+	if frappe.db.exists(ENTRY, {**year, "status": ("in", OPEN), "state": LIVE}):
 		return getdate(last)
 	closed = frappe.db.sql(
 		"""select name from `tabGL Entry` where company = %s and is_cancelled = 0 and posting_date between %s and %s
@@ -261,7 +262,7 @@ def mark_locked_postings(doc, method=None):
 
 	name = frappe.db.get_value(ENTRY, {"voucher_type": doc.doctype, "voucher_no": doc.name})
 	if name:
-		frappe.db.set_value(ENTRY, name, "status", "Permanent", update_modified=False)
+		frappe.db.set_value(ENTRY, name, "status", PERMANENT, update_modified=False)
 		_trail(name, _("posted into a locked period: {0}").format(reason))
 
 

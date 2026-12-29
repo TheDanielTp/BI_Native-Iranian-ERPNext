@@ -18,6 +18,8 @@
   "reference_voucher_no",
   "section_trail",
   "numbered_on",
+  "reviewed_by",
+  "reviewed_on",
   "locked_by",
   "locked_on",
   "trail"
@@ -85,7 +87,7 @@
    "fieldname": "status",
    "fieldtype": "Select",
    "label": "Status",
-   "options": "Temporary\nPermanent\nFinal",
+   "options": "Temporary\nReviewed\nPermanent\nFinal",
    "default": "Temporary",
    "read_only": 1,
    "in_list_view": 1,
@@ -134,6 +136,20 @@
    "fieldname": "numbered_on",
    "fieldtype": "Datetime",
    "label": "Numbered On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reviewed_by",
+   "fieldtype": "Link",
+   "label": "Reviewed By",
+   "options": "User",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "reviewed_on",
+   "fieldtype": "Datetime",
+   "label": "Reviewed On",
    "read_only": 1
   },
   {

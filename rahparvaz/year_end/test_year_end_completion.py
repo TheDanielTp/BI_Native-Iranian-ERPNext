@@ -12,6 +12,8 @@ from frappe.utils import add_days, flt
 
 from rahparvaz.localization.calendar import from_jalali
 from rahparvaz.memorandum import posting as memorandum_posting
+from rahparvaz.register.review import review
+from rahparvaz.register.test_review import company_rules
 from rahparvaz.setup.property_setters import ensure_voucher_types
 from rahparvaz.tests.fixtures import ledger_account, make_company, make_jalali_year
 from rahparvaz.year_end import STEP_OPENING, STEP_PERMANENT, closing
@@ -167,6 +169,26 @@ class TestYearEndCompletion(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			frappe.get_doc("Journal Entry", draft.name).submit()
 		frappe.db.rollback(save_point="refused")
+
+	def test_the_review_a_company_requires_comes_before_the_final_year(self):
+		company_rules(COMPANY, review_required=1)
+		doc = self.closing_doc()
+		doc.run_step("temporary")
+		doc.run_step("permanent")
+		opened = frappe.db.count("Journal Entry", {"company": COMPANY, "posting_date": OPENING})
+		with self.assertRaisesRegex(frappe.ValidationError, "not reviewed"):
+			doc.run_step("opening")
+		self.assertEqual(
+			frappe.db.count("Journal Entry", {"company": COMPANY, "posting_date": OPENING}), opened
+		)
+		# The closing's own vouchers are documents of the year too.
+		waiting = frappe.get_all(
+			"Voucher Register Entry", {"company": COMPANY, "fiscal_year": YEAR}, pluck="name"
+		)
+		self.assertEqual(review(waiting)["problems"], [])
+		doc.reload()
+		doc.run_step("opening")
+		self.assertEqual(self.year_statuses(), {"Final"})
 
 	def test_the_reversal_reopens_the_year_and_restores_the_balances(self):
 		doc = self.run_all(self.closing_doc())

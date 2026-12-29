@@ -1,22 +1,25 @@
 """Status of the register's documents: making a period permanent, the guards that keep a permanent voucher from changing, and the
 changer's reasoned cancel.
 
-Temporary (موقت) documents are free. A Permanent (دائم) one is cancelled, or has its ledger reposted, only by a user with the
-changer role (Accounts Manager unless the settings say otherwise, System Manager always) who gives a reason, which is written to
-the entry's trail; an edit after submit that leaves its ledger as it is only goes to the trail. Final (قطعی) ones do not change at
-all, and nothing is posted into their fiscal year: the year is closed. Status moves forward by actions over a period; it moves
+Temporary (موقت) documents are free. A Reviewed (بررسی‌شده) one (register/review.py) is not cancelled, reposted or corrected until
+its review is taken back; it is still open: it is renumbered and made Permanent like a Temporary one, and a company may require the
+review before that. A Permanent (دائم) one is cancelled, or has its ledger reposted, only by a user with the changer role
+(Accounts Manager unless the settings say otherwise, System Manager always) who gives a reason, which is written to the entry's
+trail; an edit after submit that leaves its ledger as it is only goes to the trail. Final (قطعی) ones do not change at all, and
+nothing is posted into their fiscal year: the year is closed. From Permanent on, status moves forward by actions over a period and
 back only by a System Manager, with a trail.
 """
 
 import frappe
 from frappe import _
 from frappe.model import table_fields
-from frappe.utils import cint, flt, getdate, now_datetime
+from frappe.utils import cint, flt, get_fullname, getdate, now_datetime
 
-from rahparvaz.register import FINAL, PERMANENT, STATUSES, TEMPORARY
+from rahparvaz.register import FINAL, LIVE, OPEN, PERMANENT, REVIEWED, STATUSES, TEMPORARY
 from rahparvaz.register.core import COUNTER, ENTRY, enabled, entry_of, fiscal_year_of
 
 SYSTEM_FLAGS = ("in_import", "in_patch", "in_migrate", "in_install", "in_setup_wizard")
+NO_REVIEW = {"reviewed_by": None, "reviewed_on": None}
 
 
 def changer_role():
@@ -28,10 +31,36 @@ def may_change():
 	return "System Manager" in roles or changer_role() in roles
 
 
+def reviewer_role():
+	return frappe.db.get_single_value("Voucher Register Settings", "reviewer_role") or "Accounts Manager"
+
+
+def may_review():
+	roles = set(frappe.get_roles())
+	return "System Manager" in roles or reviewer_role() in roles
+
+
+def review_policy(company):
+	"""The company's own choices about the review: ``review_required`` before a document becomes permanent, and
+	``separate_reviewer``, that nobody reviews what they issued. Both are off for a company without a row."""
+	row = frappe.db.get_value(
+		"Voucher Register Company",
+		{"parenttype": "Voucher Register Settings", "company": company},
+		["review_required", "separate_reviewer"],
+		as_dict=True,
+	)
+	return row or frappe._dict(review_required=0, separate_reviewer=0)
+
+
+def trail_line(text):
+	return f"{now_datetime():%Y-%m-%d %H:%M} {frappe.session.user}: {text}"
+
+
 def _trail(entry_name, line):
 	old = frappe.db.get_value(ENTRY, entry_name, "trail") or ""
-	text = f"{now_datetime():%Y-%m-%d %H:%M} {frappe.session.user}: {line}"
-	frappe.db.set_value(ENTRY, entry_name, "trail", (old + "\n" + text).strip(), update_modified=False)
+	frappe.db.set_value(
+		ENTRY, entry_name, "trail", (old + "\n" + trail_line(line)).strip(), update_modified=False
+	)
 
 
 # --- Making a period permanent -----------------------------------------------------------------------------------------
@@ -41,7 +70,35 @@ def _scope(company, fiscal_year, up_to_date):
 	if not (company and fiscal_year and up_to_date):
 		frappe.throw(_("Company, fiscal year and date are required."))
 	frappe.get_doc("Company", company).check_permission("read")
-	return {"company": company, "fiscal_year": fiscal_year, "up_to": getdate(up_to_date)}
+	return {"company": company, "fiscal_year": fiscal_year, "up_to": getdate(up_to_date), "open": OPEN}
+
+
+def not_reviewed(company, fiscal_year, up_to_date):
+	"""How many live documents of the year up to a date are still to be reviewed, or 0 when the company does not require it."""
+	if not cint(review_policy(company).review_required):
+		return 0
+	return frappe.db.count(
+		ENTRY,
+		{
+			"company": company,
+			"fiscal_year": fiscal_year,
+			"posting_date": ("<=", getdate(up_to_date)),
+			"status": TEMPORARY,
+			"state": LIVE,
+		},
+	)
+
+
+def review_problem(company, fiscal_year, up_to_date):
+	"""Why the year cannot be made permanent up to a date for want of a review, or None."""
+	left = not_reviewed(company, fiscal_year, up_to_date)
+	if not left:
+		return None
+	from rahparvaz.localization.export_dates import date_for_display
+
+	return _("{0} documents up to {1} are not reviewed yet, and {2} requires the review first.").format(
+		left, date_for_display(getdate(up_to_date)), company
+	)
 
 
 def preview_permanent(company, fiscal_year, up_to_date):
@@ -49,7 +106,7 @@ def preview_permanent(company, fiscal_year, up_to_date):
 	scope = _scope(company, fiscal_year, up_to_date)
 	row = frappe.db.sql(
 		f"""select count(*), min(register_number), max(register_number) from `tab{ENTRY}`
-		where company = %(company)s and fiscal_year = %(fiscal_year)s and status = 'Temporary' and posting_date <= %(up_to)s""",  # nosec B608
+		where company = %(company)s and fiscal_year = %(fiscal_year)s and status in %(open)s and posting_date <= %(up_to)s""",  # nosec B608
 		scope,
 	)[0]
 	debit, credit = frappe.db.sql(
@@ -63,12 +120,14 @@ def preview_permanent(company, fiscal_year, up_to_date):
 		"debit": flt(debit),
 		"credit": flt(credit),
 		"balanced": abs(flt(debit) - flt(credit)) < 0.5,
+		"not_reviewed": not_reviewed(company, fiscal_year, up_to_date),
 	}
 
 
 @frappe.whitelist()
 def make_permanent(company, fiscal_year, up_to_date, reason=None):
-	"""Lock the Temporary documents of the fiscal year up to a date. The company's books must balance up to that date."""
+	"""Lock the Temporary and Reviewed documents of the fiscal year up to a date. The company's books must balance up to that date,
+	and its documents must have been reviewed when it requires that."""
 	if not may_change():
 		frappe.throw(
 			_("Only {0} can make documents permanent.").format(changer_role()), frappe.PermissionError
@@ -82,9 +141,11 @@ def make_permanent(company, fiscal_year, up_to_date, reason=None):
 				up_to_date, preview["debit"], preview["credit"]
 			)
 		)
+	if problem := review_problem(company, fiscal_year, up_to_date):
+		frappe.throw(problem)
 	scope = _scope(company, fiscal_year, up_to_date)
 	names = frappe.db.sql_list(
-		f"select name from `tab{ENTRY}` where company = %(company)s and fiscal_year = %(fiscal_year)s and status = 'Temporary' and posting_date <= %(up_to)s",  # nosec B608
+		f"select name from `tab{ENTRY}` where company = %(company)s and fiscal_year = %(fiscal_year)s and status in %(open)s and posting_date <= %(up_to)s",  # nosec B608
 		scope,
 	)
 	now = now_datetime()
@@ -108,10 +169,10 @@ def make_final(company, fiscal_year):
 	if "System Manager" not in frappe.get_roles() and changer_role() not in frappe.get_roles():
 		frappe.throw(_("Only {0} can close a fiscal year.").format(changer_role()), frappe.PermissionError)
 	frappe.get_doc("Company", company).check_permission("read")
-	left = frappe.db.count(ENTRY, {"company": company, "fiscal_year": fiscal_year, "status": TEMPORARY})
+	left = frappe.db.count(ENTRY, {"company": company, "fiscal_year": fiscal_year, "status": ("in", OPEN)})
 	if left:
 		frappe.throw(
-			_("{0} documents of {1} are still temporary: make them permanent first.").format(
+			_("{0} documents of {1} are not permanent yet: make them permanent first.").format(
 				left, fiscal_year
 			)
 		)
@@ -125,27 +186,33 @@ def make_final(company, fiscal_year):
 
 @frappe.whitelist()
 def reopen(company, fiscal_year, to_status, reason, from_number=None, to_number=None):
-	"""Move documents back to an earlier status. A System Manager only, with a reason that goes to each entry's trail."""
+	"""Move documents back to an earlier status. A System Manager only, with a reason that goes to each entry's trail.
+
+	Back to Reviewed means as they were before they became permanent: the ones nobody had reviewed go back to Temporary. Back to
+	Temporary drops the reviews too."""
 	if "System Manager" not in frappe.get_roles():
 		frappe.throw(_("Only a System Manager can reopen documents."), frappe.PermissionError)
-	if to_status not in (TEMPORARY, PERMANENT) or not (reason or "").strip():
-		frappe.throw(_("Choose Temporary or Permanent and give a reason."))
-	rank = {TEMPORARY: 0, PERMANENT: 1, FINAL: 2}
-	names = [
-		row.name
+	if to_status not in (TEMPORARY, REVIEWED, PERMANENT) or not (reason or "").strip():
+		frappe.throw(_("Choose Temporary, Reviewed or Permanent and give a reason."))
+	rows = [
+		row
 		for row in frappe.get_all(
 			ENTRY,
 			filters={"company": company, "fiscal_year": fiscal_year},
-			fields=["name", "status", "register_number"],
+			fields=["name", "status", "register_number", "reviewed_on"],
 		)
-		if rank[row.status] > rank[to_status]
+		if STATUSES.index(row.status) > STATUSES.index(to_status)
 		and (not from_number or row.register_number >= cint(from_number))
 		and (not to_number or row.register_number <= cint(to_number))
 	]
-	for name in names:
-		frappe.db.set_value(ENTRY, name, "status", to_status, update_modified=False)
-		_trail(name, _("reopened to {0}: {1}").format(_(to_status), reason))
-	return len(names)
+	for row in rows:
+		back = TEMPORARY if to_status == REVIEWED and not row.reviewed_on else to_status
+		values = {"status": back}
+		if back == TEMPORARY:
+			values.update(NO_REVIEW)
+		frappe.db.set_value(ENTRY, row.name, values, update_modified=False)
+		_trail(row.name, _("reopened to {0}: {1}").format(_(back), reason))
+	return len(rows)
 
 
 # --- Guards ---------------------------------------------------------------------------------------------------------------
@@ -165,19 +232,25 @@ def _closed(where):
 	frappe.throw(where + " " + _("The fiscal year is closed: a System Manager must reopen it first."))
 
 
+def _under_review(where):
+	return where + " " + _("Its review must be taken back first; {0} can do that.").format(_(reviewer_role()))
+
+
 def guard(doc, action):
-	"""Refuse to cancel a voucher that is no longer Temporary, unless the user may and has given a reason."""
+	"""Refuse to cancel a voucher that is no longer Temporary (``guard_voucher``)."""
 	if doc.doctype in (ENTRY, COUNTER) or _system_context() or not enabled():
 		return
 	guard_voucher(doc.doctype, doc.name, action)
 
 
 def guard_voucher(voucher_type, voucher_no, action):
-	"""Refuse a change to a voucher that is no longer Temporary, unless the user may and has given a reason."""
+	"""Refuse a change to a Reviewed voucher, and to a Permanent one unless the user may and has given a reason."""
 	entry = entry_of(voucher_type, voucher_no)
 	if not entry or entry.status == TEMPORARY:
 		return
 	where = _where(voucher_type, voucher_no, entry)
+	if entry.status == REVIEWED:
+		frappe.throw(_under_review(where))
 	if entry.status == FINAL:
 		_closed(where)
 	reason = (frappe.flags.get("register_reason") or "").strip()
@@ -225,6 +298,8 @@ def correction_problem(voucher_type, voucher_no):
 	if not entry or entry.status == TEMPORARY:
 		return None
 	where = _where(voucher_type, voucher_no, entry)
+	if entry.status == REVIEWED:
+		return _under_review(where)
 	if entry.status == FINAL:
 		return where + " " + _("The fiscal year is closed: a System Manager must reopen it first.")
 	if not may_change():
@@ -324,10 +399,10 @@ def assert_status(value):
 
 @frappe.whitelist()
 def entry_info(doctype, name):
-	"""The register entry of a voucher for its form (number, daily number, status, state, reference), or None."""
+	"""The register entry of a voucher for its form (number, daily number, status, state, review, reference), or None."""
 	if not frappe.has_permission(doctype, "read", name):
 		return None
-	return frappe.db.get_value(
+	info = frappe.db.get_value(
 		ENTRY,
 		{"voucher_type": doctype, "voucher_no": name},
 		[
@@ -337,8 +412,14 @@ def entry_info(doctype, name):
 			"fiscal_year",
 			"status",
 			"state",
+			"reviewed_by",
 			"reference_number",
 			"reference_voucher_no",
 		],
 		as_dict=True,
 	)
+	if info and info.status in OPEN:
+		info.may_review = may_review()
+	if info and info.reviewed_by:
+		info.reviewed_by = get_fullname(info.reviewed_by)
+	return info

@@ -159,6 +159,34 @@ def balance(company, account, to_date=None, *, include_opening=True):
 	return row[0][0]
 
 
+def voucher_rows(voucher_type, voucher_no):
+	"""The memorandum rows a voucher posted, in their order, with their accounts' codes and names. (A cancelled voucher's rows are
+	the ones it posted, flagged.)"""
+	columns = "".join(f", l.`{column}`" for column in ledger_columns(_layer_columns()))
+	return frappe.db.sql(
+		f"""select l.account, acc.account_number, acc.account_name, l.debit, l.credit, l.remarks{columns}
+		from `tab{LEDGER}` l inner join `tabAccount` acc on acc.name = l.account
+		left join `tabJournal Entry Memorandum Account` line on line.name = l.voucher_detail_no
+		where l.voucher_type = %s and l.voucher_no = %s order by line.idx, l.name""",  # nosec B608 - columns from settings
+		(voucher_type, voucher_no),
+		as_dict=True,
+	)
+
+
+def voucher_totals(voucher_nos):
+	"""{(voucher type, voucher): total debit} of the vouchers' live memorandum rows."""
+	if not voucher_nos:
+		return {}
+	return {
+		(voucher_type, voucher_no): flt(total)
+		for voucher_type, voucher_no, total in frappe.db.sql(
+			f"""select voucher_type, voucher_no, sum(debit) from `tab{LEDGER}`
+			where voucher_no in %s and is_cancelled = 0 group by voucher_type, voucher_no""",  # nosec B608
+			(tuple(voucher_nos),),
+		)
+	}
+
+
 def matched_sums(matches):
 	"""(select expressions, values): debit minus credit for each of ``matches``, {column: value} with columns from the code. An
 	empty one takes every row."""

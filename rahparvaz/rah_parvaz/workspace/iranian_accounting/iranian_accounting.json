@@ -187,9 +187,20 @@
    "hidden": 0,
    "is_query_report": 0,
    "label": "Voucher Register",
-   "link_count": 3,
+   "link_count": 4,
    "onboard": 0,
    "type": "Card Break"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Voucher Review",
+   "link_count": 0,
+   "link_to": "voucher-review",
+   "link_type": "Page",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "dependencies": "",
@@ -433,7 +444,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-12-15 18:00:00.000000",
+ "modified": "2026-12-29 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Rah Parvaz",
  "name": "Iranian Accounting",

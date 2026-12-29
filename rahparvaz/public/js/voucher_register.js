@@ -1,5 +1,6 @@
-// The voucher register on every voucher's form: its document number and status, the changer's reasoned cancel, and for a
-// draft dated in a locked range (register/lock.py) the changer's reasoned submit.
+// The voucher register on every voucher's form: its document number and status, the review and taking it back
+// (register/review.py), the changer's reasoned cancel, and for a draft dated in a locked range (register/lock.py) the
+// changer's reasoned submit.
 $(document).on("form-refresh", async (_event, frm) => {
 	if (!frm || !frm.doc || frm.is_new()) return;
 	if (frm.doc.docstatus === 0) {
@@ -20,9 +21,13 @@ $(document).on("form-refresh", async (_event, frm) => {
 	const text =
 		__("Document number {0} of {1}", [info.register_number, info.fiscal_year]) +
 		` · ${__(info.status)}` +
+		(info.reviewed_by ? ` · ${__("Reviewed By")}: ${info.reviewed_by}` : "") +
 		(info.state === "Cancelled" ? ` · ${__("Cancelled")}` : "");
-	frm.dashboard.add_comment(text, info.status === "Temporary" ? "blue" : "orange", true);
-	if (info.status !== "Temporary" && info.state === "Live" && frm.doc.docstatus === 1) {
+	const colour = { Temporary: "blue", Reviewed: "green" }[info.status] || "orange";
+	frm.dashboard.add_comment(frappe.utils.escape_html(text), colour, true);
+	const live = info.state === "Live" && frm.doc.docstatus === 1;
+	if (live && info.may_review) review_buttons(frm, info);
+	if (live && ["Permanent", "Final"].includes(info.status)) {
 		frm.add_custom_button(
 			__("Cancel with a Reason"),
 			() => {
@@ -55,6 +60,32 @@ $(document).on("form-refresh", async (_event, frm) => {
 		__("Register")
 	);
 });
+
+function review_buttons(frm, info) {
+	const move = async (method, values) => {
+		const { problems } = await frappe.xcall(`rahparvaz.register.review.${method}`, {
+			entries: [info.name],
+			...values,
+		});
+		if (problems.length) frappe.msgprint(problems.map(frappe.utils.escape_html).join("<br>"));
+		frm.reload_doc();
+	};
+	if (info.status === "Temporary") {
+		frm.add_custom_button(__("Mark as Reviewed"), () => move("review"), __("Register"));
+		return;
+	}
+	frm.add_custom_button(
+		__("Take the Review Back"),
+		() =>
+			frappe.prompt(
+				{ fieldname: "reason", fieldtype: "Small Text", label: __("Reason"), reqd: 1 },
+				(values) => move("take_back", values),
+				__("Take the Review Back"),
+				__("Take the Review Back")
+			),
+		__("Register")
+	);
+}
 
 async function locked_range(frm) {
 	if (!frm.meta.is_submittable || !frm.doc.company || !frm.doc.posting_date) return;

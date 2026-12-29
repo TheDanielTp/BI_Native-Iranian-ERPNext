@@ -171,10 +171,32 @@ def problem_of(doc, line):
 
 
 def register_problem(voucher_type, voucher_no):
-	"""A voucher the register has made permanent changes only through the changer role; a final one not at all."""
+	"""A reviewed voucher waits until its review is taken back, a permanent one changes only through the changer role, a final
+	one not at all."""
 	from rahparvaz.register import status
 
 	return status.correction_problem(voucher_type, voucher_no)
+
+
+def refuse_locked_vouchers(doc):
+	"""Reversing a correction changes its vouchers as applying it did: the register is asked about each of them again."""
+	problems = {
+		problem
+		for voucher in {(line.voucher_type, line.voucher_no) for line in included(doc)}
+		if (problem := register_problem(*voucher))
+	}
+	if problems:
+		frappe.throw("<br>".join(sorted(problems)))
+
+
+def note_reversal(doc):
+	"""The register's trail of each voucher says that the correction was reversed, as it says that it was made."""
+	from rahparvaz.register import status
+
+	for voucher_type, voucher_no in {(line.voucher_type, line.voucher_no) for line in included(doc)}:
+		status.note_correction(
+			voucher_type, voucher_no, _("Tafsili correction {0} reversed").format(doc.name)
+		)
 
 
 def allowed_after(doc, layer, target_group):

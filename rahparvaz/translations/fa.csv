@@ -1000,9 +1000,8 @@ Only {0} can make documents permanent.,فقط {0} می‌تواند اسناد �
 There is nothing temporary up to that date.,تا آن تاریخ سند موقتی وجود ندارد.
 "The books do not balance up to {0}: debit {1}, credit {2}.",دفاتر تا {0} متعادل نیست: بدهکار {1}، بستانکار {2}.
 Only {0} can close a fiscal year.,فقط {0} می‌تواند سال مالی را ببندد.
-{0} documents of {1} are still temporary: make them permanent first.,{0} سند از {1} هنوز موقت است؛ ابتدا آن‌ها را دائم کنید.
+{0} documents of {1} are not permanent yet: make them permanent first.,{0} سند از {1} هنوز دائم نشده است؛ ابتدا آن‌ها را دائم کنید.
 Only a System Manager can reopen documents.,فقط مدیر سیستم می‌تواند اسناد را بازگشایی کند.
-Choose Temporary or Permanent and give a reason.,موقت یا دائم را انتخاب کنید و دلیل بنویسید.
 reopened to {0}: {1},بازگشایی به {0}: {1}
 {0} {1} is document number {2} of {3} and is {4}.,{0} {1} شمارهٔ سند {2} از {3} است و «{4}» است.
 The fiscal year is closed: a System Manager must reopen it first.,سال مالی بسته شده است؛ ابتدا مدیر سیستم باید آن را بازگشایی کند.
@@ -1019,6 +1018,50 @@ Print Accounting Document,چاپ سند حسابداری
 Account Number,کد حساب
 Prepared by,تنظیم‌کننده
 Reviewed by,رسیدگی‌کننده
+Reviewed,بررسی‌شده
+Reviewed By,بررسی‌کننده
+Reviewed On,تاریخ بررسی
+Voucher Review,بررسی اسناد
+Mark as Reviewed,بررسی شد
+Take the Review Back,لغو بررسی
+Temporary and Reviewed,موقت و بررسی‌شده
+Issued By,صادرکننده
+Comment (optional),توضیح (اختیاری)
+Choose a company.,شرکت را انتخاب کنید.
+No document matches the filters.,سندی با این فیلترها پیدا نشد.
+The document cannot be shown.,این سند قابل نمایش نیست.
+{0} documents,{0} سند
+{0} ticked,{0} سند انتخاب شده
+Mark {0} documents as reviewed,بررسی {0} سند
+Take the review of {0} documents back,لغو بررسی {0} سند
+{0} documents are reviewed.,{0} سند بررسی شد.
+The review of {0} documents was taken back.,بررسی {0} سند لغو شد.
+You issued this document: someone else reviews it.,این سند را خودتان صادر کرده‌اید؛ شخص دیگری باید آن را بررسی کند.
+Voucher Register Company,قواعد دفتر اسناد شرکت
+Role That May Review Documents,نقشی که اسناد را بررسی می‌کند
+"Empty = Accounts Manager. This role marks a temporary document as reviewed on the Voucher Review screen, and can take the review back. A reviewed document is not cancelled or changed until then.",خالی = مدیر حسابداری. این نقش در صفحهٔ «بررسی اسناد» سند موقت را «بررسی‌شده» می‌کند و می‌تواند بررسی را لغو کند. سند بررسی‌شده تا آن زمان لغو یا اصلاح نمی‌شود.
+Rules of Each Company,قواعد هر شرکت
+"For a company without a row the review is optional, and people may review what they issued.",برای شرکتی که در این جدول نیست، بررسی اختیاری است و هر کس می‌تواند سند خودش را هم بررسی کند.
+Review Before Permanent,بررسی پیش از دائم شدن
+Documents are made permanent only after they were reviewed.,اسناد فقط پس از بررسی دائم می‌شوند.
+Someone Else Reviews,بررسی توسط شخص دیگر
+Nobody reviews a document they issued themselves.,هیچ‌کس سندی را که خودش صادر کرده بررسی نمی‌کند.
+{0} has more than one row: keep one.,{0} بیش از یک ردیف دارد؛ فقط یکی را نگه دارید.
+Reviewed: as they were before they became permanent. The ones that nobody had reviewed become temporary.,بررسی‌شده: به وضعیت پیش از دائم شدن برمی‌گردند. اسنادی که بررسی نشده بودند موقت می‌شوند.
+"Choose Temporary, Reviewed or Permanent and give a reason.",موقت، بررسی‌شده یا دائم را انتخاب کنید و دلیل بنویسید.
+"{0} documents up to {1} are not reviewed yet, and {2} requires the review first.",{0} سند تا {1} هنوز بررسی نشده است و در {2} بررسی پیش از آن لازم است.
+Its review must be taken back first; {0} can do that.,ابتدا باید بررسی آن لغو شود؛ {0} می‌تواند این کار را انجام دهد.
+Only {0} can review documents.,فقط {0} می‌تواند اسناد را بررسی کند.
+The voucher register is switched off.,دفتر شمارهٔ اسناد خاموش است.
+reviewed,بررسی شد
+reviewed: {0},بررسی شد: {0}
+review taken back: {0},بررسی لغو شد: {0}
+review ended: its ledger rows changed,بررسی از اعتبار افتاد: ردیف‌های سند در دفتر تغییر کرد
+{0} {1}: you are not allowed to read it.,{0} {1}: اجازهٔ دیدن آن را ندارید.
+{0} {1} is cancelled.,{0} {1} لغو شده است.
+"You issued {0} {1}: in {2}, someone else reviews it.",{0} {1} را خودتان صادر کرده‌اید؛ در {2} شخص دیگری باید آن را بررسی کند.
+The document is not in the register.,این سند در دفتر شمارهٔ اسناد نیست.
+Tafsili correction {0} reversed,اصلاح تفصیلی {0} برگشت خورد
 Financial Manager,مدیر مالی
 Iranian Identity,مشخصات هویتی
 Identity Type,نوع هویت
@@ -6612,7 +6655,7 @@ From Document,از سند
 To Document,تا سند
 Movement,گردش
 The period must fall inside fiscal year {0}.,دوره باید درون سال مالی {0} باشد.
-{0} documents of the period are still temporary: make the period permanent first.,{0} سند از این دوره هنوز موقت است: ابتدا دوره را دائم کنید.
+{0} documents of the period are not permanent yet: make the period permanent first.,{0} سند از این دوره هنوز دائم نشده است: ابتدا دوره را دائم کنید.
 Legal books run {0} already covers part of this period.,اجرای دفاتر قانونی {0} بخشی از این دوره را در بر می‌گیرد.
 These accounts have no Kol account above them: {0},این حساب‌ها حساب کل بالادست ندارند: {0}
 "The period does not balance: debit {0}, credit {1}.",این دوره تراز نیست: بدهکار {0}، بستانکار {1}.
