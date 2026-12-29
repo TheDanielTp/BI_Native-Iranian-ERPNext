@@ -359,9 +359,12 @@ def create_master(leaf, doctype, customer_type=None):
 	doc = frappe.get_doc("Tafsili Leaf", leaf)
 	if doctype not in master_options(leaf):
 		frappe.throw(_("Group {0} is not set up for {1} records.").format(doc.tafsili_group, _(doctype)))
-	values = master_values(doctype, doc.leaf_title, doc.company, customer_type)
 	if not frappe.has_permission(doctype, "create"):
-		return {"status": "needs_form", "values": values, "missing": [], "reason": "permission"}
+		# Its own form would not open for this person either.
+		frappe.throw(
+			_("You do not have permission to create {0} records.").format(_(doctype)), frappe.PermissionError
+		)
+	values = master_values(doctype, doc.leaf_title, doc.company, customer_type)
 	master = frappe.new_doc(doctype)
 	master.update(values)
 	empty = [
@@ -383,18 +386,20 @@ def create_master(leaf, doctype, customer_type=None):
 		doc.save()
 		return {"status": "created", "name": made.name}
 	# Whatever the master refused (a missing mandatory field, a parent to choose): its own form is the place to answer.
-	missing = (
-		[name for name in str(error).split(": ")[-1].split(", ") if name]
-		if isinstance(error, frappe.MandatoryError)
-		else []
-	)
+	# Frappe's own check names the empty fields; a master may also say it in a sentence (Asset does), which is shown as it is.
+	names = str(error).split(": ")[-1].split(", ") if isinstance(error, frappe.MandatoryError) else []
+	fields = [field for field in map(master.meta.get_field, names) if field]
 	message = str(error)
-	if missing:
-		fields = [master.meta.get_field(name) for name in missing]
+	if fields:
 		message = _("Needs the master's own form for: {0}").format(
-			", ".join(_(field.label, context=doctype) for field in fields if field)
+			", ".join(_(field.label, context=doctype) for field in fields)
 		)
-	return {"status": "needs_form", "values": values, "missing": missing, "message": message}
+	return {
+		"status": "needs_form",
+		"values": values,
+		"missing": [field.fieldname for field in fields],
+		"message": message,
+	}
 
 
 def link_master(leaf, doctype, name):

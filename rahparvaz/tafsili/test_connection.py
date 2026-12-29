@@ -229,6 +229,7 @@ def run_leaf_side_check():
 			{"master_doctype": "Employee"},
 			{"master_doctype": "Cost Center"},
 			{"master_doctype": "Bank Account"},
+			{"master_doctype": "Asset"},
 			{"master_doctype": "Project", "voucher_behavior": "Off"},
 		],
 	)
@@ -239,6 +240,7 @@ def run_leaf_side_check():
 		"Employee",
 		"Cost Center",
 		"Bank Account",
+		"Asset",
 	], "an Off row is not offered"
 	# A customer needs only a name and a type: created at once, connected, the title is the leaf's.
 	made = connection.create_master(leaf.name, "Customer", customer_type="Individual")
@@ -264,6 +266,11 @@ def run_leaf_side_check():
 	bank = connection.create_master(leaf.name, "Bank Account")
 	assert bank["status"] == "needs_form" and bank["missing"] == ["bank"], bank
 	assert bank["values"]["is_company_account"] == 1 and "TypeError" not in bank["message"], bank
+	# An asset says in a sentence what is empty: the sentence is the reason, not a list of fields.
+	asset = connection.create_master(leaf.name, "Asset")
+	assert asset["status"] == "needs_form" and asset["message"].strip(": "), asset
+	assert all(frappe.get_meta("Asset").has_field(field) for field in asset["missing"]), asset
+	assert asset["missing"] or not asset["message"].endswith(":"), asset
 	_expect_error(lambda: connection.create_master(leaf.name, "Warehouse"), "not set up")
 	# Linking an existing master: refused when it is connected to another leaf of the group, idempotent for this one.
 	other_leaf = _leaf(COMPANY, group.name, "2", "other")
@@ -394,7 +401,8 @@ def run_merge_and_delete_check():
 @_isolated
 def run_permission_check():
 	_clear_defaults()
-	group = _persons()
+	group = _persons(doctypes=("Customer", "Supplier", "Employee"))
+	leaf = _leaf(COMPANY, group.name, "1", "Zz Conn Perm Leaf")
 	user = frappe.get_doc(
 		{
 			"doctype": "User",
@@ -416,6 +424,11 @@ def run_permission_check():
 				"Customer", ali.name, [{"company": COMPANY, "action": "new", "group": group.name}]
 			),
 			"",
+		)
+		# A master this person may not create: refused with the reason, its own form would not open either.
+		assert not frappe.has_permission("Employee", "create")
+		_expect_error(
+			lambda: connection.create_master(leaf.name, "Employee"), "permission to create Employee"
 		)
 	finally:
 		frappe.set_user("Administrator")
