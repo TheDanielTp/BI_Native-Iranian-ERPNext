@@ -336,15 +336,17 @@ frappe.provide("rahparvaz.voucher_entry");
 			? __("Account Balance from {0} to {1}", [date(answer.from_date), date(answer.date)])
 			: __("Account Balance on {0}", [date(answer.date)]);
 		return `${panel_heading(false, title)}
-			<table class="table table-bordered small mt-1 mb-0" style="white-space: nowrap;">
-				<thead><tr>
-					<th></th>
-					<th class="text-right">${__("Without This Voucher")}</th>
-					<th class="text-right">${__("This Voucher")}</th>
-					<th class="text-right">${__("With This Voucher")}</th>
-				</tr></thead>
-				<tbody>${lines.join("")}</tbody>
-			</table>`;
+			<div style="overflow-x: auto;">
+				<table class="table table-bordered small mt-1 mb-0" style="white-space: nowrap;">
+					<thead><tr>
+						<th></th>
+						<th class="text-right">${__("Without This Voucher")}</th>
+						<th class="text-right">${__("This Voucher")}</th>
+						<th class="text-right">${__("With This Voucher")}</th>
+					</tr></thead>
+					<tbody>${lines.join("")}</tbody>
+				</table>
+			</div>`;
 	};
 
 	// --- Descriptions --------------------------------------------------------------------------------------------------
