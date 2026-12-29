@@ -6,6 +6,7 @@ Run with ``bench --site <site> execute rahparvaz.tafsili.test_search.run_all``; 
 """
 
 import time
+from unittest.mock import patch
 
 import frappe
 
@@ -131,6 +132,16 @@ def run_search_check():
 	)
 	assert rules.resolve_leaf(account, 1, "9815") == other
 	assert rules.resolve_leaf(account, 1, "98") is None, "ambiguous: every leaf of two groups"
+	# A small group is read for any text even when the groups together are large; a large one goes through the word index.
+	_leaf(company, small.name, "16", "شرکت آب و برق")
+	with patch.object(rules, "_large_leaf_table", return_value=True), patch.object(rules, "LARGE", 5):
+		rules.clear_cache()
+		assert not rules._large_group(small.name) and rules._large_group(big.name)
+		assert [label for label in labels("آب") if "آب و برق" in label], "a word of two letters"
+		assert [label for label in labels("رکت") if "آب و برق" in label], "a text inside a word"
+		assert rules._contains_phase("آب", big.name) is None
+		assert "match(" in rules._contains_phase("رضا", big.name)[0]
+	rules.clear_cache()
 	return "ok"
 
 

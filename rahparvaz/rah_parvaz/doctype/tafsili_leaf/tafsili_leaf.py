@@ -197,7 +197,7 @@ def on_doctype_update():
 	frappe.db.add_unique(
 		"Tafsili Leaf", ["tafsili_group", "code_number"], constraint_name="unique_tafsili_leaf_code"
 	)
-	# A word inside a title, found without scanning the table (the search uses it above 20,000 leaves).
+	# A word inside a title, found without scanning the leaves (the search uses it in a group above 20,000).
 	frappe.db.sql_ddl(
 		"alter table `tabTafsili Leaf` add fulltext index if not exists tafsili_leaf_title_ft (title_key)"
 	)

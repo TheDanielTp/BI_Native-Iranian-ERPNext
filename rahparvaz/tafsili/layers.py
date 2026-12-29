@@ -94,6 +94,7 @@ def clear_cache(account=None):
 	cache["leaves"].clear()
 	cache.pop("directory", None)
 	cache.pop("large", None)
+	cache.pop("large_groups", None)
 
 
 def get_layers(account):
@@ -256,28 +257,44 @@ def _prefix_ranges(digits):
 
 
 FULLTEXT_MIN = 3  # the shortest word InnoDB's full-text index keeps (innodb_ft_min_token_size)
-LARGE_TABLE = 20000  # above this many leaves a text inside a title is found through the full-text index
+LARGE = 20000  # in a group above this many leaves a text inside a title is found through the full-text index
 
 
 def _large_leaf_table():
-	"""Whether the leaf table is big enough for a scan to be too slow (the engine's own estimate, instantly)."""
+	"""Whether the leaves of all groups together are that many (the engine's own estimate, instantly)."""
 	cache = _cache()
 	if "large" not in cache:
 		row = frappe.db.sql(
 			"select table_rows from information_schema.tables where table_schema = database() and table_name = 'tabTafsili Leaf'"
 		)
-		cache["large"] = bool(row and cint(row[0][0]) > LARGE_TABLE)
+		cache["large"] = bool(row and cint(row[0][0]) > LARGE)
 	return cache["large"]
 
 
-def _contains_phase(text):
-	"""(condition, values) that finds a text inside a title, or None when that would need a scan of a big table.
+def _large_group(group):
+	"""Whether a group has too many leaves to read every title at each keystroke. The count stops at the limit."""
+	cache = _cache().setdefault("large_groups", {})
+	if group not in cache:
+		cache[group] = _large_leaf_table() and (
+			frappe.db.sql(
+				"""select count(*) from (
+					select 1 from `tabTafsili Leaf` where tafsili_group = %s limit %s
+				) counted""",
+				(group, LARGE + 1),
+			)[0][0]
+			> LARGE
+		)
+	return cache[group]
 
-	Small tables are scanned with LIKE. A big one uses the full-text index, which matches the start of a word
+
+def _contains_phase(text, group):
+	"""(condition, values) that finds a text inside a title, or None when that would need a scan of a big group.
+
+	Small groups are scanned with LIKE. A big one uses the full-text index, which matches the start of a word
 	(``رضا`` finds ``رضایی``) for words of three letters or more; shorter words filter the rows it finds.
 	"""
 	tokens = text.split(" ")
-	if not _large_leaf_table():
+	if not _large_group(group):
 		return (
 			" and ".join(f"leaf.title_key like %(token_{index})s" for index in range(len(tokens))),
 			{f"token_{index}": f"%{token}%" for index, token in enumerate(tokens)},
@@ -295,7 +312,7 @@ def _contains_phase(text):
 	return condition, values
 
 
-def _phases(text, raw, group_code):
+def _phases(text, raw, group, group_code):
 	"""[(condition, values)] of the typed text for the leaves of one group, best matches first.
 
 	Each phase uses one index (the primary key, the numeric code, the title key) except the last, which scans the
@@ -325,7 +342,7 @@ def _phases(text, raw, group_code):
 				)
 				phases.append((f"({ranges})", {}))  # integers only
 	phases.append(("leaf.title_key like %(title_prefix)s", {"title_prefix": f"{text}%"}))
-	contains = _contains_phase(text)
+	contains = _contains_phase(text, group)
 	if contains:
 		phases.append(contains)
 	return phases
@@ -374,7 +391,7 @@ def search_leaves(account, layer_number, txt="", start=0, page_len=20):
 			group.group_code,
 			" and ".join(base),
 			values,
-			_phases(text, raw, group.group_code) if text else [("1 = 1", {})],
+			_phases(text, raw, group.name, group.group_code) if text else [("1 = 1", {})],
 		)
 	rows, seen = [], set()
 	for phase_number in range(max((len(plan[3]) for plan in plans.values()), default=0)):
