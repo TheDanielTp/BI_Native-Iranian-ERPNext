@@ -31,7 +31,7 @@ def audit(action, **details):
 	"""The attempts, in ``logs/custom_app_uninstall.log``. Never the password, right or wrong."""
 	logger = frappe.logger("custom_app_uninstall")
 	logger.setLevel("INFO")
-	where = {"site": frappe.local.site, "address": frappe.local.request_ip}
+	where = {"site": frappe.local.site, "address": getattr(frappe.local, "request_ip", None)}
 	logger.info({"action": action, "user": frappe.session.user, **where, **details})
 
 

@@ -9,7 +9,9 @@ unchanged on the new server, and on the old one no file mentioned the custom app
 each command's output before the next one.
 
 - `SITE` is the site's name, for example `erp.example.com`. `CUSTOM_APP` is each custom app, for example `rahparvaz`.
-- The **Uninstall All Custom Apps** button is not needed here. Dropping the site removes the custom apps' data with it.
+- **With the button:** *Delete All Sites and Custom Apps* on *Installed Applications* does steps 5, 6 and 9 for the whole bench,
+  after the same preparation (steps 1 to 4), and lists the commands for the rest. See `docs/app_uninstall.md`. The steps below
+  are the same work by hand.
 
 ## Before anything is deleted
 

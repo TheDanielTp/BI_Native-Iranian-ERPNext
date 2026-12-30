@@ -6,7 +6,7 @@ from frappe.commands import get_site, pass_context
 @click.command("set-app-uninstall-password")
 @pass_context
 def set_app_uninstall_password(context):
-	"""Set a new password for "Uninstall All Custom Apps" (asked for, never an argument)."""
+	"""Set a new password for "Delete All Sites and Custom Apps" (asked for, never an argument)."""
 	from rahparvaz.app_uninstall import password
 
 	new = click.prompt("New password", hide_input=True, confirmation_prompt=True)

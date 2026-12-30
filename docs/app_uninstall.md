@@ -1,108 +1,103 @@
-# Uninstalling all custom apps
+# Emptying the whole bench
 
-A System Manager can take every custom app off a site, and delete the app's directory from the bench when no other site
-needs it. The button **Uninstall All Custom Apps** is on the *Installed Applications* form of a site that has `rahparvaz`.
+The button **Delete All Sites and Custom Apps** is on the *Installed Applications* form of a site that has `rahparvaz`. It
+deletes every site of the bench, every backup and every custom app, and leaves Frappe, ERPNext and HRMS as if they had just
+been installed.
 
-**It can't be undone and it makes no backup.** The records of an app's doctypes are deleted with their tables. If a copy is
-needed, make it by hand before the run and keep it outside the bench.
+**It can't be undone and it makes no backup.** The books of every company on this bench are gone afterwards. If they are
+still needed, put a full backup with files and the site's `encryption_key` on another computer first
+(`docs/empty_old_server.md`, steps 2 to 4).
 
-## Before the first use
+It does not update anything and does not create a new site. The report ends with the two commands for that.
 
-- Change the password. The first one is temporary; only its hash is in the source (`password.py`). Use *Custom App
-  Uninstall Settings → Change the Uninstall Password*, or on the server
-  `bench --site <site> set-app-uninstall-password`, which also helps when the password is lost.
-- Check *Custom App Uninstall Settings*: the report email on or off, and its recipients. The email needs a default outgoing
-  Email Account.
+## Who can start it
 
-Keys in `site_config.json`:
+All of these are needed:
 
-| Key | Meaning |
-|---|---|
-| `custom_app_uninstall_roles` | Roles that may use the tool, in place of System Manager |
-| `custom_app_uninstall_protected_apps` | More apps that always stay |
+1. **The user Administrator, signed in with this browser.** No role is enough. API keys, bearer tokens, somebody who
+   impersonates Administrator, server scripts and background jobs are refused, although Frappe calls all of them
+   Administrator too.
+2. **The text `DELETE EVERYTHING ON <server name>`.** After a move the old and the new server have the same site name and the
+   same passwords, so the text names the machine.
+3. **The uninstall password.** The temporary one from the source can only be used to set another one. Set it with *Custom App
+   Uninstall Settings → Change the Uninstall Password*, or on the server with
+   `bench --site SITE set-app-uninstall-password`, which also helps when it is lost.
+4. **The database administrator's password**, the one `bench new-site` and `bench drop-site` ask for.
+
+Five wrong passwords lock both checks for five minutes. The list that was shown gives a token that works once, for 15 minutes,
+in the same session, and only while the bench is still as it was shown. One run at a time.
+
+The passwords are in no file, log, command line or error report. The process that does the work reads them from a pipe. On a
+page without https the dialog warns, because then others on the network could read what is typed.
 
 ## What a run does
 
-1. The administrator sees the apps, the records that go and the directories that stay, and ticks a box.
-2. They type `UNINSTALL ALL` and the password. The server checks the role, the text, the password, that this list was not
-   used before and that the plan is still the same. Five wrong passwords lock the user out for five minutes.
-3. A process of its own starts, so the run survives the removal of this app and a restart of the web server. One run per
-   bench at a time: it holds `config/custom_app_uninstall.lock`.
-4. The site becomes read-only and leaves developer mode until the run ends. A running web process reads the site's
-   configuration only once a minute, so the run waits 65 seconds before it deletes anything. Until then somebody could
-   still post a voucher. For the same reason the site accepts changes again up to a minute after the run.
-5. For each app, those that need another app first:
-   `bench uninstall-app <app> --yes --no-backup`, then a check that the app, its modules, doctypes and scheduled jobs are
-   gone. Then, if its directory may go, `bench remove-app <app> --no-backup` and a check of `apps`, `apps.txt` and
-   `apps.json`. Then its own backup copies.
-6. The report is written, and sent when the email is on. The email never changes the result.
+Nothing is deleted before all of these are checked: the bench is as it was shown, every database is one of Frappe's, the
+database account may drop databases and accounts, and every directory can be emptied by this user.
 
-If `uninstall-app` stops halfway it gets one more try, because a half-removed app is worse than either end: its hooks still
-answer every save while its tables are gone, and no Journal Entry can be posted. If the second try fails too, the report
-gives the command that finishes it on the server. When the failed app is `rahparvaz`, that is the only way: the tool's own
-settings and password are already gone.
+1. The other sites, each with its database.
+2. Archives, dumps, notes and backups outside the bench.
+3. The site of the page. From here on the page can't show the progress, and the run can only be stopped on the server.
+4. The custom apps with their Python packages.
+5. Edits in the official apps, and everything that still names a deleted site or app.
+6. The logs.
+7. The same look as before the run, which must now find nothing.
+8. The report, the email, and `bench restart` where Supervisor or systemd manage the processes.
 
-If an app fails, the apps it needs are not touched. Independent apps go on. A new run takes the apps that are still on the
-site. It does not come back for a directory whose app is already off the site, for example after a cancel; for that one run
-`bench remove-app <app> --no-backup`.
-
-Afterwards an administrator runs `bench build` and restarts the bench. The run does neither.
+If a database can't be dropped the run ends there: its site still works, and the site of the page is still there to start
+again. Anything else that can't be deleted is reported, and the rest goes on.
 
 ## What is deleted
 
-- On the site: everything Frappe's `uninstall-app` deletes, that is the app's doctypes with all their records, and the
-  reports, print formats, pages, workspaces, custom fields and property setters of its modules; its scheduled jobs; and
-  the app as a user's start app.
-- `apps/<app>`, its Python package, its lines in `apps.txt`, `apps.json` and `excluded_apps.txt`, and its link in
-  `sites/assets`.
-- Backup copies that belong only to a deleted app: `archived/apps/<app>-<date>`, and partial database backups of this site
-  whose header names only tables of that app.
+- **Sites:** each directory of `sites` with a `site_config.json`, its MariaDB database, and its database account if that
+  account can use no other database.
+- **Backups:** those in the sites, `archived`, any other file in the bench's own directory and in `sites`, and Frappe's backups
+  of these sites in a `backup_path` outside the bench (only files with the site's name in Frappe's form).
+- **Custom apps:** every directory of `apps` that is not Frappe's, its Python package, the packages only it needed, and its
+  names in `apps.txt`, `apps.json`, `excluded_apps.txt` and `sites/assets`.
+- **Changes in the official apps:** edits, added files, stashes, local commits and local branches.
+- **The rest:** all logs, keys of `common_site_config.json` that belong to a site or an app, the sites' data in Redis, and the
+  sites' names in `config/nginx.conf`.
+
+The dialog lists all of it. Code that exists only on this server, as far as git can tell, needs a tick of its own.
 
 ## What is never deleted
 
-- `frappe`, `erpnext`, `hrms`, the other core apps in `policy.py`, any app from github.com/frappe, and the protected apps.
-- The directory of an app that another site has installed, or when any site can't be read.
-- A directory with work that exists only there: no remote, unpushed commits, stashes, uncommitted or ignored files, linked
-  worktrees, or a git state that can't be read. It is reported as kept.
-- Full database and file backups, partial backups that hold any other table, uploads, and the Python environment.
-- Patch Log rows, and columns that custom fields added to core tables. Frappe leaves both.
+- `frappe`, `erpnext`, `hrms`, any app from github.com/frappe, and apps named in `custom_app_uninstall_protected_apps`
+  (`site_config.json` or `common_site_config.json`).
+- Databases, accounts and Redis keys of another bench, also on the same servers.
+- What a link leads to. The link goes, its target is named in the report.
+- Copies in another place: another computer, a cloud service, a directory outside the bench that no `backup_path` names.
 
-## Cancelling
+## What forbids a run
 
-*Cancel the Run* asks for the same password. A wrong one changes nothing. The current step is finished, then no other
-begins. What is already removed stays removed. Once `rahparvaz` itself is off the site, the page can no longer reach the
-tool, so the button goes. On the server this does the same:
+The dialog says why and gives no way to start: an app with linked git worktrees (a developer's machine), a site that is a link
+to a place outside the bench, a database other than MariaDB, a configuration that can't be read, or a bench whose own
+directories are links.
+
+In Docker images that contain the custom apps, the apps come back when the container is made again. The dialog says so.
+
+## The report
+
+It is outside the bench: `<bench>-reset-runs/<run>/report.txt` beside the bench's directory, readable only by the bench user,
+with `log.jsonl` (every step with its time) and the output of each command. It names what was deleted, what failed, what is
+left and what to do next. The email has the same text and goes through the site's default outgoing account, whose details are
+read before the site is deleted. An account that signs in with OAuth can't be used for it.
+
+## Stopping a run
+
+*Stop the Run* asks for the uninstall password. The step in hand is finished, then no other begins. What is already deleted
+stays deleted. When the site is gone, the same on the server:
 
     kill $(pgrep -o -f '[r]ahparvaz.app_uninstall.runner')
 
-## Records
-
-- `logs/custom_app_uninstall/<run>/`: `log.jsonl` (every step with its time), `state.json`, `request.json` (who, which
-  apps) and the output of each command. Only the bench user can read it.
-- `logs/custom_app_uninstall.log`: starts, cancels, password changes and wrong passwords, without the password.
-- An Activity Log entry on the site with the report. Frappe clears those after 90 days by default.
-
-## If the process dies
-
-The run is shown as *Interrupted* and the site may still be read-only. On the server:
-
-    bench --site <site> set-maintenance-mode off
-
-Then open `site_config.json` and take out `allow_reads_during_maintenance`, `developer_mode` and `max_queued_jobs`, or give
-them back the values they had. The run sets all three and could not restore them. After a minute, look at the log and
-start again.
+If the process dies, start again from the page: a run takes what is still there. If the page's site is already gone, look at
+`log.jsonl` and finish by hand with steps 6 to 9 of `docs/empty_old_server.md`.
 
 ## Code and tests
 
-`rahparvaz/app_uninstall/__init__.py` lists the modules. The tests need no site and touch no real app:
+`rahparvaz/app_uninstall/__init__.py` lists the modules. The tests need no site and touch no real bench:
 
-    env/bin/python -m unittest rahparvaz.app_uninstall.test_plan_and_disk rahparvaz.app_uninstall.test_runner rahparvaz.app_uninstall.test_access
+    env/bin/python -m unittest rahparvaz.app_uninstall.test_survey_and_cleaning rahparvaz.app_uninstall.test_database
+    env/bin/python -m unittest rahparvaz.app_uninstall.test_runner rahparvaz.app_uninstall.test_access
     node --test tests/test_custom_app_uninstall.cjs
-
-## Tried for real
-
-On 2026-12-30 in a throwaway bench with its own database, on copies of `rahparvaz` and `iranian_erpnext_hr` and a made-up app
-that needs `rahparvaz`: two full runs on a site next to another one that kept `rahparvaz`; a run where the tool deleted its own
-directory; a cancel in the browser and one after a partial deletion; a stop by SIGTERM; and a killed process. Afterwards both
-sites had no leftover modules, doctypes, tables or jobs, posted Journal Entries and migrated. No background workers and no
-realtime server were running, so progress by realtime messages is covered only by the tests.
