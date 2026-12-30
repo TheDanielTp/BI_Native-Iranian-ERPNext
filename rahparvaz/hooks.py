@@ -106,6 +106,7 @@ doctype_js = {
 	"Purchase Invoice": "public/js/tafsili_purchase_invoice.js",
 	"Payment Entry": "public/js/tafsili_payment_entry.js",
 	"Company": "public/js/tafsili_company.js",
+	"Installed Applications": "public/js/custom_app_uninstall.js",
 }
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
