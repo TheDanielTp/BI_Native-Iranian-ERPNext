@@ -1,12 +1,14 @@
 """The report of a run, in plain English text: the file in the run's directory, and the email."""
 
-from rahparvaz.app_uninstall.policy import ACTIVE, CANCELLED, FAILED, SUCCESS, english
+from rahparvaz.app_uninstall.folder import finish_command
+from rahparvaz.app_uninstall.policy import ACTIVE, CANCELLED, FAILED, RUNNING, SUCCESS, english
 
 SUBJECT = "ERPNext Bench Reset Report"
 MEANING = {
 	SUCCESS: "Every site, backup and custom app is gone. The bench is like a new installation.",
 	CANCELLED: "Stopped before the end. What is already deleted is not restored.",
 	FAILED: "Nothing was deleted.",
+	RUNNING: "The run is still going on. This text is replaced when it ends.",
 }
 
 
@@ -40,10 +42,16 @@ def text(state):
 
 def next_steps(state):
 	"""Commands for the person at the server. The bench has no site any more, so nothing here can be done in the browser."""
-	if state["status"] in ACTIVE or not state["deleted"]:
+	finish = f"If the page's site no longer answers: {finish_command(state)}"
+	if state["status"] in ACTIVE:
+		return [
+			"If this text stays the same for more than ten minutes, the process has died. Start again from the page.",
+			finish,
+		]
+	if not state["deleted"]:
 		return []
 	if not state.get("is_empty"):
-		return ["Solve the failures above, then start again from the page, if its site is still there."]
+		return ["Solve the failures above, then start again from the page.", finish]
 	steps = []
 	if state.get("restart") != "Done":
 		steps.append("Restart the web server's process and the workers: they still run the deleted code.")

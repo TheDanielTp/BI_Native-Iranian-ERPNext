@@ -85,15 +85,17 @@ class Run:
 			self.servers[where].check([database["name"] for database in databases])
 
 	def _delete_everything(self):
-		"""The site of the browser goes as late as possible: with it go the page, its progress and its cancel button."""
+		"""The site of the browser goes as late as possible: with it go the page, its progress and its cancel button. The
+		backups outside go before the sites, because only a site's settings tell where they are."""
 		plan, own = self.plan, self.request["site"]
 		kept = {row["app"] for row in plan["kept_apps"]}
 		# The page needs its built files for as long as its site is there.
 		built = [name for name in plan["others"] if name.startswith("sites/assets/")]
-		steps = [(self._delete_site, site) for site in plan["sites"] if site["name"] != own]
-		steps += [(self._delete_path, name) for name in plan["others"] if name not in built]
+		steps = [(self._delete_path, name) for name in plan["others"] if name not in built]
 		steps += [(self._delete_backup, path) for path in plan["backups_outside"]]
-		steps += [(self._delete_site, site) for site in plan["sites"] if site["name"] == own]
+		steps += [
+			(self._delete_site, site) for site in sorted(plan["sites"], key=lambda site: site["name"] == own)
+		]
 		steps += [(self._delete_packages, [row["app"] for row in plan["apps"]])]
 		steps += [(self._delete_path, name) for name in [*built, *self._app_names()]]
 		steps += [(self._put_back, row["app"]) for row in plan["changed"]]
@@ -106,6 +108,7 @@ class Run:
 			(self._clean, "empty_logs"),
 		]
 		self.state.update(status=RUNNING, steps=len(steps))
+		self.folder.write_report(report.text(self.state))  # so that there is one if this process dies
 		self.state["untouched"] = [
 			note("{0}, which {1} led to", row["target"], row["link"]) for row in plan["links"]
 		] + [
@@ -146,6 +149,8 @@ class Run:
 		self._try(
 			lambda: self.bench.delete(f"sites/{name}"), note("Site {0} with its files and backups", name)
 		)
+		# Now, because a run that goes on after a cancel no longer knows this site.
+		self._try(lambda: self.bench.clean_redis([site]), None)
 
 	def _delete_path(self, name):
 		self._stage(note("Deleting {0}", name))
@@ -211,6 +216,7 @@ class Run:
 
 	def _deleted(self, what):
 		self.state["deleted"].append(what)
+		self._save()
 		self.folder.log("deleted", what=english(what))
 
 	def _failed(self, why):
@@ -239,6 +245,7 @@ class Run:
 		is_empty = self.state.get("is_empty")
 		if is_empty:
 			RunLock(self.bench.root).remove()
+			self.folder.remove_program()
 			self.state["restart"] = "Requested"
 		self.folder.log("ended", status=self.state["status"])
 		self._save()

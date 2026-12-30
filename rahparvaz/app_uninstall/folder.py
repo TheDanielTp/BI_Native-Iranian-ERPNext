@@ -10,6 +10,7 @@ import json
 import os
 import re
 import secrets
+import shlex
 import shutil
 import time
 from datetime import datetime
@@ -17,6 +18,7 @@ from pathlib import Path
 
 from rahparvaz.app_uninstall.policy import STARTING
 
+PROGRAM = "program"
 RUN_ID = re.compile(r"\d{8}-\d{6}-[0-9a-f]{16}")
 
 
@@ -27,6 +29,21 @@ def now():
 def runs_path(bench):
 	bench = Path(bench).resolve()
 	return bench.parent / f"{bench.name}-reset-runs"
+
+
+def finish_command(state):
+	"""For a run that ended before the bench was empty. Written for a shell, to be copied from the report."""
+	folder = runs_path(state["bench"]) / state["run_id"]
+	return shlex.join(
+		[
+			"env",
+			f"PYTHONPATH={folder / PROGRAM}",
+			f"{state['bench']}/env/bin/python",
+			"-m",
+			"rahparvaz.app_uninstall.finish",
+			str(folder),
+		]
+	)
 
 
 class RunFolder:
@@ -55,7 +72,20 @@ class RunFolder:
 				"remaining": [],
 			}
 		)
+		folder._copy_program()
 		return folder
+
+	def _copy_program(self):
+		"""The run deletes the app it belongs to. With this copy ``finish`` works at any time; see ``finish_command``."""
+		package = Path(__file__).parent
+		shutil.copytree(
+			package,
+			self.path / PROGRAM / "rahparvaz" / package.name,
+			ignore=lambda _folder, names: [
+				name for name in names if not name.endswith(".py") or name.startswith(("test_", "fake_"))
+			],
+		)
+		(self.path / PROGRAM / "rahparvaz" / "__init__.py").touch()  # or Python prefers the installed app
 
 	@classmethod
 	def find(cls, bench, run_id):
@@ -92,6 +122,19 @@ class RunFolder:
 	def discard(self):
 		"""Forget a run that never started."""
 		shutil.rmtree(self.path)
+
+	def go_on(self, fingerprint):
+		"""Make a run that didn't reach its end ready for another start. What it already deleted stays in its report."""
+		self._write("request.json", {**self.request(), "fingerprint": fingerprint})
+		(self.path / "cancel.json").unlink(missing_ok=True)
+		state = {**self.state(), "status": STARTING, "failures": [], "remaining": []}
+		for name in ("cancelled", "finished_at", "email", "restart"):
+			state.pop(name, None)
+		self.save_state(state)
+		self.log("started again")
+
+	def remove_program(self):
+		shutil.rmtree(self.path / PROGRAM, ignore_errors=True)
 
 	# --- The password's hash, for cancelling ---
 

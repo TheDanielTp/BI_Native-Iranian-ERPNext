@@ -9,20 +9,21 @@ import sys
 import unittest
 from unittest.mock import patch
 
-from rahparvaz.app_uninstall import mail, report, survey
+from rahparvaz.app_uninstall import finish, mail, report, survey
 from rahparvaz.app_uninstall.fake_bench import (
 	CORE,
 	CREDENTIALS,
 	OTHER,
 	OWN,
+	FakeBench,
 	FakeServer,
 	TemporaryBench,
 	events,
 	git,
 	new_run,
 )
-from rahparvaz.app_uninstall.folder import RunLock
-from rahparvaz.app_uninstall.policy import english
+from rahparvaz.app_uninstall.folder import RunFolder, RunLock
+from rahparvaz.app_uninstall.policy import confirmation, english
 
 MAIL = {
 	"server": "mail",
@@ -155,7 +156,7 @@ class TestFailures(RunCase):
 	def test_a_database_that_stays_ends_the_run_and_its_site_still_works(self):
 		self.failing_server("_two")
 		state = self.go()
-		self.assertEqual(state["status"], "Failed")
+		self.assertEqual(state["status"], "Partial")
 		self.assertIn(f"The site {OTHER} was not deleted", self.failures(state))
 		for name in (f"sites/{OWN}/site_config.json", f"sites/{OTHER}/site_config.json", "apps/rahparvaz"):
 			self.assertTrue((self.bench.root / name).exists(), name)
@@ -201,18 +202,106 @@ class TestCancelling(RunCase):
 		self.run_._deleted = deleted
 
 	def test_nothing_more_is_deleted_after_the_step_in_hand(self):
-		self.cancel_at("Database _two")
+		self.cancel_at("archived")
 		state = self.go()
 		self.assertEqual(state["status"], "Cancelled")
-		self.assertFalse((self.bench.root / "sites" / OTHER).exists())
+		self.assertFalse((self.bench.root / "archived").exists())
 		self.assertTrue((self.bench.root / "sites" / OWN / "site_config.json").exists())
-		self.assertTrue((self.bench.root / "archived").exists())
+		self.assertTrue((self.bench.root / "sites" / OTHER / "site_config.json").exists())
+		self.assertTrue((self.bench.root / "sites" / "old-dump.sql.gz").exists())
 		self.assertIn("Stopped by Administrator", self.report())
 
 	def test_a_stop_from_the_server_counts_as_a_cancel(self):
 		self.run_.stop(15, None)
 		state = self.go()
 		self.assertEqual((state["status"], state["deleted"]), ("Cancelled", []))
+
+
+class Killed(BaseException):
+	"""The process ends here, without any of its own endings."""
+
+
+class TestFinishing(RunCase):
+	def kill_after(self, what):
+		def log(event, **details):
+			real(event, **details)
+			if event == "deleted" and details["what"].startswith(what):
+				raise Killed
+
+		real = self.run_.folder.log
+		self.run_.folder.log = log
+		with self.assertRaises(Killed):
+			self.run_.execute()
+
+	def finish(self, *answers, secret="the database secret"):
+		answers = iter(answers)
+		with patch("builtins.print"), patch.object(finish.signal, "signal"):
+			return finish.finish(
+				RunFolder(self.run_.folder.path),
+				ask=lambda question: next(answers),
+				ask_secret=lambda question: secret,
+				make_bench=lambda root, folder: FakeBench(self.bench, folder),
+				server=FakeServer,
+			)
+
+	def phrase(self):
+		return confirmation(survey.socket.gethostname())
+
+	def test_wherever_the_process_dies_the_run_can_be_finished(self):
+		for what in (
+			"archived",
+			"Database _two",
+			f"Site {OTHER}",
+			"Database _one",
+			f"Site {OWN}",
+			"apps/custom",
+			"apps/rah",
+		):
+			with self.subTest(what):
+				self.bench = TemporaryBench()
+				self.addCleanup(self.bench.remove)
+				self.run_ = new_run(self.bench)
+				self.kill_after(what)
+				self.assertIn("rahparvaz.app_uninstall.finish", self.report())
+				run = self.finish(self.phrase(), "")
+				state = run.folder.state()
+				self.assertEqual((state["status"], state["remaining"]), ("Success", []))
+				self.assertEqual(FakeServer.databases, {"_another_bench"})
+				self.assertIn("archived", self.report())
+				self.assertFalse((run.folder.path / "program").exists())
+
+	def test_it_asks_like_the_page_does(self):
+		self.kill_after("archived")
+		self.bench.write("config/custom_app_uninstall.lock", "")
+		before = self.bench.files()
+		with self.assertRaisesRegex(SystemExit, "Nothing was done"):
+			self.finish("yes")
+		self.assertEqual(self.finish(self.phrase(), "", secret="wrong").folder.state()["status"], "Partial")
+		self.assertEqual(self.bench.files(), before)
+
+	def test_not_while_the_run_goes_on_and_not_twice(self):
+		lock = RunLock(self.bench.root)
+		lock.take()
+		with self.assertRaisesRegex(SystemExit, "still going on"):
+			self.finish()
+		lock.let_go()
+		self.go()
+		with self.assertRaisesRegex(SystemExit, "already finished"):
+			self.finish()
+
+	def test_the_copy_of_the_program_works_by_itself(self):
+		program = self.run_.folder.path / "program"
+		self.assertFalse([path for path in program.rglob("*") if "test" in path.name or "fake" in path.name])
+		done = subprocess.run(
+			[sys.executable, "-c", "import rahparvaz.app_uninstall.finish as f; print(f.__file__)"],
+			env={"PYTHONPATH": str(program)},
+			cwd=self.bench.top,
+			capture_output=True,
+			text=True,
+		)
+		self.assertEqual(
+			done.stdout.strip(), str(program / "rahparvaz" / "app_uninstall" / "finish.py"), done.stderr
+		)
 
 
 class TestSecrets(RunCase):
