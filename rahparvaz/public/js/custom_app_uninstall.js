@@ -57,7 +57,9 @@ frappe.provide("rahparvaz.app_uninstall");
 				__("Apps That Stay"),
 				preview.skipped.map((row) => `<b>${escape(row.app)}</b>: ${say(row.reason)}`)
 			) +
-			`<p>${__("The site is read-only until the run ends.")} ${email}</p>` +
+			`<p>${__(
+				"The site is read-only until about a minute after the run ends."
+			)} ${email}</p>` +
 			(preview.temporary_password
 				? `<p class="text-warning">${__(
 						"The temporary uninstall password is still in use. Change it in the settings."
@@ -70,7 +72,7 @@ frappe.provide("rahparvaz.app_uninstall");
 		const rows = state.apps.map((row) => {
 			const lines = [];
 			if (row.error) lines.push(say(row.error));
-			if (row.status === "Uninstalled") {
+			if (row.status === "Uninstalled" && row.directory.status !== "Waiting") {
 				lines.push(
 					row.directory.status === "Removed"
 						? __("Directory removed")
@@ -117,8 +119,20 @@ frappe.provide("rahparvaz.app_uninstall");
 				)
 			);
 		}
+		for (const { app } of state.apps.filter((row) => row.status === "Failed")) {
+			const command = `bench --site ${state.site} uninstall-app ${app} --yes --no-backup`;
+			lines.push(
+				__("{0} may be half uninstalled. Finish it on the server: {1}", [
+					escape(app),
+					`<code>${escape(command)}</code>`,
+				])
+			);
+		}
 		if (state.apps.some((row) => row.directory.status === "Removed")) {
 			lines.push(__("Run bench build on the server and restart the bench."));
+		}
+		if (state.status !== "Interrupted") {
+			lines.push(__("The site accepts changes again within a minute."));
 		}
 		if (state.email?.status === "Failed") {
 			lines.push(`${__("The email was not sent")}: ${say(state.email.error)}`);
@@ -287,15 +301,15 @@ frappe.provide("rahparvaz.app_uninstall");
 		const body = dialog.fields_dict.progress.$wrapper;
 		dialog.set_secondary_action_label(__("Cancel the Run"));
 		dialog.set_secondary_action(() => ask_cancel(current, draw));
+		dialog.get_close_btn().show(); // a static dialog hides it, and nothing else would close this one
 
 		function draw(next, html) {
 			current = { ...current, ...next };
 			const active = ACTIVE.includes(current.status);
-			body.html(
-				`<div class="progress"><div class="progress-bar" style="width: ${percent(
-					current
-				)}%"></div></div>${html || progress_html(current)}`
-			);
+			const bar = `<div class="progress"><div class="progress-bar" style="width: ${percent(
+				current
+			)}%"></div></div>`;
+			body.html((active ? bar : "") + (html || progress_html(current)));
 			dialog.get_secondary_btn().toggle(can_cancel(current, tool_is_gone));
 			// The email comes after the result, so the last look is at what became of it.
 			if (!active && (current.email || current.status === "Interrupted" || html)) stop();

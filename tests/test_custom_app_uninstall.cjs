@@ -55,6 +55,9 @@ function desk(answers = {}) {
     get_primary_btn() {
       return this.primary;
     }
+    get_close_btn() {
+      return { show: () => (this.closable = true) };
+    }
     get_secondary_btn() {
       return this.secondary;
     }
@@ -307,7 +310,10 @@ test("messages of another run are ignored, and the end stops the asking", async 
   });
   const body = seen.dialogs[2].fields_dict.progress.$wrapper;
   seen.realtime({ ...STATE, run_id: "other", status: "Failed" });
-  assert.ok(body.text.includes("Running"));
+  assert.ok(
+    body.text.includes("Running") && body.text.includes("progress-bar")
+  );
+  assert.ok(seen.dialogs[2].closable);
   seen.realtime({ ...STATE, status: "Success", stage: null });
   assert.equal(seen.stopped, undefined); // the email is still to come
   seen.realtime({
@@ -318,7 +324,9 @@ test("messages of another run are ignored, and the end stops the asking", async 
   });
   assert.equal(seen.stopped, true);
   assert.ok(body.text.includes("The email was not sent: no account"));
-  assert.ok(body.text.includes("Run bench build"));
+  assert.ok(
+    body.text.includes("Run bench build") && !body.text.includes("progress-bar")
+  );
 });
 
 test("what a run says is shown as text, never as html", () => {
@@ -342,6 +350,32 @@ test("what a run says is shown as text, never as html", () => {
   };
   for (const html of [progress_html(state), preview_html(preview)])
     assert.ok(!html.includes("<img"));
+});
+
+test("an app that failed comes with the command that finishes it", () => {
+  const { progress_html } = desk().tool;
+  const html = progress_html({
+    ...STATE,
+    status: "Partial",
+    stage: null,
+    apps: [
+      row({ app: "rahparvaz", status: "Failed", error: note("too many jobs") }),
+    ],
+  });
+  assert.ok(
+    html.includes(
+      "bench --site one.localhost uninstall-app rahparvaz --yes --no-backup"
+    )
+  );
+  assert.ok(html.includes("accepts changes again within a minute"));
+});
+
+test("while an app is being cleaned up, nothing is said about its directory yet", () => {
+  const html = desk().tool.progress_html({
+    ...STATE,
+    apps: [row({ directory: { status: "Waiting", reason: null } })],
+  });
+  assert.ok(!html.includes("Directory"));
 });
 
 test("the source holds no password", () => {

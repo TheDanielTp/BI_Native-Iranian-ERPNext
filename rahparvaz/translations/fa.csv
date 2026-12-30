@@ -8629,7 +8629,7 @@ This cannot be undone.,این کار برگشت‌پذیر نیست.
 "No backup is made. If you need one, make it yourself before you start.",هیچ نسخه پشتیبانی تهیه نمی‌شود. اگر لازم دارید، پیش از شروع خودتان تهیه کنید.
 Apps to Uninstall,برنامه‌هایی که حذف نصب می‌شوند
 Apps That Stay,برنامه‌هایی که می‌مانند
-The site is read-only until the run ends.,سایت تا پایان اجرا فقط‌خواندنی است.
+The site is read-only until about a minute after the run ends.,سایت تا حدود یک دقیقه پس از پایان اجرا فقط‌خواندنی است.
 The temporary uninstall password is still in use. Change it in the settings.,گذرواژه موقت حذف نصب هنوز در حال استفاده است. آن را در تنظیمات تغییر دهید.
 Directory removed,پوشه حذف شد
 Directory not removed,پوشه حذف نشد
@@ -8669,3 +8669,6 @@ Uninstalled,حذف نصب شد
 Not started,شروع نشد
 Starting,در حال شروع
 Interrupted,ناتمام ماند
+Waiting until the whole server treats the site as read-only (about a minute),در انتظار فقط‌خواندنی شدن سایت در همه سرور (حدود یک دقیقه)
+{0} may be half uninstalled. Finish it on the server: {1},شاید {0} نیمه‌کاره حذف شده باشد. آن را روی سرور تمام کنید: {1}
+The site accepts changes again within a minute.,سایت حداکثر تا یک دقیقه دیگر دوباره تغییرات را می‌پذیرد.
