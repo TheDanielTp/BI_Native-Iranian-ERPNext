@@ -187,7 +187,9 @@ def local_packages(bench):
 			url = json.loads(record.read_text(encoding="utf-8")).get("url", "")
 		except OSError, ValueError:
 			continue
-		if url.startswith("file://") and url.rstrip("/").rsplit("/", 1)[-1] not in OFFICIAL:
+		# Frappe installs parts of itself this way, from folders inside its own.
+		inside = re.match(rf"file://{re.escape(str(bench))}/apps/({'|'.join(OFFICIAL)})(/|$)", url)
+		if url.startswith("file://") and not inside:
 			names.append(record.parent.name.split("-")[0])
 	return sorted(set(names))
 
@@ -210,9 +212,17 @@ def framework_tables(bench):
 	}
 
 
+def is_known_setting(bench, key):
+	"""Whether the official apps' own code mentions this key of ``site_config.json``."""
+	if key in SITE_KEYS:
+		return True
+	return any(git(bench / "apps" / app, "grep", "-qwF", "-e", key) is not None for app in OFFICIAL)
+
+
 def check_site(bench, site, found):
 	folder = bench / "sites" / site
-	keys = [key for key in json.loads((folder / "site_config.json").read_text()) if key not in SITE_KEYS]
+	settings = json.loads((folder / "site_config.json").read_text(encoding="utf-8"))
+	keys = [key for key in settings if not is_known_setting(bench, key)]
 	if keys:
 		found.custom.append(
 			f"{site}: settings in site_config.json a new site doesn't have: {first(sorted(keys))}"
@@ -294,6 +304,8 @@ def check_database(site, sql, framework, found):
 		f"{table[3:]}.{name}"
 		for table, name in sql(
 			"select table_name, column_name from information_schema.columns where table_schema = database()"
+			# Frappe makes computed columns from code; a custom field never is one.
+			" and ifnull(generation_expression, '') = ''"
 		)
 		if table.startswith("tab")
 		and table[3:] in doctypes
@@ -304,7 +316,13 @@ def check_database(site, sql, framework, found):
 	note("columns no field uses (custom, or left by an upgrade)", sorted(left))
 
 	counts = [
-		(name, sql(f"select count(*) from `tab{name}`")[0][0])
+		# Every site has two built-in file folders.
+		(
+			name,
+			sql(f"select count(*) from `tab{name}`" + (" where is_folder = 0" if name == "File" else ""))[0][
+				0
+			],
+		)
 		for name in COMPANY_DATA
 		if f"tab{name}" in tables
 	]
