@@ -157,6 +157,35 @@ class TestFailures(RunCase):
 		self.assertIn("the database said no", report.html(run.state))
 		self.assertFalse(run.bench.is_read_only)
 
+	def test_an_uninstall_that_stopped_halfway_is_finished_by_a_second_try(self):
+		run = new_run(self.bench)
+		tries = []
+
+		def stop_the_first(command):
+			if "uninstall-app" in command and OWN_APP in command:
+				tries.append(command)
+				if len(tries) == 1:
+					raise bench_ops.OperationError({"text": "too many jobs", "args": []})
+
+		run.bench.before_command = stop_the_first
+		run.execute()
+		self.assertEqual((len(tries), run.state["status"]), (2, "Success"))
+		self.assertTrue(any("once more" in event["event"] for event in events(run)))
+
+	def test_the_report_says_how_to_finish_an_app_that_failed_twice(self):
+		run = new_run(self.bench)
+		run.bench.failing = {OWN_APP}
+		run.execute()
+		self.assertIn(
+			f"bench --site {SITE} uninstall-app {OWN_APP} --yes --no-backup", report.html(run.state)
+		)
+
+	def test_only_the_reason_is_shown_and_the_rest_stays_in_the_log(self):
+		run = new_run(self.bench)
+		(run.folder.path / "x.log").write_text("Traceback\n  File 1\n\nToo many jobs. Try later.\n\n")
+		self.assertEqual(run.bench.last_output("x"), "Too many jobs. Try later.")
+		self.assertEqual(run.bench.last_output("never ran"), "")
+
 	def test_an_app_that_has_nothing_to_do_with_it_goes_on(self):
 		run = new_run(self.bench, requires={})
 		run.bench.failing = {PAYROLL}
@@ -239,6 +268,19 @@ class TestCancel(RunCase):
 		self.assertEqual(run.state["status"], "Cancelled")
 		self.assertEqual(run.bench.commands, [])
 		self.assertUntouched(PAYROLL, OWN_APP)
+
+	def test_while_the_server_turns_read_only(self):
+		run = new_run(self.bench)
+		run.bench.config_age = 60
+		wait = run.bench.read_only
+
+		def cancelled_at_once():
+			run.folder.request_cancel("boss@example.com", None)
+			return wait()
+
+		run.bench.read_only = cancelled_at_once
+		run.execute()
+		self.assertEqual((run.state["status"], run.bench.commands), ("Cancelled", []))
 
 	def test_the_running_step_is_finished_and_no_other_begins(self):
 		run = new_run(self.bench)

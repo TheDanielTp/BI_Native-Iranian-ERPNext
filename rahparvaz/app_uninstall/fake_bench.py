@@ -78,6 +78,8 @@ class FakeBench(bench_ops.Bench):
 	``remove_directory``, ``remove_copy`` and their checks are the real ones, on the temporary bench.
 	"""
 
+	config_age = 0
+
 	def __init__(self, temporary, log_folder, requires=None):
 		super().__init__(temporary.root, SITE, log_folder)
 		self.temporary = temporary

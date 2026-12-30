@@ -364,7 +364,7 @@ class TestSiteDuringTheRun(AccessCase):
 			saved = bench_ops._switch_read_only()
 			during = json.loads(path.read_text())
 			self.assertEqual((during["maintenance_mode"], during["allow_reads_during_maintenance"]), (1, 1))
-			self.assertEqual(during["developer_mode"], 0)
+			self.assertEqual((during["developer_mode"], during["max_queued_jobs"]), (0, 100_000))
 			bench_ops._restore_config(saved)
 			self.assertEqual(json.loads(path.read_text()), before)
 

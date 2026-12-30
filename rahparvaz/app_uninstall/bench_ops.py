@@ -22,11 +22,17 @@ import frappe
 from rahparvaz.app_uninstall import disk, inventory, report
 from rahparvaz.app_uninstall.policy import CORE_APPS, note
 
-# In developer mode Frappe deletes an app's desktop icon files from its source together with the records. A directory that
-# stays for another site must keep them.
-DURING_RUN = {"maintenance_mode": 1, "allow_reads_during_maintenance": 1, "developer_mode": 0}
+DURING_RUN = {
+	"maintenance_mode": 1,
+	"allow_reads_during_maintenance": 1,
+	# In developer mode Frappe deletes an app's desktop icon files from its source together with the records. A directory
+	# that stays for another site must keep them.
+	"developer_mode": 0,
+	# Frappe queues a job for every record it deletes and stops at 500, halfway through a large app.
+	"max_queued_jobs": 100_000,
+}
 FORK_TIMEOUT = 900
-SHOWN_OUTPUT = 1500
+SHOWN_OUTPUT = 500
 
 
 class OperationError(Exception):
@@ -38,6 +44,8 @@ class OperationError(Exception):
 
 
 class Bench:
+	config_age = 65  # seconds; a running Frappe process reads the site's configuration again after 60
+
 	def __init__(self, root, site, log_folder):
 		self.root = Path(root).resolve()
 		self.sites_path = self.root / "sites"
@@ -190,9 +198,10 @@ class Bench:
 			raise OperationError(note("{0} failed: {1}", " ".join(command[-4:]), self.last_output(name)))
 
 	def last_output(self, name):
+		"""The last line a command wrote, where Frappe and bench give the reason. All of it stays in the run's folder."""
 		path = self.log_folder / f"{name}.log"
 		text = path.read_text(encoding="utf-8", errors="replace").strip() if path.exists() else ""
-		return text[-SHOWN_OUTPUT:]
+		return text.splitlines()[-1].strip()[-SHOWN_OUTPUT:] if text else ""
 
 
 def _refuse_core(app):

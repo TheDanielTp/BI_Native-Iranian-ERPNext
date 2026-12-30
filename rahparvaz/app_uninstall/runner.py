@@ -10,6 +10,7 @@ One step finishes before the next begins. Between two steps it looks for a cance
 import os
 import signal
 import sys
+import time
 import traceback
 
 from rahparvaz.app_uninstall import disk, inventory, report
@@ -52,6 +53,7 @@ class Run:
 			if not order:
 				raise OperationError(note("None of these apps can be uninstalled any more"))
 			with self.bench.read_only():
+				self._wait_until_read_only()
 				self._go_through(order)
 		except Exception as error:
 			self._fail_run(error)
@@ -68,6 +70,14 @@ class Run:
 			self.folder.log("skipped", app=row["app"], reason=report.english(row["reason"]))
 		self._save()
 		return order
+
+	def _wait_until_read_only(self):
+		"""Until every running web process has read the new configuration, somebody could still post a document while the app
+		that checks it is half gone."""
+		self._stage(note("Waiting until the whole server treats the site as read-only (about a minute)"))
+		end = time.monotonic() + self.bench.config_age
+		while time.monotonic() < end and not self._is_cancelled():
+			time.sleep(1)
 
 	def _go_through(self, order):
 		blocked = {}
@@ -99,7 +109,7 @@ class Run:
 		try:
 			modules, tables = self.bench.footprint(app)
 			self.folder.log("uninstall begins", app=app, tables=len(tables))
-			self.bench.uninstall(app)
+			self._uninstall_or_finish(app)
 			self.bench.settle(app)
 			leftovers = self.bench.leftovers(app, modules)
 			if leftovers:
@@ -111,10 +121,19 @@ class Run:
 			result.update(status="Failed", error=_reason(error))
 			self.folder.log("uninstall failed", app=app, error=report.english(result["error"]))
 			return None
-		result["status"] = "Uninstalled"
+		result.update(status="Uninstalled", directory={"status": "Waiting", "reason": None})
 		self.folder.log("uninstalled and checked", app=app)
 		self._step()
 		return [f"tab{doctype}" for doctype in tables]
+
+	def _uninstall_or_finish(self, app):
+		"""A half-removed app still answers every document that is saved, without its tables, so nothing can be posted. Frappe's
+		command goes on where it stopped, so a failure gets one more try before the site is given back."""
+		try:
+			self.bench.uninstall(app)
+		except OperationError as error:
+			self.folder.log("uninstall stopped, trying once more", app=app, error=str(error))
+			self.bench.uninstall(app)
 
 	def _clean_up(self, app, result, tables):
 		"""The app is off the site. Its directory goes only if no site needs it and no work would be lost."""
@@ -125,7 +144,7 @@ class Run:
 		]
 		self._remove_copies(app, result, partial)
 		if self._is_cancelled():
-			result["directory"].update(reason=note("The run was cancelled"))
+			result["directory"].update(status="Kept", reason=note("The run was cancelled"))
 			return
 
 		self._stage(note("Checking the directory of {0}", app))
@@ -135,7 +154,7 @@ class Run:
 			self.folder.log("directory kept", app=app, reason=report.english(kept["reason"]))
 			return
 		if self._is_cancelled():
-			result["directory"].update(reason=note("The run was cancelled"))
+			result["directory"].update(status="Kept", reason=note("The run was cancelled"))
 			return
 		self._stage(note("Deleting the directory of {0}", app))
 		self.folder.log("directory removal begins", app=app)

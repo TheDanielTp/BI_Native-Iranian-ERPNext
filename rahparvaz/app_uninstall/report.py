@@ -12,6 +12,11 @@ def subject_line(state):
 	return f"Uninstall All Custom Apps: {state['status']} (started by {state['started_by']})"
 
 
+def finish_command(site, app):
+	"""An app that failed may be half gone, and when it is this one the site no longer has the tool to try again."""
+	return f"bench --site {site} uninstall-app {app} --yes --no-backup"
+
+
 def html(state):
 	results = state["apps"]
 	parts = [
@@ -50,10 +55,15 @@ def html(state):
 		_section("Directories kept", _kept(results)),
 		_section("Failures and incomplete cleanup", failures(state)),
 	]
+	todo = [
+		f"Finish uninstalling {row['app']}: {finish_command(state['site'], row['app'])}"
+		for row in results
+		if row["status"] == "Failed"
+	]
 	if any(row["directory"]["status"] == "Removed" for row in results):
-		parts.append(
-			_section("Still to do on the server", ["Run bench build", "Restart the bench processes"])
-		)
+		todo += ["Run bench build", "Restart the bench processes"]
+	if todo:
+		parts.append(_section("Still to do on the server", todo))
 	return "\n".join(parts)
 
 
