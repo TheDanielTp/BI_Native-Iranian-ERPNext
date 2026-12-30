@@ -300,7 +300,13 @@ class TestNames(BenchCase):
 class TestRedis(BenchCase):
 	def test_only_the_keys_of_these_sites_and_this_bench_go(self):
 		queue = str(self.bench.root).strip("/").replace("/", "-")
-		gone = ["_one|bootinfo", f"rq:job:{OWN}||1", f"rq:results:{OWN}||1", f"rq:queue:{queue}:default"]
+		gone = [
+			"_one|bootinfo",
+			f"rq:job:{OWN}||1",
+			f"rq:results:{OWN}||1",
+			f"rq:queue:{queue}:default",
+			"assets_json",
+		]
 		stay = ["_another|bootinfo", "_oneX|a", "rq:job:else.localhost||1", "rq:queue:other-bench:default"]
 		keys = dict.fromkeys([*gone, *stay])
 		self.bench.write("sites/common_site_config.json", '{"redis_cache": "redis://cache:1"}')

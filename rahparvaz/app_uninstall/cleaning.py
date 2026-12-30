@@ -179,6 +179,9 @@ class Bench:
 		queue = config.get("bench_id") or str(self.root).strip("/").replace("/", "-")
 		patterns = [f"rq:{kind}:{_literal(queue)}:*" for kind in ("queue", "finished", "failed", "wip")]
 		patterns += [f"rq:{kind}:{_literal(queue)}:*" for kind in ("deferred", "scheduled", "canceled")]
+		patterns.append(
+			"assets_json"
+		)  # the built files of every app; Frappe reads them again when it needs them
 		for site in sites:
 			patterns += [f"{_literal(site['database']['name'])}|*", f"rq:*:{_literal(site['name'])}||*"]
 		for url in sorted(
