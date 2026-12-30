@@ -1,0 +1,52 @@
+{
+ "actions": [],
+ "creation": "2026-12-30 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "section_email",
+  "send_email",
+  "recipients"
+ ],
+ "fields": [
+  {
+   "fieldname": "section_email",
+   "fieldtype": "Section Break",
+   "label": "Report by Email"
+  },
+  {
+   "default": "1",
+   "description": "Sent after a run ends, through the site's default outgoing email account. A run never waits for the email or fails because of it.",
+   "fieldname": "send_email",
+   "fieldtype": "Check",
+   "label": "Email the Report"
+  },
+  {
+   "default": "prof.danial4@gmail.com",
+   "depends_on": "send_email",
+   "description": "One or more addresses, each on its own line or separated by commas.",
+   "fieldname": "recipients",
+   "fieldtype": "Small Text",
+   "label": "Recipients",
+   "mandatory_depends_on": "send_email"
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-30 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Rah Parvaz",
+ "name": "Custom App Uninstall Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

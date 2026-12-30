@@ -19,6 +19,7 @@ def after_migrate():
 
 
 def run():
+	from rahparvaz.app_uninstall import password
 	from rahparvaz.financial_reporting.inheritance import OWN_FIELD
 	from rahparvaz.setup import accounting_schema, custom_fields, property_setters
 
@@ -27,6 +28,7 @@ def run():
 	custom_fields.ensure()
 	property_setters.ensure()
 	accounting_schema.ensure()
+	password.seed()
 	ship_records(inheritance_is_new)
 
 
