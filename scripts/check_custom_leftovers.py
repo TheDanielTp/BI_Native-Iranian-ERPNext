@@ -20,6 +20,9 @@ from pathlib import Path
 
 OFFICIAL = ("frappe", "erpnext", "hrms")
 OFFICIAL_REMOTE = re.compile(r"github\.com[:/]frappe/(frappe|erpnext|hrms)(\.git)?/?$", re.IGNORECASE)
+# Named, because the formatter writes a bare list of them in a way only Python 3.14 reads.
+GIT_FAILED = (OSError, subprocess.TimeoutExpired)
+UNREADABLE = (OSError, ValueError)
 SHARED_ASSETS = {"js", "css", "locale"}
 ROW_COLUMNS = {
 	*("name", "creation", "modified", "modified_by", "owner", "docstatus", "idx"),
@@ -85,7 +88,7 @@ def git(path, *args):
 	command = ["git", "--no-optional-locks", "-c", "core.fileMode=false", "-C", str(path), *args]
 	try:
 		done = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=300)
-	except OSError, subprocess.TimeoutExpired:
+	except GIT_FAILED:
 		return None
 	return done.stdout if done.returncode == 0 else None
 
@@ -185,7 +188,7 @@ def local_packages(bench):
 	for record in (bench / "env").glob("lib/python*/site-packages/*.dist-info/direct_url.json"):
 		try:
 			url = json.loads(record.read_text(encoding="utf-8")).get("url", "")
-		except OSError, ValueError:
+		except UNREADABLE:
 			continue
 		# Frappe installs parts of itself this way, from folders inside its own.
 		inside = re.match(rf"file://{re.escape(str(bench))}/apps/({'|'.join(OFFICIAL)})(/|$)", url)
