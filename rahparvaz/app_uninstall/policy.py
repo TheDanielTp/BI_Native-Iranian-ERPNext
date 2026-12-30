@@ -1,16 +1,50 @@
-"""Which apps a run takes, in which order, and what its result is called. Nothing here reads the disk or the database."""
-
-from dataclasses import dataclass, field
+"""The names that stay on a bench, the confirmation text, and what a result is called. Nothing here reads anything."""
 
 CORE_APPS = frozenset({"frappe", "erpnext", "hrms"})
-CONFIRMATION = "UNINSTALL ALL"
 
-RUNNING = ("Starting", "Running")
+# What ``bench init`` and the first build make. Everything else in these three places is deleted.
+KEPT_IN_BENCH = frozenset({"apps", "config", "env", "logs", "sites", "Procfile", "patches.txt"})
+KEPT_IN_SITES = frozenset({"apps.txt", "apps.json", "assets", "common_site_config.json"})
+KEPT_IN_ASSETS = frozenset({"assets.json", "assets-rtl.json", "css", "js", "locale"})
+
+# The keys of ``common_site_config.json`` that make the bench run, not a site. The others are deleted.
+KEPT_SETTINGS = frozenset(
+	{
+		*("background_workers", "file_watcher_port", "frappe_user", "gunicorn_workers", "live_reload"),
+		*(
+			"rebase_on_pull",
+			"restart_supervisor_on_update",
+			"restart_systemd_on_update",
+			"serve_default_site",
+		),
+		*(
+			"shallow_clone",
+			"socketio_port",
+			"socketio_backend",
+			"webserver_port",
+			"workers",
+			"developer_mode",
+		),
+		*("redis_cache", "redis_queue", "redis_socketio", "use_redis_auth", "use_rq_auth", "cache_maxmemory"),
+		*("db_type", "db_host", "db_port", "db_socket", "db_ssl_ca", "db_ssl_cert", "db_ssl_key", "rds_db"),
+		*(
+			"db_ssl_check_hostname",
+			"root_login",
+			"root_password",
+			"mariadb_root_login",
+			"mariadb_root_password",
+		),
+		*("dns_multitenant", "http_timeout", "allow_rate_limiting", "strict_nginx", "supervisor_restart_cmd"),
+	}
+)
+
+STARTING, RUNNING = "Starting", "Running"
+ACTIVE = (STARTING, RUNNING)
 SUCCESS, PARTIAL, FAILED, CANCELLED = "Success", "Partial", "Failed", "Cancelled"
 
 
 def note(text, *args):
-	"""A sentence the screen translates and the log and the email keep in English."""
+	"""A sentence the screen translates and the report keeps in English."""
 	return {"text": text, "args": [str(arg) for arg in args]}
 
 
@@ -18,77 +52,14 @@ def english(message):
 	return message["text"].format(*message["args"]) if message else ""
 
 
-@dataclass
-class Plan:
-	order: list = field(default_factory=list)
-	skipped: list = field(default_factory=list)
-
-
-def build_plan(installed, requires, protected, own_app, elsewhere=None):
-	"""
-	:param installed: the apps of this site, in the order they were installed.
-	:param requires: ``{app: apps it needs}``.
-	:param protected: ``{app: why}`` for the apps that are never touched.
-	:param own_app: the app this feature belongs to; it goes as late as its dependencies allow.
-	:param elsewhere: ``{app: sites}`` for the bench's custom apps that this site doesn't have.
-	"""
-	plan = Plan()
-	kept = {app: protected[app] for app in installed if app in protected}
-	# What a kept app needs is kept too, however deep.
-	waiting = list(kept)
-	while waiting:
-		keeper = waiting.pop()
-		for needed in requires.get(keeper, ()):
-			if needed in installed and needed not in kept:
-				kept[needed] = note("{0} needs it, and {0} is not uninstalled", keeper)
-				waiting.append(needed)
-
-	remaining = [app for app in reversed(installed) if app not in kept]
-	while remaining:
-		free = [app for app in remaining if not any(app in requires.get(other, ()) for other in remaining)]
-		if not free:
-			for app in remaining:
-				kept[app] = note("It is part of a circle of apps that need each other")
-			break
-		app = next((app for app in free if app != own_app), free[0])
-		plan.order.append(app)
-		remaining.remove(app)
-
-	plan.skipped = [{"app": app, "reason": kept[app]} for app in installed if app in kept]
-	for app, sites in sorted((elsewhere or {}).items()):
-		reason = (
-			note("Not installed on this site; installed on {0}", ", ".join(sites))
-			if sites
-			else note("Not installed on this site")
-		)
-		plan.skipped.append({"app": app, "reason": protected.get(app) or reason})
-	return plan
-
-
-def needed_by(app, requires):
-	"""Every app that ``app`` needs, directly or through another one."""
-	found, waiting = set(), [app]
-	while waiting:
-		for needed in requires.get(waiting.pop(), ()):
-			if needed not in found:
-				found.add(needed)
-				waiting.append(needed)
-	return found
-
-
-def is_clean(result):
-	"""Uninstalled, and nothing that should have been deleted is left."""
-	return (
-		result["status"] == "Uninstalled"
-		and (result["directory"]["status"] == "Removed" or result["directory"].get("in_use"))
-		and not result["copies"]["kept"]
-	)
+def confirmation(host):
+	"""It names the server: after a move, the old and the new one have the same site name and the same passwords."""
+	return f"DELETE EVERYTHING ON {host}"
 
 
 def final_status(state):
 	if state.get("cancelled"):
 		return CANCELLED
-	results = state["apps"]
-	if results and not state.get("error") and all(is_clean(result) for result in results):
+	if not state.get("failures") and not state.get("remaining"):
 		return SUCCESS
-	return PARTIAL if any(result["status"] == "Uninstalled" for result in results) else FAILED
+	return PARTIAL if state["deleted"] else FAILED

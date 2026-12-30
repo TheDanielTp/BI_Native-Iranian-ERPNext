@@ -1,165 +1,180 @@
-"""A bench in a temporary directory for the tests, with real git repositories and no site.
+"""A bench in a temporary directory for the tests, with real git repositories and no site, database or service.
 
-Nothing here connects to a database, runs ``bench`` or touches the bench the tests run from.
+Nothing here runs ``bench`` or ``pip``, connects anywhere, or touches the bench the tests run from.
 """
 
 import json
 import shutil
 import subprocess
 import tempfile
-from contextlib import contextmanager
 from pathlib import Path
 
-from rahparvaz.app_uninstall import bench_ops
+from rahparvaz.app_uninstall import cleaning, survey
+from rahparvaz.app_uninstall.database import DatabaseError
 from rahparvaz.app_uninstall.folder import RunFolder
-from rahparvaz.app_uninstall.inventory import OWN_APP
-from rahparvaz.app_uninstall.policy import CORE_APPS, build_plan, note
 from rahparvaz.app_uninstall.runner import Run
 
-SITE = "one.localhost"
-PAYROLL = "custom_payroll"
+OWN, OTHER = "one.localhost", "two.localhost"
 CORE = ["frappe", "erpnext", "hrms"]
+CUSTOM = ["custom_payroll", "rahparvaz"]
+CREDENTIALS = {"database": {"login": "root", "password": "the database secret"}, "mail": None}
 
 
 def git(path, *args):
 	who = ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "init.defaultBranch=main"]
-	subprocess.run(["git", *who, "-C", str(path), *args], check=True, capture_output=True)
+	done = subprocess.run(["git", *who, "-C", str(path), *args], check=True, capture_output=True, text=True)
+	return done.stdout.strip()
 
 
 class TemporaryBench:
-	"""``apps``, ``sites``, ``archived`` and ``config`` as bench lays them out."""
+	"""Laid out as bench does it, with what a used bench collects: backups, archives, logs, notes and settings."""
 
-	def __init__(self, sites=None):
-		self.root = Path(tempfile.mkdtemp(prefix="app-uninstall-test-")).resolve()
-		for name in ("apps", "sites/assets", "archived/apps", "config", "logs", "remotes"):
+	def __init__(self):
+		self.top = Path(tempfile.mkdtemp(prefix="bench-reset-test-")).resolve()
+		self.root = self.top / "the-bench"
+		for name in (
+			"apps",
+			"sites/assets/js",
+			"archived/apps/old-2026-01-01",
+			"archived/sites/gone",
+			"config/pids",
+		):
 			(self.root / name).mkdir(parents=True)
-		self.sites = sites or {SITE: [*CORE, OWN_APP, PAYROLL]}
-		for site in self.sites:
-			(self.root / "sites" / site / "private" / "backups").mkdir(parents=True)
-			(self.root / "sites" / site / "site_config.json").write_text("{}")
-		for app in sorted({app for apps in self.sites.values() for app in apps or []}):
+		for name in ("logs", "env/bin", "sites/assets/locale/fa/LC_MESSAGES"):
+			(self.root / name).mkdir(parents=True)
+		self.write("Procfile", "web: bench serve\n")
+		self.write("patches.txt", "")
+		self.write("notes about our server.txt", "ours")
+		self.write("logs/web.log", "custom_payroll failed")
+		self.write("sites/old-dump.sql.gz", "a dump")
+		self.write("sites/currentsite.txt", OWN)
+		for app in [*CORE, *CUSTOM]:
 			self.add_app(app)
+			(self.root / "sites" / "assets" / app).symlink_to(self.root / "apps" / app / app)
+			self.write(f"sites/assets/locale/fa/LC_MESSAGES/{app}.mo", "")
+		self.write("sites/apps.txt", "\n".join([*CORE, *CUSTOM]))
+		self.write("sites/apps.json", json.dumps({app: {} for app in [*CORE, *CUSTOM]}))
+		self.write("sites/excluded_apps.txt", "custom_payroll")
+		built = {f"{app}.bundle.js": f"/assets/{app}/dist/js/{app}.js" for app in [*CORE, *CUSTOM]}
+		self.write("sites/assets/assets.json", json.dumps(built))
+		self.write(
+			"sites/common_site_config.json",
+			json.dumps({"webserver_port": 8000, "db_host": "db", "default_site": OWN, "our_key": "x"}),
+		)
+		for site in (OWN, OTHER):
+			self.add_site(site)
 
-	def add_app(self, app, folder=None, name=None):
+	def write(self, name, text):
+		path = self.root / name
+		path.parent.mkdir(parents=True, exist_ok=True)
+		path.write_text(text)
+		return path
+
+	def add_site(self, site, **config):
+		database = "_" + site.split(".")[0]
+		self.write(
+			f"sites/{site}/site_config.json", json.dumps({"db_name": database, "db_password": "p", **config})
+		)
+		self.write(f"sites/{site}/private/backups/20260101_010101-{site}-database.sql.gz", "all the books")
+		self.write(f"sites/{site}/private/files/contract.pdf", "a contract")
+		self.write(f"sites/{site}/public/files/logo.png", "a logo")
+
+	def add_app(self, app):
 		"""An app whose only commit is on its remote, so nothing would be lost with it."""
-		path = (folder or self.root / "apps") / (name or app)
-		(path / app).mkdir(parents=True)
-		(path / app / "hooks.py").write_text(f'app_name = "{app}"\n')
-		(path / ".gitignore").write_text("__pycache__/\nsecret.txt\n")
-		remote = self.root / "remotes" / f"{path.name}.git"
-		git(self.root, "init", "--bare", str(remote))
+		path = self.root / "apps" / app
+		self.write(f"apps/{app}/{app}/hooks.py", f'app_name = "{app}"\n')
+		self.write(f"apps/{app}/.gitignore", "__pycache__/\nsecret.txt\nnode_modules/\n")
+		remote = self.top / "remotes" / f"{app}.git"
+		remote.mkdir(parents=True)
+		git(remote, "init", "--bare")
 		git(path, "init")
 		git(path, "add", ".")
 		git(path, "commit", "-m", "first")
-		git(path, "remote", "add", "origin", str(remote))
-		git(path, "push", "origin", "HEAD")
-		git(path, "fetch", "origin")
-		self.write_apps()
+		git(path, "remote", "add", "upstream", str(remote))
+		git(path, "push", "upstream", "HEAD")
+		git(path, "fetch", "upstream")
+		if app in CORE:
+			git(path, "remote", "set-url", "upstream", f"https://github.com/frappe/{app}")
 		return path
-
-	def write_apps(self):
-		apps = sorted(path.name for path in (self.root / "apps").iterdir())
-		(self.root / "sites" / "apps.txt").write_text("\n".join(apps))
-		(self.root / "sites" / "apps.json").write_text(json.dumps({app: {} for app in apps}))
-
-	def archive(self, app, date="2026-08-24"):
-		return self.add_app(app, self.root / "archived" / "apps", f"{app}-{date}")
 
 	def app(self, app):
 		return self.root / "apps" / app
 
+	def files(self):
+		"""Every path of the bench outside git's own directories."""
+		paths = (path.relative_to(self.root).as_posix() for path in self.root.rglob("*"))
+		return sorted(path for path in paths if ".git/" not in path)
+
 	def remove(self):
-		shutil.rmtree(self.root, ignore_errors=True)
+		shutil.rmtree(self.top, ignore_errors=True)
 
 
-class FakeBench(bench_ops.Bench):
-	"""The real class with its two doors to the outside replaced: the commands it runs, and the work it does on a site.
+class FakeBench(cleaning.Bench):
+	"""The real class on the temporary bench, without its doors to the outside: commands and Redis."""
 
-	``remove_directory``, ``remove_copy`` and their checks are the real ones, on the temporary bench.
-	"""
+	def __init__(self, temporary, log_folder):
+		super().__init__(temporary.root, log_folder)
+		self.commands, self.cleaned_from_redis = [], []
+		self.manages_processes = True
 
-	config_age = 0
+	def uninstall_packages(self, apps):
+		self.commands.append(["pip", "uninstall", *apps])
+		return [app.replace("_", "-") for app in apps]
 
-	def __init__(self, temporary, log_folder, requires=None):
-		super().__init__(temporary.root, SITE, log_folder)
-		self.temporary = temporary
-		self.requires = (
-			requires if requires is not None else {PAYROLL: [OWN_APP, "hrms"], OWN_APP: ["erpnext"]}
-		)
-		self.commands, self.published, self.emails = [], [], []
-		self.failing, self.surviving, self.unreadable = set(), set(), set()
-		self.tables = {}
-		self.email_error = None
-		self.is_read_only = False
-		self.before_command = lambda command: None
+	def clean_redis(self, sites):
+		self.cleaned_from_redis = [site["name"] for site in sites]
 
-	def sites(self):
-		return {
-			site: None if site in self.unreadable else list(apps)
-			for site, apps in self.temporary.sites.items()
-		}
+	def restart(self):
+		self.commands.append(["bench", "restart"])
+		return self.manages_processes
 
-	def plan(self):
-		installed = self.temporary.sites[self.site]
-		protected = {app: note("Core app") for app in CORE_APPS}
-		plan = build_plan(installed, self.requires, protected, OWN_APP)
-		return plan.order, plan.skipped, self.requires
+	def _command(self, command, name, timeout=None):
+		raise AssertionError(f"A test tried to run {command}")
 
-	def footprint(self, app):
-		return [app.title()], self.tables.get(app, [])
 
-	def leftovers(self, app, modules):
-		if app in self.temporary.sites[self.site]:
-			return [note("It is still in the site's list of installed apps")]
-		return []
+class FakeServer:
+	"""The database server: which databases exist, and what was asked of it."""
 
-	def settle(self, app):
+	databases = frozenset()
+
+	def __init__(self, database, login, password):
+		self.dropped, self.failing, self.closed = [], set(), False
+		if password != CREDENTIALS["database"]["password"]:
+			raise DatabaseError("db:3306: Access denied")
+
+	def check(self, names):
 		pass
 
-	@contextmanager
-	def read_only(self):
-		self.is_read_only = True
-		try:
-			yield
-		finally:
-			self.is_read_only = False
+	def drop(self, name, user, doomed):
+		if name in self.failing:
+			raise DatabaseError(f"db:3306: {name} is still in use")
+		self.dropped.append(name)
+		type(self).databases = self.databases - {name}
+		return True
 
-	def publish(self, state, user, entry):
-		self.published.append(json.loads(json.dumps(state)))
+	def exists(self, name):
+		return name in self.databases
 
-	def send_report(self, state, recipients):
-		if self.email_error:
-			raise self.email_error
-		self.emails.append((recipients, json.loads(json.dumps(state))))
-		return "Sent"
-
-	def _command(self, command, folder, name):
-		self.before_command(command)
-		self.commands.append(command)
-		verb = next(word for word in ("uninstall-app", "remove-app") if word in command)
-		app = command[command.index(verb) + 1]
-		if app in self.failing:
-			(self.log_folder / f"{name}.log").write_text("the database said no")
-			raise bench_ops.OperationError(note("{0} failed: {1}", name, "the database said no"))
-		if app in self.surviving:
-			return  # like Frappe's command, which only prints that it refused
-		if verb == "uninstall-app":
-			self.temporary.sites[self.site].remove(app)
-		else:
-			shutil.rmtree(self.temporary.app(app))
-			self.temporary.write_apps()
+	def close(self):
+		self.closed = True
 
 
-def new_run(temporary, apps=(PAYROLL, OWN_APP), email=None, **options):
-	request = {
-		"site": SITE,
-		"user": "admin@example.com",
-		"apps": list(apps),
-		"activity_log": None,
-		"email": email or {"enabled": True, "recipients": ["one@example.com", "two@example.com"]},
-	}
-	folder = RunFolder.create(temporary.root, request, "a hash")
-	return Run(folder, FakeBench(temporary, folder.path, **options))
+def new_run(temporary, email=None, credentials=CREDENTIALS, server=None):
+	plan = survey.look(temporary.root)
+	folder = RunFolder.create(
+		temporary.root,
+		{
+			"site": OWN,
+			"host": "old-server",
+			"user": "Administrator",
+			"address": "192.0.2.7",
+			"fingerprint": survey.fingerprint(plan) if not plan["blockers"] else None,
+			"email": email or {"enabled": False, "recipients": []},
+		},
+		"a hash",
+	)
+	FakeServer.databases = {"_one", "_two", "_another_bench"}
+	return Run(folder, FakeBench(temporary, folder.path), credentials, server or FakeServer)
 
 
 def events(run):

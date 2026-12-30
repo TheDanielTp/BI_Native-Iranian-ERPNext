@@ -1,8 +1,8 @@
-"""A run's own directory, ``logs/custom_app_uninstall/<run id>``, and the lock that allows one run at a time on the bench.
+"""A run's own directory, ``<bench>-reset-runs/<run id>`` beside the bench, and the lock that allows one run at a time.
 
-It is outside every app, so it is still there when the run ends. Only the runner writes ``state.json`` and ``log.jsonl``;
-the browser's side only adds the cancel request. No file of a run ever holds the password. Its hash is in ``authorization``
-while the run is active, because the site's own copy goes away together with this app.
+It is outside the bench, because the bench must hold nothing of the run when it ends. Only the runner writes ``state.json``,
+``log.jsonl`` and ``report.txt``; the browser's side only adds the cancel request. No file of a run ever holds a password. The
+hash of the uninstall password is in ``authorization`` while the run is active, because the site's own copy goes away.
 """
 
 import fcntl
@@ -15,6 +15,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from rahparvaz.app_uninstall.policy import STARTING
+
 RUN_ID = re.compile(r"\d{8}-\d{6}-[0-9a-f]{16}")
 
 
@@ -23,7 +25,8 @@ def now():
 
 
 def runs_path(bench):
-	return Path(bench) / "logs" / "custom_app_uninstall"
+	bench = Path(bench).resolve()
+	return bench.parent / f"{bench.name}-reset-runs"
 
 
 class RunFolder:
@@ -34,7 +37,8 @@ class RunFolder:
 	def create(cls, bench, request, password_hash):
 		run_id = f"{datetime.now():%Y%m%d-%H%M%S}-{secrets.token_hex(8)}"
 		folder = cls(runs_path(bench) / run_id)
-		folder.path.mkdir(parents=True, mode=0o700)
+		folder.path.parent.mkdir(mode=0o700, exist_ok=True)
+		folder.path.mkdir(mode=0o700)
 		request = {**request, "run_id": run_id, "bench": str(bench)}
 		folder._write("request.json", request)
 		folder._write_text("authorization", password_hash)
@@ -42,11 +46,13 @@ class RunFolder:
 			{
 				"run_id": run_id,
 				"site": request["site"],
-				"status": "Starting",
+				"host": request["host"],
+				"status": STARTING,
 				"started_by": request["user"],
 				"started_at": now(),
-				"apps": [],
-				"skipped": [],
+				"deleted": [],
+				"failures": [],
+				"remaining": [],
 			}
 		)
 		return folder
@@ -98,6 +104,11 @@ class RunFolder:
 	def drop_authorization(self):
 		(self.path / "authorization").unlink(missing_ok=True)
 
+	# --- The report ---
+
+	def write_report(self, text):
+		self._write_text("report.txt", text)
+
 	# --- The log ---
 
 	def log(self, event, **details):
@@ -110,14 +121,14 @@ class RunFolder:
 
 	# --- The cancel request ---
 
-	def request_cancel(self, user, stage):
+	def request_cancel(self, user):
 		"""Leave the request for the runner. False if there is one already: the first one counts."""
 		try:
 			descriptor = os.open(self.path / "cancel.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
 		except FileExistsError:
 			return False
 		with os.fdopen(descriptor, "w", encoding="utf-8") as file:
-			json.dump({"by": user, "at": now(), "stage": stage}, file, ensure_ascii=False)
+			json.dump({"by": user, "at": now()}, file, ensure_ascii=False)
 		return True
 
 	def cancel_request(self):
@@ -130,7 +141,7 @@ class RunFolder:
 				return json.loads(path.read_text(encoding="utf-8"))
 			except ValueError:
 				time.sleep(0.05)
-		return {"by": "unknown", "at": now(), "stage": None}
+		return {"by": "unknown", "at": now()}
 
 	# --- Files ---
 
@@ -177,6 +188,10 @@ class RunLock:
 		if self.descriptor is not None:
 			os.close(self.descriptor)
 			self.descriptor = None
+
+	def remove(self):
+		"""At the end of a run that emptied the bench: no other run can start here, because this app is gone too."""
+		self.path.unlink(missing_ok=True)
 
 	def is_held(self):
 		if self.take():

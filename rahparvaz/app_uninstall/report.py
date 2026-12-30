@@ -1,98 +1,67 @@
-"""The report of a run, in English: the email and the Activity Log entry, which stays on the site after this app is gone."""
+"""The report of a run, in plain English text: the file in the run's directory, and the email."""
 
-from html import escape
+from rahparvaz.app_uninstall.policy import ACTIVE, CANCELLED, FAILED, SUCCESS, english
 
-from rahparvaz.app_uninstall.policy import english
-
-SUBJECT = "ERPNext Custom Apps Uninstallation Report"
-EVENT = "custom_app_uninstall"
-
-
-def subject_line(state):
-	return f"Uninstall All Custom Apps: {state['status']} (started by {state['started_by']})"
+SUBJECT = "ERPNext Bench Reset Report"
+MEANING = {
+	SUCCESS: "Every site, backup and custom app is gone. The bench is like a new installation.",
+	CANCELLED: "Stopped before the end. What is already deleted is not restored.",
+	FAILED: "Nothing was deleted.",
+}
 
 
-def finish_command(site, app):
-	"""An app that failed may be half gone, and when it is this one the site no longer has the tool to try again."""
-	return f"bench --site {site} uninstall-app {app} --yes --no-backup"
-
-
-def html(state):
-	results = state["apps"]
+def text(state):
 	parts = [
 		_facts(
-			("Final status", state["status"]),
-			("Site", state["site"]),
-			("Started by", state["started_by"]),
+			("Result", state["status"]),
+			("Server", state["host"]),
+			("Bench", state["bench"]),
+			(
+				"Started by",
+				f"{state['started_by']} on {state['site']}, from {state.get('address') or 'unknown'}",
+			),
 			("Started", state["started_at"]),
 			("Ended", state.get("finished_at") or "Still running"),
 			("Run", state["run_id"]),
-		)
+		),
+		MEANING.get(state["status"]) or "Not everything was deleted. See the parts below.",
 	]
-	cancelled = state.get("cancelled")
-	if cancelled:
-		parts.append(
-			_section(
-				"Cancelled",
-				[
-					f"By {cancelled['by']} at {cancelled['at']}, during: {english(cancelled.get('stage')) or 'unknown'}. "
-					"What was already removed is not restored."
-				],
-			)
-		)
+	if cancelled := state.get("cancelled"):
+		parts.append(f"Stopped by {cancelled['by']} at {cancelled['at']}.")
 	parts += [
-		_section("Apps uninstalled", [row["app"] for row in results if row["status"] == "Uninstalled"]),
-		_section(
-			"Directories removed",
-			[f"apps/{row['app']}" for row in results if row["directory"]["status"] == "Removed"],
-		),
-		_section("Backup copies removed", [path for row in results for path in row["copies"]["removed"]]),
-		_section(
-			"Apps skipped",
-			[f"{row['app']}: {english(row['reason'])}" for row in state["skipped"]]
-			+ [f"{row['app']}: {english(row['error'])}" for row in results if row["status"] == "Not started"],
-		),
-		_section("Directories kept", _kept(results)),
-		_section("Failures and incomplete cleanup", failures(state)),
+		_section("Deleted", map(english, state["deleted"])),
+		_section("Failures", map(english, state["failures"])),
+		_section("Still on the bench", map(english, state["remaining"])),
+		_section("Not touched", map(english, state.get("untouched", []))),
+		_section("What to do next, on the server", next_steps(state)),
 	]
-	todo = [
-		f"Finish uninstalling {row['app']}: {finish_command(state['site'], row['app'])}"
-		for row in results
-		if row["status"] == "Failed"
-	]
-	if any(row["directory"]["status"] == "Removed" for row in results):
-		todo += ["Run bench build", "Restart the bench processes"]
-	if todo:
-		parts.append(_section("Still to do on the server", todo))
-	return "\n".join(parts)
+	return "\n\n".join(part for part in parts if part) + "\n"
 
 
-def _kept(results):
+def next_steps(state):
+	"""Commands for the person at the server. The bench has no site any more, so nothing here can be done in the browser."""
+	if state["status"] in ACTIVE or not state["deleted"]:
+		return []
+	if not state.get("is_empty"):
+		return ["Solve the failures above, then start again from the page, if its site is still there."]
+	steps = []
+	if state.get("restart") != "Done":
+		steps.append("Restart the web server's process and the workers: they still run the deleted code.")
+	if state.get("has_nginx"):
+		steps.append("sudo service nginx reload")
 	return [
-		f"apps/{row['app']}: {english(row['directory']['reason'])}"
-		for row in results
-		if row["directory"]["status"] == "Kept"
+		*steps,
+		"To update to the newest version: bench update --reset",
+		"To create a new, empty site: bench new-site SITE --install-app erpnext --install-app hrms",
+		"Delete this directory when nobody needs the report any more.",
 	]
-
-
-def failures(state):
-	found = [f"{row['app']}: {english(row['error'])}" for row in state["apps"] if row["status"] == "Failed"]
-	for row in state["apps"]:
-		if row["directory"]["status"] == "Failed":
-			found.append(f"apps/{row['app']}: {english(row['directory']['reason'])}")
-		found += [f"{copy['path']}: {english(copy['reason'])}" for copy in row["copies"]["kept"]]
-	if state.get("error"):
-		found.append(english(state["error"]))
-	return found
 
 
 def _facts(*rows):
-	cells = "".join(
-		f"<tr><td><b>{escape(name)}</b></td><td>{escape(str(value))}</td></tr>" for name, value in rows
-	)
-	return f"<table>{cells}</table>"
+	width = max(len(name) for name, _value in rows) + 2
+	return "\n".join(f"{name + ':':<{width}}{value}" for name, value in rows)
 
 
 def _section(title, lines):
-	items = "".join(f"<li>{escape(line)}</li>" for line in lines) or "<li>None</li>"
-	return f"<h4>{escape(title)}</h4><ul>{items}</ul>"
+	lines = [f"  - {line}" for line in lines]
+	return "\n".join([title, *lines]) if lines else ""

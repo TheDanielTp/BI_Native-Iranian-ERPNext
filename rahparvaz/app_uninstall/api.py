@@ -1,31 +1,72 @@
-"""What the browser may call. Each function checks the role first; nothing here deletes anything.
+"""What the browser may call. Each function first checks who asks; nothing here deletes anything.
 
-Starting a run takes, in this order: the role, the typed confirmation, the password, a one-time token from the preview, a plan
-that is still the one the administrator saw, and the bench's only run lock. The browser never names an app or a path.
+Starting a run takes, in this order: the user Administrator in a session of their own, the typed confirmation with the server's
+name, an uninstall password that is not the temporary one, a bench that is still as it was shown, the database administrator's
+password, a one-time token from the preview, and the bench's only run lock. The browser never names a site, an app or a path.
 """
 
+import functools
+import json
 import os
 import secrets
 import subprocess
 import sys
+from urllib.parse import unquote
 
 import frappe
 from frappe import _
 from frappe.utils import cint, get_bench_path
 
-from rahparvaz.app_uninstall import disk, inventory, report
+from rahparvaz.app_uninstall import mail, survey
 from rahparvaz.app_uninstall import password as uninstall_password
+from rahparvaz.app_uninstall.database import DatabaseError, Server, place
 from rahparvaz.app_uninstall.folder import RunFolder, RunLock
-from rahparvaz.app_uninstall.policy import CONFIRMATION, RUNNING, note
+from rahparvaz.app_uninstall.policy import ACTIVE, confirmation
 
-ROLES_KEY = "custom_app_uninstall_roles"
+ADMINISTRATOR = "Administrator"
 TOKEN_SECONDS = 15 * 60
 
 
 def require_administrator():
-	"""System Manager, or the roles that ``custom_app_uninstall_roles`` in the site's configuration names instead."""
-	roles = frappe.conf.get(ROLES_KEY) or ["System Manager"]
-	frappe.only_for([roles] if isinstance(roles, str) else roles, message=True)
+	"""The user Administrator, signed in with this browser. No role is enough, because every site of the bench is at stake.
+
+	Refused, although Frappe calls the user Administrator then: API keys and bearer tokens, a session in which somebody
+	impersonates Administrator, server scripts and background jobs.
+	"""
+	if not _is_administrator():
+		frappe.throw(
+			_("Only the user Administrator, signed in with their own password, may do this."),
+			frappe.PermissionError,
+		)
+
+
+def _is_administrator():
+	request, session = getattr(frappe.local, "request", None), frappe.session
+	return bool(
+		request
+		and not frappe.flags.in_safe_exec
+		and not request.headers.get("Authorization")
+		and session.user == ADMINISTRATOR
+		and session.sid == unquote(request.cookies.get("sid") or "")
+		and not session.data.get("impersonated_by")
+	)
+
+
+def takes_secrets(function):
+	"""For a function whose arguments hold passwords. In developer mode Frappe writes the arguments of every call into its
+	error report, so there is none for this request."""
+
+	@functools.wraps(function)
+	def call(*args, **kwargs):
+		for name in [name for name in frappe.form_dict if "password" in name]:
+			frappe.form_dict.pop(name)
+		try:
+			return function(*args, **kwargs)
+		except Exception as error:
+			error.skip_error_log = True
+			raise
+
+	return call
 
 
 # --- Looking ------------------------------------------------------------------------------------
@@ -34,50 +75,28 @@ def require_administrator():
 @frappe.whitelist()
 def access():
 	"""For the form: may this user see the button, and is a run active?"""
-	try:
-		require_administrator()
-	except frappe.PermissionError:
-		frappe.clear_messages()
+	if not _is_administrator():
 		return {"allowed": False}
 	return {"allowed": True, "active": _active_run()}
 
 
 @frappe.whitelist(methods=["POST"])
 def preview():
-	"""What a run would do now, and the token to start exactly that."""
+	"""What a run would delete now, and the token to start exactly that."""
 	require_administrator()
-	bench = get_bench_path()
-	sites = inventory.read_sites_apart(os.path.join(bench, "sites"))
-	plan = inventory.site_plan(bench, sites)
-	settings = _email_settings()
+	plan = survey.look(get_bench_path())
+	if not plan["blockers"]:
+		plan["token"] = _new_token(survey.fingerprint(plan))
+		plan["losses"] = survey.losses(plan)
+	account, problem = mail.outgoing_account()
 	return {
+		**plan,
 		"site": frappe.local.site,
-		"apps": [
-			{"app": app, "losses": inventory.losses(app), "directory": _directory_forecast(bench, app, sites)}
-			for app in plan.order
-		],
-		"skipped": plan.skipped,
-		"confirmation": CONFIRMATION,
+		"confirmation": confirmation(plan["host"]),
 		"temporary_password": uninstall_password.is_temporary(),
-		"email": {**settings, "ready": bool(_outgoing_account())},
+		"email": {**_email_settings(), "ready": bool(account), "problem": problem},
 		"active": _active_run(),
-		"token": _new_token(plan.order) if plan.order else None,
 	}
-
-
-def _directory_forecast(bench, app, sites):
-	"""None when the directory would be deleted, else why it would stay. The run checks this again itself."""
-	users, unknown = inventory.users_of(app, sites, but=frappe.local.site)
-	if users:
-		return note("Installed on {0}", ", ".join(users))
-	if unknown:
-		return note("These sites could not be checked: {0}", ", ".join(unknown))
-	try:
-		path = disk.app_directory(bench, app)
-	except ValueError as error:
-		return note("{0}", error)
-	unsaved = disk.unsaved_work(path) if path else []
-	return note("{0}", "; ".join(map(report.english, unsaved))) if unsaved else None
 
 
 @frappe.whitelist()
@@ -90,77 +109,105 @@ def status(run_id: str):
 
 
 @frappe.whitelist(methods=["POST"])
-def start(token: str, confirmation: str, password: str):
+@takes_secrets
+def start(
+	token: str,
+	confirmation: str,
+	password: str,
+	database_login: str,
+	database_password: str,
+	accept_losses: int = 0,
+):
 	require_administrator()
-	frappe.form_dict.pop("password", None)  # so that no error report of this request can hold it
-	if confirmation != CONFIRMATION:
-		frappe.throw(_("Type {0} to confirm.").format(CONFIRMATION))
+	bench = get_bench_path()
+	plan = survey.look(bench)
+	_check_confirmation(confirmation, plan["host"])
+	if uninstall_password.is_temporary():
+		frappe.throw(_("Set an uninstall password of your own first. The temporary one can't start this."))
 	uninstall_password.check(password, "start")
 
-	approved = _claim_token(token)
-	bench = get_bench_path()
-	plan = inventory.site_plan(bench, {})
-	if plan.order != approved:
-		frappe.throw(_("The installed apps have changed. Look at the list again before you start."))
+	if plan["blockers"]:
+		blocker = plan["blockers"][0]
+		frappe.throw(_(blocker["text"]).format(*blocker["args"]))
+	approved = survey.fingerprint(plan)
+	if _approved_by(token) != approved:
+		frappe.throw(
+			_("The bench has changed, or this list was already used or is too old. Open the dialog again.")
+		)
+	if survey.losses(plan) and not cint(accept_losses):
+		frappe.throw(_("Some code exists only on this server. Agree to lose it, or save it first."))
+	_check_database_administrator(plan, database_login, database_password)
+	_use(token)
 
 	lock = RunLock(bench)
 	if not lock.take():
-		frappe.throw(_("An uninstallation is already running on this bench."))
+		frappe.throw(_("This bench is already being emptied."))
 	try:
-		folder = _create_run(bench, approved)
-		_launch(folder, lock)
+		folder = _create_run(bench, plan, approved)
+		account, _problem = mail.outgoing_account()
+		credentials = {"database": {"login": database_login, "password": database_password}, "mail": account}
+		_launch(folder, lock, json.dumps(credentials))
 	finally:
 		lock.let_go()
-	uninstall_password.audit("started", run=folder.path.name, apps=approved)
+	uninstall_password.audit("started", run=folder.path.name, sites=[site["name"] for site in plan["sites"]])
 	return _shown(folder)
 
 
-def _create_run(bench, apps):
-	user = frappe.session.user
-	entry = frappe.get_doc(
-		{
-			"doctype": "Activity Log",
-			"subject": f"Uninstall All Custom Apps: started by {user}",
-			"content": f"Apps: {', '.join(apps)}",
-			"user": user,
-		}
-	).insert(ignore_permissions=True)
-	folder = RunFolder.create(
+def _check_confirmation(typed, host):
+	if typed != confirmation(host):
+		frappe.throw(_("Type {0} to confirm.").format(confirmation(host)))
+
+
+def _check_database_administrator(plan, login, password):
+	"""Before the run starts, on every server that has a database of this bench. The run checks it again itself."""
+	doomed = {}
+	for site in plan["sites"]:
+		doomed.setdefault(place(site["database"]), []).append(site["database"])
+	with uninstall_password.counted_attempt("start", "database password"):
+		for databases in doomed.values():
+			try:
+				server = Server(databases[0], login, password)
+				try:
+					server.check([database["name"] for database in databases])
+				finally:
+					server.close()
+			except DatabaseError as error:
+				raise uninstall_password.WrongPassword(str(error)) from None
+
+
+def _create_run(bench, plan, approved):
+	return RunFolder.create(
 		bench,
 		{
 			"site": frappe.local.site,
-			"user": user,
-			"apps": apps,
-			"activity_log": entry.name,
+			"host": plan["host"],
+			"user": frappe.session.user,
+			"address": frappe.local.request_ip,
+			"fingerprint": approved,
 			"email": _email_settings(),
 		},
 		uninstall_password.stored_hash(),
 	)
-	frappe.db.commit()  # the runner writes to this entry from another connection
-	return folder
 
 
-def _launch(folder, lock):
-	"""In a session of its own: it outlives this request, the web server and ``bench start``. It inherits the lock."""
-	command = [
-		sys.executable,
-		"-P",
-		"-m",
-		"rahparvaz.app_uninstall.runner",
-		str(folder.path),
-		str(lock.descriptor),
-	]
+def _launch(folder, lock, credentials):
+	"""In a session of its own: it outlives this request and the web server. It inherits the lock, and reads the passwords from
+	a pipe, so that they are in no file, no command line and no environment."""
+	module = "rahparvaz.app_uninstall.runner"
+	command = [sys.executable, "-P", "-m", module, str(folder.path), str(lock.descriptor)]
 	try:
 		with open(folder.path / "process.log", "ab") as output:
-			subprocess.Popen(
+			process = subprocess.Popen(
 				command,
 				cwd=os.path.join(folder.request()["bench"], "sites"),
-				stdin=subprocess.DEVNULL,
+				stdin=subprocess.PIPE,
 				stdout=output,
 				stderr=output,
 				start_new_session=True,
 				pass_fds=(lock.descriptor,),
 			)
+		with process.stdin as pipe:
+			pipe.write(credentials.encode())
 	except OSError:
 		folder.discard()
 		raise
@@ -170,19 +217,17 @@ def _launch(folder, lock):
 
 
 @frappe.whitelist(methods=["POST"])
+@takes_secrets
 def cancel(run_id: str, password: str):
 	"""Leave a request for the runner. It finishes the step it is in and begins no other."""
 	require_administrator()
-	frappe.form_dict.pop("password", None)
 	folder = _find(run_id)
-	# The hash the run was started with: the site's own copy is deleted together with this app, during the run.
 	expected = folder.password_hash()
 	if not expected or not _is_active(folder):
 		frappe.throw(_("This run has already ended."))
 	uninstall_password.check(password, "cancel", expected)
-	stage = folder.state().get("stage")
-	first = folder.request_cancel(frappe.session.user, stage)
-	uninstall_password.audit("cancel requested", run=run_id, stage=report.english(stage), first=first)
+	first = folder.request_cancel(frappe.session.user)
+	uninstall_password.audit("cancel requested", run=run_id, first=first)
 	return _shown(folder)
 
 
@@ -196,10 +241,9 @@ def password_is_temporary():
 
 
 @frappe.whitelist(methods=["POST"])
+@takes_secrets
 def change_password(current_password: str, password: str):
 	require_administrator()
-	for name in ("current_password", "password"):
-		frappe.form_dict.pop(name, None)
 	uninstall_password.check(current_password, "change the password")
 	uninstall_password.change(password)
 
@@ -216,7 +260,7 @@ def _find(run_id):
 
 
 def _is_active(folder):
-	return folder.state()["status"] in RUNNING and RunLock(get_bench_path()).is_held()
+	return folder.state()["status"] in ACTIVE and RunLock(get_bench_path()).is_held()
 
 
 def _active_run():
@@ -226,14 +270,13 @@ def _active_run():
 
 def _shown(folder):
 	state = folder.state()
-	if state["status"] in RUNNING and not _is_active(folder):
+	if state["status"] in ACTIVE and not _is_active(folder):
 		# Read again: it may have ended between the two looks.
 		state = folder.state()
-		if state["status"] in RUNNING:
+		if state["status"] in ACTIVE:
 			state["status"] = "Interrupted"
 	state["cancel_requested"] = (folder.path / "cancel.json").exists()
-	state["activity_log"] = folder.request().get("activity_log")
-	state["folder"] = os.path.relpath(folder.path, get_bench_path())
+	state["report"] = str(folder.path / "report.txt")
 	return state
 
 
@@ -243,29 +286,26 @@ def _email_settings():
 	return {"enabled": bool(cint(settings.send_email) and recipients), "recipients": recipients}
 
 
-def _outgoing_account():
-	return frappe.db.exists("Email Account", {"enable_outgoing": 1, "default_outgoing": 1})
-
-
 def _token_key(token):
 	return f"custom_app_uninstall_token:{token}"
 
 
-def _new_token(apps):
+def _new_token(approved):
 	token = secrets.token_urlsafe(32)
-	value = {"user": frappe.session.user, "apps": apps}
+	value = {"sid": frappe.session.sid, "approved": approved}
 	frappe.cache.set_value(_token_key(token), value, expires_in_sec=TOKEN_SECONDS)
 	return token
 
 
-def _claim_token(token):
-	"""The apps the user approved. A token works once: of two equal requests, only one deletes it and goes on."""
-	key = _token_key(token)
-	value = frappe.cache.get_value(key, expires=True)
-	if (
-		not value
-		or value["user"] != frappe.session.user
-		or not frappe.cache.delete(frappe.cache.make_key(key))
-	):
-		frappe.throw(_("This confirmation was already used or has expired. Open the dialog again."))
-	return value["apps"]
+def _approved_by(token):
+	"""What the user saw in this same session, or None."""
+	value = frappe.cache.get_value(_token_key(token), expires=True)
+	return value["approved"] if value and value["sid"] == frappe.session.sid else None
+
+
+def _use(token):
+	"""A token works once: of two equal requests, only one deletes it and goes on."""
+	if not frappe.cache.delete(frappe.cache.make_key(_token_key(token))):
+		frappe.throw(
+			_("The bench has changed, or this list was already used or is too old. Open the dialog again.")
+		)

@@ -1,4 +1,4 @@
-// The dialogs of "Uninstall All Custom Apps": what they say, what they send, and when a run can be cancelled.
+// The dialogs of "Delete All Sites and Custom Apps": what they say, what they send, and how they follow a run.
 "use strict";
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -15,7 +15,7 @@ const fill = (text, args = []) =>
 const note = (text, ...args) => ({ text, args });
 
 // A desk that records the dialogs, buttons and calls. ``answers`` holds what each method returns or throws.
-function desk(answers = {}) {
+function desk(answers = {}, address = "https://erp.example.com") {
   const seen = { dialogs: [], calls: [], buttons: {}, messages: [] };
   const element = () => {
     const self = { html: (value) => ((self.text = value), self), shown: true };
@@ -76,11 +76,21 @@ function desk(answers = {}) {
     }
   }
   let form;
+  const { protocol, hostname } = new URL(address);
   const context = {
+    window: { location: { protocol, hostname } },
     rahparvaz: { app_uninstall: {} },
     __: fill,
-    $: {},
-    setInterval: () => 1,
+    $: {
+      ajax: ({ url }) => {
+        const answer = answers[url.split(".").pop()];
+        const failed = answer === undefined || answer instanceof Error;
+        return failed
+          ? Promise.reject(answer)
+          : Promise.resolve({ message: answer });
+      },
+    },
+    setInterval: (ask) => ((seen.ask = ask), 1),
     clearInterval: () => (seen.stopped = true),
     frappe: {
       provide() {},
@@ -89,10 +99,6 @@ function desk(answers = {}) {
           text.replace(/[&<>"]/g, (sign) => `&#${sign.charCodeAt(0)};`),
       },
       msgprint: (message) => seen.messages.push(message),
-      realtime: {
-        on: (_event, callback) => (seen.realtime = callback),
-        off() {},
-      },
       ui: { Dialog, form: { on: (_doctype, events) => (form = events) } },
       async xcall(method, args) {
         const name = method.split(".").pop();
@@ -119,47 +125,44 @@ function desk(answers = {}) {
   };
 }
 
-const LABEL = "Uninstall All Custom Apps";
+const LABEL = "Delete All Sites and Custom Apps";
+const PHRASE = "DELETE EVERYTHING ON old-server";
+const site = (name, database) => ({
+  name,
+  database: { name: database, host: "db", socket: null },
+  backups: 4,
+});
 const PREVIEW = {
   site: "one.localhost",
-  apps: [
-    {
-      app: "custom_app",
-      losses: {
-        total: 12,
-        records: [{ doctype: "Thing", count: 12 }],
-        others: [{ doctype: "Report", count: 3 }],
-      },
-      directory: null,
-    },
-  ],
-  skipped: [{ app: "erpnext", reason: note("Core app") }],
-  confirmation: "UNINSTALL ALL",
-  temporary_password: true,
-  email: {
-    enabled: true,
-    ready: true,
-    recipients: ["one@example.com", "two@example.com"],
-  },
+  host: "old-server",
+  bench: "/home/frappe/frappe-bench",
+  container: false,
+  sites: [site("one.localhost", "_one"), site("two.localhost", "_two")],
+  apps: [{ app: "custom_app", unsaved: [] }],
+  kept_apps: [{ app: "erpnext", reason: note("Core app") }],
+  others: ["archived", "sites/<b>dump.sql"],
+  backups_outside: ["/mnt/backups/one-database.sql.gz"],
+  links: [{ link: "sites/one.localhost/scans", target: "/mnt/scans" }],
+  settings: ["default_site"],
+  blockers: [],
+  losses: [],
+  confirmation: PHRASE,
+  temporary_password: false,
+  email: { enabled: true, ready: true, recipients: ["one@example.com"] },
   active: null,
   token: "once",
 };
-const row = (more = {}) => ({
-  app: "custom_app",
-  status: "Uninstalled",
-  error: null,
-  directory: { status: "Removed", reason: null },
-  copies: { removed: [], kept: [] },
-  ...more,
-});
 const STATE = {
   run_id: "r1",
   status: "Running",
   site: "one.localhost",
   steps: 6,
   done: 3,
-  stage: note("Checking"),
-  apps: [row()],
+  stage: note("Deleting {0}", "archived"),
+  deleted: [note("Site {0}", "two.localhost")],
+  failures: [],
+  remaining: [],
+  report: "/home/frappe/frappe-bench-reset-runs/r1/report.txt",
 };
 
 test("a user the server does not allow gets no button", async () => {
@@ -171,217 +174,219 @@ test("a user the server does not allow gets no button", async () => {
 test("while a run is active the form shows it instead of offering another", async () => {
   const { seen, refresh } = desk({ access: { allowed: true, active: STATE } });
   await refresh();
-  assert.deepEqual(Object.keys(seen.buttons), [
-    "Show the Running Uninstallation",
-  ]);
+  assert.deepEqual(Object.keys(seen.buttons), ["Show the Running Deletion"]);
 });
 
-test("the first dialog says what is lost, that there is no backup and that it can't be undone", () => {
+test("the first dialog names the server and everything that goes and stays", () => {
   const html = desk().tool.preview_html(PREVIEW);
   for (const part of [
-    "This cannot be undone",
-    "No backup is made",
-    "permanently removed",
-    "12 records",
-    "Thing: 12",
-    "Report: 3",
-    "erpnext",
-    "Core app",
-    "one@example.com, two@example.com",
-    "temporary uninstall password",
+    "Server: old-server",
+    "This cannot be undone, and no backup is made",
+    "Sites That Are Deleted (2)",
+    "one.localhost</b> (this site)",
+    "_two",
+    "4 files in its backup folder",
+    "custom_app",
+    "archived",
+    "/mnt/backups/one-database.sql.gz",
+    "default_site",
+    "erpnext</b>: Core app",
+    "/mnt/scans",
+    "one@example.com",
   ]) {
     assert.ok(html.includes(part), part);
   }
+  assert.ok(!html.includes("<b>dump.sql"), "a file name is never HTML");
+  assert.ok(!html.includes("Docker"));
 });
 
-test("a directory that stays, and an email that can't be sent, are said beforehand", () => {
-  const preview = {
+test("a container, and an email that can't be sent, are said beforehand", () => {
+  const html = desk().tool.preview_html({
     ...PREVIEW,
-    apps: [
-      {
-        ...PREVIEW.apps[0],
-        directory: note("Installed on {0}", "two.localhost"),
-      },
-    ],
-    email: { ...PREVIEW.email, ready: false },
-  };
-  const html = desk().tool.preview_html(preview);
-  assert.ok(html.includes("Its directory stays: Installed on two.localhost"));
-  assert.ok(html.includes("can't be sent"));
+    container: true,
+    email: {
+      enabled: true,
+      ready: false,
+      recipients: ["a"],
+      problem: "No account",
+    },
+  });
+  assert.ok(html.includes("Docker container"));
+  assert.ok(html.includes("can't be sent by email: No account"));
 });
 
-async function confirmed(answers) {
-  const world = desk({
-    access: { allowed: true, active: null },
-    preview: PREVIEW,
-    ...answers,
-  });
+async function opened(changes = {}, answers = {}, address = undefined) {
+  const world = desk(
+    {
+      access: { allowed: true, active: null },
+      preview: { ...PREVIEW, ...changes },
+      ...answers,
+    },
+    address
+  );
   await world.refresh();
   await world.seen.buttons[LABEL]();
+  return world;
+}
+
+test("a blocked bench and the temporary password end at a message", async () => {
+  for (const [changes, part] of [
+    [{ blockers: [note("{0} is a link", "logs")] }, "logs is a link"],
+    [
+      { temporary_password: true },
+      "Set an uninstall password of your own first",
+    ],
+  ]) {
+    const { seen } = await opened(changes);
+    assert.equal(seen.dialogs.length, 0);
+    assert.ok(seen.messages[0].message.includes(part), part);
+  }
+});
+
+test("code that would be lost needs a tick of its own", async () => {
+  const losses = [{ app: "custom_app", unsaved: [note("{0} files", 3)] }];
+  const { seen } = await opened({ losses });
+  const [first] = seen.dialogs;
+  assert.ok(first.fields_dict.lost.options.includes("custom_app</b>: 3 files"));
+  first.options.primary_action({ understood: 1 });
+  assert.equal(seen.dialogs.length, 1);
+  first.options.primary_action({ understood: 1, accept_losses: 1 });
+  assert.equal(seen.dialogs.length, 2);
+});
+
+async function confirmed(answers, address) {
+  const world = await opened({}, answers, address);
   const [first] = world.seen.dialogs;
   first.options.primary_action({ understood: 0 });
   assert.equal(world.seen.dialogs.length, 1);
   first.options.primary_action({ understood: 1 });
   return { ...world, second: world.seen.dialogs[1] };
 }
+const TYPED = {
+  confirmation: PHRASE,
+  password: "p",
+  database_login: "root",
+  database_password: "d",
+};
 
-test("nothing starts without the tick, the text and the server's yes", async () => {
-  const { seen, second } = await confirmed({
-    start: new Error("wrong password"),
-  });
+test("nothing starts without the server's name and the server's yes", async () => {
+  const { seen, second } = await confirmed({ start: new Error("wrong") });
   await second.options.primary_action({
-    confirmation: "uninstall all",
-    password: "p",
+    ...TYPED,
+    confirmation: "DELETE EVERYTHING ON new-server",
   });
   assert.ok(!seen.calls.some(([name]) => name === "start"));
-  await second.options.primary_action({
-    confirmation: "UNINSTALL ALL",
-    password: "p",
-  });
+  await second.options.primary_action(TYPED);
   assert.equal(seen.dialogs.length, 2);
   assert.equal(second.hidden, undefined);
   assert.equal(second.values.password, "");
+  assert.equal(second.values.database_password, "");
   assert.equal(second.disabled, false);
 });
 
-test("the start sends the token once, and the button is off while it waits", async () => {
+test("the start sends the token and the passwords, and nothing the server could be told to delete", async () => {
   const { seen, second } = await confirmed({ start: STATE });
-  const waiting = second.options.primary_action({
-    confirmation: "UNINSTALL ALL",
-    password: "p",
-  });
-  assert.equal(second.disabled, true);
-  await waiting;
-  const starts = seen.calls
-    .filter(([name]) => name === "start")
-    .map(([, args]) => ({ ...args }));
-  assert.deepEqual(starts, [
-    { token: "once", confirmation: "UNINSTALL ALL", password: "p" },
-  ]);
+  await second.options.primary_action(TYPED);
+  const [, sent] = seen.calls.find(([name]) => name === "start");
+  assert.deepEqual({ ...sent }, { ...TYPED, token: "once", accept_losses: 0 });
+  assert.equal(second.hidden, true);
   assert.equal(seen.dialogs.length, 3);
 });
 
-test("what is typed into a password field is not sent to Frappe's strength check", async () => {
-  const { seen, second } = await confirmed({ start: STATE });
-  await second.options.primary_action({
-    confirmation: "UNINSTALL ALL",
-    password: "p",
-  });
-  seen.dialogs[2].cancel();
-  const fields = seen.dialogs.flatMap((dialog) =>
-    Object.values(dialog.fields_dict)
-  );
-  const passwords = fields.filter((field) => field.fieldtype === "Password");
-  assert.equal(passwords.length, 2);
-  assert.ok(passwords.every((field) => !field.rated));
+test("no password is sent to be rated while it is typed", async () => {
+  const { second } = await confirmed({});
+  for (const name of ["password", "database_password"]) {
+    assert.equal(second.fields_dict[name].fieldtype, "Password");
+    assert.equal(second.fields_dict[name].rated, false);
+  }
 });
 
-test("cancelling asks for the password, and a wrong one leaves the run as it is", async () => {
-  const { seen, second } = await confirmed({
-    start: STATE,
-    cancel: new Error("wrong password"),
-  });
-  await second.options.primary_action({
-    confirmation: "UNINSTALL ALL",
-    password: "p",
-  });
-  const progress = seen.dialogs[2];
-  progress.cancel();
-  const ask = seen.dialogs[3];
-  assert.ok(ask.fields_dict.what.options.includes("not an undo"));
-  await ask.options.primary_action({ password: "wrong" });
-  assert.equal(ask.hidden, undefined);
-  assert.equal(progress.secondary.shown, true);
+test("a page without https warns before a password is typed", async () => {
+  const plain = await confirmed({}, "http://erp.example.com");
+  assert.ok(plain.second.fields_dict.warning.options.includes("not encrypted"));
+  for (const address of [
+    "https://erp.example.com",
+    "http://erp.localhost:8000",
+  ]) {
+    const { second } = await confirmed({}, address);
+    assert.equal(second.fields_dict.warning, undefined, address);
+  }
 });
 
-test("a run can be cancelled once, while it is active and the tool is still there", () => {
-  const { can_cancel } = desk().tool;
-  assert.equal(can_cancel(STATE, false), true);
-  assert.equal(can_cancel({ ...STATE, cancel_requested: true }, false), false);
-  assert.equal(can_cancel({ ...STATE, status: "Success" }, false), false);
-  assert.equal(can_cancel(STATE, true), false);
+async function followed(answers) {
+  const world = desk({ access: { allowed: true, active: STATE }, ...answers });
+  await world.refresh();
+  world.seen.buttons["Show the Running Deletion"]();
+  const [dialog] = world.seen.dialogs;
+  return {
+    ...world,
+    dialog,
+    shown: () => dialog.fields_dict.progress.$wrapper.text,
+  };
+}
+
+test("the progress says beforehand that the page will go and where the report is", async () => {
+  const { shown } = await followed({});
+  for (const part of [
+    "width: 50%",
+    "Deleting archived",
+    "Site two.localhost",
+    STATE.report,
+  ]) {
+    assert.ok(shown().includes(part), part);
+  }
 });
 
-test("messages of another run are ignored, and the end stops the asking", async () => {
-  const { seen, second } = await confirmed({ start: STATE });
-  await second.options.primary_action({
-    confirmation: "UNINSTALL ALL",
-    password: "p",
-  });
-  const body = seen.dialogs[2].fields_dict.progress.$wrapper;
-  seen.realtime({ ...STATE, run_id: "other", status: "Failed" });
-  assert.ok(
-    body.text.includes("Running") && body.text.includes("progress-bar")
-  );
-  assert.ok(seen.dialogs[2].closable);
-  seen.realtime({ ...STATE, status: "Success", stage: null });
-  assert.equal(seen.stopped, undefined); // the email is still to come
-  seen.realtime({
-    ...STATE,
-    status: "Success",
-    stage: null,
-    email: { status: "Failed", error: note("no account") },
-  });
+test("when the site stops answering the page says so once and stops asking", async () => {
+  const { seen, dialog, shown } = await followed({ status: new Error("404") });
+  for (let look = 1; look < 5; look++) {
+    await seen.ask();
+    assert.ok(
+      shown().includes("Deleting archived"),
+      "one missed answer means nothing"
+    );
+  }
+  await seen.ask();
+  assert.ok(shown().includes("This site no longer answers"));
+  assert.ok(shown().includes(`cat ${STATE.report}`));
   assert.equal(seen.stopped, true);
-  assert.ok(body.text.includes("The email was not sent: no account"));
-  assert.ok(
-    body.text.includes("Run bench build") && !body.text.includes("progress-bar")
-  );
+  assert.equal(dialog.secondary.shown, false);
 });
 
-test("what a run says is shown as text, never as html", () => {
-  const evil = "<img src=x onerror=alert(1)>";
-  const { progress_html, preview_html } = desk().tool;
-  const state = {
-    ...STATE,
-    error: note("{0}", evil),
-    apps: [
-      row({
-        app: evil,
-        directory: { status: "Kept", reason: note("{0}", evil) },
-        copies: { removed: [evil], kept: [{ path: evil, reason: note(evil) }] },
-      }),
-    ],
-  };
-  const preview = {
-    ...PREVIEW,
-    site: evil,
-    skipped: [{ app: evil, reason: note(evil) }],
-  };
-  for (const html of [progress_html(state), preview_html(preview)])
-    assert.ok(!html.includes("<img"));
-});
-
-test("an app that failed comes with the command that finishes it", () => {
-  const { progress_html } = desk().tool;
-  const html = progress_html({
-    ...STATE,
-    status: "Partial",
-    stage: null,
-    apps: [
-      row({ app: "rahparvaz", status: "Failed", error: note("too many jobs") }),
-    ],
+test("a run that ended while the site is still there shows what failed and what is left", async () => {
+  const { seen, dialog, shown } = await followed({
+    status: {
+      ...STATE,
+      status: "Partial",
+      stage: null,
+      failures: [note("The site {0} was not deleted", "one.localhost")],
+      remaining: [note("apps/{0}", "custom_app")],
+    },
   });
-  assert.ok(
-    html.includes(
-      "bench --site one.localhost uninstall-app rahparvaz --yes --no-backup"
-    )
-  );
-  assert.ok(html.includes("accepts changes again within a minute"));
+  await seen.ask();
+  assert.ok(shown().includes("The site one.localhost was not deleted"));
+  assert.ok(shown().includes("apps/custom_app"));
+  assert.equal(seen.stopped, true);
+  assert.equal(dialog.secondary.shown, false);
 });
 
-test("while an app is being cleaned up, nothing is said about its directory yet", () => {
-  const html = desk().tool.progress_html({
-    ...STATE,
-    apps: [row({ directory: { status: "Waiting", reason: null } })],
-  });
-  assert.ok(!html.includes("Directory"));
+test("a run can be stopped only while it is active and not already asked to stop", () => {
+  const { can_cancel } = desk().tool;
+  assert.equal(can_cancel(STATE), true);
+  assert.equal(can_cancel({ ...STATE, cancel_requested: true }), false);
+  assert.equal(can_cancel({ ...STATE, status: "Success" }), false);
 });
 
-test("the source holds no password", () => {
-  assert.ok(
-    !/password\s*[:=]\s*["'`][^"'`]+["'`]/.test(
-      SOURCE.replace(/set_value\("password", ""\)/g, "")
-    )
+test("stopping asks for the password and keeps the run when it is wrong", async () => {
+  const { seen, dialog } = await followed({ cancel: new Error("wrong") });
+  dialog.cancel();
+  const ask = seen.dialogs[1];
+  assert.equal(ask.fields_dict.password.rated, false);
+  await ask.options.primary_action({ password: "x" });
+  assert.deepEqual(
+    { ...seen.calls.at(-1)[1] },
+    { run_id: "r1", password: "x" }
   );
+  assert.equal(ask.hidden, undefined);
+  assert.equal(ask.values.password, "");
 });

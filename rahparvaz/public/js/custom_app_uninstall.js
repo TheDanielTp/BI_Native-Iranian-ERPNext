@@ -1,14 +1,15 @@
-// "Uninstall All Custom Apps" on the Installed Applications form.
+// "Delete All Sites and Custom Apps" on the Installed Applications form: empties the whole bench.
 //
-// The server decides everything: who may see this, which apps are taken, whether the text and the password are right. The
-// password is only passed on; it is never kept here.
+// The server decides everything: who may see this, what goes, whether the text and the passwords are right. The passwords are
+// only passed on; they are never kept here.
 frappe.provide("rahparvaz.app_uninstall");
 
 (() => {
 	const API = "rahparvaz.app_uninstall.api.";
-	const LABEL = () => __("Uninstall All Custom Apps");
+	const LABEL = () => __("Delete All Sites and Custom Apps");
 	const ACTIVE = ["Starting", "Running"];
 	const POLL_MS = 2000;
+	const LOST_AFTER = 5; // failed looks in a row, before the page says that its site is gone
 	const escape = (value) => frappe.utils.escape_html(String(value ?? ""));
 
 	// A sentence from the server: {text, args}.
@@ -16,140 +17,126 @@ frappe.provide("rahparvaz.app_uninstall");
 	const list = (lines) => `<ul>${lines.map((line) => `<li>${line}</li>`).join("")}</ul>`;
 	const section = (title, lines) =>
 		lines.length ? `<h5>${escape(title)}</h5>${list(lines)}` : "";
+	const code = (text) => `<code dir="ltr">${escape(text)}</code>`;
+	const is_encrypted = () =>
+		window.location.protocol === "https:" ||
+		/^(localhost|127\.0\.0\.1|.*\.localhost)$/.test(window.location.hostname);
 
 	// --- What the dialogs show ---
 
 	function preview_html(preview) {
-		const apps = preview.apps.map(({ app, losses, directory }) => {
-			const counts = [
-				...losses.records
-					.slice(0, 8)
-					.map((row) => `${escape(__(row.doctype))}: ${row.count}`),
-				...losses.others.map((row) => `${escape(__(row.doctype))}: ${row.count}`),
-			];
-			const fate = directory
-				? __("Its directory stays: {0}", [say(directory)])
-				: __("Its directory and its archived copies are deleted for good.");
-			return (
-				`<b>${escape(app)}</b><br>` +
-				`${__("{0} records are deleted with their tables.", [losses.total])}` +
-				`${counts.length ? list(counts) : "<br>"}${fate}`
-			);
-		});
-		const email = !preview.email.enabled
-			? __("The report by email is switched off.")
-			: preview.email.ready
-			? __("The report is sent to {0}.", [escape(preview.email.recipients.join(", "))])
-			: __(
-					"The report can't be sent: this site has no default outgoing email account. It is kept in the log."
-			  );
+		const sites = preview.sites.map(
+			({ name, database, backups }) =>
+				`<b>${escape(name)}</b>${
+					name === preview.site ? ` (${__("this site")})` : ""
+				}: ${__("database {0} on {1}, all files, {2} files in its backup folder", [
+					code(database.name),
+					code(database.socket || database.host),
+					backups,
+				])}`
+		);
+		const apps = preview.apps.map(({ app }) => `<b>${escape(app)}</b>`);
+		const others = [...preview.others, ...preview.backups_outside].map(code);
+		const settings = preview.settings.length
+			? [
+					__("Settings in common_site_config.json: {0}", [
+						preview.settings.map(code).join(", "),
+					]),
+			  ]
+			: [];
+		const untouched = [
+			...preview.kept_apps.map((row) => `<b>${escape(row.app)}</b>: ${say(row.reason)}`),
+			...preview.links.map((row) =>
+				__("{0}, which {1} leads to", [code(row.target), code(row.link)])
+			),
+			__(
+				"Backups that were copied to another place, for example another computer or a cloud service"
+			),
+		];
 		return (
-			`<div class="alert alert-danger"><b>${__("This cannot be undone.")}</b> ` +
-			`${__(
-				"All the custom apps below are uninstalled from {0}, and their directories are permanently removed.",
-				[escape(preview.site)]
-			)} ` +
-			`<b>${__(
-				"No backup is made. If you need one, make it yourself before you start."
-			)}</b></div>` +
-			section(__("Apps to Uninstall"), apps) +
-			section(
-				__("Apps That Stay"),
-				preview.skipped.map((row) => `<b>${escape(row.app)}</b>: ${say(row.reason)}`)
-			) +
-			`<p>${__(
-				"The site is read-only until about a minute after the run ends."
-			)} ${email}</p>` +
-			(preview.temporary_password
+			`<div class="alert alert-danger"><h5>${__("Server: {0}", [
+				escape(preview.host),
+			])}</h5>${__("Bench: {0}", [code(preview.bench)])}<p><b>${__(
+				"This cannot be undone, and no backup is made."
+			)}</b> ${__(
+				"Every site on this bench is deleted with its database, its files and all its backups, also this one. If you need a copy, put it on another computer first."
+			)}</p></div>` +
+			section(__("Sites That Are Deleted ({0})", [preview.sites.length]), sites) +
+			section(__("Custom Apps That Are Deleted"), apps) +
+			section(__("Other Things That Are Deleted"), [
+				...others,
+				...settings,
+				__("All logs of the bench"),
+			]) +
+			section(__("What Stays"), untouched) +
+			(preview.container
 				? `<p class="text-warning">${__(
-						"The temporary uninstall password is still in use. Change it in the settings."
+						"This bench runs in a Docker container. If the custom apps are a part of its image, they come back when the container is made again."
 				  )}</p>`
-				: "")
+				: "") +
+			`<p>${email_text(preview.email)}</p>`
 		);
 	}
 
+	function email_text(email) {
+		if (!email.enabled) return __("The report by email is switched off.");
+		if (!email.ready)
+			return `${__("The report can't be sent by email:")} ${escape(__(email.problem))}`;
+		return __("The report is sent to {0}.", [escape(email.recipients.join(", "))]);
+	}
+
+	function losses_html(losses) {
+		return `<div class="alert alert-warning">${__(
+			"As far as git can tell, this code exists only on this server:"
+		)}${list(
+			losses.map((row) => `<b>${escape(row.app)}</b>: ${row.unsaved.map(say).join("; ")}`)
+		)}</div>`;
+	}
+
 	function progress_html(state) {
-		const rows = state.apps.map((row) => {
-			const lines = [];
-			if (row.error) lines.push(say(row.error));
-			if (row.status === "Uninstalled" && row.directory.status !== "Waiting") {
-				lines.push(
-					row.directory.status === "Removed"
-						? __("Directory removed")
-						: `${
-								row.directory.status === "Failed"
-									? __("Directory not removed")
-									: __("Directory kept")
-						  }: ${say(row.directory.reason)}`
-				);
-			}
-			lines.push(
-				...row.copies.removed.map((path) => __("Backup copy removed: {0}", [escape(path)]))
-			);
-			lines.push(
-				...row.copies.kept.map(
-					(copy) =>
-						`${__("Backup copy kept: {0}", [escape(copy.path)])}: ${say(copy.reason)}`
-				)
-			);
-			return `<b>${escape(row.app)}</b>: ${escape(__(row.status))}${list(lines)}`;
-		});
+		const active = ACTIVE.includes(state.status);
 		return (
 			`<p><b>${escape(__(state.status))}</b>${
 				state.stage ? ` · ${say(state.stage)}` : ""
 			}</p>` +
-			(state.error ? `<div class="alert alert-danger">${say(state.error)}</div>` : "") +
-			(state.cancel_requested && ACTIVE.includes(state.status)
+			(state.cancel_requested && active
 				? `<p class="text-warning">${__(
-						"Cancelling: the current step is finished first. What is already removed is not restored."
+						"Cancelling: the current step is finished first. What is already deleted is not restored."
 				  )}</p>`
 				: "") +
-			section(__("Apps"), rows) +
-			(ACTIVE.includes(state.status) ? "" : ending_html(state))
+			(state.status === "Interrupted"
+				? `<div class="alert alert-warning">${__(
+						"The process ended before the run did. You can start it again: it goes on with what is still there."
+				  )}</div>`
+				: "") +
+			section(__("Failures"), state.failures.map(say)) +
+			section(__("Deleted"), state.deleted.map(say)) +
+			section(__("Still on the Bench"), state.remaining.map(say)) +
+			(active
+				? `<p>${__(
+						"This site is deleted too, and then this page can't show the progress any more. The report is written to {0} on the server.",
+						[code(state.report)]
+				  )}</p>`
+				: `<p>${__("The report is in {0} on the server.", [code(state.report)])}</p>`)
 		);
 	}
 
-	function ending_html(state) {
-		const lines = [];
-		if (state.status === "Interrupted") {
-			lines.push(
-				__(
-					"The process ended before the run did. If the site is still read-only, run on the server: {0}",
-					[`<code>bench --site ${escape(state.site)} set-maintenance-mode off</code>`]
-				)
-			);
-		}
-		for (const { app } of state.apps.filter((row) => row.status === "Failed")) {
-			const command = `bench --site ${state.site} uninstall-app ${app} --yes --no-backup`;
-			lines.push(
-				__("{0} may be half uninstalled. Finish it on the server: {1}", [
-					escape(app),
-					`<code>${escape(command)}</code>`,
-				])
-			);
-		}
-		if (state.apps.some((row) => row.directory.status === "Removed")) {
-			lines.push(__("Run bench build on the server and restart the bench."));
-		}
-		if (state.status !== "Interrupted") {
-			lines.push(__("The site accepts changes again within a minute."));
-		}
-		if (state.email?.status === "Failed") {
-			lines.push(`${__("The email was not sent")}: ${say(state.email.error)}`);
-		}
-		if (state.folder)
-			lines.push(__("The full log is in {0}", [`<code>${escape(state.folder)}</code>`]));
-		return section(__("After the Run"), lines);
+	function lost_html(state) {
+		return (
+			`<div class="alert alert-info"><h5>${__("This site no longer answers")}</h5>${__(
+				"It was most likely deleted, as planned. The rest of the run goes on without this page."
+			)}</div>` +
+			`<p>${__("Read the result on the server:")}</p><pre dir="ltr">cat ${escape(
+				state.report
+			)}</pre>`
+		);
 	}
 
 	const percent = (state) =>
 		state.steps ? Math.round((100 * (state.done || 0)) / state.steps) : 0;
 
-	const can_cancel = (state, tool_is_gone) =>
-		ACTIVE.includes(state.status) &&
-		!state.cancel_requested &&
-		!state.cancelled &&
-		!tool_is_gone;
+	const can_cancel = (state) =>
+		ACTIVE.includes(state.status) && !state.cancel_requested && !state.cancelled;
 
 	// --- The dialogs ---
 
@@ -162,41 +149,69 @@ frappe.provide("rahparvaz.app_uninstall");
 		return dialog;
 	}
 
+	function refuse(message) {
+		frappe.msgprint({ title: LABEL(), message, indicator: "red" });
+	}
+
 	async function open(frm) {
 		const preview = await frappe.xcall(`${API}preview`, {}, "POST", {
 			freeze: true,
-			freeze_message: __("Looking at every site of this bench..."),
+			freeze_message: __("Looking at the whole bench..."),
 		});
 		if (preview.active) return show_progress(preview.active, frm);
-		if (!preview.apps.length) {
-			frappe.msgprint({
-				title: LABEL(),
-				message:
-					__("There is no custom app to uninstall on this site.") +
-					section(
-						__("Apps That Stay"),
-						preview.skipped.map(
-							(row) => `<b>${escape(row.app)}</b>: ${say(row.reason)}`
-						)
-					),
-			});
-			return;
+		if (preview.blockers.length) {
+			return refuse(
+				`${__("This bench can't be emptied from here:")}${list(preview.blockers.map(say))}`
+			);
+		}
+		if (preview.temporary_password) {
+			return refuse(
+				__(
+					"Set an uninstall password of your own first. The temporary one can't start this. You can do it in {0}.",
+					[
+						`<a href="/desk/custom-app-uninstall-settings">${__(
+							"Custom App Uninstall Settings"
+						)}</a>`,
+					]
+				)
+			);
+		}
+		const agreements = [
+			[
+				"understood",
+				__("I understand that every site and backup on this server is deleted"),
+			],
+		];
+		if (preview.losses.length) {
+			agreements.push([
+				"accept_losses",
+				__("I agree to lose the code that exists only here"),
+			]);
 		}
 		const dialog = make_dialog({
 			title: LABEL(),
 			size: "large",
 			fields: [
 				{ fieldname: "what", fieldtype: "HTML", options: preview_html(preview) },
-				{
-					fieldname: "understood",
+				...(preview.losses.length
+					? [
+							{
+								fieldname: "lost",
+								fieldtype: "HTML",
+								options: losses_html(preview.losses),
+							},
+					  ]
+					: []),
+				...agreements.map(([fieldname, label]) => ({
+					fieldname,
 					fieldtype: "Check",
-					label: __("I understand that these apps and their data are deleted for good"),
-				},
+					label,
+				})),
 			],
 			primary_action_label: __("Continue"),
-			primary_action({ understood }) {
-				if (!understood) {
-					frappe.msgprint(__("Tick the box to go on."));
+			primary_action(values) {
+				if (!agreements.every(([name]) => values[name])) {
+					frappe.msgprint(__("Tick every box to go on."));
 					return;
 				}
 				dialog.hide();
@@ -211,6 +226,17 @@ frappe.provide("rahparvaz.app_uninstall");
 			{
 				title: LABEL(),
 				fields: [
+					...(is_encrypted()
+						? []
+						: [
+								{
+									fieldname: "warning",
+									fieldtype: "HTML",
+									options: `<div class="alert alert-warning">${__(
+										"This page is not encrypted (no https). Others on the network could read the passwords you type here."
+									)}</div>`,
+								},
+						  ]),
 					{
 						fieldname: "confirmation",
 						fieldtype: "Data",
@@ -223,10 +249,26 @@ frappe.provide("rahparvaz.app_uninstall");
 						label: __("Uninstall Password"),
 						reqd: 1,
 					},
+					{
+						fieldname: "database_login",
+						fieldtype: "Data",
+						label: __("Database Administrator"),
+						default: "root",
+						reqd: 1,
+					},
+					{
+						fieldname: "database_password",
+						fieldtype: "Password",
+						label: __("Password of the Database Administrator"),
+						description: __(
+							"The one that bench new-site asks for. It is not saved anywhere."
+						),
+						reqd: 1,
+					},
 				],
 				primary_action_label: LABEL(),
-				async primary_action({ confirmation, password }) {
-					if (confirmation !== preview.confirmation) {
+				async primary_action(values) {
+					if (values.confirmation !== preview.confirmation) {
 						frappe.msgprint(__("Type {0} to confirm.", [preview.confirmation]));
 						return;
 					}
@@ -234,18 +276,22 @@ frappe.provide("rahparvaz.app_uninstall");
 					try {
 						const state = await frappe.xcall(`${API}start`, {
 							token: preview.token,
-							confirmation,
-							password,
+							confirmation: values.confirmation,
+							password: values.password,
+							database_login: values.database_login,
+							database_password: values.database_password,
+							accept_losses: preview.losses.length ? 1 : 0,
 						});
 						dialog.hide();
 						show_progress(state, frm);
 					} catch (error) {
 						dialog.set_value("password", "");
+						dialog.set_value("database_password", "");
 						dialog.enable_primary_action();
 					}
 				},
 			},
-			["password"]
+			["password", "database_password"]
 		);
 		dialog.get_primary_btn().removeClass("btn-primary").addClass("btn-danger");
 	}
@@ -253,13 +299,13 @@ frappe.provide("rahparvaz.app_uninstall");
 	function ask_cancel(state, on_done) {
 		const dialog = make_dialog(
 			{
-				title: __("Cancel the Uninstallation"),
+				title: __("Stop the Run"),
 				fields: [
 					{
 						fieldtype: "HTML",
 						fieldname: "what",
 						options: `<p>${__(
-							"The current step is finished, then nothing more is removed. This is not an undo: what is already removed is not restored."
+							"The current step is finished, then nothing more is deleted. This is not an undo: what is already deleted is not restored."
 						)}</p>`,
 					},
 					{
@@ -287,11 +333,11 @@ frappe.provide("rahparvaz.app_uninstall");
 		);
 	}
 
-	// Follows the run by realtime messages and by asking. This app is uninstalled last, and its own endpoint goes with it: from
-	// then on the Activity Log entry, which belongs to Frappe, tells how it goes on.
+	// Asks how the run goes until it ends, or until this site no longer answers because it was deleted.
 	function show_progress(state, frm) {
 		let current = state;
-		let tool_is_gone = false;
+		let failed_looks = 0;
+		let stopped = false;
 		const dialog = make_dialog({
 			title: LABEL(),
 			size: "large",
@@ -299,53 +345,43 @@ frappe.provide("rahparvaz.app_uninstall");
 			fields: [{ fieldname: "progress", fieldtype: "HTML" }],
 		});
 		const body = dialog.fields_dict.progress.$wrapper;
-		dialog.set_secondary_action_label(__("Cancel the Run"));
+		dialog.set_secondary_action_label(__("Stop the Run"));
 		dialog.set_secondary_action(() => ask_cancel(current, draw));
 		dialog.get_close_btn().show(); // a static dialog hides it, and nothing else would close this one
 
-		function draw(next, html) {
-			current = { ...current, ...next };
+		function draw(next) {
+			current = next;
 			const active = ACTIVE.includes(current.status);
 			const bar = `<div class="progress"><div class="progress-bar" style="width: ${percent(
 				current
 			)}%"></div></div>`;
-			body.html((active ? bar : "") + (html || progress_html(current)));
-			dialog.get_secondary_btn().toggle(can_cancel(current, tool_is_gone));
-			// The email comes after the result, so the last look is at what became of it.
-			if (!active && (current.email || current.status === "Interrupted" || html)) stop();
+			body.html((active ? bar : "") + progress_html(current));
+			dialog.get_secondary_btn().toggle(can_cancel(current));
+			if (!active) {
+				stop();
+				frm.refresh();
+			}
 		}
 
 		async function ask() {
 			try {
 				const next = await quietly(`${API}status`, { run_id: state.run_id });
-				tool_is_gone = false;
-				return draw(next);
+				failed_looks = 0;
+				if (!stopped) draw(next);
 			} catch (error) {
-				tool_is_gone = true;
-			}
-			try {
-				const entry = await quietly("frappe.client.get_value", {
-					doctype: "Activity Log",
-					filters: state.activity_log,
-					fieldname: JSON.stringify(["content", "status"]),
-				});
-				draw(entry.status ? { status: entry.status } : {}, entry.content);
-			} catch (error) {
-				// The server is restarting; the next round asks again.
+				failed_looks += 1;
+				if (failed_looks < LOST_AFTER || stopped) return;
+				stop();
+				body.html(lost_html(current));
+				dialog.get_secondary_btn().toggle(false);
 			}
 		}
 
-		const on_message = (next) => next.run_id === state.run_id && draw(next);
-		let stopped = false;
 		function stop() {
-			if (stopped) return;
 			stopped = true;
 			clearInterval(timer);
-			frappe.realtime.off("custom_app_uninstall", on_message);
-			if (!tool_is_gone) frm.refresh();
 		}
 		const timer = setInterval(ask, POLL_MS);
-		frappe.realtime.on("custom_app_uninstall", on_message);
 		dialog.$wrapper.on("hidden.bs.modal", stop); // the run goes on; the form's button shows it again
 		draw(state);
 	}
@@ -364,6 +400,7 @@ frappe.provide("rahparvaz.app_uninstall");
 	Object.assign(rahparvaz.app_uninstall, {
 		preview_html,
 		progress_html,
+		lost_html,
 		percent,
 		can_cancel,
 		open,
@@ -374,7 +411,7 @@ frappe.provide("rahparvaz.app_uninstall");
 			const { allowed, active } = await frappe.xcall(`${API}access`);
 			if (!allowed) return;
 			if (active) {
-				frm.add_custom_button(__("Show the Running Uninstallation"), () =>
+				frm.add_custom_button(__("Show the Running Deletion"), () =>
 					show_progress(active, frm)
 				);
 				return;

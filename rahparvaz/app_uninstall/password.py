@@ -1,4 +1,4 @@
-"""The uninstall password: a second check, besides the role, before a run starts and before it is cancelled.
+"""The uninstall password: a second check, besides being Administrator, before a run starts and before it is cancelled.
 
 Only its hash is kept, in Frappe's own ``__Auth`` table, where it can't be read back. An administrator changes it on
 "Custom App Uninstall Settings", which asks for the current one. Who has lost it sets a new one on the server:
@@ -6,6 +6,7 @@ Only its hash is kept, in Frappe's own ``__Auth`` table, where it can't be read 
 """
 
 import secrets
+from contextlib import contextmanager
 
 import frappe
 from frappe import _
@@ -17,8 +18,8 @@ FIELD = "execution_password"
 MIN_LENGTH, MAX_LENGTH = 12, 512
 ATTEMPTS, LOCKED_SECONDS = 5, 300
 
-# The hash of the first, temporary password. A site gets it once, when it has none; the settings and the dialog ask for a new
-# password for as long as it is in use.
+# The hash of the first, temporary password. A site gets it once, when it has none. It is the same on every site and several
+# people know it, so it can only be used to set another one: no run starts with it.
 TEMPORARY_HASH = "$pbkdf2-sha256$600000$i1FKaU3JeS8lZOzd.59zjg$lMW3adwcvGKSc4H3Bpr1PeobAt2f17FHPgwSuyo4/ak"
 
 
@@ -30,7 +31,8 @@ def audit(action, **details):
 	"""The attempts, in ``logs/custom_app_uninstall.log``. Never the password, right or wrong."""
 	logger = frappe.logger("custom_app_uninstall")
 	logger.setLevel("INFO")
-	logger.info({"action": action, "user": frappe.session.user, "site": frappe.local.site, **details})
+	where = {"site": frappe.local.site, "address": frappe.local.request_ip}
+	logger.info({"action": action, "user": frappe.session.user, **where, **details})
 
 
 def stored_hash():
@@ -67,20 +69,30 @@ def seed():
 def check(password, purpose, expected=None):
 	"""Refuse unless ``password`` is right. ``expected`` is the hash to compare with; otherwise the site's own.
 
-	passlib compares in constant time. After five wrong tries the user waits five minutes, also with the right password.
+	passlib compares in constant time.
 	"""
+	with counted_attempt(purpose):
+		if not matches(password, expected or stored_hash()):
+			raise WrongPassword(_("The uninstall password is not correct."))
+
+
+@contextmanager
+def counted_attempt(purpose, kind="uninstall password"):
+	"""Around one try of a password. After five wrong ones nobody can try again for five minutes, also with the right one."""
 	tracker = LoginAttemptTracker(
-		f"custom_app_uninstall:{frappe.session.user}",
+		f"custom_app_uninstall:{kind}:{frappe.session.user}",
 		max_consecutive_login_attempts=ATTEMPTS - 1,  # Frappe locks after one more than this
 		lock_interval=LOCKED_SECONDS,
 	)
 	if not tracker.is_user_allowed():
-		audit("password refused: too many attempts", purpose=purpose)
+		audit(f"{kind} refused: too many attempts", purpose=purpose)
 		frappe.throw(_("Too many wrong passwords. Try again in a few minutes."), WrongPassword)
-	if not matches(password, expected or stored_hash()):
+	try:
+		yield
+	except WrongPassword as error:
 		tracker.add_failure_attempt()
-		audit("wrong password", purpose=purpose)
-		frappe.throw(_("The uninstall password is not correct."), WrongPassword)
+		audit(f"wrong {kind}", purpose=purpose)
+		frappe.throw(str(error), WrongPassword)
 	tracker.add_success_attempt()
 
 
