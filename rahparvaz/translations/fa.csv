@@ -8560,3 +8560,112 @@ Outside the Sources,خارج از منابع مجاز
 All sources,همه منابع
 Takes Postings From,منابع مجاز
 Posting Source,منبع ثبت
+Installed on {0},روی {0} نصب است
+These sites could not be checked: {0},این سایت‌ها بررسی نشدند: {0}
+The installed apps have changed. Look at the list again before you start.,برنامه‌های نصب‌شده تغییر کرده‌اند. پیش از شروع، فهرست را دوباره ببینید.
+An uninstallation is already running on this bench.,یک عملیات حذف نصب هم‌اکنون روی این بنچ در حال اجراست.
+This run has already ended.,این اجرا پیش‌تر پایان یافته است.
+This run was not found.,این اجرا پیدا نشد.
+This confirmation was already used or has expired. Open the dialog again.,این تأیید پیش‌تر استفاده شده یا منقضی شده است. پنجره را دوباره باز کنید.
+Type {0} to confirm.,برای تأیید، {0} را تایپ کنید.
+Type {0} to confirm,برای تأیید، {0} را تایپ کنید
+{0} is a core app,{0} برنامه اصلی است
+It is still in the site's list of installed apps,هنوز در فهرست برنامه‌های نصب‌شده سایت است
+It is still in the site's configuration file,هنوز در فایل پیکربندی سایت است
+Its modules are still there: {0},ماژول‌های آن هنوز هستند: {0}
+{0} of its doctypes are still there,{0} نوع سند آن هنوز هست
+{0} of its scheduled jobs are still there,{0} کار زمان‌بندی‌شده آن هنوز هست
+The directory of {0} was not there,پوشه {0} وجود نداشت
+The bench command was not found,دستور bench پیدا نشد
+{0} is not in a backup directory,{0} در پوشه پشتیبان نیست
+{0} is still there,{0} هنوز هست
+{0} failed: {1},{0} ناموفق بود: {1}
+{0} took too long,{0} بیش از حد طول کشید
+{0} ended without an answer,{0} بدون پاسخ پایان یافت
+{0} is still in {1},{0} هنوز در {1} است
+The site is still read-only. Run on the server: bench --site {0} set-maintenance-mode off,سایت هنوز فقط‌خواندنی است. روی سرور اجرا کنید: bench --site {0} set-maintenance-mode off
+"It is not a git repository, so its code may exist only here",مخزن گیت نیست، بنابراین شاید کد آن فقط همین‌جا باشد
+It is a linked worktree of another repository,یک worktree متصل به مخزن دیگری است
+{0} linked worktrees depend on it,{0} worktree متصل به آن وابسته است
+"It has no git remote, so its commits exist only here",مخزن راه دور ندارد، بنابراین کامیت‌های آن فقط همین‌جا هستند
+{0} stashed changes,{0} تغییر کنارگذاشته (stash)
+{0} files have changes that are not committed,{0} فایل تغییر کامیت‌نشده دارد
+Files that git ignores exist only here: {0},فایل‌هایی که گیت نادیده می‌گیرد فقط همین‌جا هستند: {0}
+Its git state could not be checked: {0},وضعیت گیت آن بررسی نشد: {0}
+{0} commits are not on a remote,{0} کامیت در مخزن راه دور نیست
+Core app,برنامه اصلی
+Protected in the site configuration,در پیکربندی سایت محافظت شده است
+Official Frappe app,برنامه رسمی Frappe
+Its origin could not be checked: {0},مبدأ آن بررسی نشد: {0}
+Too many wrong passwords. Try again in a few minutes.,گذرواژه چند بار اشتباه وارد شد. چند دقیقه دیگر دوباره تلاش کنید.
+The uninstall password is not correct.,گذرواژه حذف نصب درست نیست.
+Choose a password that was not used before.,گذرواژه‌ای انتخاب کنید که پیش‌تر استفاده نشده باشد.
+The new password needs at least {0} characters.,گذرواژه جدید باید دست‌کم {0} نویسه داشته باشد.
+Not installed on this site; installed on {0},روی این سایت نصب نیست؛ روی {0} نصب است
+Not installed on this site,روی این سایت نصب نیست
+"{0} needs it, and {0} is not uninstalled",{0} به آن نیاز دارد و {0} حذف نمی‌شود
+It is part of a circle of apps that need each other,جزو چند برنامه است که همگی به هم نیاز دارند
+Checking the apps,بررسی برنامه‌ها
+Uninstalling {0} from the site,حذف نصب {0} از سایت
+Checking the directory of {0},بررسی پوشه {0}
+Deleting the directory of {0},حذف پوشه {0}
+Deleting the backup copies of {0},حذف نسخه‌های پشتیبان {0}
+The app was not uninstalled,برنامه حذف نصب نشد
+"It could not be read, so what it holds is unknown",خوانده نشد، بنابراین محتوای آن معلوم نیست
+This site could not be checked,این سایت بررسی نشد
+None of these apps can be uninstalled any more,دیگر هیچ‌یک از این برنامه‌ها قابل حذف نصب نیست
+{0}. The command said: {1},{0}. پیام دستور: {1}
+The run was cancelled,اجرا لغو شد
+{0} needs it and could not be uninstalled,{0} به آن نیاز دارد و حذف نصب نشد
+Uninstall All Custom Apps,حذف نصب همه برنامه‌های سفارشی
+Its directory stays: {0},پوشه آن می‌ماند: {0}
+Its directory and its archived copies are deleted for good.,پوشه و نسخه‌های بایگانی‌شده آن برای همیشه حذف می‌شوند.
+{0} records are deleted with their tables.,{0} رکورد همراه جدول‌هایشان حذف می‌شود.
+The report by email is switched off.,ارسال گزارش با ایمیل خاموش است.
+The report is sent to {0}.,گزارش به {0} فرستاده می‌شود.
+The report can't be sent: this site has no default outgoing email account. It is kept in the log.,گزارش فرستاده نمی‌شود: این سایت حساب ایمیل خروجی پیش‌فرض ندارد. گزارش در لاگ می‌ماند.
+This cannot be undone.,این کار برگشت‌پذیر نیست.
+"All the custom apps below are uninstalled from {0}, and their directories are permanently removed.",همه برنامه‌های سفارشی زیر از {0} حذف نصب می‌شوند و پوشه‌هایشان برای همیشه پاک می‌شود.
+"No backup is made. If you need one, make it yourself before you start.",هیچ نسخه پشتیبانی تهیه نمی‌شود. اگر لازم دارید، پیش از شروع خودتان تهیه کنید.
+Apps to Uninstall,برنامه‌هایی که حذف نصب می‌شوند
+Apps That Stay,برنامه‌هایی که می‌مانند
+The site is read-only until the run ends.,سایت تا پایان اجرا فقط‌خواندنی است.
+The temporary uninstall password is still in use. Change it in the settings.,گذرواژه موقت حذف نصب هنوز در حال استفاده است. آن را در تنظیمات تغییر دهید.
+Directory removed,پوشه حذف شد
+Directory not removed,پوشه حذف نشد
+Directory kept,پوشه ماند
+Backup copy removed: {0},نسخه پشتیبان حذف شد: {0}
+Backup copy kept: {0},نسخه پشتیبان ماند: {0}
+Cancelling: the current step is finished first. What is already removed is not restored.,در حال لغو: ابتدا مرحله جاری تمام می‌شود. آنچه حذف شده بازگردانده نمی‌شود.
+"The process ended before the run did. If the site is still read-only, run on the server: {0}",فرایند پیش از پایان اجرا متوقف شد. اگر سایت هنوز فقط‌خواندنی است، روی سرور اجرا کنید: {0}
+Run bench build on the server and restart the bench.,روی سرور bench build را اجرا و بنچ را دوباره راه‌اندازی کنید.
+The email was not sent,ایمیل فرستاده نشد
+The full log is in {0},لاگ کامل در {0} است
+After the Run,پس از اجرا
+Looking at every site of this bench...,در حال بررسی همه سایت‌های این بنچ...
+There is no custom app to uninstall on this site.,روی این سایت برنامه سفارشی برای حذف نصب وجود ندارد.
+I understand that these apps and their data are deleted for good,می‌دانم که این برنامه‌ها و داده‌هایشان برای همیشه حذف می‌شوند
+Continue,ادامه
+Tick the box to go on.,برای ادامه، گزینه را علامت بزنید.
+Uninstall Password,گذرواژه حذف نصب
+Cancel the Uninstallation,لغو حذف نصب
+"The current step is finished, then nothing more is removed. This is not an undo: what is already removed is not restored.",مرحله جاری تمام می‌شود و پس از آن چیز دیگری حذف نمی‌شود. این بازگردانی نیست: آنچه حذف شده برنمی‌گردد.
+Stop the Run,توقف اجرا
+Cancel the Run,لغو اجرا
+Show the Running Uninstallation,نمایش حذف نصب در حال اجرا
+Change the Uninstall Password,تغییر گذرواژه حذف نصب
+The temporary uninstall password is still in use. Change it before this site goes live.,گذرواژه موقت حذف نصب هنوز در حال استفاده است. پیش از بهره‌برداری از سایت آن را تغییر دهید.
+Current Password,گذرواژه فعلی
+New Password Again,تکرار گذرواژه جدید
+The two new passwords are not the same.,دو گذرواژه جدید یکسان نیستند.
+The uninstall password was changed.,گذرواژه حذف نصب تغییر کرد.
+Custom App Uninstall Settings,تنظیمات حذف نصب برنامه‌های سفارشی
+Report by Email,گزارش با ایمیل
+Email the Report,ارسال گزارش با ایمیل
+"Sent after a run ends, through the site's default outgoing email account. A run never waits for the email or fails because of it.",پس از پایان اجرا، با حساب ایمیل خروجی پیش‌فرض سایت فرستاده می‌شود. اجرا هرگز منتظر ایمیل نمی‌ماند و به‌خاطر آن ناموفق نمی‌شود.
+"One or more addresses, each on its own line or separated by commas.",یک یا چند نشانی، هرکدام در یک سطر یا جداشده با ویرگول.
+Uninstalling,در حال حذف نصب
+Uninstalled,حذف نصب شد
+Not started,شروع نشد
+Starting,در حال شروع
+Interrupted,ناتمام ماند
