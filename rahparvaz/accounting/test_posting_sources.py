@@ -9,7 +9,7 @@ from unittest.mock import patch
 import frappe
 from erpnext.accounts.doctype.journal_entry.journal_entry import make_reverse_journal_entry
 from frappe.tests import IntegrationTestCase
-from frappe.utils import cint
+from frappe.utils import add_days, cint
 
 from rahparvaz.accounting import posting_sources as ps
 from rahparvaz.localization.calendar import from_jalali
@@ -19,7 +19,7 @@ from rahparvaz.setup.property_setters import ensure_voucher_types
 from rahparvaz.tests.fixtures import ledger_account, make_company, make_jalali_year
 
 COMPANY, ABBR = "_Test Rahparvaz Sources", "_TRPS"
-YEAR = "_Test RP Sources 1469"
+YEAR, NEXT_YEAR = "_Test RP Sources 1469", "_Test RP Sources 1470"
 CLERK = "zz.sources.clerk@example.com"
 
 
@@ -504,6 +504,31 @@ class TestReport(SourcesCase):
 			[(self.cash, entry.name, 70)],
 		)
 		self.assertEqual(rows[0]["source"], ps.LABELS[ps.MANUAL])
+
+	def test_it_opens_on_the_year_of_the_last_posting(self):
+		from rahparvaz.rah_parvaz.report.account_posting_sources import account_posting_sources as report
+
+		def opens_on(date):
+			with patch.object(report, "today", return_value=str(date)):
+				return report.opening_period(COMPANY)
+
+		make_jalali_year(NEXT_YEAR, 1470, [COMPANY])
+		start = from_jalali(1469, 1, 1)
+		# Nothing posted yet: the year covering today.
+		self.assertEqual(opens_on(self.date), [start, self.date])
+		self.journal()
+		self.assertEqual(opens_on(self.date), [start, self.date])
+		# Nothing in the new year yet: all of the year before it.
+		new_year = from_jalali(1470, 1, 1)
+		later = from_jalali(1470, 2, 1)
+		self.assertEqual(opens_on(later), [start, add_days(new_year, -1)])
+		self.date = from_jalali(1470, 1, 20)
+		self.journal()
+		self.assertEqual(opens_on(later), [new_year, later])
+		with patch("rahparvaz.utils.permissions.build_match_conditions", return_value="1 = 0"):
+			self.assertEqual(opens_on(later), [new_year, later])
+		frappe.set_user("Guest")
+		self.assertRaises(frappe.PermissionError, report.opening_period, COMPANY)
 
 	def test_a_restricted_user_sees_only_permitted_rows(self):
 		self.journal()

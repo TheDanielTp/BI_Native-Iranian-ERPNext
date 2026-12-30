@@ -111,8 +111,11 @@ which didn't have the reason, so "Submit with a Reason" didn't work for it, in a
   that posted nothing has no column. A company reads it before restricting an account, to see what the restriction would have stopped.
 - *Outside the Sources*: those vouchers one by one.
 
+It opens on the current fiscal year up to today or, for a company with nothing posted in it yet, on its latest year with postings.
+Changing the company sets the period the same way. Dates that the user or a link gives stay.
+
 ## 6. Tests
 
 `accounting/test_posting_sources.py` (settings, every mark, the check, the reason, the report) and
-`tests/test_voucher_register.cjs` (the form's notices). Checked in the browser in Persian on hk-test: the section on a Kol and on its
+`tests/test_voucher_register.cjs` (the form's notices) and `tests/test_account_posting_sources.cjs` (the period the report opens on). Checked in the browser in Persian on hk-test: the section on a Kol and on its
 Moein, the notice on a draft, the refusal and its button, the entry panel, both views of the report and its place in the menu.

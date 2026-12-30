@@ -14,7 +14,7 @@ from collections import defaultdict
 
 import frappe
 from frappe import _
-from frappe.utils import flt, getdate
+from frappe.utils import flt, getdate, today
 
 from rahparvaz.accounting import posting_sources
 from rahparvaz.utils.permissions import and_match_condition
@@ -35,6 +35,27 @@ def execute(filters=None):
 		return _outside_columns(), _outside(vouchers, limits)
 	present = {row.source for row in vouchers}
 	return _account_columns([source for source in COUNTED if source in present]), _accounts(vouchers, limits)
+
+
+@frappe.whitelist()
+def opening_period(company):
+	"""The period the report opens on: the fiscal year of the company's last posting, up to today.
+
+	That is this year, or for a company with nothing in it yet its latest year with postings. None without a fiscal year.
+	"""
+	from erpnext.accounts.utils import get_fiscal_year
+
+	frappe.get_doc("Company", company).check_permission("read")
+	now = getdate(today())
+	# The newest row by the date's index: max() reads the whole ledger.
+	last = frappe.db.sql(
+		f"""select gl.posting_date from `tabGL Entry` gl
+		where gl.company = %s and gl.is_cancelled = 0 and gl.posting_date <= %s{and_match_condition("GL Entry", "gl")}
+		order by gl.posting_date desc limit 1""",  # nosec B608 - fixed conditions, values bound
+		(company, now),
+	)
+	year = get_fiscal_year(last[0][0] if last else now, company=company, raise_on_missing=False)
+	return [year[1], min(year[2], now)] if year else None
 
 
 def _vouchers(filters):
