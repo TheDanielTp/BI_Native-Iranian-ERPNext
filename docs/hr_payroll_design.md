@@ -1557,7 +1557,7 @@ Slices 0 to 5 are the first release: legal pay, accounting, payment and filing f
 | **5 Statutory and settlement** | Insurance and tax lists, exporters (after D7), supplementary lists, settlement for its three purposes, provisions (moved from slice 4), statutory check, group report without training | L | One real month accepted by both authorities; specialist-signed settlement cases; a yearly settlement in bulk; the provision balance equals the recomputed liability |
 | **6 Leave and attendance** — built 2026-12-13; results in 12.1 | Allocation, hourly leave, year end of leave, missions, overtime approval, attendance, device import | L | The proposed summary equals the hand-made one for a pilot month |
 | **5b Filing and accounting completion** (15.4) — I1–I3 and P1–P4 built 2026-12-15; results in 15.5 | Lock reason on payroll postings (I1), salary-tax reliefs (P1), overdue insurance lists and commission (P2), insurance job code (P3), cost spread (P4); then I2, I3, P13 | M | A relief, an overdue list, a job code from the designation and a split cost each tested; a posting into a locked month refused without a reason and accepted with one |
-| **7 HR processes** — order in 15.6; 7a and 7b built 2026-12-15, results in 15.7 and 15.8; settings for single readings (15.9) built 2026-12-25; 7c built 2026-12-26 (15.10); 7d built 2026-12-26 (15.11); 7e next | Recruitment, onboarding, exit, training, appraisal, discipline, change requests, self-service, rest of the group report | L | One person goes from requisition to exit |
+| **7 HR processes** — order in 15.6; 7a and 7b built 2026-12-15, results in 15.7 and 15.8; settings for single readings (15.9) built 2026-12-25; 7c built 2026-12-26 (15.10); 7d built 2026-12-26 (15.11); 7e built 2026-12-28 (15.12) | Recruitment, onboarding, exit, training, appraisal, discipline, change requests, self-service, rest of the group report | L | One person goes from requisition to exit |
 
 Dependencies: 1 and 2 can run side by side after 0; 3 needs both; 4 and 5 need 3; 6 and 7 need 2 and 3. If the first release starts
 after Farvardin, leave balances are kept by the opening balance and the monthly summary until slice 6.
@@ -1882,7 +1882,7 @@ loan by the employee on the self-service page.
 
 ### 15.11 Slice 7d, hiring, onboarding, training and appraisal, as built (2026-12-26)
 
-Built in `iranian_erpnext_hr`, tried on the test site; not committed until the owner asks. HRMS keeps its documents; this connects
+Built in `iranian_erpnext_hr`; live on the main site since 2026-12-28. HRMS keeps its documents; this connects
 them to the headcount, the contract, the orders, the settlement and the group report. Every control is off by default.
 
 * **Job Requisition and headcount (R21).** The requisition has a work site, kind of contract and staff category. When it becomes
@@ -1925,6 +1925,41 @@ them to the headcount, the contract, the orders, the settlement and the group re
 **Not built, on purpose.** Persian texts for appraisal templates (each company's own). A request for training, and a cost of
 training. Taking the service rows by itself from another company's employee record in the same site: the person is entered by hand,
 since only the document of the move says whether severance was settled.
+
+### 15.12 Slice 7e, review tools, as built (2026-12-28)
+
+Built in `iranian_erpnext_hr`, tried on the test site; not committed until the owner asks. Nothing changes for a company until it
+uses one of these; no calculation rule changed.
+
+* **Two-step approval of orders (P7).** Payroll Company Settings has *Approval of Personnel Orders*: One Step (as before, the
+  default) or *HR, then Payroll*. The first company that chooses two steps gets a ready-made Frappe Workflow for the whole site:
+  Draft, Checked by HR, Approved. An administrator may change its roles or add steps, and a workflow the site already has is left
+  alone. Frappe allows one workflow for a document type, so companies with one step pass through it too: their *Submit* button
+  becomes *Approve* in the menu Actions, for every role that may submit orders when the workflow is made; a role that gets the
+  right later is added to the workflow by hand.
+  * Frappe lets whoever may submit a document skip its workflow with a plain submit. The rule is therefore also kept on the server:
+    an order needs a check, the approver is another person than the checker, and the step must be the approver's in the workflow.
+  * What was checked cannot be changed; it is sent back first. The order shows who checked it and when.
+  * A group order and the Personnel Import make many orders at once. There the second person is whoever submits or imports, who
+    may not be the one who made the document. Cancelling an order needs no second person, as before.
+* **A mark per slip (P10).** In the variance report a payroll user marks draft slips as *Checked* or *Questioned*, the latter with a
+  note (the word "held" is taken by the guarantees). A mark changes no state and stops nothing: the month's checklist counts the
+  marks, and the approver is told how many questions are open. A new calculation with another result removes *Checked*; a question stays
+  until somebody takes it away. The approved record keeps its mark.
+* **Payroll Pivot (P11).** A report over the calculation lines of a range of months: two groups down and one across, out of person,
+  work site, cost centre, project, pay item, kind, month paid and month it belongs to; amount, insurable or taxable. Earnings and
+  the employer's share are divided by a person's cost split as the posting does. Drafts and settlements count (settlements can be left
+  out); recalculations do not, since a slip pays their differences. It refuses to add earnings and deductions together.
+* **Eid days of one person (P12).** A settlement can increase, decrease or replace the Eid days, with a reason. A day is worth its
+  share of the Eid of a full year, so the cap of the law applies to it in proportion. The working shows the days, and the settlement notes
+  when the result is lower than the days of the wage parameter set give. The list of settlements got two actions: make the yearly drafts
+  for everybody (this existed without a button), and change the Eid days of the chosen drafts.
+
+* **Posting sources.** `rahparvaz` lets a company say which parts of the system may post to an account (`posting_sources_design.md`).
+  The vouchers of this app now count as payroll there; before, they would have counted as written by hand.
+
+**Not built, on purpose.** A severance rate above 1. It depends on D4, and an agreed extra amount can already be entered as a row
+of its own in the settlement, where it stays apart from what the law gives.
 
 ## 16. Risks
 
