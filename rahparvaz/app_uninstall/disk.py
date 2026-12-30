@@ -104,6 +104,8 @@ def _unsaved_work(path):
 			if not is_rebuilt(name):
 				ignored.append(name)
 			continue
+		if status == "??" and is_python_cache(name):  # an app without a .gitignore
+			continue
 		changed += 1
 		if "R" in status or "C" in status:
 			next(entries, None)
@@ -117,6 +119,10 @@ def _unsaved_work(path):
 def is_rebuilt(name):
 	parts = name.rstrip("/").split("/")
 	return bool(REBUILT & set(parts)) or parts[-1].endswith((".pyc", ".egg-info"))
+
+
+def is_python_cache(name):
+	return name.endswith(".pyc") or "__pycache__" in name.rstrip("/").split("/")
 
 
 def _first(names, count=5):

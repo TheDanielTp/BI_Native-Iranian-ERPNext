@@ -111,6 +111,17 @@ class TestDirectory(DiskCase):
 		(self.path / "custom" / "__pycache__" / "hooks.pyc").write_text("made again")
 		self.assertEqual(self.problems(), [])
 
+	def test_pythons_own_files_in_an_app_without_a_gitignore_are_no_work(self):
+		git(self.path, "rm", "-q", ".gitignore")
+		git(self.path, "commit", "-qm", "no .gitignore")
+		git(self.path, "push", "-q", "origin", "HEAD")
+		(self.path / "custom" / "__pycache__").mkdir()
+		(self.path / "custom" / "__pycache__" / "hooks.pyc").write_text("made again")
+		self.assertEqual(self.problems(), [])
+		(self.path / "custom" / "dist").mkdir()
+		(self.path / "custom" / "dist" / "page.js").write_text("nobody said this is made again")
+		self.assertEqual(self.problems(), ["1 files have changes that are not committed"])
+
 	def test_an_uncommitted_change(self):
 		(self.path / "custom" / "new file.py").write_text("x")
 		self.assertEqual(self.problems(), ["1 files have changes that are not committed"])
