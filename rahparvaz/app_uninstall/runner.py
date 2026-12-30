@@ -33,6 +33,7 @@ class Run:
 		self.credentials = credentials
 		self.server = server
 		self.servers = {}
+		self.dropped = {}
 		self.plan = None
 		self.stop_signal = None
 
@@ -82,9 +83,6 @@ class Run:
 		for where, databases in doomed.items():
 			self.servers[where] = self.server(databases[0], **self.credentials["database"])
 			self.servers[where].check([database["name"] for database in databases])
-		self.doomed = {
-			where: {database["name"] for database in databases} for where, databases in doomed.items()
-		}
 
 	def _delete_everything(self):
 		"""The site of the browser goes as late as possible: with it go the page, its progress and its cancel button."""
@@ -133,11 +131,13 @@ class Run:
 		self._stage(note("Deleting the site {0} with its database", name))
 		where = place(database)
 		try:
-			account_is_gone = self.servers[where].drop(database["name"], database["user"], self.doomed[where])
+			dropped = self.dropped.setdefault(where, set())
+			account_is_gone = self.servers[where].drop(database["name"], database["user"], dropped)
 		except DatabaseError as error:
 			# The site still works. Without its database gone, the apps it needs can't go either.
 			self._failed(note("The site {0} was not deleted: {1}", name, error))
 			raise Stopped from error
+		dropped.add(database["name"])
 		self._deleted(note("Database {0} of {1}", database["name"], name))
 		if not account_is_gone:
 			self.state["untouched"].append(

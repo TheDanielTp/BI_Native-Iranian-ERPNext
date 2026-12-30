@@ -34,7 +34,8 @@ def outgoing_account():
 
 
 def send(account, recipients, subject, text):
-	"""Raises when the email can't be sent. The server's certificate is checked before the password is given to it."""
+	"""Raises when the email can't be sent. With SSL or STARTTLS the server's certificate is checked before it gets the password;
+	an account without either is used as it is, like Frappe does."""
 	message = EmailMessage()
 	message["Subject"], message["From"], message["To"] = subject, account["sender"], ", ".join(recipients)
 	message["Date"], message["Message-ID"] = formatdate(localtime=True), make_msgid()

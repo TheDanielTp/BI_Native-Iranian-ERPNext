@@ -2,7 +2,7 @@
 
 It is outside the bench, because the bench must hold nothing of the run when it ends. Only the runner writes ``state.json``,
 ``log.jsonl`` and ``report.txt``; the browser's side only adds the cancel request. No file of a run ever holds a password. The
-hash of the uninstall password is in ``authorization`` while the run is active, because the site's own copy goes away.
+hash of the uninstall password is in ``authorization`` until the run ends, because the site's own copy goes away.
 """
 
 import fcntl
@@ -114,7 +114,7 @@ class RunFolder:
 	def log(self, event, **details):
 		"""One line per event, on the disk before the next operation begins."""
 		line = json.dumps({"at": now(), "event": event, **details}, ensure_ascii=False, default=str)
-		with open(self.path / "log.jsonl", "a", encoding="utf-8", opener=_private) as log:
+		with open(self.path / "log.jsonl", "a", encoding="utf-8", opener=private) as log:
 			log.write(line + "\n")
 			log.flush()
 			os.fsync(log.fileno())
@@ -154,12 +154,13 @@ class RunFolder:
 	def _write_text(self, name, text):
 		"""Replace the file in one step, so that a reader never sees half of it."""
 		temporary = self.path / f".{name}.tmp"
-		with open(temporary, "w", encoding="utf-8", opener=_private) as file:
+		with open(temporary, "w", encoding="utf-8", opener=private) as file:
 			file.write(text)
 		os.replace(temporary, self.path / name)
 
 
-def _private(path, flags):
+def private(path, flags):
+	"""For ``open``: a new file that only the bench user can read."""
 	return os.open(path, flags, 0o600)
 
 

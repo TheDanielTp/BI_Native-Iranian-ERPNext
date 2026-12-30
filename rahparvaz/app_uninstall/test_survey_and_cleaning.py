@@ -107,6 +107,22 @@ class TestSurvey(BenchCase):
 				self.bench.add_site(OTHER, db_name=name)
 				self.assertIn(f"The site {OTHER} can't be deleted", self.blockers())
 
+	def test_a_copied_site_that_shares_its_database_forbids_the_run(self):
+		self.bench.add_site("copy.localhost", db_name="_one")
+		self.assertIn("The database _one belongs to more than one site", self.blockers())
+
+	def test_a_database_of_the_bench_next_door_forbids_the_run(self):
+		config = self.bench.top / "live-bench" / "sites" / "live.localhost" / "site_config.json"
+		config.parent.mkdir(parents=True)
+		config.write_text('{"db_name": "_else"}')
+		self.assertEqual(self.blockers(), "")
+		config.write_text('{"db_name": "_two"}')
+		self.assertIn("live-bench/sites/live.localhost", self.blockers())
+
+	def test_a_configuration_made_by_a_program_forbids_the_run(self):
+		self.bench.add_site(OTHER, extra_config="some.module")
+		self.assertIn("extra_config", self.blockers())
+
 	def test_another_kind_of_database_and_a_broken_configuration_forbid_the_run(self):
 		self.bench.add_site(OTHER, db_type="postgres")
 		self.assertIn("only MariaDB is supported", self.blockers())

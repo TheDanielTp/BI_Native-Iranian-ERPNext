@@ -129,7 +129,27 @@ def _sites(bench, common, blockers):
 			site["backup_path"] = str((path / config["backup_path"]).resolve())
 		sites.append(site)
 		links += _links_outside(bench, path)
+	blockers += _shared_databases(bench, sites)
 	return sites, links
+
+
+def _shared_databases(bench, sites):
+	"""A site's directory that was copied has the same database as the original, so deleting the one breaks the other. Looks
+	in this bench and in the benches beside it; ``database.Server.check`` looks for other computers."""
+	users = {}
+	for folder in [bench, *(path for path in sorted(bench.parent.iterdir()) if path != bench)]:
+		try:
+			for path in sorted(folder.glob("sites/*/site_config.json")):
+				if not path.parent.is_symlink():
+					users.setdefault(_read_config(path).get("db_name"), []).append(path.parent)
+		except OSError, ValueError:
+			continue  # another user's, or not a bench
+	found = {}
+	for site in sites:
+		paths = users.get(site["database"]["name"], [])
+		if len(paths) > 1:
+			found[site["database"]["name"]] = ", ".join(map(str, paths))
+	return [note("The database {0} belongs to more than one site: {1}", *item) for item in found.items()]
 
 
 def _database(config):
@@ -137,13 +157,15 @@ def _database(config):
 	kind = os.environ.get("FRAPPE_DB_TYPE") or config.get("db_type") or "mariadb"
 	if kind != "mariadb":
 		raise ValueError(f"its database is {kind}, and only MariaDB is supported")
-	name = str(config.get("db_name") or "")
-	user = str(os.environ.get("FRAPPE_DB_USER") or config.get("db_user") or name)
+	if config.get("extra_config"):
+		raise ValueError("a part of its configuration comes from a program (extra_config)")
+	user = str(os.environ.get("FRAPPE_DB_USER") or config.get("db_user") or "")
+	name = str(os.environ.get("FRAPPE_DB_NAME") or config.get("db_name") or user)
 	if not DATABASE_NAME.fullmatch(name) or name.lower() in SYSTEM_DATABASES:
 		raise ValueError(f"{name!r} is not the name of a site's database")
 	return {
 		"name": name,
-		"user": user,
+		"user": user or name,
 		"host": str(os.environ.get("FRAPPE_DB_HOST") or config.get("db_host") or "127.0.0.1"),
 		"port": int(os.environ.get("FRAPPE_DB_PORT") or config.get("db_port") or 3306),
 		"socket": os.environ.get("FRAPPE_DB_SOCKET") or config.get("db_socket"),

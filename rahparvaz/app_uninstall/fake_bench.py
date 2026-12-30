@@ -145,7 +145,7 @@ class FakeServer:
 	def check(self, names):
 		pass
 
-	def drop(self, name, user, doomed):
+	def drop(self, name, user, gone):
 		if name in self.failing:
 			raise DatabaseError(f"db:3306: {name} is still in use")
 		self.dropped.append(name)

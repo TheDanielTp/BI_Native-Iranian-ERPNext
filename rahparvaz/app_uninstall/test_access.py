@@ -4,6 +4,7 @@ Run without a site: ``env/bin/python -m unittest rahparvaz.app_uninstall.test_ac
 the password hashing, the survey, the run folder and the lock are the real ones.
 """
 
+import importlib
 import inspect
 import json
 import subprocess
@@ -17,7 +18,7 @@ import frappe
 import frappe.translate
 from frappe.utils.password import passlibctx
 
-from rahparvaz.app_uninstall import api, mail
+from rahparvaz.app_uninstall import api, mail, server_code
 from rahparvaz.app_uninstall import password as uninstall_password
 from rahparvaz.app_uninstall.database import DatabaseError
 from rahparvaz.app_uninstall.fake_bench import OTHER, OWN, TemporaryBench, git
@@ -35,7 +36,7 @@ class FakeCache:
 	"""The few calls this feature and Frappe's attempt tracker make."""
 
 	def __init__(self):
-		self.values, self.hashes = {}, {}
+		self.values = {}
 
 	def make_key(self, key):
 		return f"site|{key}"
@@ -49,14 +50,19 @@ class FakeCache:
 	def delete(self, key):
 		return int(self.values.pop(key, None) is not None)
 
-	def hget(self, name, key, *args, **kwargs):
-		return self.hashes.get((name, key))
+	@contextmanager
+	def pipeline(self):
+		yield self
 
-	def hset(self, name, key, value, *args, **kwargs):
-		self.hashes[name, key] = value
+	def set(self, key, value, nx, ex):
+		self.values.setdefault(key, value)
 
-	def hdel(self, name, key, *args, **kwargs):
-		self.hashes.pop((name, key), None)
+	def incr(self, key):
+		self.values[key] += 1
+		self.counted = self.values[key]
+
+	def execute(self):
+		return [None, self.counted]
 
 
 class FakeServer:
@@ -107,7 +113,7 @@ class AccessCase(unittest.TestCase):
 			self.addCleanup(patcher.stop)
 
 	def sign_in(self, user, cookie=SID, sid=SID, headers=None, **data):
-		frappe.local.session = frappe._dict(user=user, sid=sid, data=frappe._dict(data))
+		frappe.local.session = frappe._dict(user=user, sid=sid, data=frappe._dict({"user": user, **data}))
 		frappe.local.request = SimpleNamespace(headers=headers or {}, cookies={"sid": cookie})
 
 	def launch(self, folder, lock, credentials):
@@ -132,13 +138,15 @@ class AccessCase(unittest.TestCase):
 			"database_password": DATABASE_PASSWORD,
 			**changes,
 		}
+		if "code" not in values:
+			values["code"] = server_code.new(self.bench.root)
 		if "token" not in values:
 			values["token"] = api.preview()["token"]
 		return api.start(**values)
 
 	def runs(self):
 		path = runs_path(self.bench.root)
-		return list(path.iterdir()) if path.exists() else []
+		return [run for run in path.iterdir() if run.is_dir()] if path.exists() else []
 
 	@contextmanager
 	def refused(self, message, error=frappe.ValidationError):
@@ -153,7 +161,7 @@ class TestWho(AccessCase):
 		return {
 			"preview": (),
 			"status": (run_id,),
-			"start": ("token", self.phrase, PASSWORD, "root", DATABASE_PASSWORD),
+			"start": ("token", "code", self.phrase, PASSWORD, "root", DATABASE_PASSWORD),
 			"cancel": (run_id, PASSWORD),
 			"password_is_temporary": (),
 			"change_password": (PASSWORD, "another long password"),
@@ -197,6 +205,11 @@ class TestWho(AccessCase):
 		self.sign_in("Administrator", cookie="other")
 		self.assert_all_refused()
 
+	def test_not_in_a_session_that_did_not_begin_with_a_login(self):
+		self.sign_in("Administrator", cookie="Administrator", sid="Administrator")
+		frappe.session.data = frappe._dict()
+		self.assert_all_refused()
+
 	def test_not_while_somebody_impersonates_administrator(self):
 		self.sign_in("Administrator", impersonated_by="manager@example.com")
 		self.assert_all_refused()
@@ -235,6 +248,8 @@ class TestStarting(AccessCase):
 			"the uninstall password": ({"password": WRONG}, "uninstall password is not correct"),
 			"no uninstall password": ({"password": ""}, "uninstall password is not correct"),
 			"the database password": ({"database_password": WRONG}, "Access denied"),
+			"the code": ({"code": "AAAA-AAAA-AAAA-AAAA"}, "code from the server is not correct"),
+			"no code": ({"code": ""}, "code from the server is not correct"),
 			"the token": ({"token": "made up"}, "already used or is too old"),
 		}
 		for name, (changes, message) in cases.items():
@@ -261,12 +276,38 @@ class TestStarting(AccessCase):
 		with self.refused("already used or is too old"):
 			self.start(token=token)
 
-	def test_a_mistyped_password_does_not_use_up_the_token(self):
-		token = api.preview()["token"]
+	def test_a_mistyped_password_does_not_use_up_the_token_or_the_code(self):
+		once = {"token": api.preview()["token"], "code": server_code.new(self.bench.root)}
 		for wrong in ({"password": WRONG}, {"database_password": WRONG}):
-			with self.refused("not correct|Access denied"):
-				self.start(token=token, **wrong)
-		self.start(token=token)
+			with self.refused("password is not correct|Access denied"):
+				self.start(**once, **wrong)
+		self.start(**once)
+
+	def test_a_code_works_once_and_not_for_long(self):
+		code = server_code.new(self.bench.root)
+		self.start(code=code.lower().replace("-", " "))
+		self.end_run()
+		with self.refused("code from the server"):
+			self.start(code=code)
+		code = server_code.new(self.bench.root)
+		with patch.object(server_code.time, "time", lambda: 2**40), self.refused("code from the server"):
+			api.start("t", code, self.phrase, PASSWORD, "root", DATABASE_PASSWORD)
+		server_code.new(self.bench.root)
+		with self.refused("code from the server"):
+			self.start(code=code)
+
+	def test_without_the_code_no_password_can_be_tried(self):
+		for _attempt in range(10):
+			with self.refused("code from the server"):
+				self.start(code="wrong", password=WRONG, database_password=WRONG)
+		self.start()
+
+	def test_the_code_itself_is_kept_nowhere(self):
+		code = server_code.new(self.bench.root)
+		kept = runs_path(self.bench.root) / "code.json"
+		self.assertNotIn(code, kept.read_text())
+		self.assertNotIn(code.replace("-", ""), kept.read_text())
+		self.assertEqual(kept.stat().st_mode & 0o077, 0)
 
 	def test_a_bench_that_changed_after_the_list_was_shown_is_refused(self):
 		token = api.preview()["token"]
@@ -309,12 +350,26 @@ class TestAttempts(AccessCase):
 	def test_five_wrong_passwords_lock_the_right_one_out_too(self):
 		for kind, wrong in (("password", {"password": WRONG}), ("database", {"database_password": WRONG})):
 			with self.subTest(kind):
-				frappe.cache.hashes.clear()
+				frappe.cache.values.clear()
 				for _attempt in range(5):
 					with self.refused("not correct|Access denied"):
 						self.start(**wrong)
 				with self.refused("Too many wrong passwords"):
 					self.start()
+
+	def test_the_right_password_ends_the_counting(self):
+		for _round in range(3):
+			for _attempt in range(4):
+				with self.refused("not correct"):
+					uninstall_password.check(WRONG, "test")
+			uninstall_password.check(PASSWORD, "test")
+
+	def test_clearing_the_cache_does_not_end_the_lock(self):
+		with self.refused("not correct"):
+			uninstall_password.check(WRONG, "test")
+		[key] = [key for key in frappe.cache.values if "custom_app_uninstall" in key]
+		self.assertTrue(key.startswith("site|rl:"))
+		self.assertIn("rl:*", importlib.import_module("frappe.hooks").persistent_cache_keys)
 
 	def test_a_wrong_password_is_written_down_without_the_password(self):
 		with self.refused("not correct"):
@@ -326,7 +381,7 @@ class TestAttempts(AccessCase):
 class TestSecrets(AccessCase):
 	def test_passwords_are_taken_out_of_the_request_and_out_of_error_reports(self):
 		frappe.local.form_dict = frappe._dict(
-			password=PASSWORD, database_password=DATABASE_PASSWORD, token="t"
+			password=PASSWORD, database_password=DATABASE_PASSWORD, code="c", token="t"
 		)
 		with patch.object(api.survey, "look", side_effect=RuntimeError("unexpected")):
 			with self.assertRaises(RuntimeError) as caught:

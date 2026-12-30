@@ -8580,6 +8580,12 @@ Official Frappe app,برنامه رسمی Frappe
 Its origin could not be checked: {0},مبدأ آن بررسی نشد: {0}
 Too many wrong passwords. Try again in a few minutes.,گذرواژه چند بار اشتباه وارد شد. چند دقیقه دیگر دوباره تلاش کنید.
 The uninstall password is not correct.,گذرواژه حذف نصب درست نیست.
+Code from the Server,کد دریافتی از سرور
+"Run {0} in the bench's folder on this server. The code works once, for 15 minutes.",دستور {0} را روی همین سرور در پوشه بنچ اجرا کنید. هر کد فقط یک بار و تا ۱۵ دقیقه کار می‌کند.
+"The code from the server is not correct, was already used or is too old. Get a new one with {0}.",کد سرور نادرست است، پیش‌تر استفاده شده یا زمان آن گذشته است. با دستور {0} کد تازه بگیرید.
+"If another server keeps its backups in the same place under the same site name, they are deleted too.",اگر سرور دیگری پشتیبان‌هایش را با همین نام سایت در همین مکان نگه می‌دارد، آن‌ها هم حذف می‌شوند.
+The database {0} belongs to more than one site: {1},پایگاه داده {0} متعلق به بیش از یک سایت است: {1}
+These settings can't be deleted.,این تنظیمات قابل حذف نیست.
 Choose a password that was not used before.,گذرواژه‌ای انتخاب کنید که پیش‌تر استفاده نشده باشد.
 The new password needs at least {0} characters.,گذرواژه جدید باید دست‌کم {0} نویسه داشته باشد.
 The report by email is switched off.,ارسال گزارش با ایمیل خاموش است.

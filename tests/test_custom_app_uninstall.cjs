@@ -263,6 +263,7 @@ async function confirmed(answers, address) {
   return { ...world, second: world.seen.dialogs[1] };
 }
 const TYPED = {
+  code: "ABCD-EFGH",
   confirmation: PHRASE,
   password: "p",
   database_login: "root",
@@ -291,6 +292,22 @@ test("the start sends the token and the passwords, and nothing the server could 
   assert.deepEqual({ ...sent }, { ...TYPED, token: "once", accept_losses: 0 });
   assert.equal(second.hidden, true);
   assert.equal(seen.dialogs.length, 3);
+});
+
+test("the dialog says how to get the code", async () => {
+  const { second } = await confirmed({});
+  assert.ok(
+    second.fields_dict.code.description.includes("bench new-reset-code")
+  );
+});
+
+test("backups outside the bench come with a warning about other servers", () => {
+  const { preview_html } = desk().tool;
+  assert.ok(
+    preview_html(PREVIEW).includes("If another server keeps its backups")
+  );
+  const without = preview_html({ ...PREVIEW, backups_outside: [] });
+  assert.ok(!without.includes("If another server keeps its backups"));
 });
 
 test("no password is sent to be rated while it is typed", async () => {

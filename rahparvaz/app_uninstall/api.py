@@ -1,8 +1,9 @@
 """What the browser may call. Each function first checks who asks; nothing here deletes anything.
 
-Starting a run takes, in this order: the user Administrator in a session of their own, the typed confirmation with the server's
-name, an uninstall password that is not the temporary one, a bench that is still as it was shown, the database administrator's
-password, a one-time token from the preview, and the bench's only run lock. The browser never names a site, an app or a path.
+Starting a run takes, in this order: the user Administrator in a session of their own, a one-time code from the server's command
+line, the typed confirmation with the server's name, an uninstall password that is not the temporary one, a bench that is still
+as it was shown, the database administrator's password, a one-time token from the preview, and the bench's only run lock. The
+browser never names a site, an app or a path.
 """
 
 import functools
@@ -17,7 +18,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, get_bench_path
 
-from rahparvaz.app_uninstall import mail, survey
+from rahparvaz.app_uninstall import mail, server_code, survey
 from rahparvaz.app_uninstall import password as uninstall_password
 from rahparvaz.app_uninstall.database import DatabaseError, Server, place
 from rahparvaz.app_uninstall.folder import RunFolder, RunLock
@@ -48,17 +49,18 @@ def _is_administrator():
 		and not request.headers.get("Authorization")
 		and session.user == ADMINISTRATOR
 		and session.sid == unquote(request.cookies.get("sid") or "")
+		and session.data.get("user") == ADMINISTRATOR  # only a session that began with a login has it
 		and not session.data.get("impersonated_by")
 	)
 
 
 def takes_secrets(function):
-	"""For a function whose arguments hold passwords. In developer mode Frappe writes the arguments of every call into its
+	"""For a function whose arguments hold passwords or the code. In developer mode Frappe writes the arguments of every call into its
 	error report, so there is none for this request."""
 
 	@functools.wraps(function)
 	def call(*args, **kwargs):
-		for name in [name for name in frappe.form_dict if "password" in name]:
+		for name in [name for name in frappe.form_dict if "password" in name or name == "code"]:
 			frappe.form_dict.pop(name)
 		try:
 			return function(*args, **kwargs)
@@ -112,6 +114,7 @@ def status(run_id: str):
 @takes_secrets
 def start(
 	token: str,
+	code: str,
 	confirmation: str,
 	password: str,
 	database_login: str,
@@ -120,6 +123,9 @@ def start(
 ):
 	require_administrator()
 	bench = get_bench_path()
+	# First, so that without it no password can be tried here.
+	if not server_code.is_right(bench, code):
+		_refuse_code()
 	plan = survey.look(bench)
 	_check_confirmation(confirmation, plan["host"])
 	if uninstall_password.is_temporary():
@@ -137,12 +143,13 @@ def start(
 	if survey.losses(plan) and not cint(accept_losses):
 		frappe.throw(_("Some code exists only on this server. Agree to lose it, or save it first."))
 	_check_database_administrator(plan, database_login, database_password)
-	_use(token)
-
 	lock = RunLock(bench)
 	if not lock.take():
 		frappe.throw(_("This bench is already being emptied."))
 	try:
+		_use(token)
+		if not server_code.use(bench, code):
+			_refuse_code()
 		folder = _create_run(bench, plan, approved)
 		account, _problem = mail.outgoing_account()
 		credentials = {"database": {"login": database_login, "password": database_password}, "mail": account}
@@ -151,6 +158,15 @@ def start(
 		lock.let_go()
 	uninstall_password.audit("started", run=folder.path.name, sites=[site["name"] for site in plan["sites"]])
 	return _shown(folder)
+
+
+def _refuse_code():
+	uninstall_password.audit("wrong server code")
+	frappe.throw(
+		_(
+			"The code from the server is not correct, was already used or is too old. Get a new one with {0}."
+		).format("bench new-reset-code")
+	)
 
 
 def _check_confirmation(typed, host):
@@ -182,7 +198,7 @@ def _create_run(bench, plan, approved):
 			"site": frappe.local.site,
 			"host": plan["host"],
 			"user": frappe.session.user,
-			"address": frappe.local.request_ip,
+			"address": getattr(frappe.local, "request_ip", None),
 			"fingerprint": approved,
 			"email": _email_settings(),
 		},

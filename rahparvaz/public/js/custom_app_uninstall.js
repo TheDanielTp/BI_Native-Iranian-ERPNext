@@ -36,7 +36,14 @@ frappe.provide("rahparvaz.app_uninstall");
 				])}`
 		);
 		const apps = preview.apps.map(({ app }) => `<b>${escape(app)}</b>`);
-		const others = [...preview.others, ...preview.backups_outside].map(code);
+		const others = preview.others.map(code);
+		const outside = preview.backups_outside.map(code);
+		if (outside.length)
+			outside.push(
+				`<b>${__(
+					"If another server keeps its backups in the same place under the same site name, they are deleted too."
+				)}</b>`
+			);
 		const settings = preview.settings.length
 			? [
 					__("Settings in common_site_config.json: {0}", [
@@ -65,6 +72,7 @@ frappe.provide("rahparvaz.app_uninstall");
 			section(__("Custom Apps That Are Deleted"), apps) +
 			section(__("Other Things That Are Deleted"), [
 				...others,
+				...outside,
 				...settings,
 				__("All logs of the bench"),
 			]) +
@@ -238,6 +246,16 @@ frappe.provide("rahparvaz.app_uninstall");
 								},
 						  ]),
 					{
+						fieldname: "code",
+						fieldtype: "Data",
+						label: __("Code from the Server"),
+						description: __(
+							"Run {0} in the bench's folder on this server. The code works once, for 15 minutes.",
+							[code("bench new-reset-code")]
+						),
+						reqd: 1,
+					},
+					{
 						fieldname: "confirmation",
 						fieldtype: "Data",
 						label: __("Type {0} to confirm", [preview.confirmation]),
@@ -276,6 +294,7 @@ frappe.provide("rahparvaz.app_uninstall");
 					try {
 						const state = await frappe.xcall(`${API}start`, {
 							token: preview.token,
+							code: values.code,
 							confirmation: values.confirmation,
 							password: values.password,
 							database_login: values.database_login,

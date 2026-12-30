@@ -10,7 +10,6 @@ from contextlib import contextmanager
 
 import frappe
 from frappe import _
-from frappe.auth import LoginAttemptTracker
 from frappe.utils.password import Auth, passlibctx, update_password
 
 SETTINGS = "Custom App Uninstall Settings"
@@ -78,22 +77,24 @@ def check(password, purpose, expected=None):
 
 @contextmanager
 def counted_attempt(purpose, kind="uninstall password"):
-	"""Around one try of a password. After five wrong ones nobody can try again for five minutes, also with the right one."""
-	tracker = LoginAttemptTracker(
-		f"custom_app_uninstall:{kind}:{frappe.session.user}",
-		max_consecutive_login_attempts=ATTEMPTS - 1,  # Frappe locks after one more than this
-		lock_interval=LOCKED_SECONDS,
-	)
-	if not tracker.is_user_allowed():
+	"""Around one try of a password. After five wrong ones nobody can try again, also with the right one, until five minutes
+	after the first."""
+	# Counted before the password is looked at, so that many requests at once get no extra tries. Clearing Frappe's cache, which
+	# many users can cause, leaves keys that begin with "rl:".
+	key = frappe.cache.make_key(f"rl:custom_app_uninstall:{kind}")
+	with frappe.cache.pipeline() as redis:
+		redis.set(key, 0, nx=True, ex=LOCKED_SECONDS)
+		redis.incr(key)
+		_is_new, attempt = redis.execute()
+	if attempt > ATTEMPTS:
 		audit(f"{kind} refused: too many attempts", purpose=purpose)
 		frappe.throw(_("Too many wrong passwords. Try again in a few minutes."), WrongPassword)
 	try:
 		yield
 	except WrongPassword as error:
-		tracker.add_failure_attempt()
 		audit(f"wrong {kind}", purpose=purpose)
 		frappe.throw(str(error), WrongPassword)
-	tracker.add_success_attempt()
+	frappe.cache.delete(key)
 
 
 def matches(password, expected):
