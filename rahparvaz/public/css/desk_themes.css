@@ -360,6 +360,33 @@
 	font-weight: 600;
 }
 
+/* --- Status labels --------------------------------------------------------------- */
+
+/* Frappe's amber and blue labels fall under 4.5:1 on their own light fill (amber is
+ * 3.5:1), and its grey label at night has the colour of our striped rows. Light modes
+ * take the next darker step of the same ramp; at night the grey label gets a stronger
+ * fill and lighter text. Lists and forms draw .es-badge, kanban cards still the older
+ * .indicator-pill. */
+[data-rp-theme][data-theme="light"] .es-badge:is([data-theme="amber"], [data-theme="orange"], [data-theme="yellow"]) {
+	--c-fg: var(--ink-amber-9);
+}
+[data-rp-theme][data-theme="light"] .es-badge:is([data-theme="blue"], [data-theme="cyan"], [data-theme="light-blue"]) {
+	--c-fg: var(--ink-blue-9);
+}
+[data-rp-theme][data-theme="light"] .indicator-pill {
+	--text-on-blue: var(--ink-blue-9);
+	--text-on-light-blue: var(--ink-blue-9);
+	--text-on-cyan: var(--ink-cyan-9);
+}
+[data-rp-theme][data-theme="dark"] .es-badge:is(:not([data-theme]), [data-theme="gray"], [data-theme="grey"], [data-theme="darkgrey"]) {
+	--c-fill: var(--surface-gray-4);
+	--c-fg: var(--ink-gray-7);
+}
+[data-rp-theme][data-theme="dark"] .indicator-pill {
+	--bg-gray: var(--surface-gray-4);
+	--bg-grey: var(--surface-gray-4);
+}
+
 /* --- Reports --------------------------------------------------------------------- */
 
 /* Summary totals become tinted tiles, cycling through four theme colours. */
