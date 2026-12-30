@@ -11,14 +11,14 @@ import sys
 from rahparvaz.app_uninstall import survey
 from rahparvaz.app_uninstall.cleaning import Bench
 from rahparvaz.app_uninstall.folder import RunFolder, RunLock
-from rahparvaz.app_uninstall.policy import confirmation, english
+from rahparvaz.app_uninstall.policy import SUCCESS, confirmation, english
 from rahparvaz.app_uninstall.runner import Run
 
 
 def finish(folder, ask=input, ask_secret=getpass.getpass, make_bench=Bench, **options):
 	"""Returns the finished run, or raises ``SystemExit`` with the reason."""
 	bench = folder.request()["bench"]
-	if folder.state().get("is_empty"):
+	if folder.state()["status"] == SUCCESS:
 		raise SystemExit("This run is already finished.")
 	lock = RunLock(bench)
 	if not lock.take():

@@ -203,6 +203,23 @@ class TestDeleting(BenchCase):
 		self.assertTrue((target / "file").exists())
 		self.assertFalse((self.bench.root / "sites" / OWN).exists())
 
+	def test_an_app_that_is_half_deleted_is_still_recognised(self):
+		with (
+			patch.object(cleaning, "_delete_tree", side_effect=KeyboardInterrupt),
+			self.assertRaises(KeyboardInterrupt),
+		):
+			self.work.delete("apps/rahparvaz")
+		plan = self.look()
+		self.assertEqual([row["app"] for row in plan["apps"]], ["custom_payroll"])
+		[left] = [name for name in plan["others"] if name.startswith("being-deleted-rahparvaz-")]
+		self.work.delete(left)
+		self.assertFalse((self.bench.root / left).exists())
+
+	def test_a_directory_that_can_not_be_moved_is_deleted_in_its_place(self):
+		with patch.object(cleaning.Path, "rename", side_effect=OSError("mounted")):
+			self.work.delete("apps/rahparvaz")
+		self.assertFalse(self.bench.app("rahparvaz").exists())
+
 	def test_directories_that_cannot_be_emptied_are_found_before(self):
 		folder = self.bench.root / "sites" / OWN / "private" / "files"
 		with patch("os.access", lambda path, mode: str(path) != str(folder)):

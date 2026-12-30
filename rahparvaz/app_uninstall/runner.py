@@ -17,7 +17,7 @@ from rahparvaz.app_uninstall import mail, report, survey
 from rahparvaz.app_uninstall.cleaning import Bench, CleaningError
 from rahparvaz.app_uninstall.database import DatabaseError, Server, place
 from rahparvaz.app_uninstall.folder import RunFolder, RunLock, now
-from rahparvaz.app_uninstall.policy import RUNNING, english, final_status, note
+from rahparvaz.app_uninstall.policy import RUNNING, SUCCESS, english, final_status, note
 
 
 class Stopped(Exception):
@@ -245,8 +245,9 @@ class Run:
 		is_empty = self.state.get("is_empty")
 		if is_empty:
 			RunLock(self.bench.root).remove()
-			self.folder.remove_program()
 			self.state["restart"] = "Requested"
+		if self.state["status"] == SUCCESS:
+			self.folder.remove_program()
 		self.folder.log("ended", status=self.state["status"])
 		self._save()
 		self.folder.write_report(report.text(self.state))

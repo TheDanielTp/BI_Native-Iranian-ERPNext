@@ -270,6 +270,20 @@ class TestFinishing(RunCase):
 				self.assertIn("archived", self.report())
 				self.assertFalse((run.folder.path / "program").exists())
 
+	def test_a_run_that_left_something_can_be_finished_too(self):
+		real = self.run_.bench.delete
+
+		def delete(name):
+			if name == "archived":
+				raise PermissionError("not yours")
+			real(name)
+
+		with patch.object(self.run_.bench, "delete", delete):
+			self.assertEqual(self.go()["status"], "Partial")
+		self.assertIn("then: env PYTHONPATH", self.report())
+		self.assertEqual(self.finish(self.phrase()).folder.state()["status"], "Success")
+		self.assertFalse((self.bench.root / "archived").exists())
+
 	def test_it_asks_like_the_page_does(self):
 		self.kill_after("archived")
 		self.bench.write("config/custom_app_uninstall.lock", "")

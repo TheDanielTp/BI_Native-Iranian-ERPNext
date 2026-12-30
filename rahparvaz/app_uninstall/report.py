@@ -52,7 +52,7 @@ def next_steps(state):
 		return []
 	if not state.get("is_empty"):
 		return ["Solve the failures above, then start again from the page.", finish]
-	steps = []
+	steps = [] if state["status"] == SUCCESS else [f"Solve the failures above, then: {finish_command(state)}"]
 	if state.get("restart") != "Done":
 		steps.append("Restart the web server's process and the workers: they still run the deleted code.")
 	if state.get("has_nginx"):

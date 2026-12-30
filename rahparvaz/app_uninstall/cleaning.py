@@ -9,6 +9,7 @@ import importlib.util
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -65,9 +66,23 @@ class Bench:
 		if _must_stay(path.relative_to(self.root).as_posix()):
 			raise CleaningError(note("{0} is a part of the bench", name))
 		if path.is_dir() and not path.is_symlink():
-			_delete_tree(path)
+			self._delete_folder(path)
 		else:
 			path.unlink(missing_ok=True)
+
+	def _delete_folder(self, path):
+		"""Moved out of its place first, in one step. If this process dies meanwhile, the next look finds rubbish in the
+		bench's folder, and not half an app or site that it can't recognise."""
+		aside = path
+		if path.parent != self.root:
+			aside = self.root / f"being-deleted-{path.name}-{secrets.token_hex(4)}"
+			try:
+				path.rename(aside)
+			except OSError:
+				aside = path  # a mounted directory, for example, can't be moved
+		_delete_tree(aside)
+		if os.path.lexists(path):
+			_delete_tree(path)  # a process that still ran made it again
 
 	def delete_backup_outside(self, path):
 		"""One backup file in a site's ``backup_path`` outside the bench."""
