@@ -735,9 +735,11 @@ You approved both parts in the theme session ("Yes to both, put it live").
 
 **Deploy of 2026-12-30: readable status labels (`rahparvaz` `70a3c2b`, theme session).** You approved it in the theme session ("Put the status label fix live too.", checked there). In the four desk themes, amber and blue labels have darker text in light mode and the grey label is stronger at night; Frappe's own look is untouched. Only `desk_themes.css` and its version in `hooks.py` changed. The 73 form tests pass. Backup `20261230_131014` (database), kept in `development/kept-backups/20261230-before-status-labels/`. No migrate and no build, since the file is served directly. Restart 09:41 UTC, web up at 09:49. Checked on the main site, nothing saved: text contrast of the amber, blue, grey, red and green labels in all eight theme modes is between 4.57:1 and 6.78:1, no console errors, totals and Error Log unchanged. Rollback: revert `70a3c2b` and restart.
 
-**Step 10 — database cleanup: written and tried on a copy, waiting for your approval of this list. Nothing on the main site has changed.**
+**Deploy of 2027-01-01: bench reset button (`rahparvaz` `5211286`), done by its own session.** I did not review or deploy it. As that session reported: you told it "Deploy and push"; backup with files in `development/kept-backups/20270101-before-bench-reset/`; migrate 11:45 to 12:04 UTC, exit 0; site back at 12:16; pushed to GitHub; no reset was started. I compared the books' totals before and after myself: the same. Never start a reset on this bench, not even as a test.
 
-The patch is `rahparvaz/patches/v1_1/remove_leftovers.py`. It removes:
+**Step 10 — database cleanup: done and live on 2027-01-01, with your approval of this list ("Yes, run the cleanup").**
+
+The patch is `rahparvaz/patches/v1_1/remove_leftovers.py` (`6cad7b3`). It removed:
 
 | # | What | How much | Why it can go |
 |---|---|---|---|
@@ -754,7 +756,10 @@ The patch is `rahparvaz/patches/v1_1/remove_leftovers.py`. It removes:
 - **Kept:** `source_amount_scale` (see §6), the change history of the old memorandum DocTypes, and columns that Frappe, ERPNext or CRM left themselves.
 - **Not in this step:** the four fiscal years a day off (H-18, Q15), which touches books, and the test companies (Q3, step 12).
 - **Tried on 2027-01-01** on a separate copy of the main site's backup of 2026-12-30, in its own database container (`cleanup-trial-db`, now stopped; it holds a copy of the books, so delete it), with a fingerprint of all 1,051 tables before and after. The patch alone took 24 seconds, and a second run changed nothing. A full migrate from a fresh copy also passed (24 minutes, next to other sessions' tests). Apart from what every migrate rewrites, only the tables of the list changed: no voucher, account or ledger row. The 12 new tests pass.
-- **To put it live:** backup with files, migrate, restart. Until the migrate ends, the site is in maintenance.
+- **Deploy:** backup with files, kept in `development/kept-backups/20270101-before-database-cleanup/`. Migrate 12:28 to 12:45 UTC, exit 0; the patch took 38 seconds. Restart 12:48, web up at 12:55.
+- **Checked on the main site, nothing saved:** the same table comparison as in the trial gives the same result. 1,051 tables became 1,046, and the 13 main tables of the books and masters are identical row by row apart from the dropped columns (GL Entry 234,096, Journal Entry 13,977, Account 2,197). The Error Log has nothing new. Account, Journal Entry and Mode of Payment open without errors, and ten reports show their rows. The two moved translations still work. Creating a company was not tried, since that would save data; the row that stopped it is gone.
+- **Checksums:** `CHECKSUM TABLE` of GL Entry, Journal Entry, Journal Entry Account and Payment Entry has new values, because dropping a column changes them. Later comparisons start from the values of 2027-01-01.
+- **Rollback:** the records of 4 to 7 can be restored from Deleted Document. For the rest, restore the backup; the code alone (`5211286` and a restart) brings no data back.
 - **Noted for step 12:** `test_every_field_exists_as_defined_and_is_the_apps` fails where the HR app is installed, because both apps define the identity fields of Employee and the HR app's version wins. The patch doesn't touch them.
 
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
@@ -762,7 +767,7 @@ The patch is `rahparvaz/patches/v1_1/remove_leftovers.py`. It removes:
 - every money column at `decimal(30,9)`, the closing voucher types and the Account title setting in place, and the register on;
 - 11 Tafsili Types and 50 Account Categories on both sites;
 - 191 property setters, against 195 on the main site. The four extra ones repeat the length that the memorandum tables' JSON sets.
-- **L-20 (new, low, for step 10):** the Tafsili layer tables on Account are placed after `tafsili_rules_section`, a leftover field that only the main site has. They are hidden, so it doesn't show. Step 10 removes that field and has to give them another place anyway.
+- **L-20 (new, low; fixed in step 10):** the Tafsili layer tables on Account are placed after `tafsili_rules_section`, a leftover field that only the main site has. They are hidden, so it doesn't show. Step 10 removes that field and has to give them another place anyway.
 
 **L-21 (new, medium; fixed on 2026-12-08, your approval): there was no real backup history.**
 - `bench backup` first deletes the site's backups older than 23 hours, unless `keep_backups_for_hours` is set, and it isn't set here.
@@ -1716,7 +1721,7 @@ Ordered for safety. Each step is one or more small commits, followed by `bench m
 | **7. Tafsili fixes** | H-8 (after-submit recompute for SI/PI/PE), H-9 (row-keyed corrections), M-11 (enqueue the refusal log), M-12 (layer DDL as a job), M-13 (generic master lifecycle handler; one master list built from the server), M-16 (foreign-currency guards). | M | maybe (correction line keys) | — |
 | **8. Cheque and year-end** | M-15 (locks, currency, linked-voucher cancel guard); H-7 per Q4 (redesign or restrict). | M–H | maybe | **yes** (Q4) |
 | **9. Schema as code** | One `setup/` module with every custom field and property setter, `module="Rah Parvaz"`; `after_install` parity; H-13 rial capacity for every ledger amount column through property setters (no raw ALTER); import fields created by the importer; L-5 (report interactivity via JSON). A patch sets `module` on the existing 107 + 30 rows. | M | **yes** (idempotent: update `module` where `fieldname in (…)`) | yes (data) |
-| **10. Database cleanup** | Drop the 5 orphan tables; delete the 4 orphan Property Setters; delete the "Detail Account" Translation and move «Accounts Setup» into `fa.csv`/`fa.po`; ~~remove `source_amount_scale`~~ (kept, see §6); remove the `tafsili_rules_section` anchor (re-anchor the layer tables first); remove the "Accounting" Module Def; per Q3/§6, the private Number Cards. | M | **yes** (idempotent, `exists`-guarded) | **yes** (data) |
+| **10. Database cleanup** (done 2027-01-01) | Drop the 5 orphan tables; delete the 4 orphan Property Setters; delete the "Detail Account" Translation and move «Accounts Setup» into `fa.csv`/`fa.po`; ~~remove `source_amount_scale`~~ (kept, see §6); remove the `tafsili_rules_section` anchor (re-anchor the layer tables first); remove the "Accounting" Module Def; per Q3/§6, the private Number Cards. | M | **yes** (idempotent, `exists`-guarded) | **yes** (data) |
 | **11. Dead code removal** | The list in §9. Executed patch modules stay (the Patch Log references them), but their helper modules shrink to what the patch needs. | L | no | yes (deletions) |
 | **12. Real tests** | Convert the `run_all` scripts into IntegrationTestCase classes (synthetic companies, no live-company assumptions, no commits). Keep the live reconciliation checks as an explicit, read-only `bench execute` acceptance tool. Add tests for every Critical/High fix. Decide the persistent test companies (Q3). | M | no | Q3 |
 | **13. Assets and digits** | One hashed desk bundle (and an optional themes bundle); report-only JS moved into the reports; per Q7, font-only digit display (drop the value rewriting); check RTL CSS flipping. | M | no | Q6, Q7 |
