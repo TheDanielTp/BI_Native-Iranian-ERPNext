@@ -735,6 +735,28 @@ You approved both parts in the theme session ("Yes to both, put it live").
 
 **Deploy of 2026-12-30: readable status labels (`rahparvaz` `70a3c2b`, theme session).** You approved it in the theme session ("Put the status label fix live too.", checked there). In the four desk themes, amber and blue labels have darker text in light mode and the grey label is stronger at night; Frappe's own look is untouched. Only `desk_themes.css` and its version in `hooks.py` changed. The 73 form tests pass. Backup `20261230_131014` (database), kept in `development/kept-backups/20261230-before-status-labels/`. No migrate and no build, since the file is served directly. Restart 09:41 UTC, web up at 09:49. Checked on the main site, nothing saved: text contrast of the amber, blue, grey, red and green labels in all eight theme modes is between 4.57:1 and 6.78:1, no console errors, totals and Error Log unchanged. Rollback: revert `70a3c2b` and restart.
 
+**Step 10 — database cleanup: written and tried on a copy, waiting for your approval of this list. Nothing on the main site has changed.**
+
+The patch is `rahparvaz/patches/v1_1/remove_leftovers.py`. It removes:
+
+| # | What | How much | Why it can go |
+|---|---|---|---|
+| 1 | Tables Detail Account, Detail Account Type, Tafsili 1, Tafsili Account, Tashilat | 5 tables, 8 rows | Trial DocTypes of September 2026, deleted since. The rows are test names such as «تفصیلی تستی 1». |
+| 2 | Columns `تسهیلات_و_اعتبارات`, `تفصیلی_1`, `tafsili_account`, `veresk_key`, `veresk_det_key`, `veresk_det2_key` *(new, not in the plan)* | 152 columns in 54 tables | Left by trial accounting dimensions and the first Veresk import. No field uses them and no row holds a value. |
+| 3 | Property Setters of Memorandum Voucher and Memorandum Voucher Line | 4 | The DocTypes are gone. |
+| 4 | Translations Detail Account, Accounts Setup and Dr | 3 | The first names a deleted DocType. The app's `fa.csv` has the other two with the same Persian. |
+| 5 | Section `tafsili_rules_section` on Account (L-20) | 1 field | Empty. The hidden Tafsili tables now follow `include_in_gross`, which every site has. |
+| 6 | Module Def "Accounting" | 1 | Nothing belongs to it. The Python folder `rahparvaz/accounting/` stays. |
+| 7 | Private Number Cards Sum of Debit, Sum of Opening_debit, Sum of Period_0 | 3 | On no workspace or dashboard. |
+| 8 | Mode of Payment Account: Wire Transfer for «راه پرواز» (M-25, Q16) | 1 row | The company and the account don't exist, and the row stops ERPNext from creating a company. The other two rows of M-25 are already gone. |
+
+- **Safety:** each step checks first. A table goes only if it has no DocType, and a column only if no field uses it and every row is empty. Records 4 to 7 stay in Deleted Document; 1, 2, 3 and 8 come back only from a backup.
+- **Kept:** `source_amount_scale` (see §6), the change history of the old memorandum DocTypes, and columns that Frappe, ERPNext or CRM left themselves.
+- **Not in this step:** the four fiscal years a day off (H-18, Q15), which touches books, and the test companies (Q3, step 12).
+- **Tried on 2027-01-01** on a separate copy of the main site's backup of 2026-12-30, in its own database container (`cleanup-trial-db`, now stopped; it holds a copy of the books, so delete it), with a fingerprint of all 1,051 tables before and after. The patch alone took 24 seconds, and a second run changed nothing. A full migrate from a fresh copy also passed (24 minutes, next to other sessions' tests). Apart from what every migrate rewrites, only the tables of the list changed: no voucher, account or ledger row. The 12 new tests pass.
+- **To put it live:** backup with files, migrate, restart. Until the migrate ends, the site is in maintenance.
+- **Noted for step 12:** `test_every_field_exists_as_defined_and_is_the_apps` fails where the HR app is installed, because both apps define the identity fields of Employee and the HR app's version wins. The patch doesn't touch them.
+
 **Clean install compared with the main site (2026-12-08, ahead of step 17).** The payroll session installed the app on an empty site, `payroll-test.localhost`. A read-only comparison found:
 - all 106 custom fields of `setup/custom_fields.py`, as defined and owned by the app;
 - every money column at `decimal(30,9)`, the closing voucher types and the Account title setting in place, and the register on;
@@ -1132,7 +1154,7 @@ Combining git history, the database's Deleted Documents and Route History:
 - Four separate ledgers (merged).
 - Two Statement of Financial Position attempts (remnant: a `__pycache__`-only folder).
 - `fund_excel.py` (staged for deletion).
-- `veresk_rial_rescale.py` (remnant: the `source_amount_scale` custom field).
+- `veresk_rial_rescale.py` (the `source_amount_scale` field it left is used by the importer; see §6).
 - `import_veresk/` (`.pyc` only).
 - `account_tree_label.js` (deleted in the working tree; ERPNext 16.52 now does the same thing).
 
@@ -1337,7 +1359,7 @@ Firuzeh, Lajevard and Zarrin light, dark and automatic themes with the Vazirmatn
 | Nosa XML importer (`service.py`, `nosa_xml.py`, `masters.py`, `vouchers.py`) | **ASK ME** (Q9) | A generic format with Veresk assumptions built in: an onboarding tool, or a finished one-off? |
 | `fund_sql.py`, `scripts/extract_fund_sql.py`, `veresk_statement_categories.py`, `legacy_cleanup.py` | **REMOVE from the package**: done in step 2, now in `data-migrations/` | Company-specific, destructive, not product (H-14). *(Corrected in step 2: `rial_precision.py` is a generic IRR display setting and moves into the setup module in step 9; `ledger_reports/acceptance.py` is a development probe and goes with the test scripts in step 12.)* |
 | `rial_capacity` | **MERGE** into a core "accounting schema" setup module and cover all ledger tables | H-13 |
-| `Accounting Import Batch.source_amount_scale` custom field | **REMOVE** (patch) | Leftover of a deleted one-off rescale. |
+| `Accounting Import Batch.source_amount_scale` custom field | **KEEP** *(corrected in step 10; was REMOVE)* | The importer reads it: it multiplies every imported amount and is part of a voucher's fingerprint. Veresk's batch (788 vouchers) holds 100. |
 | JE `accounting_import_*` fields | **KEEP** | They hold source-voucher keys and numbers for 8,149 JEs. Create them with the importer, not with the Tafsili schema. |
 | Module Def "Accounting" | **REMOVE** (patch) | Empty module. |
 | Empty and `.pyc`-only folders (`import_veresk/`, `report/statement_of_financial_position/`, `public/js/vendor/`, `www/`, `config/`, `templates/pages/`) | **REMOVE** | No content and no data. |
@@ -1694,7 +1716,7 @@ Ordered for safety. Each step is one or more small commits, followed by `bench m
 | **7. Tafsili fixes** | H-8 (after-submit recompute for SI/PI/PE), H-9 (row-keyed corrections), M-11 (enqueue the refusal log), M-12 (layer DDL as a job), M-13 (generic master lifecycle handler; one master list built from the server), M-16 (foreign-currency guards). | M | maybe (correction line keys) | — |
 | **8. Cheque and year-end** | M-15 (locks, currency, linked-voucher cancel guard); H-7 per Q4 (redesign or restrict). | M–H | maybe | **yes** (Q4) |
 | **9. Schema as code** | One `setup/` module with every custom field and property setter, `module="Rah Parvaz"`; `after_install` parity; H-13 rial capacity for every ledger amount column through property setters (no raw ALTER); import fields created by the importer; L-5 (report interactivity via JSON). A patch sets `module` on the existing 107 + 30 rows. | M | **yes** (idempotent: update `module` where `fieldname in (…)`) | yes (data) |
-| **10. Database cleanup** | Drop the 5 orphan tables; delete the 4 orphan Property Setters; delete the "Detail Account" Translation and move «Accounts Setup» into `fa.csv`/`fa.po`; remove `source_amount_scale` and the `tafsili_rules_section` anchor (re-anchor the layer tables first); remove the "Accounting" Module Def; per Q3/§6, the private Number Cards. | M | **yes** (idempotent, `exists`-guarded) | **yes** (data) |
+| **10. Database cleanup** | Drop the 5 orphan tables; delete the 4 orphan Property Setters; delete the "Detail Account" Translation and move «Accounts Setup» into `fa.csv`/`fa.po`; ~~remove `source_amount_scale`~~ (kept, see §6); remove the `tafsili_rules_section` anchor (re-anchor the layer tables first); remove the "Accounting" Module Def; per Q3/§6, the private Number Cards. | M | **yes** (idempotent, `exists`-guarded) | **yes** (data) |
 | **11. Dead code removal** | The list in §9. Executed patch modules stay (the Patch Log references them), but their helper modules shrink to what the patch needs. | L | no | yes (deletions) |
 | **12. Real tests** | Convert the `run_all` scripts into IntegrationTestCase classes (synthetic companies, no live-company assumptions, no commits). Keep the live reconciliation checks as an explicit, read-only `bench execute` acceptance tool. Add tests for every Critical/High fix. Decide the persistent test companies (Q3). | M | no | Q3 |
 | **13. Assets and digits** | One hashed desk bundle (and an optional themes bundle); report-only JS moved into the reports; per Q7, font-only digit display (drop the value rewriting); check RTL CSS flipping. | M | no | Q6, Q7 |
