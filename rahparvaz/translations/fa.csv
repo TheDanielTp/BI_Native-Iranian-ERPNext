@@ -8674,7 +8674,6 @@ This site no longer answers,این سایت دیگر پاسخ نمی‌دهد
 Tick every box to go on.,برای ادامه، همه گزینه‌ها را علامت بزنید.
 Uninstalling the Python packages of the custom apps,حذف نصب بسته‌های پایتون برنامه‌های سفارشی
 What Stays,چیزهایی که می‌مانند
-apps/{0},apps/{0}
 apps/{0} could not be put back: {1},apps/{0} بازگردانده نشد: {1}
 "apps/{0} has local commits, and what Frappe published for its branch is not known here",apps/{0} کامیت‌های محلی دارد و نسخه منتشرشده Frappe برای شاخه آن اینجا معلوم نیست
 "apps/{0} has {1} linked git worktrees, whose work would be destroyed",apps/{0} دارای {1} worktree پیوسته گیت است و کار داخل آن‌ها از بین می‌رود

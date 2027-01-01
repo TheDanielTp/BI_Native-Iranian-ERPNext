@@ -189,7 +189,7 @@ class Run:
 		plan = survey.look(self.bench.root)
 		left = [*plan["blockers"]]
 		left += [note("Site {0}", site["name"]) for site in plan["sites"]]
-		left += [note("apps/{0}", row["app"]) for row in plan["apps"]]
+		left += [note("{0}", f"apps/{row['app']}") for row in plan["apps"]]
 		left += [note("Changes in apps/{0}", row["app"]) for row in plan["changed"]]
 		left += [note("{0}", name) for name in [*plan["others"], *plan["backups_outside"]]]
 		left += [note("The setting {0} in common_site_config.json", name) for name in plan["settings"]]

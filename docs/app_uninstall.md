@@ -33,8 +33,8 @@ list that was shown gives a token that works once, for 15 minutes, in the same s
 it was shown. One run at a time.
 
 The passwords are in no file, log, command line or error report. The process that does the work reads them from a pipe. Of the
-code only a hash is kept, in `<bench>-reset-runs/code.json`. On a page
-without https the dialog warns, because then others on the network could read what is typed.
+code only a hash is kept, in `<bench>-reset-runs/code.json`. On a page without https the dialog warns, because then others on
+the network could read what is typed.
 
 ## What a run does
 
@@ -48,7 +48,8 @@ database account may drop databases and accounts, and every directory can be emp
 5. Edits in the official apps, and everything that still names a deleted site or app.
 6. The logs.
 7. The same look as before the run, which must now find nothing.
-8. The report, the email, and `bench restart` where Supervisor or systemd manage the processes.
+8. The report, the email, `bench restart` where Supervisor or systemd manage the processes, and the sites' data in Redis once
+   more, because the old processes still answered until then.
 
 If a database can't be dropped the run ends there: its site still works, and the site of the page is still there to start
 again. Anything else that can't be deleted is reported, and the rest goes on.
@@ -72,13 +73,13 @@ The dialog lists all of it. Code that exists only on this server, as far as git 
 - `frappe`, `erpnext`, `hrms`, any app from github.com/frappe, and apps named in `custom_app_uninstall_protected_apps`
   (`site_config.json` or `common_site_config.json`).
 - Databases, accounts and Redis keys of another bench, also on the same servers. A database account that sites of both use
-  stays.
+  stays. For a site that was copied from another bench with its database settings, read the next part.
 - What a link leads to. The link goes, its target is named in the report.
 - Copies in another place: another computer, a cloud service, a directory outside the bench that no `backup_path` names.
 
 ## What forbids a run
 
-The dialog says why and gives no way to start:
+The dialog, or the answer to its last button, says why:
 
 - an app with linked git worktrees (a developer's machine);
 - a database that two sites use, in this bench or in one beside it. That is what a copied site directory looks like, and
@@ -117,8 +118,8 @@ longer answers, `report.txt` of the run has the command that finishes it on the 
 text with the server's name and for the database administrator's password. It works from a copy of the program in the run's
 folder, so it doesn't matter how much of the app is still there; the copy goes when the bench is empty.
 
-Between two steps a site can stay behind with its database account locked. To open such a site again instead of deleting it, run
-`ALTER USER 'name'@'host' ACCOUNT UNLOCK` on the database server.
+A site whose database was about to be dropped can stay behind with its database account locked. To open it again instead of
+deleting it, run `ALTER USER 'name'@'host' ACCOUNT UNLOCK` on the database server. That helps only if no table is gone yet.
 
 ## Code and tests
 

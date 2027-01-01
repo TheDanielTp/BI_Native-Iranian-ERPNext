@@ -388,7 +388,7 @@ test("a run that ended while the site is still there shows what failed and what 
       status: "Partial",
       stage: null,
       failures: [note("The site {0} was not deleted", "one.localhost")],
-      remaining: [note("apps/{0}", "custom_app")],
+      remaining: [note("{0}", "apps/custom_app")],
     },
   });
   await seen.ask();
