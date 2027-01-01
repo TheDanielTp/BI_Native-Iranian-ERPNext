@@ -22,7 +22,7 @@ from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
 from rahparvaz.app_uninstall import survey
-from rahparvaz.app_uninstall.policy import CORE_APPS, KEPT_IN_BENCH, KEPT_IN_SITES, note
+from rahparvaz.app_uninstall.policy import BEING_DELETED, CORE_APPS, KEPT_IN_BENCH, KEPT_IN_SITES, note
 
 TOOLS = {"pip", "setuptools", "wheel", "uv"}
 SHOWN_OUTPUT = 500
@@ -79,7 +79,12 @@ class Bench:
 			try:
 				path.rename(aside)
 			except OSError:
-				aside = path  # a mounted directory, for example, can't be moved
+				# A mounted directory, or one that comes from a Docker image, can't be moved. So it gets a mark that goes last.
+				aside = path
+				(path / BEING_DELETED).touch()
+				for entry in list(path.iterdir()):
+					if entry.name != BEING_DELETED:
+						_delete_tree(entry) if entry.is_dir() and not entry.is_symlink() else entry.unlink()
 		_delete_tree(aside)
 		if os.path.lexists(path):
 			_delete_tree(path)  # a process that still ran made it again

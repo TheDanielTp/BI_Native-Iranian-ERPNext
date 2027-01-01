@@ -215,10 +215,24 @@ class TestDeleting(BenchCase):
 		self.work.delete(left)
 		self.assertFalse((self.bench.root / left).exists())
 
-	def test_a_directory_that_can_not_be_moved_is_deleted_in_its_place(self):
-		with patch.object(cleaning.Path, "rename", side_effect=OSError("mounted")):
+	def test_the_same_for_a_directory_that_can_not_be_moved(self):
+		def die_in_git(path):
+			if path.name == ".git":
+				(path / "HEAD").unlink()
+				raise KeyboardInterrupt
+			cleaning.shutil.rmtree(path)
+
+		with patch.object(cleaning.Path, "rename", side_effect=OSError("from a Docker image")):
+			with patch.object(cleaning, "_delete_tree", die_in_git), self.assertRaises(KeyboardInterrupt):
+				self.work.delete("apps/rahparvaz")
+			self.assertTrue((self.bench.app("rahparvaz") / ".git").exists())
+			self.assertIn({"app": "rahparvaz", "unsaved": []}, self.look()["apps"])
 			self.work.delete("apps/rahparvaz")
 		self.assertFalse(self.bench.app("rahparvaz").exists())
+
+	def test_the_mark_never_makes_an_official_app_go(self):
+		self.bench.write("apps/erpnext/.being-deleted", "")
+		self.assertNotIn("erpnext", [row["app"] for row in self.look()["apps"]])
 
 	def test_directories_that_cannot_be_emptied_are_found_before(self):
 		folder = self.bench.root / "sites" / OWN / "private" / "files"

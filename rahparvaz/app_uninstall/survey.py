@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 
 from rahparvaz.app_uninstall.policy import (
+	BEING_DELETED,
 	CORE_APPS,
 	KEPT_IN_ASSETS,
 	KEPT_IN_BENCH,
@@ -227,6 +228,9 @@ def _apps(bench, common, sites, blockers):
 			if app in CORE_APPS:
 				blockers.append(note("{0} is a link to another place", f"apps/{app}"))
 			doomed.append({"app": app, "unsaved": []})
+			continue
+		if app not in CORE_APPS and (path / BEING_DELETED).exists():
+			doomed.append({"app": app, "unsaved": []})  # a run died here, and git can't read what is left
 			continue
 		reason = _why_kept(path, protected)
 		if not reason:

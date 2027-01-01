@@ -38,6 +38,9 @@ KEPT_SETTINGS = frozenset(
 	}
 )
 
+# A file in an app's directory from the moment its deletion begins: see ``cleaning.Bench._delete_folder``.
+BEING_DELETED = ".being-deleted"
+
 STARTING, RUNNING = "Starting", "Running"
 ACTIVE = (STARTING, RUNNING)
 SUCCESS, PARTIAL, FAILED, CANCELLED = "Success", "Partial", "Failed", "Cancelled"
