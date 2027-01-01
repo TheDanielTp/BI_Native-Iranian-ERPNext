@@ -13,7 +13,15 @@ frappe.provide("rahparvaz.app_uninstall");
 	const escape = (value) => frappe.utils.escape_html(String(value ?? ""));
 
 	// A sentence from the server: {text, args}.
-	const say = (note) => (note ? escape(__(note.text, note.args)) : "");
+	const say = (note) =>
+		note
+			? escape(__(note.text)).replace(/\{(\d+)\}/g, (_match, n) => {
+					const value = note.args[n];
+					// Names and paths keep their direction and their digits in a Persian sentence.
+					const is_name = note.text === "{0}" || /^\S*[/._]\S*$/.test(value);
+					return is_name ? code(value) : escape(value);
+			  })
+			: "";
 	const list = (lines) => `<ul>${lines.map((line) => `<li>${line}</li>`).join("")}</ul>`;
 	const section = (title, lines) =>
 		lines.length ? `<h5>${escape(title)}</h5>${list(lines)}` : "";

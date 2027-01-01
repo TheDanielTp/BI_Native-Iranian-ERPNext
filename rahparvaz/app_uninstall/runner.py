@@ -259,6 +259,8 @@ class Run:
 		"""The very last step: some servers end this process together with the ones they restart."""
 		try:
 			self.state["restart"] = "Done" if self.bench.restart() else "Not managed"
+			# Until then the old processes still answered, and may have cached the names of the deleted apps again.
+			self.bench.clean_redis(self.plan["sites"])
 		except Exception as error:
 			self.state["restart"] = "Failed"
 			self.folder.log("restart failed", why=english(_reason(error)))

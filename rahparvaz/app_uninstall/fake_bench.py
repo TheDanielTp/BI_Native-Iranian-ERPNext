@@ -122,6 +122,7 @@ class FakeBench(cleaning.Bench):
 		return [app.replace("_", "-") for app in apps]
 
 	def clean_redis(self, sites):
+		self.commands.append(["clean Redis"])
 		self.cleaned_from_redis += [site["name"] for site in sites]
 
 	def restart(self):

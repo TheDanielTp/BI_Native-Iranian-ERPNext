@@ -10,8 +10,8 @@ const SOURCE = fs.readFileSync(
   path.join(__dirname, "../rahparvaz/public/js/custom_app_uninstall.js"),
   "utf8"
 );
-const fill = (text, args = []) =>
-  text.replace(/{(\d+)}/g, (_whole, index) => args[index]);
+const fill = (text, args) =>
+  text.replace(/{(\d+)}/g, (whole, index) => (args ? args[index] : whole));
 const note = (text, ...args) => ({ text, args });
 
 // A desk that records the dialogs, buttons and calls. ``answers`` holds what each method returns or throws.
@@ -347,11 +347,22 @@ test("the progress says beforehand that the page will go and where the report is
   for (const part of [
     "width: 50%",
     "Deleting archived",
-    "Site two.localhost",
+    'Site <code dir="ltr">two.localhost</code>',
     STATE.report,
   ]) {
     assert.ok(shown().includes(part), part);
   }
+});
+
+test("a file name keeps its direction and is never HTML", () => {
+  const { progress_html } = desk().tool;
+  const html = progress_html({
+    ...STATE,
+    deleted: [note("{0}", "/mnt/<b>1 2")],
+  });
+  assert.ok(
+    html.includes('<li><code dir="ltr">/mnt/&#60;b&#62;1 2</code></li>')
+  );
 });
 
 test("when the site stops answering the page says so once and stops asking", async () => {
@@ -381,7 +392,11 @@ test("a run that ended while the site is still there shows what failed and what 
     },
   });
   await seen.ask();
-  assert.ok(shown().includes("The site one.localhost was not deleted"));
+  assert.ok(
+    shown().includes(
+      'The site <code dir="ltr">one.localhost</code> was not deleted'
+    )
+  );
   assert.ok(shown().includes("apps/custom_app"));
   assert.equal(seen.stopped, true);
   assert.equal(dialog.secondary.shown, false);

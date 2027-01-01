@@ -92,9 +92,9 @@ class TestSuccess(RunCase):
 		self.assertLess(own, deleted.index("sites/assets/rahparvaz"))
 		self.assertLess(own, deleted.index("apps/rahparvaz"))
 
-	def test_the_processes_are_restarted_as_the_very_last_step(self):
+	def test_the_processes_are_restarted_last_and_what_they_cached_goes_too(self):
 		self.go()
-		self.assertEqual(self.run_.bench.commands[-1], ["bench", "restart"])
+		self.assertEqual(self.run_.bench.commands[-2:], [["bench", "restart"], ["clean Redis"]])
 		self.assertEqual(self.run_.folder.state()["restart"], "Done")
 		self.assertNotIn("Restart the web", self.report())
 

@@ -306,6 +306,7 @@ class TestRedis(BenchCase):
 			f"rq:results:{OWN}||1",
 			f"rq:queue:{queue}:default",
 			"assets_json",
+			"None|app_modules",
 		]
 		stay = ["_another|bootinfo", "_oneX|a", "rq:job:else.localhost||1", "rq:queue:other-bench:default"]
 		keys = dict.fromkeys([*gone, *stay])
