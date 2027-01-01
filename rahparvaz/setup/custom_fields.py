@@ -502,7 +502,7 @@ def tafsili_account_tables():
 		("tafsili_leaves", "Tafsili Layer Leaves", "Account Tafsili Leaf"),
 	]
 	fields = []
-	previous = "tafsili_rules_section"
+	previous = "include_in_gross"
 	for fieldname, label, options in tables:
 		fields.append(
 			{

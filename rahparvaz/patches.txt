@@ -21,3 +21,4 @@ rahparvaz.patches.v1_1.own_custom_fields_and_property_setters
 rahparvaz.patches.v1_1.restore_sidebar_labels
 rahparvaz.patches.v1_1.store_permanent_through_dates
 rahparvaz.patches.v1_1.fill_cheque_details
+rahparvaz.patches.v1_1.remove_leftovers
